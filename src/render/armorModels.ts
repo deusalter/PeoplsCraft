@@ -12,9 +12,18 @@
 //           - oy > -4.9  -> articulated upper thigh
 //           - -5.8 <= oy <= -4.9 -> articulated knee-cop (half knee-flex angle)
 //           - oy < -5.8  -> articulated shin / greave / sabaton (full knee-flex angle)
+import * as THREE from 'three';
+import { clamp } from '../core/noise';
 import { ITEMS, TIERS } from '../data/items';
 import { PAT, type Part, type PartX, dark, mixCol } from '../data/models/shared';
 import { HIP, NECK, SHOULDER, UPPER } from '../data/playerModel';
+import {
+  bakeSculptedGeo,
+  buildCurvedHornGeo,
+  buildCurvedPlateGeo,
+  buildLoftedArmorGeo,
+  type RGB,
+} from './bossRig';
 
 export type ArmorArchetype =
   | 'skydancer'
@@ -1320,6 +1329,2940 @@ export function gauntletColorsOf(chestKey: string): GauntletColors | null {
     main: pal.main,
     trim: pal.trim,
     glow: pal.glow,
-    em: pal.em,
+    em: Math.min(1.65, pal.em),
+  };
+}
+
+// ============================================================================
+// High-Craft Sculpted 3D Armor Geometry System (Lofted, Curved, Beveled Meshes)
+// ============================================================================
+
+export interface SculptedArmorPiece {
+  /** Non-indexed BufferGeometry with position, normal, color attributes (baked directional + rim + AO shading via bakeSculptedGeo). */
+  opaque: THREE.BufferGeometry | null;
+  /** Non-indexed BufferGeometry with position, normal, color attributes (RGB in 0..1, rendered with NormalBlending & emissiveGain <= 1.8). */
+  emissive: THREE.BufferGeometry | null;
+  /** Emissive HDR gain, strictly clamped to [0, 1.8]. */
+  emissiveGain: number;
+}
+
+export interface SculptedArmorBundle {
+  head: SculptedArmorPiece | null;
+  chest: SculptedArmorPiece | null;
+  pelvis: SculptedArmorPiece | null;
+  pauldronR: SculptedArmorPiece | null;
+  pauldronL: SculptedArmorPiece | null;
+  gauntletR: SculptedArmorPiece | null;
+  gauntletL: SculptedArmorPiece | null;
+  thighR: SculptedArmorPiece | null;
+  thighL: SculptedArmorPiece | null;
+  kneeR: SculptedArmorPiece | null;
+  kneeL: SculptedArmorPiece | null;
+  shinR: SculptedArmorPiece | null;
+  shinL: SculptedArmorPiece | null;
+  bootR: SculptedArmorPiece | null;
+  bootL: SculptedArmorPiece | null;
+  mantle: { base: readonly [number, number, number]; trim: readonly [number, number, number]; tattered: boolean; emissive: number } | null;
+  dispose(): void;
+}
+
+const PU = 1.8 / 32;
+const MAX_EMISSIVE_GAIN = 1.75;
+
+interface SculptPalette {
+  arch: ArmorArchetype;
+  tier: number;
+  main: RGB;
+  secondary: RGB;
+  trim: RGB;
+  shadow: RGB;
+  glow: RGB;
+  rimMain: RGB;
+  rimTrim: RGB;
+  rimDark: RGB;
+  emGain: number;
+}
+
+interface SculptTransform {
+  geo: THREE.BufferGeometry;
+  pos?: readonly [number, number, number];
+  rot?: readonly [number, number, number];
+}
+
+function hexRgb(hex: number, boost = 1.0): RGB {
+  return [
+    clamp(((hex >> 16) & 255) / 255 * boost, 0, 1),
+    clamp(((hex >> 8) & 255) / 255 * boost, 0, 1),
+    clamp((hex & 255) / 255 * boost, 0, 1),
+  ];
+}
+
+function mixRgb(a: RGB, b: RGB, t: number): RGB {
+  const u = clamp(t, 0, 1);
+  return [
+    clamp(a[0] + (b[0] - a[0]) * u, 0, 1),
+    clamp(a[1] + (b[1] - a[1]) * u, 0, 1),
+    clamp(a[2] + (b[2] - a[2]) * u, 0, 1),
+  ];
+}
+
+function resolveSculptPalette(itemKey: string, arch: ArmorArchetype): SculptPalette {
+  const pal = resolvePalette(itemKey, arch);
+  const main = hexRgb(pal.main, 1.04);
+  const secondary = hexRgb(pal.secondary, 1.04);
+  const trim = hexRgb(pal.trim, 1.05);
+  const shadow = hexRgb(pal.shadow, 1.02);
+  const glow = hexRgb(pal.glow, 1.0);
+
+  let rimMain: RGB = mixRgb(trim, [0.82, 0.88, 0.96], 0.35);
+  let rimTrim: RGB = mixRgb(trim, [1, 0.96, 0.84], 0.45);
+  let rimDark: RGB = mixRgb(secondary, [0.55, 0.65, 0.85], 0.4);
+  let emGain = clamp(pal.em, 0, 1.65);
+
+  if (arch === 'skydancer') {
+    rimMain = [0.52, 0.82, 0.98];
+    rimTrim = [0.98, 0.86, 0.44];
+    rimDark = [0.38, 0.66, 0.92];
+    emGain = 1.52;
+  } else if (arch === 'duelist') {
+    rimMain = [0.64, 0.30, 0.86];
+    rimTrim = [0.95, 0.34, 0.66];
+    rimDark = [0.46, 0.24, 0.70];
+    emGain = 1.68;
+  } else if (arch === 'stormcaller') {
+    rimMain = [0.44, 0.74, 1.0];
+    rimTrim = [0.66, 0.92, 1.0];
+    rimDark = [0.34, 0.56, 0.92];
+    emGain = 1.62;
+  } else if (arch === 'crucible') {
+    rimMain = [0.90, 0.54, 0.22];
+    rimTrim = [1.0, 0.84, 0.42];
+    rimDark = [0.76, 0.40, 0.16];
+    emGain = 1.72;
+  } else if (arch === 'hide') {
+    rimMain = [0.58, 0.42, 0.26];
+    rimTrim = [0.66, 0.50, 0.32];
+    rimDark = [0.44, 0.32, 0.20];
+    emGain = 0;
+  } else if (arch === 'melee') {
+    emGain = pal.tier >= 5 ? clamp(1.05 + (pal.tier - 5) * 0.08, 0, 1.45) : 0;
+  } else if (arch === 'ranged') {
+    emGain = clamp(pal.tier >= 5 ? 1.12 + (pal.tier - 5) * 0.06 : 1.05, 0, 1.42);
+  } else if (arch === 'magic') {
+    emGain = clamp(1.18 + Math.max(0, pal.tier - 2) * 0.06, 0, 1.58);
+  } else if (arch === 'summon') {
+    emGain = clamp(1.14 + Math.max(0, pal.tier - 2) * 0.06, 0, 1.55);
+  }
+
+  return {
+    arch,
+    tier: pal.tier,
+    main,
+    secondary,
+    trim,
+    shadow,
+    glow,
+    rimMain,
+    rimTrim,
+    rimDark,
+    emGain: clamp(emGain, 0, MAX_EMISSIVE_GAIN),
+  };
+}
+
+/**
+ * Bakes crisp bright emissive vertex colors strictly clamped to [0, 1] with subtle top/edge hotness
+ * so HDR glowing visors, cores, lightning arcs, and blades retain crystalline depth.
+ */
+function bakeEmissiveGeo(geo: THREE.BufferGeometry, col: RGB, hotBoost = 0.16): THREE.BufferGeometry {
+  const nonIdx = geo.index ? geo.toNonIndexed() : geo;
+  if (nonIdx !== geo) geo.dispose();
+  if (!nonIdx.attributes.normal) nonIdx.computeVertexNormals();
+  const pos = nonIdx.attributes.position as THREE.BufferAttribute;
+  const nrm = nonIdx.attributes.normal as THREE.BufferAttribute;
+  const count = pos.count;
+  const out = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const ny = nrm.getY(i);
+    const nz = nrm.getZ(i);
+    const lift = 0.84 + 0.16 * clamp(ny * 0.5 + 0.5, 0, 1);
+    const hot = Math.max(0, nz) * hotBoost;
+    out[i * 3] = clamp(col[0] * lift + hot, 0, 1);
+    out[i * 3 + 1] = clamp(col[1] * lift + hot, 0, 1);
+    out[i * 3 + 2] = clamp(col[2] * lift + hot, 0, 1);
+  }
+  nonIdx.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  return nonIdx;
+}
+
+/**
+ * Builds a razor-sharp beveled 3D polygon slab using `THREE.ExtrudeGeometry` centered on Z = 0,
+ * converted to non-indexed geometry with crisp per-face normals and baked directional/rim shading.
+ */
+function buildBeveledShapeGeo(
+  pts: readonly (readonly [number, number])[],
+  depth: number,
+  bevel: number,
+  base: RGB,
+  rim: RGB,
+  opts: { emissive?: boolean; metallicSpec?: number; aoStrength?: number; bevelSegs?: number } = {},
+): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    shape.lineTo(pts[i][0], pts[i][1]);
+  }
+  shape.closePath();
+
+  const extruded = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: bevel > 1e-5,
+    bevelThickness: bevel,
+    bevelSize: bevel * 0.85,
+    bevelSegments: opts.bevelSegs ?? 1,
+    curveSegments: 4,
+  });
+  extruded.translate(0, 0, -depth * 0.5);
+  const geo = extruded.index ? extruded.toNonIndexed() : extruded;
+  if (geo !== extruded) extruded.dispose();
+  geo.computeVertexNormals();
+
+  if (opts.emissive) {
+    return bakeEmissiveGeo(geo, base, 0.18);
+  }
+  return bakeSculptedGeo(geo, base, rim, {
+    aoStrength: opts.aoStrength ?? 0.20,
+    metallicSpec: opts.metallicSpec ?? 0.34,
+  });
+}
+
+/**
+ * Builds a faceted 3D lofted halo/conductor ring in the XY plane around the Z axis.
+ */
+function buildLoftedRingGeo(
+  majorR: number,
+  minorR: number,
+  majorSegs: number,
+  minorSegs: number,
+  base: RGB,
+  rim: RGB,
+  opts: { emissive?: boolean; flatZ?: number } = {},
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const zScale = opts.flatZ ?? 0.72;
+
+  for (let i = 0; i < majorSegs; i++) {
+    const theta = (i / majorSegs) * Math.PI * 2;
+    const ct = Math.cos(theta);
+    const st = Math.sin(theta);
+    for (let j = 0; j < minorSegs; j++) {
+      const phi = (j / minorSegs) * Math.PI * 2;
+      const cp = Math.cos(phi);
+      const sp = Math.sin(phi);
+      const r = majorR + cp * minorR;
+      positions.push(ct * r, st * r, sp * minorR * zScale);
+    }
+  }
+
+  for (let i = 0; i < majorSegs; i++) {
+    const iNext = (i + 1) % majorSegs;
+    const rowA = i * minorSegs;
+    const rowB = iNext * minorSegs;
+    for (let j = 0; j < minorSegs; j++) {
+      const jNext = (j + 1) % minorSegs;
+      indices.push(rowA + j, rowB + j, rowA + jNext);
+      indices.push(rowA + jNext, rowB + j, rowB + jNext);
+    }
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  indexed.setIndex(indices);
+  const geo = indexed.toNonIndexed();
+  indexed.dispose();
+  geo.computeVertexNormals();
+
+  if (opts.emissive) {
+    return bakeEmissiveGeo(geo, base, 0.20);
+  }
+  return bakeSculptedGeo(geo, base, rim, { aoStrength: 0.16, metallicSpec: 0.36 });
+}
+
+/**
+ * Builds a faceted double-pointed diamond crystal / rune core gem using lofted cross-sections.
+ */
+function buildGemGeo(
+  rx: number,
+  ry: number,
+  rz: number,
+  sides: number,
+  col: RGB,
+  rim: RGB,
+  emissive = true,
+): THREE.BufferGeometry {
+  const geo = buildLoftedArmorGeo(
+    [
+      { y: -ry, rx: rx * 0.08, rz: rz * 0.08 },
+      { y: -ry * 0.42, rx: rx * 0.72, rz: rz * 0.76 },
+      { y: 0, rx, rz, frontCrest: rz * 0.18 },
+      { y: ry * 0.42, rx: rx * 0.72, rz: rz * 0.76 },
+      { y: ry, rx: rx * 0.08, rz: rz * 0.08 },
+    ],
+    sides,
+    col,
+    rim,
+    { aoStrength: 0.12, metallicSpec: 0.42 },
+  );
+  return emissive ? bakeEmissiveGeo(geo, col, 0.22) : geo;
+}
+
+/**
+ * Merges a list of transformed non-indexed sculpted geometries into a single BufferGeometry
+ * with normalized `position`, `normal`, and `color` attributes, disposing all intermediates.
+ */
+function mergeSculptGeos(pieces: readonly SculptTransform[]): THREE.BufferGeometry | null {
+  if (pieces.length === 0) return null;
+  const prepared: THREE.BufferGeometry[] = [];
+  let totalVerts = 0;
+
+  for (const p of pieces) {
+    const g = p.geo.index ? p.geo.toNonIndexed() : p.geo;
+    if (g !== p.geo) p.geo.dispose();
+    if (p.rot) {
+      if (p.rot[0]) g.rotateX(p.rot[0]);
+      if (p.rot[1]) g.rotateY(p.rot[1]);
+      if (p.rot[2]) g.rotateZ(p.rot[2]);
+    }
+    if (p.pos) g.translate(p.pos[0], p.pos[1], p.pos[2]);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const pAttr = g.attributes.position as THREE.BufferAttribute;
+    if (!pAttr || pAttr.count === 0) {
+      g.dispose();
+      continue;
+    }
+    totalVerts += pAttr.count;
+    prepared.push(g);
+  }
+
+  if (totalVerts === 0) return null;
+
+  const pos = new Float32Array(totalVerts * 3);
+  const nrm = new Float32Array(totalVerts * 3);
+  const col = new Float32Array(totalVerts * 3);
+  let off = 0;
+
+  for (const g of prepared) {
+    const pAttr = g.attributes.position as THREE.BufferAttribute;
+    const nAttr = g.attributes.normal as THREE.BufferAttribute;
+    const cAttr = g.attributes.color as THREE.BufferAttribute | undefined;
+    const cnt = pAttr.count;
+    pos.set(pAttr.array as Float32Array, off * 3);
+    nrm.set(nAttr.array as Float32Array, off * 3);
+    if (cAttr) {
+      col.set(cAttr.array as Float32Array, off * 3);
+    } else {
+      col.fill(1, off * 3, (off + cnt) * 3);
+    }
+    off += cnt;
+    g.dispose();
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  merged.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return merged;
+}
+
+function makeArmorPiece(
+  opaque: readonly SculptTransform[],
+  emissive: readonly SculptTransform[],
+  emissiveGain: number,
+): SculptedArmorPiece | null {
+  const oq = mergeSculptGeos(opaque);
+  const em = emissiveGain > 0 ? mergeSculptGeos(emissive) : (() => {
+    for (const p of emissive) p.geo.dispose();
+    return null;
+  })();
+  if (!oq && !em) return null;
+  return {
+    opaque: oq,
+    emissive: em,
+    emissiveGain: em ? clamp(emissiveGain, 0, MAX_EMISSIVE_GAIN) : 0,
+  };
+}
+
+// ---- Shared Sculpted Armor Base Form Builders (Exact Clearance Over Player Body) --------
+
+function pushSculptHelmShell(
+  op: SculptTransform[],
+  p: SculptPalette,
+  opts: { wide?: number; fullJaw?: boolean; browBand?: boolean; domeCol?: RGB } = {},
+): void {
+  const w = (opts.wide ?? 0) * PU;
+  const domeCol = opts.domeCol ?? p.main;
+  // Faceted domed cranium clearing player head (rx <= 3.82, hair <= 4.06) by 0.4..0.6 PU
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: 5.05 * PU, rx: 4.46 * PU + w, rz: 4.54 * PU + w, zOff: -0.08 * PU },
+        { y: 5.95 * PU, rx: 4.66 * PU + w, rz: 4.74 * PU + w, zOff: -0.06 * PU, frontCrest: 0.28 * PU, sideFlare: 0.04 },
+        { y: 7.00 * PU, rx: 4.58 * PU + w, rz: 4.68 * PU + w, zOff: -0.10 * PU, frontCrest: 0.24 * PU, backCrest: 0.20 * PU },
+        { y: 7.98 * PU, rx: 3.96 * PU + w * 0.8, rz: 4.10 * PU + w * 0.8, zOff: -0.12 * PU, frontCrest: 0.20 * PU, backCrest: 0.22 * PU },
+        { y: 8.65 * PU, rx: 2.55 * PU + w * 0.5, rz: 2.72 * PU + w * 0.5, zOff: -0.10 * PU, frontCrest: 0.14 * PU },
+        { y: 8.92 * PU, rx: 1.05 * PU, rz: 1.18 * PU, zOff: -0.06 * PU },
+      ],
+      8,
+      domeCol,
+      p.rimMain,
+      { capBottom: false, aoStrength: 0.22, metallicSpec: 0.34 },
+    ),
+  });
+
+  if (opts.browBand !== false) {
+    op.push({
+      geo: buildLoftedArmorGeo(
+        [
+          { y: 5.55 * PU, rx: 4.74 * PU + w, rz: 4.82 * PU + w, zOff: -0.04 * PU, frontCrest: 0.24 * PU },
+          { y: 6.08 * PU, rx: 4.82 * PU + w, rz: 4.90 * PU + w, zOff: -0.04 * PU, frontCrest: 0.30 * PU },
+          { y: 6.45 * PU, rx: 4.70 * PU + w, rz: 4.78 * PU + w, zOff: -0.06 * PU, frontCrest: 0.20 * PU },
+        ],
+        8,
+        p.trim,
+        p.rimTrim,
+        { capTop: false, capBottom: false, aoStrength: 0.14, metallicSpec: 0.42 },
+      ),
+    });
+  }
+
+  // Dark inner coif/occiput liner ring sealing back & lower helm rim so bare neck skin never peeks through
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: 1.55 * PU, rx: 3.92 * PU + w * 0.6, rz: 4.02 * PU + w * 0.6, zOff: -0.22 * PU },
+        { y: 3.25 * PU, rx: 4.18 * PU + w * 0.7, rz: 4.24 * PU + w * 0.7, zOff: -0.18 * PU },
+        { y: 5.15 * PU, rx: 4.34 * PU + w * 0.8, rz: 4.42 * PU + w * 0.8, zOff: -0.14 * PU },
+      ],
+      8,
+      p.shadow,
+      p.rimDark,
+      { capTop: false, capBottom: false, aoStrength: 0.30, metallicSpec: 0.16 },
+    ),
+  });
+
+  // Contoured sculpted nape guard hugging the back of the skull cleanly
+  op.push({
+    geo: buildCurvedPlateGeo(8.0 * PU + w * 1.2, 5.05 * PU, 0.56 * PU, 0.44 * PU, domeCol, p.rimMain, {
+      taperBot: 0.86,
+      flareOut: 0.05,
+      notchBot: 0.28 * PU,
+    }),
+    pos: [0, 5.75 * PU, -(3.55 * PU + w * 0.55)],
+    rot: [0.04, Math.PI, 0],
+  });
+
+  // Left & right contoured cheek-guards
+  for (const s of SIDES) {
+    op.push({
+      geo: buildCurvedPlateGeo(6.2 * PU + w, 4.55 * PU, 0.74 * PU, 0.44 * PU, domeCol, p.rimMain, {
+        taperBot: 0.78,
+        flareOut: 0.06,
+        notchBot: 0.28 * PU,
+      }),
+      pos: [s * (4.05 * PU + w * 0.75), 5.65 * PU, (opts.fullJaw ? 0.38 : 0.12) * PU],
+      rot: [-0.04, s * Math.PI * 0.5, 0],
+    });
+  }
+
+  // Optional armored jaw / chin bastion
+  if (opts.fullJaw) {
+    op.push({
+      geo: buildCurvedPlateGeo(7.2 * PU + w, 2.55 * PU, 0.52 * PU, 0.44 * PU, p.shadow, p.rimDark, {
+        taperBot: 0.76,
+        flareOut: 0.04,
+        notchBot: 0.20 * PU,
+      }),
+      pos: [0, 3.10 * PU, 3.78 * PU + w * 0.65],
+      rot: [0.10, 0, 0],
+    });
+  }
+}
+
+function pushSculptCuirassBase(
+  op: SculptTransform[],
+  p: SculptPalette,
+  opts: { heavy?: number; mainCol?: RGB; pecCol?: RGB; gorgetH?: number } = {},
+): void {
+  const h = (opts.heavy ?? 0) * PU;
+  const mainCol = opts.mainCol ?? p.main;
+  const pecCol = opts.pecCol ?? p.secondary;
+  const gorgetH = (opts.gorgetH ?? 6.85) * PU;
+
+  // V-tapered lofted cuirass in chest-local space (y = -2.35 lower waist .. +5.6 shoulders .. +6.85 gorget)
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -2.35 * PU, rx: 4.18 * PU + h, rz: 2.52 * PU + h * 0.5, frontCrest: 0.12 * PU, backCrest: 0.10 * PU },
+        { y: -1.15 * PU, rx: 4.14 * PU + h, rz: 2.54 * PU + h * 0.5, frontCrest: 0.15 * PU, backCrest: 0.12 * PU },
+        { y: 0.45 * PU, rx: 4.38 * PU + h, rz: 2.64 * PU + h * 0.5, zOff: 0.04 * PU, frontCrest: 0.22 * PU, backCrest: 0.16 * PU },
+        { y: 2.35 * PU, rx: 4.78 * PU + h, rz: 2.82 * PU + h * 0.6, zOff: 0.12 * PU, frontCrest: 0.32 * PU, backCrest: 0.22 * PU, sideFlare: 0.06 },
+        { y: 4.25 * PU, rx: 5.04 * PU + h, rz: 2.90 * PU + h * 0.6, zOff: 0.14 * PU, frontCrest: 0.36 * PU, backCrest: 0.26 * PU, sideFlare: 0.08 },
+        { y: 5.55 * PU, rx: 4.92 * PU + h, rz: 2.74 * PU + h * 0.5, zOff: 0.06 * PU, frontCrest: 0.22 * PU, backCrest: 0.24 * PU },
+        { y: 6.28 * PU, rx: 3.78 * PU + h * 0.4, rz: 2.48 * PU + h * 0.4 },
+        { y: gorgetH, rx: 3.18 * PU + h * 0.3, rz: 2.28 * PU + h * 0.3, frontCrest: 0.16 * PU, backCrest: 0.22 * PU },
+      ],
+      8,
+      mainCol,
+      p.rimMain,
+      { aoStrength: 0.24, metallicSpec: 0.32 },
+    ),
+  });
+
+  // Sculpted gorget collar trim ring
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: 5.65 * PU, rx: 4.42 * PU + h * 0.6, rz: 2.76 * PU + h * 0.4 },
+        { y: 6.22 * PU, rx: 3.92 * PU + h * 0.5, rz: 2.62 * PU + h * 0.4, frontCrest: 0.22 * PU, backCrest: 0.26 * PU },
+        { y: gorgetH + 0.15 * PU, rx: 3.32 * PU + h * 0.4, rz: 2.38 * PU + h * 0.3, frontCrest: 0.18 * PU, backCrest: 0.24 * PU },
+      ],
+      8,
+      p.trim,
+      p.rimTrim,
+      { capTop: false, capBottom: false, aoStrength: 0.16, metallicSpec: 0.42 },
+    ),
+  });
+
+  // Lower waist fauld trim band overlapping smoothly into the waist belt
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -2.30 * PU, rx: 4.30 * PU + h, rz: 2.60 * PU + h * 0.5 },
+        { y: -1.82 * PU, rx: 4.40 * PU + h, rz: 2.66 * PU + h * 0.5, frontCrest: 0.16 * PU },
+        { y: -1.38 * PU, rx: 4.26 * PU + h, rz: 2.60 * PU + h * 0.5 },
+      ],
+      8,
+      p.trim,
+      p.rimTrim,
+      { aoStrength: 0.18, metallicSpec: 0.38 },
+    ),
+  });
+
+  // Sculpted flush beveled pectoral plates sweeping inward toward the sternum
+  for (const s of SIDES) {
+    op.push({
+      geo: buildCurvedPlateGeo(3.35 * PU + h * 0.55, 2.95 * PU, 0.34 * PU, 0.34 * PU, pecCol, p.rimMain, {
+        taperBot: 0.74,
+        flareOut: 0.04,
+        notchBot: 0.16 * PU,
+      }),
+      pos: [s * (1.98 * PU + h * 0.25), 5.02 * PU, 2.32 * PU + h * 0.50],
+      rot: [-0.06, s * 0.28, s * -0.08],
+    });
+    // Sculpted dorsal scapula plates on back (-Z)
+    op.push({
+      geo: buildCurvedPlateGeo(3.20 * PU + h * 0.5, 3.1 * PU, 0.36 * PU, 0.34 * PU, mainCol, p.rimMain, {
+        taperBot: 0.72,
+        flareOut: 0.06,
+        notchBot: 0.18 * PU,
+      }),
+      pos: [s * (1.92 * PU + h * 0.25), 5.05 * PU, -(2.32 * PU + h * 0.45)],
+      rot: [-0.06, Math.PI - s * 0.26, s * 0.08],
+    });
+  }
+
+  // Beveled dorsal spine armor keel
+  op.push({
+    geo: buildBeveledShapeGeo(
+      [
+        [-0.75 * PU, -0.6 * PU],
+        [0.75 * PU, -0.6 * PU],
+        [1.05 * PU, 4.8 * PU],
+        [0, 5.8 * PU],
+        [-1.05 * PU, 4.8 * PU],
+      ],
+      0.55 * PU,
+      0.16 * PU,
+      p.trim,
+      p.rimTrim,
+    ),
+    pos: [0, 0, -(2.85 * PU + h * 0.5)],
+    rot: [-0.06, 0, 0],
+  });
+}
+
+function pushSculptPauldronBase(
+  op: SculptTransform[],
+  side: -1 | 1,
+  p: SculptPalette,
+  scale = 1.0,
+  colMain?: RGB,
+): void {
+  const mainCol = colMain ?? p.main;
+  // Snug armored upper-arm rerebrace sleeve sheathing the deltoid/bicep down to the elbow so bare tunic never peeks
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -4.95 * PU, rx: 1.88 * PU, rz: 1.90 * PU },
+        { y: -3.25 * PU, rx: 2.02 * PU, rz: 2.04 * PU },
+        { y: -1.65 * PU, rx: 2.10 * PU, rz: 2.12 * PU },
+        { y: -0.05 * PU, rx: 2.16 * PU, rz: 2.18 * PU },
+      ],
+      8,
+      p.shadow,
+      p.rimDark,
+      { aoStrength: 0.26, metallicSpec: 0.24 },
+    ),
+  });
+
+  // Upper domed shoulder cap clearing upper arm (rx <= 1.90 PU)
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -0.35 * PU * scale, rx: 2.48 * PU * scale, rz: 2.52 * PU * scale, xOff: side * 0.35 * PU * scale },
+        { y: 0.55 * PU * scale, rx: 2.74 * PU * scale, rz: 2.74 * PU * scale, xOff: side * 0.48 * PU * scale, sideFlare: 0.06 },
+        { y: 1.55 * PU * scale, rx: 2.42 * PU * scale, rz: 2.42 * PU * scale, xOff: side * 0.42 * PU * scale },
+        { y: 2.22 * PU * scale, rx: 1.52 * PU * scale, rz: 1.62 * PU * scale, xOff: side * 0.24 * PU * scale },
+      ],
+      8,
+      mainCol,
+      p.rimMain,
+      { aoStrength: 0.20, metallicSpec: 0.34 },
+    ),
+    rot: [0, 0, side * -0.16],
+  });
+
+  // Cascading domed outer shoulder lame wrapping gracefully down upper arm
+  op.push({
+    geo: buildCurvedPlateGeo(4.85 * PU * scale, 3.35 * PU * scale, 1.05 * PU * scale, 0.46 * PU, p.secondary, p.rimMain, {
+      taperBot: 0.78,
+      flareOut: 0.20,
+      notchBot: 0.28 * PU * scale,
+    }),
+    pos: [side * 2.10 * PU * scale, 1.75 * PU * scale, 0],
+    rot: [-0.26, side * Math.PI * 0.5, 0],
+  });
+
+  // Beveled top crest trim ridge crowning the pauldron
+  op.push({
+    geo: buildBeveledShapeGeo(
+      [
+        [-2.35 * PU * scale, -0.25 * PU * scale],
+        [2.35 * PU * scale, -0.25 * PU * scale],
+        [1.85 * PU * scale, 0.55 * PU * scale],
+        [0, 0.85 * PU * scale],
+        [-1.85 * PU * scale, 0.55 * PU * scale],
+      ],
+      0.56 * PU * scale,
+      0.14 * PU,
+      p.trim,
+      p.rimTrim,
+    ),
+    pos: [side * 0.72 * PU * scale, 2.08 * PU * scale, 0],
+    rot: [0, Math.PI * 0.5, side * -0.18],
+  });
+}
+
+function pushSculptGauntletBase(
+  op: SculptTransform[],
+  side: -1 | 1,
+  p: SculptPalette,
+  opts: { heavy?: number; elbowFin?: boolean } = {},
+): void {
+  const h = (opts.heavy ?? 0) * PU;
+  // Armored elbow joint liner sheathing the upper forearm seamlessly up to the elbow hinge
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -1.10 * PU, rx: 2.10 * PU + h * 0.6, rz: 2.12 * PU + h * 0.6 },
+        { y: -0.35 * PU, rx: 2.04 * PU + h * 0.5, rz: 2.06 * PU + h * 0.5 },
+        { y: 0.35 * PU, rx: 1.94 * PU + h * 0.4, rz: 1.96 * PU + h * 0.4 },
+      ],
+      8,
+      p.shadow,
+      p.rimDark,
+      { aoStrength: 0.26, metallicSpec: 0.22 },
+    ),
+  });
+
+  // Flared lofted armored vambrace (elbow y = 0, forearm y = +0.5..-4.2, rx <= 1.92 PU)
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -4.28 * PU, rx: 2.12 * PU + h, rz: 2.14 * PU + h, frontCrest: 0.14 * PU },
+        { y: -3.15 * PU, rx: 2.26 * PU + h, rz: 2.28 * PU + h, frontCrest: 0.18 * PU, sideFlare: 0.06 },
+        { y: -1.95 * PU, rx: 2.38 * PU + h, rz: 2.38 * PU + h, frontCrest: 0.20 * PU, sideFlare: 0.08 },
+        { y: -0.72 * PU, rx: 2.30 * PU + h, rz: 2.30 * PU + h, backCrest: 0.16 * PU },
+      ],
+      8,
+      p.main,
+      p.rimMain,
+      { aoStrength: 0.22, metallicSpec: 0.34 },
+    ),
+  });
+
+  // Upper elbow cuff trim & lower wrist cuff trim
+  op.push(
+    {
+      geo: buildLoftedArmorGeo(
+        [
+          { y: -1.42 * PU, rx: 2.44 * PU + h, rz: 2.44 * PU + h },
+          { y: -1.02 * PU, rx: 2.52 * PU + h, rz: 2.52 * PU + h, frontCrest: 0.14 * PU },
+          { y: -0.68 * PU, rx: 2.40 * PU + h, rz: 2.40 * PU + h },
+        ],
+        8,
+        p.trim,
+        p.rimTrim,
+        { aoStrength: 0.16, metallicSpec: 0.42 },
+      ),
+    },
+    {
+      geo: buildLoftedArmorGeo(
+        [
+          { y: -4.34 * PU, rx: 2.22 * PU + h, rz: 2.24 * PU + h },
+          { y: -4.00 * PU, rx: 2.34 * PU + h, rz: 2.36 * PU + h, frontCrest: 0.16 * PU },
+          { y: -3.68 * PU, rx: 2.26 * PU + h, rz: 2.28 * PU + h },
+        ],
+        8,
+        p.trim,
+        p.rimTrim,
+        { aoStrength: 0.16, metallicSpec: 0.42 },
+      ),
+    },
+  );
+
+  // Armored knuckle-guard protecting back of fist (+Z)
+  op.push({
+    geo: buildCurvedPlateGeo(3.35 * PU + h * 1.4, 1.15 * PU, 0.55 * PU, 0.36 * PU, p.trim, p.rimTrim, {
+      taperBot: 0.86,
+      flareOut: 0.08,
+      notchBot: 0.14 * PU,
+    }),
+    pos: [0, -4.15 * PU, 1.72 * PU + h * 0.5],
+    rot: [-0.08, 0, 0],
+  });
+
+  if (opts.elbowFin !== false) {
+    // Swept beveled outer elbow-vane
+    op.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [0, -1.65 * PU],
+          [0.95 * PU, -0.55 * PU],
+          [1.25 * PU, 0.95 * PU],
+          [0.25 * PU, 0.45 * PU],
+          [-0.25 * PU, -0.85 * PU],
+        ],
+        0.38 * PU,
+        0.10 * PU,
+        p.trim,
+        p.rimTrim,
+      ),
+      pos: [side * (2.25 * PU + h), -1.25 * PU, -0.45 * PU],
+      rot: [0.22, side < 0 ? Math.PI : 0, side * -0.18],
+    });
+  }
+}
+
+function pushSculptPelvisBase(
+  op: SculptTransform[],
+  p: SculptPalette,
+  opts: { heavy?: number; frontLen?: number; sideLen?: number; tassetCol?: RGB } = {},
+): void {
+  const h = (opts.heavy ?? 0) * PU;
+  const frontLen = (opts.frontLen ?? 3.15) * PU;
+  const sideLen = (opts.sideLen ?? 3.25) * PU;
+  const tassetCol = opts.tassetCol ?? p.secondary;
+
+  // Armored abdomen/lumbar mail under-corset sealing waist gap seamlessly under cuirass
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: 1.80 * PU, rx: 4.30 * PU + h * 0.6, rz: 2.40 * PU + h * 0.4 },
+        { y: 2.80 * PU, rx: 4.18 * PU + h * 0.5, rz: 2.34 * PU + h * 0.4 },
+        { y: 3.70 * PU, rx: 4.16 * PU + h * 0.5, rz: 2.34 * PU + h * 0.4 },
+      ],
+      8,
+      p.shadow,
+      p.rimDark,
+      { aoStrength: 0.26, metallicSpec: 0.22 },
+    ),
+  });
+
+  // Armored war-belt clearing player pelvis (rx <= 4.18, rz <= 2.18)
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: 0.78 * PU, rx: 4.52 * PU + h, rz: 2.50 * PU + h * 0.5, frontCrest: 0.16 * PU, backCrest: 0.14 * PU },
+        { y: 1.48 * PU, rx: 4.74 * PU + h, rz: 2.66 * PU + h * 0.5, frontCrest: 0.22 * PU, backCrest: 0.18 * PU },
+        { y: 2.18 * PU, rx: 4.56 * PU + h, rz: 2.52 * PU + h * 0.5, frontCrest: 0.16 * PU },
+      ],
+      8,
+      p.trim,
+      p.rimTrim,
+      { aoStrength: 0.18, metallicSpec: 0.40 },
+    ),
+  });
+
+  // Sculpted front belt clasp bezel
+  op.push({
+    geo: buildBeveledShapeGeo(
+      [
+        [0, 0.95 * PU],
+        [1.15 * PU, 0],
+        [0, -0.95 * PU],
+        [-1.15 * PU, 0],
+      ],
+      0.46 * PU,
+      0.14 * PU,
+      p.shadow,
+      p.rimDark,
+    ),
+    pos: [0, 1.48 * PU, 2.72 * PU + h * 0.5],
+  });
+
+  // Curved front groin/loin tasset
+  op.push({
+    geo: buildCurvedPlateGeo(3.05 * PU + h, frontLen, 0.52 * PU, 0.38 * PU, tassetCol, p.rimMain, {
+      taperBot: 0.66,
+      flareOut: 0.14,
+      notchBot: 0.42 * PU,
+    }),
+    pos: [0, 0.85 * PU, 2.54 * PU + h * 0.5],
+    rot: [-0.14, 0, 0],
+  });
+
+  // Left & right flared hip tassets angled outward so thighs swing freely
+  for (const s of SIDES) {
+    op.push({
+      geo: buildCurvedPlateGeo(4.45 * PU + h, sideLen, 0.82 * PU, 0.42 * PU, tassetCol, p.rimMain, {
+        taperBot: 0.72,
+        flareOut: 0.22,
+        notchBot: 0.36 * PU,
+      }),
+      pos: [s * (4.55 * PU + h * 0.8), 0.95 * PU, -0.04 * PU],
+      rot: [-0.26, s * Math.PI * 0.5, 0],
+    });
+  }
+}
+
+function pushSculptThighBase(
+  op: SculptTransform[],
+  side: -1 | 1,
+  p: SculptPalette,
+  opts: { heavy?: number; col?: RGB } = {},
+): void {
+  const h = (opts.heavy ?? 0) * PU;
+  const col = opts.col ?? p.main;
+  // Tapered sculpted cuisse clearing thigh (rx <= 2.04 PU, y = +0.5..-6.1)
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -5.45 * PU, rx: 2.22 * PU + h, rz: 2.26 * PU + h, frontCrest: 0.14 * PU },
+        { y: -3.40 * PU, rx: 2.38 * PU + h, rz: 2.44 * PU + h, zOff: 0.06 * PU, frontCrest: 0.22 * PU },
+        { y: -1.65 * PU, rx: 2.48 * PU + h, rz: 2.50 * PU + h, zOff: 0.04 * PU, frontCrest: 0.20 * PU },
+        { y: -0.45 * PU, rx: 2.36 * PU + h, rz: 2.40 * PU + h },
+      ],
+      8,
+      col,
+      p.rimMain,
+      { aoStrength: 0.24, metallicSpec: 0.32 },
+    ),
+  });
+
+  // Curved outer thigh lame
+  op.push({
+    geo: buildCurvedPlateGeo(3.35 * PU + h, 3.65 * PU, 0.65 * PU, 0.38 * PU, p.secondary, p.rimMain, {
+      taperBot: 0.74,
+      flareOut: 0.12,
+      notchBot: 0.25 * PU,
+    }),
+    pos: [side * (2.36 * PU + h), -0.78 * PU, 0.04 * PU],
+    rot: [-0.14, side * Math.PI * 0.5, 0],
+  });
+}
+
+function pushSculptKneeBase(
+  op: SculptTransform[],
+  p: SculptPalette,
+  opts: { heavy?: number; copCol?: RGB } = {},
+): void {
+  const h = (opts.heavy ?? 0) * PU;
+  const copCol = opts.copCol ?? p.trim;
+  // Curved protective knee shell centered at (0, 0.15*PU, +2.05*PU) on half-angle knee-cap pivot
+  op.push({
+    geo: buildCurvedPlateGeo(3.35 * PU + h, 2.05 * PU, 0.66 * PU, 0.40 * PU, p.main, p.rimMain, {
+      taperBot: 0.80,
+      flareOut: 0.06,
+      notchBot: 0.28 * PU,
+    }),
+    pos: [0, 1.15 * PU, 1.88 * PU + h * 0.4],
+    rot: [-0.08, 0, 0],
+  });
+
+  // Beveled diamond knee-cop crest
+  op.push({
+    geo: buildBeveledShapeGeo(
+      [
+        [0, 1.25 * PU + h * 0.4],
+        [1.45 * PU + h * 0.5, 0.15 * PU],
+        [0, -1.05 * PU - h * 0.4],
+        [-(1.45 * PU + h * 0.5), 0.15 * PU],
+      ],
+      0.52 * PU,
+      0.16 * PU,
+      copCol,
+      p.rimTrim,
+    ),
+    pos: [0, 0.15 * PU, 2.28 * PU + h * 0.5],
+    rot: [-0.12, 0, 0],
+  });
+}
+
+function pushSculptShinBase(
+  op: SculptTransform[],
+  p: SculptPalette,
+  opts: { heavy?: number; col?: RGB } = {},
+): void {
+  const h = (opts.heavy ?? 0) * PU;
+  const col = opts.col ?? p.secondary;
+  // Tapered sculpted greave clearing calf (rx <= 1.85 PU, y = +0.4..-4.4)
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -4.22 * PU, rx: 2.04 * PU + h, rz: 2.08 * PU + h, frontCrest: 0.26 * PU },
+        { y: -2.85 * PU, rx: 2.22 * PU + h, rz: 2.30 * PU + h, zOff: -0.10 * PU, frontCrest: 0.42 * PU },
+        { y: -1.45 * PU, rx: 2.36 * PU + h, rz: 2.42 * PU + h, zOff: -0.08 * PU, frontCrest: 0.46 * PU },
+        { y: -0.10 * PU, rx: 2.22 * PU + h, rz: 2.26 * PU + h, frontCrest: 0.24 * PU },
+      ],
+      8,
+      col,
+      p.rimMain,
+      { aoStrength: 0.24, metallicSpec: 0.34 },
+    ),
+  });
+
+  // Beveled front shin keel trim bar
+  op.push({
+    geo: buildBeveledShapeGeo(
+      [
+        [-0.48 * PU, -1.65 * PU],
+        [0.48 * PU, -1.65 * PU],
+        [0.64 * PU, 1.55 * PU],
+        [0, 1.95 * PU],
+        [-0.64 * PU, 1.55 * PU],
+      ],
+      0.42 * PU,
+      0.12 * PU,
+      p.trim,
+      p.rimTrim,
+    ),
+    pos: [0, -2.35 * PU, 2.42 * PU + h * 0.5],
+    rot: [0.05, 0, 0],
+  });
+}
+
+function pushSculptBootBase(
+  op: SculptTransform[],
+  p: SculptPalette,
+  opts: { heavy?: number; col?: RGB; collarCol?: RGB } = {},
+): void {
+  const h = (opts.heavy ?? 0) * PU;
+  const col = opts.col ?? p.main;
+  const collarCol = opts.collarCol ?? p.trim;
+  // Sculpted armored sabaton (ankle origin y = 0, sole y = -1.88*PU clearing bare boot sole at -1.80*PU)
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: -1.88 * PU, rx: 2.38 * PU + h, rz: 2.96 * PU + h, zOff: 0.42 * PU, frontCrest: 0.26 * PU },
+        { y: -1.18 * PU, rx: 2.44 * PU + h, rz: 2.98 * PU + h, zOff: 0.42 * PU, frontCrest: 0.34 * PU },
+        { y: -0.40 * PU, rx: 2.28 * PU + h, rz: 2.66 * PU + h, zOff: 0.24 * PU, frontCrest: 0.26 * PU },
+        { y: 0.32 * PU, rx: 2.22 * PU + h, rz: 2.38 * PU + h, zOff: 0.08 * PU, frontCrest: 0.16 * PU },
+        { y: 0.72 * PU, rx: 2.36 * PU + h, rz: 2.48 * PU + h, zOff: 0.06 * PU, frontCrest: 0.18 * PU },
+      ],
+      8,
+      col,
+      p.rimMain,
+      { aoStrength: 0.24, metallicSpec: 0.34 },
+    ),
+  });
+
+  // Flared sculpted ankle collar rim
+  op.push({
+    geo: buildLoftedArmorGeo(
+      [
+        { y: 0.28 * PU, rx: 2.38 * PU + h, rz: 2.48 * PU + h, zOff: 0.06 * PU },
+        { y: 0.62 * PU, rx: 2.52 * PU + h, rz: 2.62 * PU + h, zOff: 0.08 * PU, frontCrest: 0.22 * PU },
+        { y: 0.88 * PU, rx: 2.42 * PU + h, rz: 2.52 * PU + h, zOff: 0.06 * PU },
+      ],
+      8,
+      collarCol,
+      p.rimTrim,
+      { aoStrength: 0.16, metallicSpec: 0.42 },
+    ),
+  });
+
+  // Beveled armored toe-cap plate
+  op.push({
+    geo: buildCurvedPlateGeo(3.65 * PU + h, 1.25 * PU, 0.78 * PU, 0.38 * PU, p.trim, p.rimTrim, {
+      taperBot: 0.82,
+      flareOut: 0.12,
+      notchBot: 0.12 * PU,
+    }),
+    pos: [0, -0.78 * PU, 2.75 * PU + h * 0.7],
+    rot: [-0.46, 0, 0],
+  });
+}
+
+/**
+ * Emissive sleeve covering the outer tip segment [uStart..1.05] of a `buildCurvedHornGeo`
+ * along the exact same spine equation so glowing horn tips fuse seamlessly with zero gap.
+ */
+function buildCurvedHornTipGeo(
+  length: number,
+  baseR: number,
+  curveX: number,
+  curveY: number,
+  curveZ: number,
+  uStart: number,
+  segs: number,
+  sides: number,
+  glowCol: RGB,
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  const pt = (u: number): [number, number, number] => {
+    const u2 = u * u;
+    return [
+      curveX * Math.pow(u, 1.35),
+      u * length + curveY * u2,
+      curveZ * Math.sin(u * Math.PI * 0.72) + curveZ * 0.35 * u2,
+    ];
+  };
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const u = uStart + (1.04 - uStart) * t;
+    const uClamped = Math.min(1, u);
+    const [cx, cy, cz] = pt(u);
+    const [nx, ny, nz] = pt(u + 0.03);
+    const tx = nx - cx;
+    const ty = ny - cy;
+    const tz = nz - cz;
+    const tLen = Math.hypot(tx, ty, tz) || 1;
+    const ux = tx / tLen;
+    const uy = ty / tLen;
+    const uz = tz / tLen;
+
+    const refX = Math.abs(ux) < 0.85 ? 1 : 0;
+    const refY = Math.abs(ux) < 0.85 ? 0 : 1;
+    let bx = -uz * refY;
+    let by = uz * refX;
+    let bz = ux * refY - uy * refX;
+    const bLen = Math.hypot(bx, by, bz) || 1;
+    bx /= bLen; by /= bLen; bz /= bLen;
+    const rx = by * uz - bz * uy;
+    const ry = bz * ux - bx * uz;
+    const rz = bx * uy - by * ux;
+
+    const rad = t >= 1 ? 0.004 : Math.max(0.006, baseR * Math.pow(Math.max(0.01, 1 - uClamped * 0.96), 1.20) * 1.12);
+    for (let s = 0; s < sides; s++) {
+      const a = (s / sides) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      positions.push(
+        cx + (bx * ca + rx * sa) * rad,
+        cy + (by * ca + ry * sa) * rad,
+        cz + (bz * ca + rz * sa) * rad,
+      );
+    }
+  }
+
+  for (let i = 0; i < segs; i++) {
+    const rA = i * sides;
+    const rB = (i + 1) * sides;
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      indices.push(rA + s, rA + sn, rB + s, rA + sn, rB + sn, rB + s);
+    }
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  indexed.setIndex(indices);
+  const geo = indexed.toNonIndexed();
+  indexed.dispose();
+  geo.computeVertexNormals();
+  return bakeEmissiveGeo(geo, glowCol, 0.24);
+}
+
+// ---- Sculpted Hero & Tiered Slot Builders -----------------------------------------------
+
+function buildSculptHelm(p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  const em: SculptTransform[] = [];
+
+  if (p.arch === 'skydancer') {
+    pushSculptHelmShell(op, p);
+    // Swept V-chevron gilded brow diadem & soaring brow pinnacle
+    op.push(
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-4.4 * PU, 0.3 * PU],
+            [-1.2 * PU, -0.75 * PU],
+            [0, -1.15 * PU],
+            [1.2 * PU, -0.75 * PU],
+            [4.4 * PU, 0.3 * PU],
+            [4.1 * PU, 1.15 * PU],
+            [0, 0.05 * PU],
+            [-4.1 * PU, 1.15 * PU],
+          ],
+          0.55 * PU,
+          0.14 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 6.25 * PU, 4.42 * PU],
+        rot: [0.16, 0, 0],
+      },
+      // Soaring brow pinnacle blade + swept ivory dorsal plume crest
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.55 * PU, 0],
+            [0.55 * PU, 0],
+            [0.32 * PU, 3.6 * PU],
+            [0, 4.6 * PU],
+            [-0.32 * PU, 3.6 * PU],
+          ],
+          0.52 * PU,
+          0.12 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 6.55 * PU, 4.35 * PU],
+        rot: [-0.26, 0, 0],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-4.2 * PU, 0],
+            [3.8 * PU, 0.3 * PU],
+            [4.8 * PU, 2.4 * PU],
+            [1.6 * PU, 2.8 * PU],
+            [-2.2 * PU, 2.2 * PU],
+            [-5.2 * PU, 1.2 * PU],
+          ],
+          0.52 * PU,
+          0.14 * PU,
+          p.secondary,
+          p.rimMain,
+        ),
+        pos: [0, 8.55 * PU, -0.35 * PU],
+        rot: [0, Math.PI * 0.5, 0],
+      },
+      // Recessed dark visor channel & golden nasal ridge
+      {
+        geo: buildCurvedPlateGeo(7.6 * PU, 1.55 * PU, 0.46 * PU, 0.30 * PU, p.shadow, p.rimDark, { taperBot: 0.96, flareOut: 0 }),
+        pos: [0, 5.42 * PU, 3.76 * PU],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.45 * PU, -1.1 * PU],
+            [0.45 * PU, -1.1 * PU],
+            [0.36 * PU, 1.25 * PU],
+            [0, 1.55 * PU],
+            [-0.36 * PU, 1.25 * PU],
+          ],
+          0.45 * PU,
+          0.10 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 4.45 * PU, 4.84 * PU],
+        rot: [-0.08, 0, 0],
+      },
+    );
+    // Glowing cyan Valkyrie visor band sitting proudly over the dark visor channel
+    em.push({
+      geo: buildCurvedPlateGeo(6.9 * PU, 0.92 * PU, 0.50 * PU, 0.26 * PU, p.glow, p.rimTrim, { taperBot: 0.96, flareOut: 0 }),
+      pos: [0, 5.18 * PU, 4.02 * PU],
+    });
+    em[em.length - 1].geo = bakeEmissiveGeo(em[em.length - 1].geo, p.glow, 0.24);
+
+    // Signature sculpted curved beveled multi-plume Valkyrie cheek-wings!
+    for (const s of SIDES) {
+      // Golden temple clasp
+      op.push({
+        geo: buildGemGeo(0.75 * PU, 1.35 * PU, 1.25 * PU, 6, p.trim, p.rimTrim, false),
+        pos: [s * 4.78 * PU, 5.45 * PU, 0.55 * PU],
+        rot: [0.16, 0, s * -0.14],
+      });
+      // 4 graduated swept feather blades per cheek-wing fanning up and back to 12.8*PU
+      const plumes: readonly [len: number, w: number, y: number, z: number, tiltZ: number, kind: 'sec' | 'trim' | 'glow'][] = [
+        [7.2, 1.55, 5.85, -0.25, -0.58, 'sec'],
+        [6.1, 1.35, 5.35, -0.55, -0.46, 'trim'],
+        [5.0, 1.20, 4.85, -0.70, -0.34, 'sec'],
+        [4.1, 0.95, 4.45, -0.60, -0.24, 'glow'],
+      ];
+      for (const [len, w, py, pz, tiltZ, kind] of plumes) {
+        const pts: [number, number][] = [
+          [0, -0.3 * PU],
+          [s * (w * 0.65) * PU, len * 0.28 * PU],
+          [s * (w * 0.92) * PU, len * 0.72 * PU],
+          [s * (w * 0.28) * PU, len * PU],
+          [s * (-w * 0.22) * PU, len * 0.68 * PU],
+          [s * (-w * 0.35) * PU, len * 0.20 * PU],
+        ];
+        if (s < 0) pts.reverse();
+        const isGlow = kind === 'glow';
+        const col = kind === 'sec' ? p.secondary : kind === 'trim' ? p.trim : p.glow;
+        const rim = kind === 'trim' ? p.rimTrim : p.rimMain;
+        const piece: SculptTransform = {
+          geo: buildBeveledShapeGeo(pts, 0.34 * PU, 0.09 * PU, col, rim, { emissive: isGlow }),
+          pos: [s * 4.75 * PU, py * PU, pz * PU],
+          rot: [0.42, s * -0.32, s * tiltZ],
+        };
+        if (isGlow) em.push(piece);
+        else op.push(piece);
+      }
+    }
+  } else if (p.arch === 'duelist') {
+    pushSculptHelmShell(op, p, { fullJaw: true });
+    // Swept dorsal obsidian fin-crest + razor brow overhang + nasal blade
+    op.push(
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-4.6 * PU, -0.2 * PU],
+            [2.4 * PU, 0.1 * PU],
+            [3.2 * PU, 2.0 * PU],
+            [-0.4 * PU, 2.6 * PU],
+            [-5.2 * PU, 1.7 * PU],
+          ],
+          0.44 * PU,
+          0.12 * PU,
+          p.secondary,
+          p.rimMain,
+        ),
+        pos: [0, 8.65 * PU, -0.75 * PU],
+        rot: [0, Math.PI * 0.5, 0],
+      },
+      {
+        geo: buildCurvedPlateGeo(7.6 * PU, 1.55 * PU, 0.44 * PU, 0.30 * PU, p.shadow, p.rimDark, { taperBot: 0.94, flareOut: 0 }),
+        pos: [0, 5.38 * PU, 3.74 * PU],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.46 * PU, -1.35 * PU],
+            [0.46 * PU, -1.35 * PU],
+            [0.24 * PU, 1.45 * PU],
+            [0, 1.75 * PU],
+            [-0.24 * PU, 1.45 * PU],
+          ],
+          0.48 * PU,
+          0.10 * PU,
+          p.main,
+          p.rimMain,
+        ),
+        pos: [0, 4.42 * PU, 4.86 * PU],
+        rot: [-0.10, 0, 0],
+      },
+    );
+    for (const s of SIDES) {
+      // Twin razor V-angled magenta-crimson visor slits proudly proud of the dark visor channel
+      em.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-1.55 * PU, -0.26 * PU],
+            [1.55 * PU, -0.26 * PU],
+            [1.38 * PU, 0.32 * PU],
+            [-1.38 * PU, 0.32 * PU],
+          ],
+          0.30 * PU,
+          0.07 * PU,
+          p.glow,
+          p.rimTrim,
+          { emissive: true },
+        ),
+        pos: [s * 1.88 * PU, 4.62 * PU, 4.66 * PU],
+        rot: [0, s * -0.28, s * 0.24],
+      });
+      // Serrated obsidian cheek-blades flaring forward/down along jaw
+      const cheekPts: [number, number][] = [
+        [0, 0],
+        [2.3 * PU, -0.4 * PU],
+        [2.8 * PU, -1.6 * PU],
+        [1.1 * PU, -2.9 * PU],
+        [-0.3 * PU, -1.4 * PU],
+      ];
+      op.push({
+        geo: buildBeveledShapeGeo(cheekPts, 0.34 * PU, 0.09 * PU, p.secondary, p.rimMain),
+        pos: [s * 4.55 * PU, 4.25 * PU, 1.25 * PU],
+        rot: [0.12, s * -0.42 + (s < 0 ? Math.PI : 0), s * 0.14],
+      });
+      // Twin sweeping demonic curved horns rising to ~14.0*PU!
+      const hornPos: [number, number, number] = [s * 3.05 * PU, 6.85 * PU, 2.55 * PU];
+      const hornRot: [number, number, number] = [-0.14, 0, s * -0.18];
+      op.push({
+        geo: buildCurvedHornGeo(
+          6.85 * PU,
+          0.95 * PU,
+          s * 3.25 * PU,
+          0.65 * PU,
+          -3.65 * PU,
+          9,
+          6,
+          p.main,
+          p.rimTrim,
+        ),
+        pos: hornPos,
+        rot: hornRot,
+      });
+      // Seamless glowing crimson horn-tip flare sleeve sharing the exact main horn spine & transform
+      em.push({
+        geo: buildCurvedHornTipGeo(
+          6.85 * PU,
+          0.95 * PU,
+          s * 3.25 * PU,
+          0.65 * PU,
+          -3.65 * PU,
+          0.62,
+          5,
+          6,
+          p.glow,
+        ),
+        pos: hornPos,
+        rot: hornRot,
+      });
+    }
+  } else if (p.arch === 'stormcaller') {
+    pushSculptHelmShell(op, p);
+    // Dark recessed visor channel + silver nasal lightning-ridge
+    op.push(
+      {
+        geo: buildCurvedPlateGeo(7.5 * PU, 1.55 * PU, 0.44 * PU, 0.30 * PU, p.shadow, p.rimDark, { taperBot: 0.95, flareOut: 0 }),
+        pos: [0, 5.42 * PU, 3.74 * PU],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.42 * PU, -1.25 * PU],
+            [0.42 * PU, -1.25 * PU],
+            [0.38 * PU, 1.35 * PU],
+            [0, 1.65 * PU],
+            [-0.38 * PU, 1.35 * PU],
+          ],
+          0.45 * PU,
+          0.10 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 4.45 * PU, 4.86 * PU],
+      },
+      // Central beveled zigzag lightning crown spire (silver base + glowing electric tip)
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.65 * PU, 0],
+            [0.65 * PU, 0],
+            [0.15 * PU, 2.2 * PU],
+            [0.85 * PU, 2.35 * PU],
+            [-0.15 * PU, 4.65 * PU],
+            [-0.55 * PU, 2.65 * PU],
+            [-0.10 * PU, 2.45 * PU],
+          ],
+          0.44 * PU,
+          0.10 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 7.25 * PU, 3.85 * PU],
+        rot: [-0.22, 0, 0],
+      },
+    );
+    em.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-0.45 * PU, 0],
+          [0.45 * PU, 0],
+          [0.08 * PU, 2.1 * PU],
+          [0.55 * PU, 2.2 * PU],
+          [-0.08 * PU, 4.15 * PU],
+          [-0.40 * PU, 2.4 * PU],
+        ],
+        0.34 * PU,
+        0.08 * PU,
+        p.glow,
+        p.rimTrim,
+        { emissive: true },
+      ),
+      pos: [0, 9.25 * PU, 3.40 * PU],
+      rot: [-0.18, 0, 0],
+    });
+    for (const s of SIDES) {
+      // Crackling electric-blue optical visors proudly framed in front of the dark channel
+      em.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-1.42 * PU, -0.32 * PU],
+            [1.42 * PU, -0.32 * PU],
+            [1.26 * PU, 0.38 * PU],
+            [-1.26 * PU, 0.38 * PU],
+          ],
+          0.30 * PU,
+          0.07 * PU,
+          p.glow,
+          p.rimTrim,
+          { emissive: true },
+        ),
+        pos: [s * 1.85 * PU, 4.64 * PU, 4.66 * PU],
+        rot: [0, s * -0.26, s * 0.16],
+      });
+      // Sculpted temple conductor coils
+      op.push({
+        geo: buildLoftedRingGeo(1.15 * PU, 0.34 * PU, 8, 6, p.trim, p.rimTrim),
+        pos: [s * 4.78 * PU, 5.75 * PU, 0.35 * PU],
+        rot: [0, Math.PI * 0.5, 0],
+      });
+      // Forked beveled lightning crown prongs sweeping up from temples
+      const forkPts: [number, number][] = [
+        [0, 0],
+        [s * 1.15 * PU, 1.8 * PU],
+        [s * 0.45 * PU, 2.2 * PU],
+        [s * 1.85 * PU, 5.2 * PU],
+        [s * 0.65 * PU, 3.6 * PU],
+        [s * -0.15 * PU, 2.4 * PU],
+        [s * -0.45 * PU, 0.5 * PU],
+      ];
+      if (s < 0) forkPts.reverse();
+      op.push({
+        geo: buildBeveledShapeGeo(forkPts, 0.42 * PU, 0.10 * PU, p.trim, p.rimTrim),
+        pos: [s * 3.85 * PU, 6.75 * PU, 1.55 * PU],
+        rot: [-0.24, s * -0.18, s * -0.22],
+      });
+      em.push({
+        geo: buildBeveledShapeGeo(forkPts, 0.28 * PU, 0.08 * PU, p.glow, p.rimTrim, { emissive: true }),
+        pos: [s * 4.35 * PU, 8.25 * PU, 1.05 * PU],
+        rot: [-0.22, s * -0.18, s * -0.18],
+      });
+      // Rear forked lightning antenna
+      op.push({
+        geo: buildCurvedHornGeo(4.2 * PU, 0.52 * PU, s * 1.85 * PU, 0.35 * PU, -2.1 * PU, 6, 5, p.trim, p.rimTrim),
+        pos: [s * 4.35 * PU, 6.45 * PU, -1.15 * PU],
+      });
+    }
+  } else if (p.arch === 'crucible') {
+    const visorCol: RGB = [1.0, 0.95, 0.72];
+    pushSculptHelmShell(op, p, { wide: 0.25, fullJaw: true });
+    // Heavy chin bastion golden trim & dark recessed T-visor frame
+    op.push(
+      {
+        geo: buildCurvedPlateGeo(7.9 * PU, 1.85 * PU, 0.42 * PU, 0.30 * PU, p.shadow, p.rimDark, { taperBot: 0.94, flareOut: 0 }),
+        pos: [0, 5.52 * PU, 3.82 * PU],
+      },
+      {
+        geo: buildCurvedPlateGeo(7.4 * PU, 0.85 * PU, 0.54 * PU, 0.40 * PU, p.trim, p.rimTrim, { taperBot: 0.86, flareOut: 0.05 }),
+        pos: [0, 1.28 * PU, 4.02 * PU],
+        rot: [0.10, 0, 0],
+      },
+    );
+    // Blazing white-gold T-visor (horizontal bar + vertical furnace slit) sitting crisply proud of the dark frame
+    em.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-3.45 * PU, 0.62 * PU],
+          [3.45 * PU, 0.62 * PU],
+          [3.25 * PU, -0.42 * PU],
+          [0.64 * PU, -0.42 * PU],
+          [0.50 * PU, -3.15 * PU],
+          [-0.50 * PU, -3.15 * PU],
+          [-0.64 * PU, -0.42 * PU],
+          [-3.25 * PU, -0.42 * PU],
+        ],
+        0.38 * PU,
+        0.09 * PU,
+        visorCol,
+        p.rimTrim,
+        { emissive: true },
+      ),
+      pos: [0, 4.78 * PU, 4.76 * PU],
+    });
+    // Cheek-bastion golden intake bars + ember vents
+    for (const s of SIDES) {
+      op.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-1.35 * PU, -0.45 * PU],
+            [1.35 * PU, -0.45 * PU],
+            [1.15 * PU, 0.50 * PU],
+            [-1.15 * PU, 0.50 * PU],
+          ],
+          0.44 * PU,
+          0.10 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [s * 4.78 * PU, 3.15 * PU, 2.35 * PU],
+        rot: [0.10, s * Math.PI * 0.36, 0],
+      });
+      em.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.95 * PU, -0.32 * PU],
+            [0.95 * PU, -0.32 * PU],
+            [0.85 * PU, 0.32 * PU],
+            [-0.85 * PU, 0.32 * PU],
+          ],
+          0.26 * PU,
+          0.07 * PU,
+          p.glow,
+          p.rimTrim,
+          { emissive: true },
+        ),
+        pos: [s * 4.72 * PU, 4.45 * PU, 1.55 * PU],
+        rot: [0, s * Math.PI * 0.44, 0],
+      });
+    }
+    // 7-ray beveled radial molten solar sun-crown fanning across the greathelm!
+    const rays: readonly number[] = [-0.84, -0.56, -0.28, 0, 0.28, 0.56, 0.84];
+    for (let i = 0; i < rays.length; i++) {
+      const a = rays[i];
+      const dist = Math.abs(i - 3);
+      const rayH = (5.0 - dist * 0.72) * PU;
+      const rayW = (dist === 0 ? 0.82 : 0.64) * PU;
+      const rayPts: [number, number][] = [
+        [-rayW, 0],
+        [rayW, 0],
+        [rayW * 0.42, rayH * 0.68],
+        [0, rayH],
+        [-rayW * 0.42, rayH * 0.68],
+      ];
+      const rx = Math.sin(a) * 3.85 * PU;
+      const ry = 7.45 * PU + Math.cos(a) * 1.45 * PU;
+      const rz = (2.35 - dist * 0.34) * PU;
+      op.push({
+        geo: buildBeveledShapeGeo(rayPts, 0.44 * PU, 0.11 * PU, p.trim, p.rimTrim),
+        pos: [rx, ry, rz],
+        rot: [-0.20, 0, -a],
+      });
+      if (dist <= 1) {
+        const innerPts: [number, number][] = [
+          [-rayW * 0.45, 0.4 * PU],
+          [rayW * 0.45, 0.4 * PU],
+          [0, rayH * 0.92],
+        ];
+        em.push({
+          geo: buildBeveledShapeGeo(innerPts, 0.48 * PU, 0.08 * PU, dist === 0 ? visorCol : p.glow, p.rimTrim, { emissive: true }),
+          pos: [rx, ry, rz + 0.08 * PU],
+          rot: [-0.20, 0, -a],
+        });
+      }
+    }
+  } else if (p.arch === 'melee') {
+    const highTier = p.tier >= 5;
+    pushSculptHelmShell(op, p, { fullJaw: true });
+    // Swept dorsal knight crest fin + beveled nasal guard + visor slit
+    op.push(
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-4.1 * PU, 0],
+            [3.2 * PU, 0.1 * PU],
+            [3.8 * PU, 2.0 * PU],
+            [0.2 * PU, 2.4 * PU],
+            [-4.6 * PU, 1.4 * PU],
+          ],
+          0.46 * PU,
+          0.12 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 8.60 * PU, -0.35 * PU],
+        rot: [0, Math.PI * 0.5, 0],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.52 * PU, -1.45 * PU],
+            [0.52 * PU, -1.45 * PU],
+            [0.42 * PU, 1.35 * PU],
+            [0, 1.65 * PU],
+            [-0.42 * PU, 1.35 * PU],
+          ],
+          0.46 * PU,
+          0.10 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 4.15 * PU, 4.74 * PU],
+        rot: [-0.08, 0, 0],
+      },
+    );
+    const visorGeo = buildCurvedPlateGeo(6.8 * PU, 1.05 * PU, 0.86 * PU, 0.30 * PU, highTier ? p.glow : p.shadow, p.rimTrim, { taperBot: 0.94, flareOut: 0 });
+    if (highTier) {
+      em.push({ geo: bakeEmissiveGeo(visorGeo, p.glow, 0.22), pos: [0, 5.10 * PU, 4.15 * PU] });
+    } else {
+      op.push({ geo: visorGeo, pos: [0, 5.10 * PU, 4.15 * PU] });
+    }
+  } else if (p.arch === 'ranged') {
+    // Sculpted hooded scout cowl with pointed back tip & overhanging brim
+    pushSculptHelmShell(op, p, { browBand: false });
+    op.push(
+      // Peaked hood overhang brim
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-4.5 * PU, 0],
+            [4.5 * PU, 0],
+            [3.4 * PU, 1.45 * PU],
+            [0, 1.95 * PU],
+            [-3.4 * PU, 1.45 * PU],
+          ],
+          0.45 * PU,
+          0.12 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 6.45 * PU, 4.55 * PU],
+        rot: [1.18, 0, 0],
+      },
+      // Tapered swept back hood point
+      {
+        geo: buildCurvedHornGeo(3.6 * PU, 2.2 * PU, 0, -0.8 * PU, -2.2 * PU, 5, 6, p.secondary, p.rimMain),
+        pos: [0, 7.65 * PU, -3.45 * PU],
+        rot: [-1.15, 0, 0],
+      },
+      // Lower face-scarf wrap
+      {
+        geo: buildCurvedPlateGeo(7.4 * PU, 2.0 * PU, 0.92 * PU, 0.42 * PU, p.secondary, p.rimMain, { taperBot: 0.82, flareOut: 0.04 }),
+        pos: [0, 2.55 * PU, 3.88 * PU],
+        rot: [0.10, 0, 0],
+      },
+      // Tactical rangefinder monocle housing over right eye (-X)
+      {
+        geo: buildLoftedRingGeo(1.12 * PU, 0.30 * PU, 8, 6, p.trim, p.rimTrim),
+        pos: [-1.95 * PU, 4.65 * PU, 4.65 * PU],
+        rot: [0, -0.20, 0],
+      },
+    );
+    em.push({
+      geo: buildGemGeo(0.92 * PU, 0.82 * PU, 0.34 * PU, 8, p.glow, p.rimTrim, true),
+      pos: [-1.95 * PU, 4.65 * PU, 4.72 * PU],
+      rot: [0, -0.20, 0],
+    });
+  } else if (p.arch === 'magic') {
+    // Sculpted arcane circlet crown + crescent wings + floating glowing brow crystal
+    op.push(
+      {
+        geo: buildLoftedArmorGeo(
+          [
+            { y: 5.55 * PU, rx: 4.48 * PU, rz: 4.55 * PU, frontCrest: 0.22 * PU },
+            { y: 6.25 * PU, rx: 4.64 * PU, rz: 4.72 * PU, frontCrest: 0.30 * PU },
+            { y: 6.95 * PU, rx: 4.52 * PU, rz: 4.60 * PU, frontCrest: 0.24 * PU },
+          ],
+          10,
+          p.main,
+          p.rimMain,
+          { capTop: false, capBottom: false, aoStrength: 0.14, metallicSpec: 0.42 },
+        ),
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-1.15 * PU, 0],
+            [1.15 * PU, 0],
+            [0.65 * PU, 2.2 * PU],
+            [0, 3.35 * PU],
+            [-0.65 * PU, 2.2 * PU],
+          ],
+          0.44 * PU,
+          0.11 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 6.45 * PU, 4.48 * PU],
+        rot: [-0.18, 0, 0],
+      },
+    );
+    em.push({
+      geo: buildGemGeo(0.92 * PU, 1.35 * PU, 0.82 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 7.85 * PU, 5.15 * PU],
+      rot: [0.18, 0.35, 0],
+    });
+    for (const s of SIDES) {
+      const wingPts: [number, number][] = [
+        [0, 0],
+        [s * 1.45 * PU, 1.85 * PU],
+        [s * 1.85 * PU, 4.25 * PU],
+        [s * 0.55 * PU, 3.35 * PU],
+        [s * -0.25 * PU, 1.45 * PU],
+      ];
+      if (s < 0) wingPts.reverse();
+      op.push({
+        geo: buildBeveledShapeGeo(wingPts, 0.38 * PU, 0.10 * PU, p.main, p.rimMain),
+        pos: [s * 4.35 * PU, 6.25 * PU, 1.25 * PU],
+        rot: [-0.20, s * -0.24, s * -0.22],
+      });
+      em.push({
+        geo: buildGemGeo(0.45 * PU, 1.15 * PU, 0.42 * PU, 6, p.glow, p.rimTrim, true),
+        pos: [s * 5.25 * PU, 9.65 * PU, 0.75 * PU],
+        rot: [-0.16, 0, s * -0.22],
+      });
+    }
+  } else if (p.arch === 'summon') {
+    pushSculptHelmShell(op, p);
+    // Angular ritual totem face-mask plate + glowing spirit third-eye + twin curved ritual horns
+    op.push(
+      {
+        geo: buildCurvedPlateGeo(7.6 * PU, 4.25 * PU, 0.92 * PU, 0.44 * PU, p.secondary, p.rimMain, {
+          taperBot: 0.70,
+          flareOut: 0.04,
+          notchBot: 0.42 * PU,
+        }),
+        pos: [0, 6.15 * PU, 3.92 * PU],
+        rot: [-0.04, 0, 0],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [0, 1.45 * PU],
+            [1.35 * PU, 0],
+            [0, -1.25 * PU],
+            [-1.35 * PU, 0],
+          ],
+          0.44 * PU,
+          0.11 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 7.65 * PU, 4.42 * PU],
+        rot: [-0.18, 0, 0],
+      },
+    );
+    em.push({
+      geo: buildGemGeo(0.88 * PU, 1.15 * PU, 0.48 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 5.25 * PU, 4.88 * PU],
+    });
+    for (const s of SIDES) {
+      op.push({
+        geo: buildCurvedHornGeo(5.6 * PU, 0.78 * PU, s * 2.25 * PU, 0.45 * PU, -2.15 * PU, 7, 6, p.trim, p.rimTrim),
+        pos: [s * 3.15 * PU, 7.15 * PU, 2.05 * PU],
+        rot: [-0.18, 0, s * -0.20],
+      });
+      em.push({
+        geo: buildGemGeo(0.42 * PU, 0.95 * PU, 0.42 * PU, 6, p.glow, p.rimTrim, true),
+        pos: [s * 5.25 * PU, 12.15 * PU, 0.15 * PU],
+      });
+    }
+  } else {
+    // hide: rugged sculpted leather tracker cap with stitched brim & ear flaps (ZERO emissive)
+    pushSculptHelmShell(op, p, { browBand: true });
+    op.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-4.2 * PU, 0],
+          [4.2 * PU, 0],
+          [3.4 * PU, 1.15 * PU],
+          [0, 1.45 * PU],
+          [-3.4 * PU, 1.15 * PU],
+        ],
+        0.38 * PU,
+        0.10 * PU,
+        p.trim,
+        p.rimTrim,
+      ),
+      pos: [0, 5.85 * PU, 4.55 * PU],
+      rot: [1.30, 0, 0],
+    });
+  }
+
+  return makeArmorPiece(op, em, p.emGain);
+}
+
+function buildSculptChest(p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  const em: SculptTransform[] = [];
+
+  if (p.arch === 'skydancer') {
+    pushSculptCuirassBase(op, p);
+    // Gilded V-chevron breastplate ribs + diamond bezel + glowing diamond wind-core
+    op.push(
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-4.2 * PU, 1.65 * PU],
+            [-0.4 * PU, -1.15 * PU],
+            [0, -1.35 * PU],
+            [0.4 * PU, -1.15 * PU],
+            [4.2 * PU, 1.65 * PU],
+            [3.7 * PU, 2.35 * PU],
+            [0, -0.35 * PU],
+            [-3.7 * PU, 2.35 * PU],
+          ],
+          0.46 * PU,
+          0.12 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 3.65 * PU, 2.95 * PU],
+        rot: [-0.06, 0, 0],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [0, 1.55 * PU],
+            [1.45 * PU, 0],
+            [0, -1.55 * PU],
+            [-1.45 * PU, 0],
+          ],
+          0.48 * PU,
+          0.14 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 3.65 * PU, 3.05 * PU],
+      },
+    );
+    em.push({
+      geo: buildGemGeo(0.95 * PU, 1.15 * PU, 0.48 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 3.65 * PU, 3.24 * PU],
+    });
+    for (const s of SIDES) {
+      // Lower glowing V-chevron aero strips
+      em.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-1.35 * PU, -0.26 * PU],
+            [1.35 * PU, -0.26 * PU],
+            [1.25 * PU, 0.26 * PU],
+            [-1.25 * PU, 0.26 * PU],
+          ],
+          0.30 * PU,
+          0.07 * PU,
+          p.glow,
+          p.rimTrim,
+          { emissive: true },
+        ),
+        pos: [s * 1.75 * PU, 1.05 * PU, 2.86 * PU],
+        rot: [-0.05, s * 0.18, s * 0.42],
+      });
+    }
+  } else if (p.arch === 'duelist') {
+    pushSculptCuirassBase(op, p, { gorgetH: 7.0 });
+    // Dramatic soaring flared gothic back-collar behind neck
+    op.push(
+      {
+        geo: buildCurvedPlateGeo(8.8 * PU, 3.85 * PU, 1.25 * PU, 0.44 * PU, p.secondary, p.rimMain, {
+          taperBot: 0.78,
+          flareOut: 0.20,
+          notchBot: 0.35 * PU,
+        }),
+        pos: [0, 9.15 * PU, -2.55 * PU],
+        rot: [-0.28, Math.PI, 0],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-4.6 * PU, 0],
+            [4.6 * PU, 0],
+            [5.1 * PU, 0.75 * PU],
+            [0, 1.25 * PU],
+            [-5.1 * PU, 0.75 * PU],
+          ],
+          0.38 * PU,
+          0.10 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 8.95 * PU, -3.15 * PU],
+        rot: [-0.28, 0, 0],
+      },
+    );
+    // Asymmetric crimson-magenta eclipse fracture slash across sternum
+    em.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-0.55 * PU, -2.35 * PU],
+          [0.35 * PU, -2.25 * PU],
+          [0.65 * PU, 0.25 * PU],
+          [1.35 * PU, 0.65 * PU],
+          [0.55 * PU, 2.45 * PU],
+          [-0.45 * PU, 2.25 * PU],
+          [-0.25 * PU, 0.45 * PU],
+          [-0.95 * PU, -0.15 * PU],
+        ],
+        0.38 * PU,
+        0.09 * PU,
+        p.glow,
+        p.rimTrim,
+        { emissive: true },
+      ),
+      pos: [0.15 * PU, 3.45 * PU, 3.12 * PU],
+      rot: [0, 0, -0.28],
+    });
+    // Split gothic swallowtail rear coat-tails
+    for (const s of SIDES) {
+      op.push({
+        geo: buildCurvedPlateGeo(3.2 * PU, 4.6 * PU, 0.52 * PU, 0.34 * PU, p.secondary, p.rimMain, {
+          taperBot: 0.42,
+          flareOut: 0.16,
+          notchBot: 0.65 * PU,
+        }),
+        pos: [s * 2.15 * PU, -0.65 * PU, -2.55 * PU],
+        rot: [-0.24, Math.PI, s * -0.12],
+      });
+    }
+  } else if (p.arch === 'stormcaller') {
+    pushSculptCuirassBase(op, p);
+    // Silver arc-reactor bezel + glowing electric-blue core gem
+    op.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [0, 1.65 * PU],
+          [1.65 * PU, 0],
+          [0, -1.65 * PU],
+          [-1.65 * PU, 0],
+        ],
+        0.48 * PU,
+        0.13 * PU,
+        p.trim,
+        p.rimTrim,
+      ),
+      pos: [0, 3.45 * PU, 3.04 * PU],
+    });
+    em.push({
+      geo: buildGemGeo(1.05 * PU, 1.15 * PU, 0.52 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 3.45 * PU, 3.24 * PU],
+    });
+    for (const s of SIDES) {
+      op.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-1.65 * PU, -0.32 * PU],
+            [1.65 * PU, -0.32 * PU],
+            [1.55 * PU, 0.32 * PU],
+            [-1.55 * PU, 0.32 * PU],
+          ],
+          0.38 * PU,
+          0.09 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [s * 2.15 * PU, 4.65 * PU, 2.98 * PU],
+        rot: [-0.08, s * 0.20, s * 0.44],
+      });
+      em.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-1.35 * PU, -0.24 * PU],
+            [1.35 * PU, -0.24 * PU],
+            [1.25 * PU, 0.24 * PU],
+            [-1.25 * PU, 0.24 * PU],
+          ],
+          0.28 * PU,
+          0.07 * PU,
+          p.glow,
+          p.rimTrim,
+          { emissive: true },
+        ),
+        pos: [s * 1.95 * PU, 1.95 * PU, 2.86 * PU],
+        rot: [-0.04, s * 0.16, s * -0.40],
+      });
+    }
+    // SIGNATURE 3D DORSAL TEMPEST HALO RING (12-sided lofted ring + 4 beveled cardinal conductor spikes!)
+    const haloR = 5.55 * PU;
+    const haloY = 8.85 * PU;
+    const haloZ = -5.55 * PU;
+    em.push({
+      geo: buildLoftedRingGeo(haloR, 0.42 * PU, 12, 6, p.glow, p.rimTrim, { emissive: true, flatZ: 0.78 }),
+      pos: [0, haloY, haloZ],
+      rot: [0.16, 0, 0],
+    });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const nx = Math.cos(a) * haloR;
+      const ny = haloY + Math.sin(a) * haloR;
+      const nz = haloZ - Math.sin(a) * haloR * Math.sin(0.16);
+      // Silver cardinal node housing
+      op.push({
+        geo: buildGemGeo(0.75 * PU, 0.75 * PU, 0.62 * PU, 6, p.trim, p.rimTrim, false),
+        pos: [nx, ny, nz],
+      });
+      // Razor beveled cardinal conductor spike projecting radially outward
+      const spikePts: [number, number][] = [
+        [-0.46 * PU, 0],
+        [0.46 * PU, 0],
+        [0.24 * PU, 1.85 * PU],
+        [0, 2.55 * PU],
+        [-0.24 * PU, 1.85 * PU],
+      ];
+      op.push({
+        geo: buildBeveledShapeGeo(spikePts, 0.40 * PU, 0.10 * PU, p.trim, p.rimTrim),
+        pos: [Math.cos(a) * (haloR + 0.35 * PU), haloY + Math.sin(a) * (haloR + 0.35 * PU), nz],
+        rot: [0.16, 0, a - Math.PI * 0.5],
+      });
+    }
+  } else if (p.arch === 'crucible') {
+    const whiteGold: RGB = [1.0, 0.94, 0.68];
+    pushSculptCuirassBase(op, p, { heavy: 0.25, gorgetH: 7.10 });
+    // Sculpted molten furnace core + forged obsidian furnace grate straddling cleanly in front!
+    op.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-2.35 * PU, -2.05 * PU],
+          [2.35 * PU, -2.05 * PU],
+          [2.55 * PU, 1.95 * PU],
+          [0, 2.45 * PU],
+          [-2.55 * PU, 1.95 * PU],
+        ],
+        0.52 * PU,
+        0.14 * PU,
+        p.shadow,
+        p.rimDark,
+      ),
+      pos: [0, 3.35 * PU, 2.95 * PU],
+    });
+    em.push(
+      {
+        geo: buildCurvedPlateGeo(3.65 * PU, 3.25 * PU, 0.45 * PU, 0.34 * PU, p.glow, p.rimTrim, { taperBot: 0.92, flareOut: 0 }),
+        pos: [0, 4.95 * PU, 2.92 * PU],
+      },
+      {
+        geo: buildGemGeo(1.05 * PU, 1.15 * PU, 0.38 * PU, 6, whiteGold, p.rimTrim, true),
+        pos: [0, 3.35 * PU, 3.22 * PU],
+      },
+    );
+    em[em.length - 2].geo = bakeEmissiveGeo(em[em.length - 2].geo, p.glow, 0.24);
+
+    // Forged obsidian furnace grate bars (2 horizontal + 2 vertical beveled ironwork bars)
+    for (const gy of [2.35, 4.35]) {
+      op.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-2.25 * PU, -0.28 * PU],
+            [2.25 * PU, -0.28 * PU],
+            [2.15 * PU, 0.28 * PU],
+            [-2.15 * PU, 0.28 * PU],
+          ],
+          0.36 * PU,
+          0.08 * PU,
+          p.shadow,
+          p.rimMain,
+        ),
+        pos: [0, gy * PU, 3.42 * PU],
+      });
+    }
+    for (const gx of [-1.05, 1.05]) {
+      op.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.26 * PU, -1.85 * PU],
+            [0.26 * PU, -1.85 * PU],
+            [0.26 * PU, 1.85 * PU],
+            [-0.26 * PU, 1.85 * PU],
+          ],
+          0.34 * PU,
+          0.08 * PU,
+          p.shadow,
+          p.rimMain,
+        ),
+        pos: [gx * PU, 3.35 * PU, 3.40 * PU],
+      });
+    }
+    // Dorsal furnace exhaust vents on back (-Z)
+    for (const s of SIDES) {
+      op.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-1.15 * PU, -1.35 * PU],
+            [1.15 * PU, -1.35 * PU],
+            [1.35 * PU, 1.35 * PU],
+            [-1.35 * PU, 1.35 * PU],
+          ],
+          0.62 * PU,
+          0.14 * PU,
+          p.shadow,
+          p.rimDark,
+        ),
+        pos: [s * 2.35 * PU, 4.35 * PU, -3.05 * PU],
+        rot: [0.18, s * -0.18, 0],
+      });
+      em.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.68 * PU, -0.92 * PU],
+            [0.68 * PU, -0.92 * PU],
+            [0.78 * PU, 0.92 * PU],
+            [-0.78 * PU, 0.92 * PU],
+          ],
+          0.32 * PU,
+          0.08 * PU,
+          p.glow,
+          p.rimTrim,
+          { emissive: true },
+        ),
+        pos: [s * 2.35 * PU, 4.35 * PU, -3.28 * PU],
+        rot: [0.18, s * -0.18, 0],
+      });
+    }
+  } else if (p.arch === 'melee') {
+    const highTier = p.tier >= 5;
+    pushSculptCuirassBase(op, p);
+    const emb = buildGemGeo(1.05 * PU, 1.25 * PU, 0.48 * PU, 6, highTier ? p.glow : p.trim, p.rimTrim, highTier);
+    if (highTier) em.push({ geo: emb, pos: [0, 3.45 * PU, 3.12 * PU] });
+    else op.push({ geo: emb, pos: [0, 3.45 * PU, 3.12 * PU] });
+  } else if (p.arch === 'ranged') {
+    pushSculptCuirassBase(op, p, { heavy: -0.10 });
+    // Diagonal scout bandolier + 3 sculpted utility pouches
+    op.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-0.68 * PU, -4.4 * PU],
+          [0.68 * PU, -4.4 * PU],
+          [0.68 * PU, 4.4 * PU],
+          [-0.68 * PU, 4.4 * PU],
+        ],
+        0.38 * PU,
+        0.10 * PU,
+        p.trim,
+        p.rimTrim,
+      ),
+      pos: [0, 2.85 * PU, 2.95 * PU],
+      rot: [0, 0, -0.58],
+    });
+    for (const [px, py] of [[-1.7, 1.45], [0.05, 2.85], [1.65, 4.25]] as const) {
+      op.push({
+        geo: buildLoftedArmorGeo(
+          [
+            { y: -0.78 * PU, rx: 0.72 * PU, rz: 0.45 * PU },
+            { y: 0, rx: 0.82 * PU, rz: 0.52 * PU, frontCrest: 0.10 * PU },
+            { y: 0.78 * PU, rx: 0.74 * PU, rz: 0.46 * PU },
+          ],
+          6,
+          p.secondary,
+          p.rimMain,
+        ),
+        pos: [px * PU, py * PU, 3.05 * PU],
+        rot: [0, 0, -0.22],
+      });
+    }
+  } else if (p.arch === 'magic') {
+    pushSculptCuirassBase(op, p, { heavy: -0.05, gorgetH: 7.0 });
+    // Flared arcane back collar + vertical rune stole + glowing sternum focus gem
+    op.push(
+      {
+        geo: buildCurvedPlateGeo(8.2 * PU, 2.85 * PU, 1.05 * PU, 0.40 * PU, p.trim, p.rimTrim, { taperBot: 0.82, flareOut: 0.16 }),
+        pos: [0, 8.25 * PU, -2.50 * PU],
+        rot: [-0.24, Math.PI, 0],
+      },
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.85 * PU, -3.5 * PU],
+            [0.85 * PU, -3.5 * PU],
+            [0.95 * PU, 3.5 * PU],
+            [-0.95 * PU, 3.5 * PU],
+          ],
+          0.34 * PU,
+          0.09 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [0, 2.45 * PU, 2.94 * PU],
+      },
+    );
+    em.push({
+      geo: buildGemGeo(1.0 * PU, 1.25 * PU, 0.52 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 3.45 * PU, 3.22 * PU],
+    });
+  } else if (p.arch === 'summon') {
+    pushSculptCuirassBase(op, p, { heavy: -0.05 });
+    // Carved ritual chest totem frame + glowing spirit sigil
+    op.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [0, 1.85 * PU],
+          [1.35 * PU, 0.45 * PU],
+          [1.15 * PU, -1.65 * PU],
+          [0, -2.05 * PU],
+          [-1.15 * PU, -1.65 * PU],
+          [-1.35 * PU, 0.45 * PU],
+        ],
+        0.44 * PU,
+        0.12 * PU,
+        p.trim,
+        p.rimTrim,
+      ),
+      pos: [0, 3.25 * PU, 3.04 * PU],
+    });
+    em.push({
+      geo: buildGemGeo(0.85 * PU, 1.35 * PU, 0.48 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 3.25 * PU, 3.26 * PU],
+    });
+  } else {
+    // hide: rugged leather tracker vest + crossed chest strap (ZERO emissive)
+    pushSculptCuirassBase(op, p, { heavy: -0.14, gorgetH: 6.45 });
+    op.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-0.60 * PU, -4.1 * PU],
+          [0.60 * PU, -4.1 * PU],
+          [0.60 * PU, 4.1 * PU],
+          [-0.60 * PU, 4.1 * PU],
+        ],
+        0.36 * PU,
+        0.09 * PU,
+        p.trim,
+        p.rimTrim,
+      ),
+      pos: [0, 2.75 * PU, 2.90 * PU],
+      rot: [0, 0, 0.45],
+    });
+  }
+
+  return makeArmorPiece(op, em, p.emGain);
+}
+
+function buildSculptPauldron(side: -1 | 1, p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  const em: SculptTransform[] = [];
+
+  if (p.arch === 'skydancer') {
+    pushSculptPauldronBase(op, side, p, 1.04);
+    // 3 swept beveled Valkyrie wing-fins flaring up & back off shoulder
+    const fins: readonly [len: number, w: number, y: number, z: number, rz: number, kind: 'sec' | 'trim' | 'glow'][] = [
+      [5.4, 1.55, 1.55, -0.55, -0.52, 'sec'],
+      [4.3, 1.30, 0.75, -0.75, -0.36, 'trim'],
+      [3.3, 1.00, 0.05, -0.70, -0.24, 'glow'],
+    ];
+    for (const [len, w, fy, fz, rz, kind] of fins) {
+      const pts: [number, number][] = [
+        [0, -0.3 * PU],
+        [side * w * 0.7 * PU, len * 0.35 * PU],
+        [side * w * 0.85 * PU, len * 0.75 * PU],
+        [side * w * 0.20 * PU, len * PU],
+        [side * -w * 0.30 * PU, len * 0.55 * PU],
+      ];
+      if (side < 0) pts.reverse();
+      const isGlow = kind === 'glow';
+      const piece: SculptTransform = {
+        geo: buildBeveledShapeGeo(pts, 0.36 * PU, 0.09 * PU, isGlow ? p.glow : kind === 'sec' ? p.secondary : p.trim, p.rimTrim, { emissive: isGlow }),
+        pos: [side * 2.45 * PU, fy * PU, fz * PU],
+        rot: [0.22, side * -0.22, side * rz],
+      };
+      if (isGlow) em.push(piece);
+      else op.push(piece);
+    }
+  } else if (p.arch === 'duelist') {
+    if (side > 0) {
+      // Iconic asymmetric LEFT gothic spiked fortress pauldron (+1)
+      pushSculptPauldronBase(op, side, p, 1.15);
+      // Secondary lower overlapping gothic lame
+      op.push({
+        geo: buildCurvedPlateGeo(4.65 * PU, 2.75 * PU, 0.95 * PU, 0.42 * PU, p.main, p.rimMain, { taperBot: 0.72, flareOut: 0.24, notchBot: 0.38 * PU }),
+        pos: [2.55 * PU, 0.25 * PU, 0],
+        rot: [-0.34, Math.PI * 0.5, 0],
+      });
+      // Towering curved obsidian war-horn spike + razor gothic fin
+      op.push(
+        {
+          geo: buildCurvedHornGeo(5.2 * PU, 0.78 * PU, 2.35 * PU, 0.45 * PU, -0.85 * PU, 7, 6, p.secondary, p.rimMain),
+          pos: [1.85 * PU, 1.75 * PU, -0.25 * PU],
+          rot: [0.12, 0, -0.35],
+        },
+        {
+          geo: buildCurvedHornGeo(3.9 * PU, 0.60 * PU, 2.45 * PU, 0.25 * PU, 0.85 * PU, 6, 5, p.trim, p.rimTrim),
+          pos: [2.15 * PU, 1.05 * PU, 0.65 * PU],
+          rot: [-0.18, 0, -0.58],
+        },
+      );
+      // Blazing crimson eclipse fracture seam on front of pauldron
+      em.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.36 * PU, -1.35 * PU],
+            [0.36 * PU, -1.35 * PU],
+            [0.52 * PU, 1.25 * PU],
+            [-0.22 * PU, 1.45 * PU],
+          ],
+          0.32 * PU,
+          0.08 * PU,
+          p.glow,
+          p.rimTrim,
+          { emissive: true },
+        ),
+        pos: [2.35 * PU, 1.25 * PU, 2.15 * PU],
+        rot: [0, 0.38, -0.34],
+      });
+    } else {
+      // Iconic asymmetric RIGHT sleek fencing shoulder cap + agile blade-guard (-1)
+      op.push(
+        // Snug armored upper-arm rerebrace sleeve extending cleanly to elbow
+        {
+          geo: buildLoftedArmorGeo(
+            [
+              { y: -4.95 * PU, rx: 1.88 * PU, rz: 1.90 * PU },
+              { y: -3.25 * PU, rx: 2.02 * PU, rz: 2.04 * PU },
+              { y: -1.65 * PU, rx: 2.10 * PU, rz: 2.12 * PU },
+              { y: -0.05 * PU, rx: 2.16 * PU, rz: 2.18 * PU },
+            ],
+            8,
+            p.shadow,
+            p.rimDark,
+            { aoStrength: 0.26, metallicSpec: 0.24 },
+          ),
+        },
+        // Form-fitting domed obsidian shoulder cap hugging the deltoid flush
+        {
+          geo: buildLoftedArmorGeo(
+            [
+              { y: -0.35 * PU, rx: 2.26 * PU, rz: 2.28 * PU, xOff: -0.16 * PU },
+              { y: 0.55 * PU, rx: 2.38 * PU, rz: 2.38 * PU, xOff: -0.20 * PU },
+              { y: 1.45 * PU, rx: 2.04 * PU, rz: 2.06 * PU, xOff: -0.16 * PU },
+              { y: 1.98 * PU, rx: 1.24 * PU, rz: 1.32 * PU, xOff: -0.08 * PU },
+            ],
+            8,
+            p.main,
+            p.rimMain,
+            { aoStrength: 0.20, metallicSpec: 0.36 },
+          ),
+          rot: [0, 0, 0.12],
+        },
+        {
+          geo: buildCurvedPlateGeo(4.15 * PU, 2.45 * PU, 0.65 * PU, 0.36 * PU, p.secondary, p.rimMain, { taperBot: 0.78, flareOut: 0.10, notchBot: 0.22 * PU }),
+          pos: [-1.72 * PU, 1.35 * PU, 0],
+          rot: [-0.14, -Math.PI * 0.5, 0],
+        },
+        {
+          geo: buildBeveledShapeGeo(
+            [
+              [0.25 * PU, 0.95 * PU],
+              [-0.45 * PU, 2.45 * PU],
+              [-1.65 * PU, 3.30 * PU],
+              [-1.35 * PU, 1.15 * PU],
+              [0, 0],
+            ],
+            0.36 * PU,
+            0.09 * PU,
+            p.trim,
+            p.rimTrim,
+          ),
+          pos: [-1.85 * PU, 0.75 * PU, -0.22 * PU],
+          rot: [0.16, 0.14, 0.34],
+        },
+      );
+    }
+  } else if (p.arch === 'stormcaller') {
+    pushSculptPauldronBase(op, side, p, 1.06);
+    // Twin curved silver conductor coils + crackling cyan arc ring
+    op.push(
+      {
+        geo: buildCurvedHornGeo(3.6 * PU, 0.52 * PU, side * 1.45 * PU, 0.35 * PU, 0.95 * PU, 6, 5, p.trim, p.rimTrim),
+        pos: [side * 1.75 * PU, 1.65 * PU, 0.65 * PU],
+      },
+      {
+        geo: buildCurvedHornGeo(3.6 * PU, 0.52 * PU, side * 1.45 * PU, 0.35 * PU, -0.95 * PU, 6, 5, p.trim, p.rimTrim),
+        pos: [side * 1.75 * PU, 1.65 * PU, -0.65 * PU],
+      },
+    );
+    em.push(
+      {
+        geo: buildLoftedRingGeo(1.45 * PU, 0.28 * PU, 10, 6, p.glow, p.rimTrim, { emissive: true }),
+        pos: [side * 2.95 * PU, 3.65 * PU, 0],
+        rot: [0, Math.PI * 0.5, side * -0.24],
+      },
+      {
+        geo: buildLoftedArmorGeo(
+          [
+            { y: -0.25 * PU, rx: 2.65 * PU, rz: 2.68 * PU, xOff: side * 0.45 * PU },
+            { y: 0.18 * PU, rx: 2.78 * PU, rz: 2.80 * PU, xOff: side * 0.48 * PU },
+            { y: 0.52 * PU, rx: 2.65 * PU, rz: 2.68 * PU, xOff: side * 0.45 * PU },
+          ],
+          8,
+          p.glow,
+          p.rimTrim,
+          { capTop: false, capBottom: false },
+        ),
+        rot: [0, 0, side * -0.18],
+      },
+    );
+    em[em.length - 1].geo = bakeEmissiveGeo(em[em.length - 1].geo, p.glow, 0.22);
+  } else if (p.arch === 'crucible') {
+    // Massive fortress bastion pauldron + blazing magma vent + 3 curved war-spikes!
+    pushSculptPauldronBase(op, side, p, 1.18);
+    op.push({
+      geo: buildCurvedPlateGeo(5.1 * PU, 2.85 * PU, 1.05 * PU, 0.46 * PU, p.shadow, p.rimDark, { taperBot: 0.80, flareOut: 0.24, notchBot: 0.30 * PU }),
+      pos: [side * 2.55 * PU, 0.35 * PU, 0],
+      rot: [-0.30, side * Math.PI * 0.5, 0],
+    });
+    // 3 curved gilded war-spikes per pauldron (front, apex center, rear)
+    op.push(
+      {
+        geo: buildCurvedHornGeo(3.9 * PU, 0.62 * PU, side * 1.45 * PU, 0.35 * PU, 1.15 * PU, 6, 6, p.trim, p.rimTrim),
+        pos: [side * 1.65 * PU, 2.05 * PU, 1.15 * PU],
+      },
+      {
+        geo: buildCurvedHornGeo(4.8 * PU, 0.74 * PU, side * 1.95 * PU, 0.45 * PU, 0, 7, 6, p.trim, p.rimTrim),
+        pos: [side * 1.95 * PU, 2.25 * PU, 0],
+      },
+      {
+        geo: buildCurvedHornGeo(3.9 * PU, 0.62 * PU, side * 1.45 * PU, 0.35 * PU, -1.15 * PU, 6, 6, p.trim, p.rimTrim),
+        pos: [side * 1.65 * PU, 2.05 * PU, -1.15 * PU],
+      },
+    );
+    // Magma pauldron vent seam
+    em.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-1.65 * PU, -0.34 * PU],
+          [1.65 * PU, -0.34 * PU],
+          [1.45 * PU, 0.34 * PU],
+          [-1.45 * PU, 0.34 * PU],
+        ],
+        0.36 * PU,
+        0.09 * PU,
+        p.glow,
+        p.rimTrim,
+        { emissive: true },
+      ),
+      pos: [side * 0.95 * PU, 0.95 * PU, 2.82 * PU],
+      rot: [0, side * 0.16, side * -0.18],
+    });
+  } else if (p.arch === 'ranged') {
+    if (side > 0) {
+      pushSculptPauldronBase(op, side, p, 1.02);
+    } else {
+      // Sleek draw-arm leather/plate shoulder cap & upper sleeve
+      op.push(
+        {
+          geo: buildLoftedArmorGeo(
+            [
+              { y: -3.40 * PU, rx: 1.98 * PU, rz: 2.00 * PU },
+              { y: -1.65 * PU, rx: 2.08 * PU, rz: 2.10 * PU },
+              { y: 0.15 * PU, rx: 2.16 * PU, rz: 2.18 * PU },
+              { y: 1.45 * PU, rx: 1.88 * PU, rz: 1.90 * PU },
+            ],
+            8,
+            p.shadow,
+            p.rimDark,
+            { aoStrength: 0.24, metallicSpec: 0.22 },
+          ),
+        },
+        {
+          geo: buildCurvedPlateGeo(3.9 * PU, 2.25 * PU, 0.58 * PU, 0.34 * PU, p.trim, p.rimTrim, { taperBot: 0.78, flareOut: 0.08 }),
+          pos: [-1.78 * PU, 1.25 * PU, 0],
+          rot: [-0.12, -Math.PI * 0.5, 0],
+        },
+      );
+    }
+  } else if (p.arch === 'summon') {
+    pushSculptPauldronBase(op, side, p, 1.02);
+    // Twin carved ritual shoulder prongs
+    op.push(
+      {
+        geo: buildCurvedHornGeo(3.5 * PU, 0.52 * PU, side * 1.45 * PU, 0.30 * PU, 0.55 * PU, 6, 5, p.trim, p.rimTrim),
+        pos: [side * 1.75 * PU, 1.65 * PU, 0.45 * PU],
+      },
+      {
+        geo: buildCurvedHornGeo(2.8 * PU, 0.44 * PU, side * 1.15 * PU, 0.25 * PU, -0.85 * PU, 5, 5, p.secondary, p.rimMain),
+        pos: [side * 1.75 * PU, 1.45 * PU, -0.75 * PU],
+      },
+    );
+  } else if (p.arch === 'hide') {
+    // Rugged stitched leather shoulder pad (ZERO emissive)
+    op.push({
+      geo: buildCurvedPlateGeo(4.35 * PU, 2.55 * PU, 0.80 * PU, 0.38 * PU, p.trim, p.rimTrim, { taperBot: 0.78, flareOut: 0.14 }),
+      pos: [side * 2.08 * PU, 1.45 * PU, 0],
+      rot: [-0.20, side * Math.PI * 0.5, 0],
+    });
+  } else {
+    // melee & magic layered pauldrons
+    pushSculptPauldronBase(op, side, p, 1.04);
+  }
+
+  return makeArmorPiece(op, em, p.emGain);
+}
+
+function buildSculptGauntlet(side: -1 | 1, p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  const em: SculptTransform[] = [];
+
+  if (p.arch === 'crucible') {
+    pushSculptGauntletBase(op, side, p, { heavy: 0.14, elbowFin: false });
+    // Volcanic elbow war-spike + glowing magma knuckle-vent
+    op.push({
+      geo: buildCurvedHornGeo(2.55 * PU, 0.48 * PU, side * 1.15 * PU, 0.45 * PU, -0.65 * PU, 5, 5, p.trim, p.rimTrim),
+      pos: [side * 2.25 * PU, -0.95 * PU, -0.35 * PU],
+    });
+    em.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-1.25 * PU, -0.34 * PU],
+          [1.25 * PU, -0.34 * PU],
+          [1.10 * PU, 0.34 * PU],
+          [-1.10 * PU, 0.34 * PU],
+        ],
+        0.34 * PU,
+        0.08 * PU,
+        p.glow,
+        p.rimTrim,
+        { emissive: true },
+      ),
+      pos: [0, -4.55 * PU, 2.18 * PU],
+    });
+  } else if (p.arch === 'duelist') {
+    pushSculptGauntletBase(op, side, p);
+    // Glowing crimson forearm fracture + 3 curved knuckle talon claws!
+    em.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-1.35 * PU, -0.28 * PU],
+          [1.35 * PU, -0.28 * PU],
+          [1.15 * PU, 0.28 * PU],
+          [-1.15 * PU, 0.28 * PU],
+        ],
+        0.30 * PU,
+        0.07 * PU,
+        p.glow,
+        p.rimTrim,
+        { emissive: true },
+      ),
+      pos: [0, -2.75 * PU, 2.38 * PU],
+      rot: [0, 0, side * -0.16],
+    });
+    for (const cx of [-0.95, 0, 0.95]) {
+      op.push({
+        geo: buildCurvedHornGeo(1.75 * PU, 0.24 * PU, 0, -0.15 * PU, 0.45 * PU, 4, 5, p.trim, p.rimTrim),
+        pos: [cx * PU, -4.65 * PU, 1.92 * PU],
+        rot: [Math.PI, 0, 0],
+      });
+    }
+  } else if (p.arch === 'skydancer') {
+    pushSculptGauntletBase(op, side, p);
+    // Glowing cyan aero-strip on outer vambrace
+    em.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-0.24 * PU, -1.05 * PU],
+          [0.24 * PU, -1.05 * PU],
+          [0.34 * PU, 1.05 * PU],
+          [-0.34 * PU, 1.05 * PU],
+        ],
+        0.30 * PU,
+        0.07 * PU,
+        p.glow,
+        p.rimTrim,
+        { emissive: true },
+      ),
+      pos: [side * 2.42 * PU, -2.45 * PU, 0.15 * PU],
+      rot: [0, Math.PI * 0.5, 0],
+    });
+  } else if (p.arch === 'stormcaller') {
+    pushSculptGauntletBase(op, side, p);
+    // Glowing electric forearm conductor band
+    em.push({
+      geo: buildLoftedArmorGeo(
+        [
+          { y: -2.05 * PU, rx: 2.46 * PU, rz: 2.48 * PU },
+          { y: -1.72 * PU, rx: 2.54 * PU, rz: 2.56 * PU },
+          { y: -1.40 * PU, rx: 2.46 * PU, rz: 2.48 * PU },
+        ],
+        8,
+        p.glow,
+        p.rimTrim,
+        { capTop: false, capBottom: false },
+      ),
+    });
+    em[em.length - 1].geo = bakeEmissiveGeo(em[em.length - 1].geo, p.glow, 0.22);
+  } else if (p.arch === 'magic' || p.arch === 'summon' || (p.arch === 'melee' && p.tier >= 5)) {
+    pushSculptGauntletBase(op, side, p, { elbowFin: p.arch === 'melee' });
+    em.push({
+      geo: buildLoftedArmorGeo(
+        [
+          { y: -2.85 * PU, rx: 2.42 * PU, rz: 2.44 * PU },
+          { y: -2.52 * PU, rx: 2.50 * PU, rz: 2.52 * PU },
+          { y: -2.20 * PU, rx: 2.42 * PU, rz: 2.44 * PU },
+        ],
+        8,
+        p.glow,
+        p.rimTrim,
+        { capTop: false, capBottom: false },
+      ),
+    });
+    em[em.length - 1].geo = bakeEmissiveGeo(em[em.length - 1].geo, p.glow, 0.20);
+  } else {
+    // melee low-tier, ranged, hide
+    pushSculptGauntletBase(op, side, p, { heavy: p.arch === 'hide' ? -0.06 : 0, elbowFin: p.arch === 'melee' });
+  }
+
+  return makeArmorPiece(op, em, p.emGain);
+}
+
+function buildSculptPelvis(p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  const em: SculptTransform[] = [];
+
+  if (p.arch === 'crucible') {
+    pushSculptPelvisBase(op, p, { heavy: 0.20, frontLen: 3.35, sideLen: 3.45, tassetCol: p.main });
+    // Secondary gilded front loin plate
+    op.push({
+      geo: buildCurvedPlateGeo(2.65 * PU, 1.65 * PU, 0.48 * PU, 0.34 * PU, p.trim, p.rimTrim, { taperBot: 0.72, flareOut: 0.10 }),
+      pos: [0, -1.05 * PU, 2.95 * PU],
+      rot: [-0.18, 0, 0],
+    });
+    em.push({
+      geo: buildGemGeo(0.88 * PU, 0.75 * PU, 0.42 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 1.48 * PU, 3.04 * PU],
+    });
+  } else if (p.arch === 'skydancer' || p.arch === 'duelist' || p.arch === 'stormcaller') {
+    pushSculptPelvisBase(op, p, {
+      frontLen: p.arch === 'stormcaller' ? 3.55 : 3.20,
+      sideLen: 3.45,
+      tassetCol: p.arch === 'duelist' ? p.main : p.secondary,
+    });
+    // Secondary outer aero/gothic side tasset layer
+    for (const s of SIDES) {
+      op.push({
+        geo: buildCurvedPlateGeo(3.45 * PU, 2.45 * PU, 0.72 * PU, 0.36 * PU, p.trim, p.rimTrim, {
+          taperBot: 0.65,
+          flareOut: 0.28,
+          notchBot: 0.32 * PU,
+        }),
+        pos: [s * 4.82 * PU, -0.35 * PU, -0.25 * PU],
+        rot: [-0.34, s * Math.PI * 0.5, 0],
+      });
+    }
+    em.push({
+      geo: buildGemGeo(0.85 * PU, 0.85 * PU, 0.42 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 1.48 * PU, 2.95 * PU],
+    });
+  } else if (p.arch === 'summon') {
+    pushSculptPelvisBase(op, p, { frontLen: 2.8, sideLen: 2.8 });
+    // 3 hanging ritual waist talismans (center glowing)
+    em.push({
+      geo: buildBeveledShapeGeo(
+        [
+          [-0.65 * PU, -1.65 * PU],
+          [0.65 * PU, -1.65 * PU],
+          [0.75 * PU, 1.55 * PU],
+          [-0.75 * PU, 1.55 * PU],
+        ],
+        0.30 * PU,
+        0.08 * PU,
+        p.glow,
+        p.rimTrim,
+        { emissive: true },
+      ),
+      pos: [0, -0.95 * PU, 2.95 * PU],
+      rot: [-0.10, 0, 0],
+    });
+    for (const s of SIDES) {
+      op.push({
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.58 * PU, -1.45 * PU],
+            [0.58 * PU, -1.45 * PU],
+            [0.66 * PU, 1.35 * PU],
+            [-0.66 * PU, 1.35 * PU],
+          ],
+          0.32 * PU,
+          0.08 * PU,
+          p.trim,
+          p.rimTrim,
+        ),
+        pos: [s * 2.85 * PU, -0.80 * PU, 2.68 * PU],
+        rot: [-0.08, s * 0.20, s * -0.14],
+      });
+    }
+  } else if (p.arch === 'magic') {
+    pushSculptPelvisBase(op, p, { frontLen: 3.75, sideLen: 2.95, tassetCol: p.main });
+    // Rear ceremonial arcane robe panel
+    op.push({
+      geo: buildCurvedPlateGeo(3.45 * PU, 3.75 * PU, 0.55 * PU, 0.36 * PU, p.secondary, p.rimMain, {
+        taperBot: 0.78,
+        flareOut: 0.14,
+        notchBot: 0.38 * PU,
+      }),
+      pos: [0, 0.85 * PU, -2.55 * PU],
+      rot: [-0.14, Math.PI, 0],
+    });
+  } else {
+    pushSculptPelvisBase(op, p, {
+      heavy: p.arch === 'hide' ? -0.10 : 0,
+      frontLen: p.arch === 'hide' ? 2.25 : 2.95,
+      sideLen: p.arch === 'hide' ? 2.15 : 2.95,
+    });
+  }
+
+  return makeArmorPiece(op, em, p.emGain);
+}
+
+function buildSculptThigh(side: -1 | 1, p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  pushSculptThighBase(op, side, p, { heavy: p.arch === 'crucible' ? 0.16 : p.arch === 'hide' ? -0.05 : 0 });
+  return makeArmorPiece(op, [], 0);
+}
+
+function buildSculptKnee(p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  const em: SculptTransform[] = [];
+
+  if (p.arch === 'crucible') {
+    pushSculptKneeBase(op, p, { heavy: 0.18 });
+    // Molten magma core + protruding golden knee war-spike!
+    em.push({
+      geo: buildGemGeo(0.95 * PU, 0.78 * PU, 0.45 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 0.15 * PU, 2.66 * PU],
+    });
+    op.push({
+      geo: buildCurvedHornGeo(2.15 * PU, 0.44 * PU, 0, 0.55 * PU, 1.35 * PU, 5, 5, p.trim, p.rimTrim),
+      pos: [0, 0.25 * PU, 2.55 * PU],
+      rot: [0.55, 0, 0],
+    });
+  } else if (p.arch === 'duelist' || p.arch === 'stormcaller' || p.arch === 'skydancer') {
+    pushSculptKneeBase(op, p, { copCol: p.arch === 'duelist' ? p.secondary : p.trim });
+    em.push({
+      geo: buildGemGeo(0.86 * PU, 0.96 * PU, 0.44 * PU, 6, p.glow, p.rimTrim, true),
+      pos: [0, 0.15 * PU, 2.62 * PU],
+    });
+  } else {
+    pushSculptKneeBase(op, p, { heavy: p.arch === 'hide' ? -0.06 : 0 });
+  }
+
+  return makeArmorPiece(op, em, p.emGain);
+}
+
+function buildSculptShin(side: -1 | 1, p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  const em: SculptTransform[] = [];
+
+  const shinCol = p.arch === 'duelist' ? p.shadow : p.arch === 'melee' || p.arch === 'magic' || p.arch === 'summon' || p.arch === 'hide' ? p.main : p.secondary;
+  pushSculptShinBase(op, p, { heavy: p.arch === 'crucible' ? 0.16 : p.arch === 'hide' ? -0.05 : 0, col: shinCol });
+
+  if (p.arch === 'skydancer') {
+    // Swept multi-feather winged ankle-spurs flaring back from outer calves!
+    const spurs: readonly [len: number, w: number, y: number, z: number, kind: 'sec' | 'trim' | 'glow'][] = [
+      [4.2, 1.35, -1.95, -1.15, 'sec'],
+      [3.3, 1.15, -2.75, -1.35, 'trim'],
+      [2.4, 0.90, -3.35, -1.45, 'glow'],
+    ];
+    for (const [len, w, sy, sz, kind] of spurs) {
+      const pts: [number, number][] = [
+        [0, -0.25 * PU],
+        [side * w * 0.72 * PU, len * 0.35 * PU],
+        [side * w * 0.85 * PU, len * 0.78 * PU],
+        [side * w * 0.18 * PU, len * PU],
+        [side * -w * 0.25 * PU, len * 0.50 * PU],
+      ];
+      if (side < 0) pts.reverse();
+      const isGlow = kind === 'glow';
+      const piece: SculptTransform = {
+        geo: buildBeveledShapeGeo(pts, 0.32 * PU, 0.08 * PU, isGlow ? p.glow : kind === 'sec' ? p.secondary : p.trim, p.rimTrim, { emissive: isGlow }),
+        pos: [side * 2.28 * PU, sy * PU, sz * PU],
+        rot: [-0.42, side * 0.26, side * -0.24],
+      };
+      if (isGlow) em.push(piece);
+      else op.push(piece);
+    }
+  } else if (p.arch === 'duelist') {
+    // Swept gothic calf blade-spur
+    const bladePts: [number, number][] = [
+      [0, -0.35 * PU],
+      [side * 1.15 * PU, 1.15 * PU],
+      [side * 1.45 * PU, 3.25 * PU],
+      [side * 0.25 * PU, 2.35 * PU],
+      [side * -0.25 * PU, 0.75 * PU],
+    ];
+    if (side < 0) bladePts.reverse();
+    op.push({
+      geo: buildBeveledShapeGeo(bladePts, 0.32 * PU, 0.08 * PU, p.trim, p.rimTrim),
+      pos: [side * 2.22 * PU, -2.65 * PU, -1.05 * PU],
+      rot: [-0.36, side * 0.22, side * -0.22],
+    });
+  } else if (p.arch === 'stormcaller') {
+    // Glowing front shin lightning bar + swept electric ankle-spurs
+    em.push(
+      {
+        geo: buildBeveledShapeGeo(
+          [
+            [-0.32 * PU, -1.45 * PU],
+            [0.32 * PU, -1.45 * PU],
+            [0.42 * PU, 1.35 * PU],
+            [0, 1.70 * PU],
+            [-0.42 * PU, 1.35 * PU],
+          ],
+          0.28 * PU,
+          0.07 * PU,
+          p.glow,
+          p.rimTrim,
+          { emissive: true },
+        ),
+        pos: [0, -2.35 * PU, 2.66 * PU],
+        rot: [0.05, 0, 0],
+      },
+      {
+        geo: buildCurvedHornGeo(2.85 * PU, 0.36 * PU, side * 0.85 * PU, 0.55 * PU, -1.65 * PU, 5, 5, p.glow, p.rimTrim),
+        pos: [side * 1.65 * PU, -3.55 * PU, -1.45 * PU],
+      },
+    );
+    em[em.length - 1].geo = bakeEmissiveGeo(em[em.length - 1].geo, p.glow, 0.22);
+    op.push({
+      geo: buildCurvedHornGeo(2.35 * PU, 0.38 * PU, side * 1.15 * PU, 0.45 * PU, -1.25 * PU, 5, 5, p.trim, p.rimTrim),
+      pos: [side * 2.10 * PU, -2.45 * PU, -1.15 * PU],
+    });
+  } else if (p.arch === 'crucible') {
+    // Flared gilded upper ankle bastion collar
+    op.push({
+      geo: buildLoftedArmorGeo(
+        [
+          { y: -4.25 * PU, rx: 2.52 * PU, rz: 2.62 * PU, frontCrest: 0.24 * PU },
+          { y: -3.72 * PU, rx: 2.68 * PU, rz: 2.78 * PU, frontCrest: 0.30 * PU },
+          { y: -3.28 * PU, rx: 2.50 * PU, rz: 2.58 * PU },
+        ],
+        8,
+        p.trim,
+        p.rimTrim,
+        { aoStrength: 0.16, metallicSpec: 0.44 },
+      ),
+    });
+  }
+
+  return makeArmorPiece(op, em, p.emGain);
+}
+
+function buildSculptBoot(p: SculptPalette): SculptedArmorPiece | null {
+  const op: SculptTransform[] = [];
+  const bootCol = p.arch === 'skydancer' || p.arch === 'melee' || p.arch === 'hide' ? p.trim : p.arch === 'ranged' || p.arch === 'magic' || p.arch === 'summon' ? p.secondary : p.main;
+  const collarCol = p.arch === 'duelist' ? p.secondary : p.trim;
+  pushSculptBootBase(op, p, {
+    heavy: p.arch === 'crucible' ? 0.16 : p.arch === 'hide' ? -0.05 : 0,
+    col: bootCol,
+    collarCol,
+  });
+  return makeArmorPiece(op, [], 0);
+}
+
+function buildSculptMantle(
+  p: SculptPalette,
+): { base: readonly [number, number, number]; trim: readonly [number, number, number]; tattered: boolean; emissive: number } | null {
+  switch (p.arch) {
+    case 'skydancer':
+      return { base: [0.16, 0.44, 0.80], trim: [0.96, 0.80, 0.28], tattered: false, emissive: 0.35 };
+    case 'duelist':
+      return { base: [0.12, 0.08, 0.20], trim: [0.95, 0.24, 0.62], tattered: true, emissive: 0.55 };
+    case 'stormcaller':
+      return { base: [0.14, 0.20, 0.44], trim: [0.36, 0.86, 1.0], tattered: false, emissive: 0.48 };
+    case 'crucible':
+      return { base: [0.14, 0.10, 0.12], trim: [0.98, 0.68, 0.22], tattered: true, emissive: 0.52 };
+    case 'magic':
+      return { base: mixRgb(p.secondary, p.shadow, 0.35), trim: p.glow, tattered: false, emissive: clamp(p.emGain * 0.30, 0, 0.45) };
+    case 'summon':
+      return { base: p.shadow, trim: p.glow, tattered: true, emissive: clamp(p.emGain * 0.30, 0, 0.45) };
+    case 'ranged':
+      return { base: mixRgb(p.secondary, p.shadow, 0.25), trim: p.trim, tattered: true, emissive: 0 };
+    case 'melee':
+      return p.tier >= 5
+        ? { base: p.shadow, trim: p.trim, tattered: false, emissive: 0.20 }
+        : null;
+    case 'hide':
+      return null;
+  }
+}
+
+/**
+ * Builds high-craft sculpted 3D BufferGeometry armor pieces for every articulated joint
+ * of the player skeleton from worn `[helmKey, chestKey, legsKey]`.
+ * Every piece wraps cleanly outside the sculpted player anatomy with zero clipping and
+ * disposes cleanly via `bundle.dispose()`.
+ */
+export function buildSculptedArmorBundle(armor: readonly string[]): SculptedArmorBundle {
+  const helmKey = armor[0] ?? '';
+  const chestKey = armor[1] ?? '';
+  const legsKey = armor[2] ?? '';
+
+  let head: SculptedArmorPiece | null = null;
+  let chest: SculptedArmorPiece | null = null;
+  let pelvis: SculptedArmorPiece | null = null;
+  let pauldronR: SculptedArmorPiece | null = null;
+  let pauldronL: SculptedArmorPiece | null = null;
+  let gauntletR: SculptedArmorPiece | null = null;
+  let gauntletL: SculptedArmorPiece | null = null;
+  let thighR: SculptedArmorPiece | null = null;
+  let thighL: SculptedArmorPiece | null = null;
+  let kneeR: SculptedArmorPiece | null = null;
+  let kneeL: SculptedArmorPiece | null = null;
+  let shinR: SculptedArmorPiece | null = null;
+  let shinL: SculptedArmorPiece | null = null;
+  let bootR: SculptedArmorPiece | null = null;
+  let bootL: SculptedArmorPiece | null = null;
+  let mantle: SculptedArmorBundle['mantle'] = null;
+
+  if (helmKey) {
+    const p = resolveSculptPalette(helmKey, armorArchetypeOf(helmKey));
+    head = buildSculptHelm(p);
+  }
+
+  if (chestKey) {
+    const p = resolveSculptPalette(chestKey, armorArchetypeOf(chestKey));
+    chest = buildSculptChest(p);
+    pauldronR = buildSculptPauldron(-1, p);
+    pauldronL = buildSculptPauldron(1, p);
+    gauntletR = buildSculptGauntlet(-1, p);
+    gauntletL = buildSculptGauntlet(1, p);
+    mantle = buildSculptMantle(p);
+  }
+
+  if (legsKey) {
+    const p = resolveSculptPalette(legsKey, armorArchetypeOf(legsKey));
+    pelvis = buildSculptPelvis(p);
+    thighR = buildSculptThigh(-1, p);
+    thighL = buildSculptThigh(1, p);
+    kneeR = buildSculptKnee(p);
+    kneeL = buildSculptKnee(p);
+    shinR = buildSculptShin(-1, p);
+    shinL = buildSculptShin(1, p);
+    bootR = buildSculptBoot(p);
+    bootL = buildSculptBoot(p);
+  }
+
+  const allPieces = [
+    head, chest, pelvis,
+    pauldronR, pauldronL,
+    gauntletR, gauntletL,
+    thighR, thighL,
+    kneeR, kneeL,
+    shinR, shinL,
+    bootR, bootL,
+  ];
+
+  return {
+    head,
+    chest,
+    pelvis,
+    pauldronR,
+    pauldronL,
+    gauntletR,
+    gauntletL,
+    thighR,
+    thighL,
+    kneeR,
+    kneeL,
+    shinR,
+    shinL,
+    bootR,
+    bootL,
+    mantle,
+    dispose() {
+      for (const pc of allPieces) {
+        if (!pc) continue;
+        pc.opaque?.dispose();
+        pc.emissive?.dispose();
+      }
+    },
   };
 }

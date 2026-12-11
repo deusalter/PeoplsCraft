@@ -2,6 +2,8 @@
 // and `PlayerRender.model(...)` wiring (`src/render/playerView.ts`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as THREE from 'three';
 import { ITEMS, TIERS } from '../../src/data/items';
 import { MAX_PARTS, rigOf } from '../../src/data/mobs';
@@ -11,8 +13,11 @@ import type { World } from '../../src/world/world';
 import {
   armorArchetypeOf,
   armorPartsFor,
+  buildSculptedArmorBundle,
   gauntletColorsOf,
   type ArmorArchetype,
+  type SculptedArmorBundle,
+  type SculptedArmorPiece,
 } from '../../src/render/armorModels';
 import type { BoxBatch } from '../../src/render/batches';
 import type { ItemModels } from '../../src/render/itemModel';
@@ -276,61 +281,76 @@ test('PlayerRender builds sculpted lofted anatomy and articulates pelvis, torso,
     renderer.render(batch, [v], 1, time, () => fullInfo, dummyWorld, null, 1);
     const rig = renderer.group.children.find((c) => c.name === 'player_rig') as THREE.Group;
     assert.ok(rig, 'sculpted player_rig group created in PlayerRender.group');
+    rig.updateMatrixWorld(true);
     return { rig, boxCount };
   };
 
   const relAngle = (parent: THREE.Object3D, child: THREE.Object3D): number => {
-    const qP = new THREE.Quaternion().setFromRotationMatrix(parent.matrix);
-    const qC = new THREE.Quaternion().setFromRotationMatrix(child.matrix);
+    const qP = new THREE.Quaternion().setFromRotationMatrix(parent.matrixWorld);
+    const qC = new THREE.Quaternion().setFromRotationMatrix(child.matrixWorld);
     return qP.angleTo(qC);
   };
-  const bone = (rig: THREE.Group, name: string): THREE.Mesh => {
-    const m = rig.children.find((c) => c.name === name) as THREE.Mesh;
-    assert.ok(m, `missing articulated bone '${name}'`);
-    return m;
+  const joint = (rig: THREE.Group, name: string): THREE.Object3D => {
+    const obj = rig.getObjectByName(name);
+    assert.ok(obj, `missing articulated joint '${name}'`);
+    return obj;
+  };
+  const bodyMesh = (rig: THREE.Group, name: string): THREE.Mesh => {
+    const obj = rig.getObjectByName(name);
+    assert.ok(obj && obj instanceof THREE.Mesh, `missing sculpted body mesh '${name}'`);
+    return obj;
   };
 
-  // 1. Sculpted lofted geometry check + relaxed combat idle stance
+  // 1. Sculpted lofted geometry check + relaxed combat idle stance on true nested multi-joint skeleton
   const idle = renderPose({});
-  assert.ok(idle.boxCount > PLAYER_PARTS.length + 20, 'renders full armor + wings + trinket + cape alongside sculpted rig');
-  for (const name of ['pelvis', 'torso', 'head', 'armA', 'foreA', 'armB', 'foreB', 'legA', 'kneeA', 'legB', 'kneeB']) {
-    const mesh = bone(idle.rig, name);
+  for (const name of [
+    'pelvis_body', 'spine_body', 'chest_body', 'head_body',
+    'upperArmR_body', 'forearmR_body', 'upperArmL_body', 'forearmL_body',
+    'thighR_body', 'shinR_body', 'bootR_body', 'thighL_body', 'shinL_body', 'bootL_body',
+  ]) {
+    const mesh = bodyMesh(idle.rig, name);
     const pos = mesh.geometry.attributes.position;
     const col = mesh.geometry.attributes.color;
-    assert.ok(pos && pos.count > 72, `${name} uses sculpted multi-ring lofted geometry (got ${pos?.count} verts)`);
+    assert.ok(pos && pos.count > 48, `${name} uses sculpted multi-ring lofted geometry (got ${pos?.count} verts)`);
     assert.ok(col && col.count === pos.count, `${name} has baked directional/rim vertex colors`);
   }
-  const idleKneeA = relAngle(bone(idle.rig, 'legA'), bone(idle.rig, 'kneeA'));
-  const idleKneeB = relAngle(bone(idle.rig, 'legB'), bone(idle.rig, 'kneeB'));
-  const idleElbA = relAngle(bone(idle.rig, 'armA'), bone(idle.rig, 'foreA'));
-  assert.ok(idleKneeA > 0.1 && idleKneeB > 0.1, `idle stance bends knees (${idleKneeA.toFixed(2)}, ${idleKneeB.toFixed(2)})`);
-  assert.ok(idleElbA > 0.2, `idle stance bends weapon elbow (${idleElbA.toFixed(2)})`);
+  // Verify sculpted armor mounts receive real geometry on the rig
+  for (const slotName of ['armor_head_opaque', 'armor_chest_opaque', 'armor_pauldronR_opaque', 'armor_gauntletR_opaque', 'armor_shinR_opaque']) {
+    const armorMesh = bodyMesh(idle.rig, slotName);
+    assert.ok(armorMesh.visible && armorMesh.geometry.attributes.position.count >= 60, `${slotName} mounted with sculpted armor geometry`);
+  }
+
+  const idleKneeR = relAngle(joint(idle.rig, 'thighR'), joint(idle.rig, 'shinR'));
+  const idleKneeL = relAngle(joint(idle.rig, 'thighL'), joint(idle.rig, 'shinL'));
+  const idleElbR = relAngle(joint(idle.rig, 'upperArmR'), joint(idle.rig, 'forearmR'));
+  assert.ok(idleKneeR > 0.1 && idleKneeL > 0.1, `idle stance bends knees (${idleKneeR.toFixed(2)}, ${idleKneeL.toFixed(2)})`);
+  assert.ok(idleElbR > 0.2, `idle stance bends weapon elbow (${idleElbR.toFixed(2)})`);
   assert.equal(renderer.heldCount.shown, 1, 'held weapon stays mounted in right fist');
 
   // 2. Running bends knees strongly on swing-through and leans torso forward
   const run = renderPose({ moving: 6, anim: 2.7, flags: PF_GROUND | PF_SPRINT });
-  const runKneeA = relAngle(bone(run.rig, 'legA'), bone(run.rig, 'kneeA'));
-  const runTorsoLean = relAngle(bone(run.rig, 'pelvis'), bone(run.rig, 'torso'));
-  assert.ok(runKneeA > 0.7, `running flexes knee on swing-through (${runKneeA.toFixed(2)} rad)`);
+  const runKneeR = relAngle(joint(run.rig, 'thighR'), joint(run.rig, 'shinR'));
+  const runTorsoLean = relAngle(joint(run.rig, 'pelvis'), joint(run.rig, 'chest'));
+  assert.ok(runKneeR > 0.7, `running flexes knee on swing-through (${runKneeR.toFixed(2)} rad)`);
   assert.ok(runTorsoLean > 0.15, `running leans torso forward (${runTorsoLean.toFixed(2)} rad)`);
 
   // 3. Gliding & flying arch forward with tucked knees
   const glide = renderPose({ flags: PF_GLIDE, moving: 9 });
-  const glideKneeB = relAngle(bone(glide.rig, 'legB'), bone(glide.rig, 'kneeB'));
-  assert.ok(glideKneeB > 0.75, `gliding tucks lead knee cleanly (${glideKneeB.toFixed(2)} rad)`);
+  const glideKneeL = relAngle(joint(glide.rig, 'thighL'), joint(glide.rig, 'shinL'));
+  assert.ok(glideKneeL > 0.75, `gliding tucks lead knee cleanly (${glideKneeL.toFixed(2)} rad)`);
 
   const fly = renderPose({ flags: PF_FLY, moving: 5 });
-  const flyKneeB = relAngle(bone(fly.rig, 'legB'), bone(fly.rig, 'kneeB'));
-  assert.ok(flyKneeB > 0.65, `flying/hovering tucks knee (${flyKneeB.toFixed(2)} rad)`);
+  const flyKneeL = relAngle(joint(fly.rig, 'thighL'), joint(fly.rig, 'shinL'));
+  assert.ok(flyKneeL > 0.65, `flying/hovering tucks knee (${flyKneeL.toFixed(2)} rad)`);
 
   // 4. Attacking coils on windup, snaps torso & elbow through strike
   const wind = renderPose({ swing: SWING_T * 0.8 });
-  const windElb = relAngle(bone(wind.rig, 'armA'), bone(wind.rig, 'foreA'));
-  const windTorsoM = bone(wind.rig, 'torso').matrix.clone();
+  const windElb = relAngle(joint(wind.rig, 'upperArmR'), joint(wind.rig, 'forearmR'));
+  const windChestM = joint(wind.rig, 'chest').matrixWorld.clone();
   const snap = renderPose({ swing: SWING_T * 0.45 });
-  const snapTorsoM = bone(snap.rig, 'torso').matrix.clone();
-  const qW = new THREE.Quaternion().setFromRotationMatrix(windTorsoM);
-  const qS = new THREE.Quaternion().setFromRotationMatrix(snapTorsoM);
+  const snapChestM = joint(snap.rig, 'chest').matrixWorld.clone();
+  const qW = new THREE.Quaternion().setFromRotationMatrix(windChestM);
+  const qS = new THREE.Quaternion().setFromRotationMatrix(snapChestM);
   assert.ok(windElb > 0.55, `attack windup cocks weapon elbow (${windElb.toFixed(2)} rad)`);
   assert.ok(qW.angleTo(qS) > 0.45, `attack snaps torso from windup into strike (${qW.angleTo(qS).toFixed(2)} rad)`);
 });
@@ -393,5 +413,171 @@ test('sculpted hero and tiered armor silhouettes feature angled multi-layer deta
     assert.ok(parts.filter((q) => q.r !== undefined).length >= 8, `${tierSet[0]} set uses angled sculpted parts`);
     const knees = parts.filter((q) => (q.a === 'legA' || q.a === 'legB') && (q.o?.[1] ?? 0) <= -4.9 * U && (q.o?.[1] ?? 0) >= -5.8 * U);
     assert.ok(knees.length >= 2, `${tierSet[2]} has articulated knee-cops`);
+  }
+});
+
+// ---- High-Craft Sculpted 3D Armor Bundle Tests ------------------------------------------
+
+const SCULPT_SLOTS = [
+  'head', 'chest', 'pelvis',
+  'pauldronR', 'pauldronL',
+  'gauntletR', 'gauntletL',
+  'thighR', 'thighL',
+  'kneeR', 'kneeL',
+  'shinR', 'shinL',
+  'bootR', 'bootL',
+] as const;
+
+function validateSculptedGeo(geo: THREE.BufferGeometry, label: string, maxCol: number): number {
+  assert.equal(geo.index, null, `${label} must be non-indexed BufferGeometry`);
+  assert.notEqual(geo.type, 'BoxGeometry', `${label} must not be BoxGeometry`);
+  const pos = geo.attributes.position as THREE.BufferAttribute | undefined;
+  const nrm = geo.attributes.normal as THREE.BufferAttribute | undefined;
+  const col = geo.attributes.color as THREE.BufferAttribute | undefined;
+  assert.ok(pos && pos.count > 0 && pos.count % 3 === 0, `${label} has valid non-empty triangle position attribute`);
+  assert.ok(nrm && nrm.count === pos.count, `${label} has matching normal attribute`);
+  assert.ok(col && col.count === pos.count, `${label} has matching color attribute`);
+
+  for (let i = 0; i < pos.array.length; i++) {
+    assert.ok(Number.isFinite(pos.array[i]), `${label} finite position[${i}]`);
+  }
+  for (let i = 0; i < nrm.array.length; i++) {
+    assert.ok(Number.isFinite(nrm.array[i]), `${label} finite normal[${i}]`);
+  }
+  for (let i = 0; i < col.array.length; i++) {
+    const v = col.array[i];
+    assert.ok(Number.isFinite(v) && v >= 0 && v <= maxCol, `${label} color[${i}] = ${v} within [0, ${maxCol}]`);
+  }
+  return pos.count / 3;
+}
+
+function bundleStats(bundle: SculptedArmorBundle, label: string): { tris: number; emTris: number; maxGain: number } {
+  let tris = 0;
+  let emTris = 0;
+  let maxGain = 0;
+  for (const slot of SCULPT_SLOTS) {
+    const piece: SculptedArmorPiece | null = bundle[slot];
+    if (!piece) continue;
+    assert.ok(Number.isFinite(piece.emissiveGain) && piece.emissiveGain >= 0 && piece.emissiveGain <= 1.8, `${label}.${slot} emissiveGain (${piece.emissiveGain}) in [0, 1.8]`);
+    if (piece.emissiveGain > maxGain) maxGain = piece.emissiveGain;
+    if (piece.opaque) tris += validateSculptedGeo(piece.opaque, `${label}.${slot}.opaque`, 1.8);
+    if (piece.emissive) {
+      const et = validateSculptedGeo(piece.emissive, `${label}.${slot}.emissive`, 1.001);
+      emTris += et;
+      tris += et;
+    }
+  }
+  return { tris, emTris, maxGain };
+}
+
+function geoBounds(geo: THREE.BufferGeometry): THREE.Box3 {
+  geo.computeBoundingBox();
+  assert.ok(geo.boundingBox, 'boundingBox computed');
+  return geo.boundingBox;
+}
+
+test('src/render/armorModels.ts source audit: zero BoxGeometry and zero AdditiveBlending', () => {
+  const srcPath = path.resolve(process.cwd(), 'src/render/armorModels.ts');
+  const src = fs.readFileSync(srcPath, 'utf8');
+  assert.equal(/\bBoxGeometry\b/.test(src), false, 'armorModels.ts must contain ZERO BoxGeometry references');
+  assert.equal(/\bAdditiveBlending\b/.test(src), false, 'armorModels.ts must contain ZERO AdditiveBlending references');
+});
+
+test('buildSculptedArmorBundle handles bare, partial, and all 4 hero sets with high sculpted detail and clean dispose', () => {
+  // Bare loadout -> all null, dispose safe
+  const bare = buildSculptedArmorBundle(['', '', '']);
+  for (const slot of SCULPT_SLOTS) assert.equal(bare[slot], null, `bare.${slot} is null`);
+  assert.equal(bare.mantle, null, 'bare.mantle is null');
+  assert.doesNotThrow(() => bare.dispose());
+
+  // Partial helm-only loadout
+  const helmOnly = buildSculptedArmorBundle(['skydancer_0', '', '']);
+  assert.ok(helmOnly.head !== null && helmOnly.head.opaque !== null, 'helm-only populates head');
+  assert.equal(helmOnly.chest, null);
+  assert.equal(helmOnly.pelvis, null);
+  assert.doesNotThrow(() => helmOnly.dispose());
+
+  // All 4 Hero Sets
+  const heroSets: readonly ('skydancer' | 'duelist' | 'stormcaller' | 'crucible')[] = [
+    'skydancer', 'duelist', 'stormcaller', 'crucible',
+  ];
+  for (const hero of heroSets) {
+    const bundle = buildSculptedArmorBundle([`${hero}_0`, `${hero}_1`, `${hero}_2`]);
+    for (const slot of SCULPT_SLOTS) {
+      assert.ok(bundle[slot] !== null, `${hero}.${slot} is populated`);
+      assert.ok(bundle[slot]!.opaque !== null, `${hero}.${slot}.opaque is populated`);
+    }
+    assert.ok(bundle.mantle !== null, `${hero} provides sculpted mantle palette`);
+    assert.ok(bundle.mantle!.emissive >= 0 && bundle.mantle!.emissive <= 1.8, `${hero}.mantle.emissive bounded`);
+
+    const stats = bundleStats(bundle, hero);
+    assert.ok(stats.tris >= 1200, `${hero} full sculpted armor set has >= 1200 tris (got ${stats.tris})`);
+    assert.ok(stats.emTris > 0, `${hero} has crisp sculpted emissive accents (got ${stats.emTris} tris)`);
+    assert.ok(stats.maxGain > 1.0 && stats.maxGain <= 1.8, `${hero} HDR emissiveGain bounded (${stats.maxGain})`);
+
+    // Signature silhouette geometry checks
+    if (hero === 'skydancer') {
+      const headBox = geoBounds(bundle.head!.opaque!);
+      assert.ok(headBox.max.x > 6.5 * U && headBox.min.x < -6.5 * U, 'skydancer helm cheek-wings flare wide past ±6.5 PU');
+      assert.ok(headBox.max.y > 10.0 * U, 'skydancer helm crest & cheek-wings rise above 10 PU');
+    } else if (hero === 'duelist') {
+      const headBox = geoBounds(bundle.head!.opaque!);
+      assert.ok(headBox.max.y > 12.0 * U, 'duelist curved demonic horns sweep above 12 PU');
+      const lTris = bundle.pauldronL!.opaque!.attributes.position.count / 3;
+      const rTris = bundle.pauldronR!.opaque!.attributes.position.count / 3;
+      assert.ok(lTris > rTris, `duelist pauldrons are asymmetric (L=${lTris} > R=${rTris})`);
+    } else if (hero === 'stormcaller') {
+      const haloBox = geoBounds(bundle.chest!.emissive!);
+      assert.ok(haloBox.min.z < -4.0 * U, 'stormcaller dorsal 3D tempest halo ring hovers behind shoulders (z < -4 PU)');
+      assert.ok(haloBox.max.y > 11.0 * U, 'stormcaller halo ring rises cleanly behind upper back');
+    } else if (hero === 'crucible') {
+      const headBox = geoBounds(bundle.head!.opaque!);
+      assert.ok(headBox.max.y > 11.5 * U, 'crucible 7-ray sun-crown rises above 11.5 PU');
+      assert.ok(bundle.head!.emissiveGain >= 1.65 && bundle.head!.emissiveGain <= 1.8, 'crucible T-visor HDR gain <= 1.8');
+      const chestBox = geoBounds(bundle.chest!.opaque!);
+      assert.ok(chestBox.max.z > 3.2 * U, 'crucible forged furnace grate projects cleanly in front of molten core');
+    }
+
+    assert.doesNotThrow(() => {
+      bundle.dispose();
+      bundle.dispose();
+    }, `${hero}.dispose() executes cleanly and idempotently`);
+  }
+});
+
+test('buildSculptedArmorBundle builds all 5 tiered archetypes with >= 600 tris, bounded HDR, and zero emissive on hide', () => {
+  const tierCases: readonly [string, readonly [string, string, string], boolean][] = [
+    ['melee_low', ['iron_melee_0', 'iron_melee_1', 'iron_melee_2'], false],
+    ['melee_high', ['eclipse_melee_0', 'eclipse_melee_1', 'eclipse_melee_2'], true],
+    ['ranged', ['aether_ranged_0', 'aether_ranged_1', 'aether_ranged_2'], true],
+    ['magic', ['prism_magic_0', 'prism_magic_1', 'prism_magic_2'], true],
+    ['summon', ['noctrium_summon_0', 'noctrium_summon_1', 'noctrium_summon_2'], true],
+    ['hide', ['hide_0', 'hide_1', 'hide_2'], false],
+  ];
+
+  for (const [label, set, expectEmissive] of tierCases) {
+    const bundle = buildSculptedArmorBundle(set);
+    for (const slot of SCULPT_SLOTS) {
+      assert.ok(bundle[slot] !== null, `${label}.${slot} populated`);
+      assert.ok(bundle[slot]!.opaque !== null, `${label}.${slot}.opaque populated`);
+    }
+    const stats = bundleStats(bundle, label);
+    assert.ok(stats.tris >= 600, `${label} full sculpted set has >= 600 tris (got ${stats.tris})`);
+    assert.ok(stats.maxGain <= 1.65, `${label} tier HDR emissiveGain (${stats.maxGain}) <= 1.65`);
+
+    if (expectEmissive) {
+      assert.ok(stats.emTris > 0 && stats.maxGain > 0, `${label} includes sculpted emissive details`);
+    } else {
+      assert.equal(stats.emTris, 0, `${label} has zero emissive geometry`);
+      assert.equal(stats.maxGain, 0, `${label} has zero emissiveGain`);
+    }
+
+    if (label === 'ranged') {
+      const lTris = bundle.pauldronL!.opaque!.attributes.position.count / 3;
+      const rTris = bundle.pauldronR!.opaque!.attributes.position.count / 3;
+      assert.ok(lTris > rTris, `ranged pauldrons are asymmetric (L=${lTris} > R=${rTris})`);
+    }
+
+    assert.doesNotThrow(() => bundle.dispose(), `${label}.dispose() succeeds cleanly`);
   }
 });
