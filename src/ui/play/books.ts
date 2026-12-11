@@ -46,6 +46,7 @@ import {
   type StandingMode,
   type TownBoardView,
   type TownRosterSpreadView,
+  type VaultsWardsSpreadView,
   JUKEBOX_LIST_VISIBLE,
   LORE_LIST_VISIBLE,
   RELIQUARY_LIST_VISIBLE,
@@ -75,6 +76,14 @@ import {
   saveBuildPresetSlot,
 } from '../models/buildPresets';
 import { codexModel } from '../models/codex';
+import {
+  getChestsWardsRev,
+  getChestsWardsState,
+  pinWardBarrier,
+  trackTreasureCache,
+  treasureCachesModel,
+  wardBarriersModel,
+} from '../models/chestsWardsGuide';
 import {
   crucibleBriefingModel,
   focusBriefingEvent,
@@ -1566,6 +1575,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       reliquaryTab: tx('ui.books:mr_tab'),
       grimoireTab: tx('ui.books:gr_tab'),
       expeditionsTab: tx('ui.books:ex_tab'),
+      vaultsTab: tx('ui.books:vt_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1610,6 +1620,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onExpeditionsMode: () => {
       kept.standingMode = 'expeditions';
+      bump();
+    },
+    onVaultsMode: () => {
+      kept.standingMode = 'vaults';
       bump();
     },
     onGroup: (grp) => {
@@ -2301,6 +2315,88 @@ function buildExpeditionsView(g: PlayGame, bump: () => void): ExpeditionsSpreadV
   };
 }
 
+function buildVaultsWardsView(g: PlayGame, bump: () => void): VaultsWardsSpreadView {
+  const st = getChestsWardsState();
+  const cm = treasureCachesModel({
+    flags: g.flags,
+    trackedCacheId: st.trackedCacheId,
+    onTrackCache: (id) => {
+      trackTreasureCache(id);
+      bump();
+    },
+  });
+  const wm = wardBarriersModel({
+    pinnedWardId: st.pinnedWardId,
+    onPinWard: (id) => {
+      pinWardBarrier(id);
+      bump();
+    },
+  });
+
+  const pinned = wm.pinnedWard;
+  return {
+    caches: cm.caches.map((c) => ({
+      id: c.id,
+      name: c.name,
+      realmLocation: c.realmLocation,
+      lootSummary: c.lootSummary,
+      tierLabel: c.tierLabel,
+      progressText: c.progressText,
+      complete: c.complete,
+      tracked: c.tracked,
+      trackLabel: c.trackLabel,
+      accent: c.accent,
+    })),
+    cachesTally: cm.tallyText,
+    trackedCacheId: cm.trackedCacheId,
+    wards: wm.wards.map((wd) => ({
+      id: wd.id,
+      name: wd.name,
+      absorbLabel: wd.absorbLabel,
+      breakLabel: wd.breakLabel,
+      rippleCue: wd.rippleCue,
+      pinned: wd.pinned,
+      pinLabel: wd.pinLabel,
+      accent: wd.accent,
+    })),
+    wardsTally: wm.tallyText,
+    pinnedWardId: wm.pinnedWardId,
+    pinnedBanner: {
+      headerText: wm.pinnedHeaderText,
+      rippleCue: pinned ? pinned.rippleCue : '',
+      absorbLabel: pinned ? pinned.absorbLabel : '',
+      hasPin: pinned !== null,
+      accent: pinned ? pinned.accent : 'clay.sh',
+    },
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      grimoireTab: tx('ui.books:gr_tab'),
+      expeditionsTab: tx('ui.books:ex_tab'),
+      vaultsTab: tx('ui.books:vt_tab'),
+      leftTitle: tx('ui.books:vt_left_title'),
+      rightTitle: tx('ui.books:vt_right_title'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onGrimoireMode: () => {
+      kept.standingMode = 'grimoire';
+      bump();
+    },
+    onExpeditionsMode: () => {
+      kept.standingMode = 'expeditions';
+      bump();
+    },
+    onTrackCache: (id) => {
+      cm.onTrackCache(id);
+    },
+    onPinWard: (id) => {
+      wm.onPinWard(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -2360,6 +2456,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const reliquary = buildMarketReliquaryView(g, bump);
   const grimoire = buildInfusionGrimoireView(g, bump);
   const expeditions = buildExpeditionsView(g, bump);
+  const vaults = buildVaultsWardsView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -2467,6 +2564,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     reliquary,
     grimoire,
     expeditions,
+    vaults,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -2516,7 +2614,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
