@@ -54,6 +54,7 @@ import {
   journalScreen,
 } from '../kit/screens/books/journal';
 import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
+import type { ArmorySpreadView } from '../kit/screens/books/armory';
 import type { AtelierSpreadView } from '../kit/screens/books/atelier';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
@@ -197,6 +198,16 @@ import {
   setTetherElementFilter,
   setWorkshopFilter,
 } from '../models/workshopsTethersGuide';
+import {
+  bossTrophiesModel,
+  getTrophiesArsenalRev,
+  getTrophiesArsenalState,
+  pinArsenalForm,
+  selectBossTrophy,
+  setArsenalElementFilter,
+  setTrophyFilter,
+  spiritArsenalModel,
+} from '../models/trophiesArsenalGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1600,6 +1611,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       vaultsTab: tx('ui.books:vt_tab'),
       sanctumTab: tx('ui.books:sn_tab'),
       atelierTab: tx('ui.books:at_tab'),
+      armoryTab: tx('ui.books:ar_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1656,6 +1668,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onAtelierMode: () => {
       kept.standingMode = 'atelier';
+      bump();
+    },
+    onArmoryMode: () => {
+      kept.standingMode = 'armory';
       bump();
     },
     onGroup: (grp) => {
@@ -2656,6 +2672,119 @@ function buildAtelierView(g: PlayGame, bump: () => void): AtelierSpreadView {
   };
 }
 
+function buildArmoryView(g: PlayGame, bump: () => void): ArmorySpreadView {
+  const st = getTrophiesArsenalState();
+  const filter = st.trophyFilter;
+  const tm = bossTrophiesModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedTrophyId: st.selectedTrophyId,
+    onFilter: (f) => {
+      setTrophyFilter(f);
+      bump();
+    },
+    onSelectTrophy: (id) => {
+      selectBossTrophy(id);
+      bump();
+    },
+  });
+  const am = spiritArsenalModel({
+    flags: g.flags,
+    elementFilter: st.arsenalFilter,
+    pinnedFormId: st.pinnedFormId,
+    onElementFilter: (el) => {
+      setArsenalElementFilter(el);
+      bump();
+    },
+    onPinForm: (id) => {
+      pinArsenalForm(id);
+      bump();
+    },
+  });
+
+  return {
+    trophyFilter: tm.filter,
+    trophies: tm.entries.map((tr) => ({
+      id: tr.id,
+      name: tr.name,
+      emblemTitle: tr.emblemTitle,
+      auraBoon: tr.auraBoon,
+      claimed: tr.claimed,
+      statusLabel: tr.statusLabel,
+      selected: tr.selected,
+      actionLabel: tr.actionLabel,
+      accent: tr.accent,
+    })),
+    trophyShortTally: tm.shortTally,
+    trophyTally: tm.tallyText,
+    selectedTrophyId: tm.selectedTrophyId,
+    arsenalFilter: am.elementFilter,
+    forms: am.entries.map((fm) => ({
+      id: fm.id,
+      element: fm.element,
+      name: fm.name,
+      weaponCount: fm.weaponCount,
+      countLabel: fm.countLabel,
+      cadenceSummary: fm.cadenceSummary,
+      cooldownSec: fm.cooldownSec,
+      cooldownText: fm.cooldownText,
+      mastered: fm.mastered,
+      pinned: fm.pinned,
+      pinLabel: fm.pinLabel,
+      accent: fm.accent,
+    })),
+    arsenalTally: am.tallyText,
+    pinnedFormId: am.pinnedFormId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      sanctumTab: tx('ui.books:at_tab_camps'),
+      atelierTab: tx('ui.books:at_tab'),
+      armoryTab: tx('ui.books:ar_tab'),
+      leftTitle: tx('ui.books:ar_left_title'),
+      rightTitle: tx('ui.books:ar_right_title'),
+      trophyFilters: {
+        all: tx('ui.books:ar_tf_all'),
+        claimed: tx('ui.books:ar_tf_claimed'),
+        unclaimed: tx('ui.books:ar_tf_unclaimed'),
+      },
+      arsenalFilters: {
+        all: tx('ui.books:ar_ef_all'),
+        solar: tx('ui.books:ar_ef_solar'),
+        frost: tx('ui.books:ar_ef_frost'),
+        storm: tx('ui.books:ar_ef_storm'),
+        void: tx('ui.books:ar_ef_void'),
+      },
+      emptyTrophy: tx('ui.books:ar_tr_empty'),
+      emptyForm: tx('ui.books:ar_fm_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onSanctumMode: () => {
+      kept.standingMode = 'sanctum';
+      bump();
+    },
+    onAtelierMode: () => {
+      kept.standingMode = 'atelier';
+      bump();
+    },
+    onTrophyFilter: (f) => {
+      tm.onFilter(f);
+    },
+    onSelectTrophy: (id) => {
+      tm.onSelectTrophy(id);
+    },
+    onArsenalFilter: (el) => {
+      am.onElementFilter(el);
+    },
+    onPinForm: (id) => {
+      am.onPinForm(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -2718,6 +2847,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const vaults = buildVaultsWardsView(g, bump);
   const sanctum = buildSanctumView(g, bump);
   const atelier = buildAtelierView(g, bump);
+  const armory = buildArmoryView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -2828,6 +2958,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     vaults,
     sanctum,
     atelier,
+    armory,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -2877,7 +3008,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

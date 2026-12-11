@@ -1036,6 +1036,19 @@ const UI_BOOKS = {
   'at_th_n.solar_radiant_tether': [], 'at_th_n.glacial_frost_chain': [], 'at_th_n.tempest_chain_lightning': [], 'at_th_n.nightlord_void_siphon': [],
   'at_th_e.solar_radiant_tether': [], 'at_th_e.glacial_frost_chain': [], 'at_th_e.tempest_chain_lightning': [], 'at_th_e.nightlord_void_siphon': [],
   'at_th_c.solar_radiant_tether': [], 'at_th_c.glacial_frost_chain': [], 'at_th_c.tempest_chain_lightning': [], 'at_th_c.nightlord_void_siphon': [],
+  ar_tab: [], ar_left_title: [], ar_right_title: [],
+  ar_tf_all: [], ar_tf_claimed: [], ar_tf_unclaimed: [],
+  ar_tr_short: ['{n}'], ar_tr_tally: ['{n}'],
+  ar_tr_claimed: [], ar_tr_open: [], ar_tr_sel: [], ar_tr_pick: [], ar_tr_empty: [],
+  'ar_tr_n.solar_seraph_plinth': [], 'ar_tr_n.glacial_sovereign_plinth': [], 'ar_tr_n.tempest_dragon_plinth': [], 'ar_tr_n.nightlord_eclipse_plinth': [],
+  'ar_tr_e.solar_seraph_plinth': [], 'ar_tr_e.glacial_sovereign_plinth': [], 'ar_tr_e.tempest_dragon_plinth': [], 'ar_tr_e.nightlord_eclipse_plinth': [],
+  'ar_tr_b.solar_seraph_plinth': [], 'ar_tr_b.glacial_sovereign_plinth': [], 'ar_tr_b.tempest_dragon_plinth': [], 'ar_tr_b.nightlord_eclipse_plinth': [],
+  ar_ef_all: [], ar_ef_solar: [], ar_ef_frost: [], ar_ef_storm: [], ar_ef_void: [],
+  ar_fm_tally: ['{n}'], ar_fm_cd: ['{s}'],
+  ar_fm_pin: [], ar_fm_pinned: [], ar_fm_empty: [],
+  'ar_fm_n.solar_phalanx_blades': [], 'ar_fm_n.glacial_crystal_swords': [], 'ar_fm_n.tempest_arc_drones': [], 'ar_fm_n.nightlord_eclipse_daggers': [],
+  'ar_fm_q.solar_phalanx_blades': [], 'ar_fm_q.glacial_crystal_swords': [], 'ar_fm_q.tempest_arc_drones': [], 'ar_fm_q.nightlord_eclipse_daggers': [],
+  'ar_fm_c.solar_phalanx_blades': [], 'ar_fm_c.glacial_crystal_swords': [], 'ar_fm_c.tempest_arc_drones': [], 'ar_fm_c.nightlord_eclipse_daggers': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
