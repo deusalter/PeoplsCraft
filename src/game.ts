@@ -218,11 +218,18 @@ export class Game {
   private wasInUpdraft = false; private updraftSfxCd = 0;
   private lastLightningCount = 0; private lastLightningFlash = 0; private thunderSfxCd = 0;
   private lastLegendDropAt = -1e9;
+  private lastVictoryFanfareAt = -1e9;
+  private lastWaystoneWarpAt = -1e9;
+  private wingFlapCd = 0; private wasGliding: 0 | 1 | 2 = 0;
+  private mountGallopCd = 0;
+  private lastEchoKey: string | null = null; private echoInitSynced = false; private wasEchoStriking = false; private lastEchoSummonAt = -1e9;
   private bossStartAt = new Map<string, number>();
   private bossKillCount = new Map<string, number>();
   private lastBossVictoryAt = new Map<string, number>();
+  private trialActive = false; private trialWave = 0; private lastTrialHornAt = -1e9;
   private trialStartAt = -1;
   private lastTrialVictoryAt = -1e9;
+  worldEventPos: { x: number; z: number; dim: number } | null = null;
   private batchHasLevelUp = false;
   private batchTrialGrade: TrialGrade | null = null;
   private batchTrialSub = '';
@@ -437,16 +444,35 @@ export class Game {
         this.spawnGroundSlamVfx(x, y, z, Math.max(3.2, r || 4.5), color || 0xffd27a);
       },
       onTrial: (state, tierIdx, wave, totalWaves, x, y, z, radius, modMask, colorHex) => {
+        const wasActive = this.trialActive;
+        const prevWave = this.trialWave;
         this.trialView.sync(state, tierIdx, wave, totalWaves, x, y, z, radius, modMask, colorHex);
-        if (state === 0) this.trialStartAt = -1;
-        else if ((state === 2 && wave <= 1) || ((state === 1 || state === 2) && this.trialStartAt < 0)) this.trialStartAt = this.time;
-        if (state === 2 || state === 3) this.gfx.pulseEffect?.(state === 3 ? 0.32 : 0.18, state === 3 ? 0.25 : 0.14);
-        if (state === 1) this.audio.play('trial_gong', 0.85, 1.0, [x, y, z]);
-        if (state === 3) this.triggerTrialVictory(tierIdx, wave, modMask);
+        if (state === 0) {
+          this.trialActive = false;
+          this.trialWave = 0;
+          this.trialStartAt = -1;
+        } else if (state === 3) {
+          this.trialActive = false;
+          this.trialWave = 0;
+          this.gfx.pulseEffect?.(0.32, 0.25);
+          this.triggerTrialVictory(tierIdx, wave, modMask);
+        } else {
+          this.trialActive = true;
+          this.trialWave = wave;
+          const trialStarted = !wasActive;
+          const waveAdvanced = wasActive && wave > prevWave;
+          if ((state === 2 && wave <= 1) || this.trialStartAt < 0) this.trialStartAt = this.time;
+          if (state === 2) this.gfx.pulseEffect?.(0.18, 0.14);
+          if ((trialStarted || waveAdvanced) && this.time - this.lastTrialHornAt >= 0.8) {
+            this.lastTrialHornAt = this.time;
+            this.audio.play('trial_wave_horn', 0.9, 0.94 + Math.min(0.24, Math.max(0, wave - 1) * 0.05), [x, y, z]);
+          }
+        }
       },
       onWorldEvent: (eventId, progress, x, y, z, colorHex) => {
         const wasSame = this.eventSkyView.eventId === eventId && this.eventSkyView.active;
         this.eventSkyView.sync(eventId, progress, x, y, z, colorHex);
+        this.worldEventPos = eventId && Number.isFinite(x) && Number.isFinite(z) ? { x, z, dim: this.dim } : null;
         if (eventId && !wasSame) this.gfx.pulseEffect?.(0.24, 0.2);
       },
     });
@@ -461,6 +487,16 @@ export class Game {
       for (const ev of m.l) {
         if (ev[0] === 's' && ev[1] === 'levelup') {
           this.batchHasLevelUp = true;
+          continue;
+        }
+        if (ev[0] === 's' && ev[1] === 'echo_pulse') {
+          const ex = ev[4], ey = ev[5], ez = ev[6];
+          const nearLocal = ex === undefined || Math.hypot(ex - this.player.x, (ey ?? this.player.y) - (this.player.y + 1.75), (ez ?? this.player.z) - this.player.z) < 4.5;
+          if (nearLocal && this.echoView.activeEcho) this.echoView.pulse();
+          if (this.time - this.lastEchoSummonAt >= 0.9) {
+            this.lastEchoSummonAt = this.time;
+            this.audio.play('echo_summon', 0.65, 1.04, ex === undefined ? undefined : [ex, ey!, ez!]);
+          }
           continue;
         }
         if (ev[0] === 'n') {
@@ -659,7 +695,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -668,7 +704,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.bossStartAt.clear(); this.trialStartAt = -1; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; }
@@ -688,7 +724,16 @@ export class Game {
     p.teleport(m.x, m.y, m.z);
     if (m.yaw !== undefined) p.yaw = m.yaw;
     if (m.pitch !== undefined) p.pitch = m.pitch;
-    if (m.load) { if (this.win.open) this.win.close(); this.ready = false; p.frozen = true; this.readySent = -1; this.showLoading(m.msg ?? this.loadMsg); return; }
+    if (m.load) {
+      if (this.everReady && this.time - this.lastWaystoneWarpAt >= 0.8) {
+        this.lastWaystoneWarpAt = this.time;
+        this.audio.play('waystone_warp', 0.88, 1.0);
+      }
+      this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0;
+      if (this.win.open) this.win.close();
+      this.ready = false; p.frozen = true; this.readySent = -1; this.showLoading(m.msg ?? this.loadMsg);
+      return;
+    }
     if (this.ready) return;
     p.frozen = false; this.ready = true; this.everReady = true; this.moveT = MOVE_EVERY;
     if (cfg.canSave === false && !this.noSaveWarned) { this.noSaveWarned = true; this.hud.showBanner(tx('error:no_save'), noSaveText(cfg.noSave).banner, TONE.refused); }
@@ -1004,6 +1049,12 @@ export class Game {
       }
     }
   }
+  private playVictoryFanfare(): void {
+    this.lastLegendDropAt = this.time;
+    if (this.time - this.lastVictoryFanfareAt < 1.5) return;
+    this.lastVictoryFanfareAt = this.time;
+    this.audio.play('victory_fanfare', 0.92, 1.0);
+  }
   private triggerBossVictory(bossKey: string, firstClear: boolean): void {
     const trophy = resolveBossTrophy(bossKey);
     if (!trophy) return;
@@ -1017,8 +1068,7 @@ export class Game {
     const kills = (this.bossKillCount.get(key) ?? (firstClear ? 0 : 1)) + 1;
     this.bossKillCount.set(key, kills);
     this.hud.showBossVictory({ bossKey: key, kills, durationSec, firstClear });
-    this.audio.play('legendary_drop', 0.9, 1.0);
-    this.lastLegendDropAt = this.time;
+    this.playVictoryFanfare();
   }
   private matchTrialGrade(title: string, color: string): TrialGrade | null {
     const low = color.toLowerCase();
@@ -1054,8 +1104,7 @@ export class Game {
       xp: rw.xp,
       itemCount: rw.items.length,
     });
-    this.audio.play('legendary_drop', 0.9, 1.0);
-    this.lastLegendDropAt = this.time;
+    this.playVictoryFanfare();
     this.trialStartAt = -1;
   }
   /** Boss awakening cutscene (FxHost callback). */
@@ -1168,9 +1217,14 @@ export class Game {
     // on landing, liquid edge, dash burst, dive-slam, updraft launch, parry, or grapple latch/release the host hears at once; otherwise every MOVE_EVERY ticks
     const edge = p.landed > 0 || p.inWater !== this.wasWet || p.inLava !== this.wasLava || p.dashed || p.hooked || p.hookReleased || p.slammed > 0 || p.launched || p.parried;
     // Active mobility audio & particle wakes
-    if (p.flapN !== this.flapN) {
-      this.flapN = p.flapN;
-      this.audio.play('wing_flap', 0.55, 0.92 + (p.wing?.tier ?? 1) * 0.05);
+    if (this.wingFlapCd > 0) this.wingFlapCd = Math.max(0, this.wingFlapCd - dt);
+    const flapTriggered = p.flapN !== this.flapN;
+    if (flapTriggered) this.flapN = p.flapN;
+    const glideBurstStarted = !p.onGround && !!p.wing && p.gliding > 0 && this.wasGliding === 0;
+    this.wasGliding = p.gliding;
+    if ((flapTriggered || glideBurstStarted) && !p.onGround && p.wing && this.wingFlapCd <= 0) {
+      this.wingFlapCd = 0.28;
+      this.audio.play('wing_flap', glideBurstStarted ? 0.72 : 0.6, 0.92 + p.wing.tier * 0.05);
     }
     if (p.gliding > 0 && p.wing) {
       this.wakeT += dt;
@@ -1229,7 +1283,10 @@ export class Game {
     }
     this.wasInUpdraft = p.inUpdraft;
     if (p.launched) {
-      this.audio.play('wing_flap', 0.85, 1.45);
+      if (this.wingFlapCd <= 0) {
+        this.wingFlapCd = 0.28;
+        this.audio.play('wing_flap', 0.85, 1.35);
+      }
       p.shake(0.12);
       for (let i = 0; i < 16; i++) {
         const ang = (i / 16) * Math.PI * 2;
@@ -1280,11 +1337,25 @@ export class Game {
     if (p.headInWater !== this.wasUnder) { this.wasUnder = p.headInWater; if (this.splashCd <= 0) { this.splashCd = 0.4; this.audio.play('splash', 0.3, p.headInWater ? 0.6 : 1.2); } }
     this.combat.tick(dt); this.fx.tick(dt); invc.tick(dt);
 
-    // landing and footsteps
+    // landing, mount gallop cadence, and footsteps
     if (p.landed > 1.2) { const below = w.getBlock(Math.floor(p.x), Math.floor(p.y - 0.2), Math.floor(p.z)); this.audio.play('step_' + (BLOCKS[below]?.sound ?? 'stone'), Math.min(1, p.landed * 0.25)); }
+    if (this.mountGallopCd > 0) this.mountGallopCd = Math.max(0, this.mountGallopCd - dt);
+    if (p.mount && p.onGround && !p.inWater && !p.flying && p.hspeed > 3.5) {
+      if (this.mountGallopCd <= 0) {
+        if (p.mount.key !== 'astral_hoverboard') {
+          const speedFactor = clamp((p.hspeed - 3.5) / 8, 0, 1);
+          this.mountGallopCd = Math.max(0.28, 0.36 - speedFactor * 0.06);
+          this.audio.play('mount_gallop', 0.56, (p.mount.key === 'cloud_strider_bridle' ? 1.06 : 0.95) + speedFactor * 0.08);
+        } else {
+          this.mountGallopCd = 0.36;
+        }
+      }
+    } else if (!p.mount) {
+      this.mountGallopCd = 0;
+    }
     // a footfall each time the stride phase passes the bottom of the view bob
     const sn = Math.floor(p.walkDist / STRIDE + 0.5);
-    if (sn !== this.stepN) { this.stepN = sn; if (p.onGround) { const below = w.getBlock(Math.floor(p.x), Math.floor(p.y - 0.2), Math.floor(p.z)); if (below) this.audio.play('step_' + BLOCKS[below].sound, p.sneaking ? 0.25 : 0.6); } }
+    if (sn !== this.stepN) { this.stepN = sn; if (p.onGround && !p.mount) { const below = w.getBlock(Math.floor(p.x), Math.floor(p.y - 0.2), Math.floor(p.z)); if (below) this.audio.play('step_' + BLOCKS[below].sound, p.sneaking ? 0.25 : 0.6); } }
 
     if (++this.moveT >= MOVE_EVERY || edge) { this.moveT = 0; s.move(); }
     s.probe();
@@ -1455,7 +1526,29 @@ export class Game {
         for (let i = 0; i < 9; i++) if (this.inv.slots[i]) hotKeys.push(this.inv.slots[i]!.k);
         activeEcho = bestEchoIn(hotKeys);
       }
-      this.echoView.update(dt, this.time, activeEcho?.key ?? null, p.ex, p.ey - p.eye, p.ez, p.yaw);
+      const nextEchoKey = activeEcho?.key ?? null;
+      if (this.ready) {
+        if (!this.echoInitSynced) {
+          this.echoInitSynced = true;
+          this.lastEchoKey = nextEchoKey;
+        } else if (nextEchoKey !== this.lastEchoKey) {
+          this.lastEchoKey = nextEchoKey;
+          if (nextEchoKey) {
+            this.echoView.pulse();
+            if (this.time - this.lastEchoSummonAt >= 0.9) {
+              this.lastEchoSummonAt = this.time;
+              this.audio.play('echo_summon', 0.72, 1.0);
+            }
+          }
+        }
+      }
+      this.echoView.update(dt, this.time, nextEchoKey, p.ex, p.ey - p.eye, p.ez, p.yaw);
+      const echoStriking = this.echoView.isStriking;
+      if (echoStriking && !this.wasEchoStriking && this.ready && this.time - this.lastEchoSummonAt >= 0.9) {
+        this.lastEchoSummonAt = this.time;
+        this.audio.play('echo_summon', 0.68, 1.04);
+      }
+      this.wasEchoStriking = echoStriking;
       this.ziplineView.update(this.time);
       if (p.mount && p.hspeed > 4.5 && Math.random() < dt * 20) {
         this.particles.spawn(p.x + (Math.random() - 0.5) * 0.5, p.y + 0.18, p.z + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 1.2, 0.32, 0.11, p.mount.wakeColor, 0.9, 2);
@@ -1817,8 +1910,17 @@ export class Game {
       if (boss.def.key === 'b_arbiter') return 'boss_arbiter';
       return 'boss';
     }
+    if (this.trialActive) return 'crucible_trial';
     if (this.dim === 1) return 'biome_hollows';
     if (this.dim === 2) return 'biome_sky';
+    if (
+      this.dim === 0
+      && !this.event.a
+      && !this.eventSkyView.active
+      && (this.player.y >= 106 || (this.player.y >= 92 && (this.skyShrineView.activeAstrolabeCount() > 0 || this.skyShrineView.activeUpdraftCount() > 0)))
+    ) {
+      return 'sky_citadel';
+    }
     if (cave > 0.5) return 'cave';
     return isNight(this.clock) ? 'night' : 'day';
   }

@@ -121,9 +121,9 @@ export const ORE_THEMES: Readonly<Record<OreKind, OreTheme>> = {
     label: 'Anthracite Coal Seam',
     rockBase: [0.052, 0.055, 0.064],
     rockRim: [0.13, 0.14, 0.16],
-    mineralBase: [0.025, 0.028, 0.036],
-    mineralRim: [0.34, 0.38, 0.48],
-    glowHdr: [0.36, 0.40, 0.48],
+    mineralBase: [0.012, 0.014, 0.019],
+    mineralRim: [0.19, 0.22, 0.28],
+    glowHdr: [0.24, 0.27, 0.34],
     hasSparkle: false,
   },
   iron_ore: {
@@ -132,9 +132,9 @@ export const ORE_THEMES: Readonly<Record<OreKind, OreTheme>> = {
     label: 'Raw Steel-Iron Seam',
     rockBase: [0.055, 0.054, 0.062],
     rockRim: [0.14, 0.14, 0.15],
-    mineralBase: [0.46, 0.38, 0.32],
-    mineralRim: [0.90, 0.78, 0.68],
-    glowHdr: [0.96, 0.80, 0.66],
+    mineralBase: [0.30, 0.33, 0.37],
+    mineralRim: [0.70, 0.76, 0.84],
+    glowHdr: [0.74, 0.80, 0.88],
     hasSparkle: false,
   },
   gold_ore: {
@@ -233,11 +233,11 @@ export const ORE_THEMES: Readonly<Record<OreKind, OreTheme>> = {
     kind: 'eclipsium_ore',
     family: 'geode',
     label: 'Eclipse Gahan Fissure',
-    rockBase: [0.045, 0.030, 0.058],
-    rockRim: [0.22, 0.11, 0.24],
-    mineralBase: [0.36, 0.06, 0.30],
-    mineralRim: [0.98, 0.28, 0.70],
-    glowHdr: [1.74, 0.34, 1.48],
+    rockBase: [0.020, 0.015, 0.024],
+    rockRim: [0.13, 0.055, 0.085],
+    mineralBase: [0.42, 0.04, 0.11],
+    mineralRim: [1.0, 0.19, 0.34],
+    glowHdr: [1.76, 0.22, 0.44],
     hasSparkle: true,
   },
 };
@@ -959,7 +959,7 @@ function buildMetallicOreGeos(theme: OreTheme, variantSeed: number): MetallicGeo
   // 2. Five protruding faceted metallic ore nuggets & angular vein ridges
   const isCoal = theme.kind === 'coal_ore';
   const isGold = theme.kind === 'gold_ore';
-  const spec = isGold ? 0.62 : isCoal ? 0.56 : 0.50;
+  const spec = isGold ? 0.62 : isCoal ? 0.58 : 0.50;
   const heroHeightScale = isGold ? 1.56 : isCoal ? 1.38 : 1.46;
 
   const nuggetParts: THREE.BufferGeometry[] = [];
@@ -1136,16 +1136,47 @@ function buildCrystallineOreGeos(
     clamp(lerp(theme.mineralRim[2], theme.glowHdr[2], 0.62), 0, 1.66),
   ];
 
+  const prismiteSatellites: readonly {
+    readonly mid: RGB;
+    readonly rim: RGB;
+    readonly tip: RGB;
+  }[] = [
+    // Satellite 1: aqua-cyan prism facet
+    { mid: [0.14, 0.38, 0.48], rim: [0.54, 0.96, 1.0], tip: [0.64, 1.54, 1.66] },
+    // Satellite 2: rose-lilac prism facet
+    { mid: [0.48, 0.16, 0.38], rim: [1.0, 0.56, 0.84], tip: [1.64, 0.74, 1.38] },
+    // Satellite 3: iridescent lavender prism facet
+    { mid: [0.30, 0.20, 0.54], rim: [0.80, 0.64, 1.0], tip: [1.36, 0.88, 1.66] },
+    // Satellite 4: opal seafoam-cyan prism facet
+    { mid: [0.18, 0.42, 0.40], rim: [0.64, 1.0, 0.92], tip: [0.82, 1.58, 1.48] },
+  ];
+
   for (let i = 0; i < layout.length; i++) {
     const sp = layout[i];
+    let spireRoot: RGB = rootRgb;
+    let spireMid: RGB = theme.mineralBase;
+    let spireTip: RGB = tipHdrRgb;
+    let spireRim: RGB = theme.mineralRim;
+    if (kind === 'prismite_ore' && i > 0) {
+      const sat = prismiteSatellites[(i - 1) % prismiteSatellites.length];
+      spireMid = sat.mid;
+      spireRim = sat.rim;
+      spireTip = sat.tip;
+      spireRoot = [
+        lerp(theme.rockBase[0], spireMid[0], 0.48),
+        lerp(theme.rockBase[1], spireMid[1], 0.48),
+        lerp(theme.rockBase[2], spireMid[2], 0.48),
+      ];
+    }
+
     const spire = buildHexCrystalSpireGeo(
       sp.h,
       sp.r,
       sp.twist,
-      rootRgb,
-      theme.mineralBase,
-      tipHdrRgb,
-      theme.mineralRim,
+      spireRoot,
+      spireMid,
+      spireTip,
+      spireRim,
       1.68,
       1.0,
       0.0,

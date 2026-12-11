@@ -2645,10 +2645,10 @@ export class MountView {
         for (let i = 0; i < 2; i++) {
           const rig = this.striderLegRigs[i];
           const asym = i === 0 ? 0 : 0.11;
-          rig.hip.rotation.x = -0.74 + asym;
-          rig.knee.rotation.x = 1.08 - asym * 0.5;
-          rig.ankle.rotation.x = -0.70;
-          rig.talon.rotation.x = 0.44;
+          rig.hip.rotation.x = -0.96 + asym;
+          rig.knee.rotation.x = 0.72 - asym * 0.5;
+          rig.ankle.rotation.x = -0.86;
+          rig.talon.rotation.x = 0.34;
         }
       }
 
@@ -2722,7 +2722,8 @@ export class MountView {
       const hoverBob = Math.sin(time * 3.4) * 0.068 + Math.cos(time * 6.2) * 0.016;
       const jumpLift = onGround ? 0 : clamp(0.06 + vy * 0.010, 0.02, 0.14);
       const sprintLift = sprintK * 0.09;
-      this.boardHull.position.y = 0.34 + hoverBob + jumpLift + sprintLift - this.landCompress * 0.10;
+      const bankLift = Math.abs(this.smoothBank) * 0.52;
+      this.boardHull.position.y = 0.34 + hoverBob + jumpLift + sprintLift + bankLift - this.landCompress * 0.10;
 
       this.boardHull.rotation.z = Math.sin(time * 2.4) * 0.028 + this.smoothBank * 0.26;
       this.boardHull.rotation.x = clamp(vy * 0.016 + sprintK * 0.055 - this.landCompress * 0.09, -0.20, 0.20);
@@ -2748,8 +2749,8 @@ export class MountView {
       const thrustRad = 0.86 + sprintK * 0.34;
       this.thrusterL.scale.set(thrustRad, thrustRad, thrustLen);
       this.thrusterR.scale.set(thrustRad, thrustRad, thrustLen * (0.94 + 0.10 * Math.sin(time * 27 + 1.1)));
-      this.thrusterL.rotation.x = counterPitchX * 0.65;
-      this.thrusterR.rotation.x = counterPitchX * 0.65;
+      this.thrusterL.rotation.x = counterPitchX * 0.95;
+      this.thrusterR.rotation.x = counterPitchX * 0.95;
 
       // Articulated 2-segment sculpted energy-vane wake ribbons elongate & stream parallel to ground (never clipping floor)
       const wakeLen = 0.38 + speedK * 0.48 + sprintK * 0.42 + (onGround ? 0 : 0.14);

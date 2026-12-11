@@ -962,6 +962,8 @@ const AURORA_VERT = /* glsl */ `
   uniform float uPhase;
   varying vec2 vUv;
   varying float vWave;
+  varying vec3 vNormalView;
+  varying vec3 vViewDir;
 
   void main() {
     vUv = uv;
@@ -973,7 +975,10 @@ const AURORA_VERT = /* glsl */ `
     p.z += ripple;
     p.y += sin(uv.x * 6.0 + uTime * 0.35 + uPhase) * 0.65 * heightMask;
     vWave = 0.5 + 0.5 * sin(uv.x * 13.0 + uTime * 0.85 + uPhase + w1 * 0.6);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    vNormalView = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
   }
 `;
 
@@ -984,16 +989,19 @@ const AURORA_FRAG = /* glsl */ `
   uniform float uColorShift;
   varying vec2 vUv;
   varying float vWave;
+  varying vec3 vNormalView;
+  varying vec3 vViewDir;
 
   void main() {
     float u = vUv.x;
     float v = vUv.y;
 
-    // Silky top, bottom, and lateral curtain fades
+    // Silky top, bottom, lateral, and grazing-angle fold fades
     float edgeFade = smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.84, u);
     float botFade = smoothstep(0.0, 0.26, v);
     float topFade = 1.0 - smoothstep(0.54, 1.0, v);
-    float envelope = edgeFade * botFade * topFade;
+    float grazingFade = smoothstep(0.0, 0.25, abs(dot(normalize(vNormalView), normalize(vViewDir))));
+    float envelope = edgeFade * botFade * topFade * grazingFade;
 
     // Fine shimmering vertical auroral curtain shafts
     float rayA = 0.5 + 0.5 * sin(u * 42.0 + uTime * 0.92 + uPhase + sin(u * 13.0 - uTime * 0.4) * 1.6);
