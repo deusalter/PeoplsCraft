@@ -54,6 +54,7 @@ import { UltView, type UltKind } from './render/ultView';
 import { SlashArcs } from './render/slashArc';
 import { PedestalView } from './render/pedestalView';
 import { StationView } from './render/stationView';
+import { BossTrophyGallery, buildSanctuaryTrophyPlacements, collectOwnedTrophyIds } from './render/trophyView';
 import { TemperAuraView } from './render/temperAura';
 import { OffhandView } from './render/offhandView';
 import { elementOfSkill } from './data/synergy';
@@ -129,7 +130,8 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly npcEmotes = new NpcEmoteView(); readonly deathFx = new DeathFxView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly trophyGallery: BossTrophyGallery; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView;
+  private trophySyncT = 0; private trophyInvRev = -1; private trophyFlagsN = -1;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
@@ -245,6 +247,7 @@ export class Game {
     this.portalView = new PortalView(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
     this.stationView = new StationView(this.gfx.scene);
+    this.trophyGallery = new BossTrophyGallery(this.gfx.scene);
     this.pool = cfg.pool;
     // seed and dimension come with the welcome; nothing is generated before it
     this.world = new World(this.pool, this.gfx.materials, 0, 0);
@@ -472,6 +475,7 @@ export class Game {
     this.seed = m.world.seed; this.gen = m.world.gen; this.seedText = m.world.seedText; this.worldName = m.world.name;
     this.flags = new Set(m.flags); this.gfx.atlas.setBroken(this.flags.has(BROKEN_FLAG)); this.clock = m.clock; this.quest = m.quest; this.event = m.event; this.worldSpawn = m.spawn; this.dim = m.dim;
     this.pedestals.setAll(m.pedestals ?? [], m.dim);
+    this.trophyGallery.setDim(m.dim); this.trophySyncT = 0; this.trophyInvRev = -1;
     this.ziplinePosts = (m.ziplines ?? []).map((q) => [...q] as ZiplinePost);
     this.ziplineView.setPosts(this.ziplinePosts, m.dim);
     this.zipRide = null;
@@ -502,6 +506,7 @@ export class Game {
       this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.deathFx.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
+      this.trophyGallery.setDim(m.dim); if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; }
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
       this.zipRide = null;
       this.domainShift.endDomain();
@@ -590,6 +595,7 @@ export class Game {
     this.eventSkyView.dispose();
     this.trialView.dispose();
     this.stationView.dispose();
+    this.trophyGallery.dispose();
     this.deathFx.dispose();
     this.npcEmotes.dispose();
     this.beamView.dispose();
@@ -1126,6 +1132,12 @@ export class Game {
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time, this.hiddenBossIds); this.boxes.end();
     this.deathFx.update(this.still ? 0 : dt, this.time);
     this.npcEmotes.update(this.still ? 0 : dt, this.time, this.ents.mobs, a, p.ex, p.ey - p.eye, p.ez, this.npcMob?.id ?? 0);
+    if (this.ready && this.dim === 0 && ((this.trophySyncT -= this.still ? 0 : dt) <= 0 || this.invc.inv.rev !== this.trophyInvRev || this.flags.size !== this.trophyFlagsN)) {
+      this.trophySyncT = 0.5; this.trophyInvRev = this.invc.inv.rev; this.trophyFlagsN = this.flags.size;
+      this.trophyGallery.sync(buildSanctuaryTrophyPlacements(collectOwnedTrophyIds(this.invc.inv.slots, this.flags), this.worldSpawn[0], this.worldSpawn[1], (x, z) => { const ty = this.world.topY(Math.floor(x), Math.floor(z)); return ty >= 0 ? ty + 1 : Math.floor(p.y); }, 0), 0);
+    }
+    this.trophyGallery.setPlayerPos(p.ex, p.ey - p.eye, p.ez);
+    this.trophyGallery.update(this.still ? 0 : dt);
     this.ents.renderDrops(a);
     this.updateHand(dt);
     this.gfx.render(this.ready && !this.stats.dead && this.hudOn && !cine);

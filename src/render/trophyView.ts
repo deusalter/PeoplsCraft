@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/noise';
 import {
+  BOSS_TROPHIES,
   BOSS_TROPHY_BY_ID,
   resolveBossTrophy,
   type BossTrophyDef,
@@ -1705,6 +1706,124 @@ export function disposeBossTrophyMesh(root: THREE.Object3D): void {
 }
 
 // ============================================================================
+// Live Sanctuary Trophy Collection & Semicircular Arc Layout Helpers
+// ============================================================================
+
+export const SANCTUARY_ARC_RADIUS = 6.0;
+
+export type TrophyInventorySlot =
+  | { readonly id?: string; readonly k?: string; readonly n?: number }
+  | null
+  | undefined;
+
+const DEFEATED_FLAG_TO_TROPHY_ID: ReadonlyMap<string, string> = new Map([
+  ['boss:1', 'trophy_colossus'],
+  ['boss:2', 'trophy_maw'],
+  ['boss:3', 'trophy_warden'],
+  ['boss:4', 'trophy_sporemother'],
+  ['boss:5', 'trophy_regent'],
+  ['boss:6', 'trophy_luminarch'],
+  ['boss:7', 'trophy_hart'],
+  ['boss:8', 'trophy_sovereign'],
+  ['domain:moonsword', 'trophy_eclipse'],
+  ['domain:eclipse', 'trophy_eclipse'],
+  ['domain:tempest', 'trophy_tempest'],
+  ['domain:frost', 'trophy_glacies'],
+  ['domain:glacies', 'trophy_glacies'],
+  ['domain:solar', 'trophy_ignis'],
+  ['domain:ignis', 'trophy_ignis'],
+  ['domain:void', 'trophy_void'],
+]);
+
+/** Collect all unique canonical `BOSS_TROPHIES` IDs carried in inventory slots
+ *  (plus any trophy whose boss is in `defeatedBossFlags`), preserving canonical tier/catalog order. */
+export function collectOwnedTrophyIds(
+  invSlots: readonly TrophyInventorySlot[],
+  defeatedBossFlags?: ReadonlySet<string>,
+): string[] {
+  const owned = new Set<string>();
+
+  for (let i = 0; i < invSlots.length; i++) {
+    const slot = invSlots[i];
+    if (!slot) continue;
+    if (slot.n !== undefined && slot.n <= 0) continue;
+    const raw = slot.id ?? slot.k;
+    if (!raw) continue;
+    const def = BOSS_TROPHY_BY_ID.get(raw) ?? resolveBossTrophy(raw);
+    if (def) owned.add(def.id);
+  }
+
+  if (defeatedBossFlags) {
+    for (const flag of defeatedBossFlags) {
+      const mapped = DEFEATED_FLAG_TO_TROPHY_ID.get(flag);
+      if (mapped) {
+        owned.add(mapped);
+        continue;
+      }
+      const def = resolveBossTrophy(flag);
+      if (def) owned.add(def.id);
+    }
+  }
+
+  if (owned.size === 0) return [];
+
+  const out: string[] = [];
+  for (let i = 0; i < BOSS_TROPHIES.length; i++) {
+    const id = BOSS_TROPHIES[i].id;
+    if (owned.has(id)) out.push(id);
+  }
+  return out;
+}
+
+/** Arrange collected trophies in a regal semicircular Sanctuary Arc around `(anchorX, anchorZ)`,
+ *  facing inward toward the anchor and snapped onto solid ground via `groundYAt(x, z)`. */
+export function buildSanctuaryTrophyPlacements(
+  trophyIds: readonly string[],
+  anchorX: number,
+  anchorZ: number,
+  groundYAt: (x: number, z: number) => number,
+  dim = 0,
+): TrophyPlacement[] {
+  const resolvedIds: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < trophyIds.length; i++) {
+    const def = resolveBossTrophy(trophyIds[i]);
+    if (!def || seen.has(def.id)) continue;
+    seen.add(def.id);
+    resolvedIds.push(def.id);
+  }
+
+  const count = resolvedIds.length;
+  if (count === 0) return [];
+
+  const radius = SANCTUARY_ARC_RADIUS;
+  const arcSpan = count === 1 ? 0 : Math.min(Math.PI, (count - 1) * (Math.PI / 6));
+  const placements: TrophyPlacement[] = new Array(count);
+
+  for (let i = 0; i < count; i++) {
+    const id = resolvedIds[i];
+    const offset = count === 1 ? 0 : -arcSpan * 0.5 + (i / (count - 1)) * arcSpan;
+    const x = anchorX + Math.sin(offset) * radius;
+    const z = anchorZ - Math.cos(offset) * radius;
+    const rawY = groundYAt(x, z);
+    const y = Number.isFinite(rawY) ? rawY : 0;
+    const yaw = Math.atan2(anchorX - x, anchorZ - z);
+
+    placements[i] = {
+      id: `sanctuary_trophy_${id}`,
+      trophyId: id,
+      x,
+      y,
+      z,
+      yaw,
+      dim,
+    };
+  }
+
+  return placements;
+}
+
+// ============================================================================
 // BossTrophyGallery Controller (`sync()`, `update(dt)`, `dispose()`)
 // ============================================================================
 
@@ -1715,8 +1834,8 @@ export interface BossTrophyGalleryOptions {
 
 interface GalleryEntry {
   readonly key: string;
-  readonly placement: TrophyPlacement;
-  readonly dim: number;
+  placement: TrophyPlacement;
+  dim: number;
   readonly root: THREE.Group;
   readonly rig: TrophyRigData;
   readonly phase: number;
@@ -1775,6 +1894,8 @@ export class BossTrophyGallery {
       const existing = this.entries.get(key);
 
       if (existing && existing.rig.trophyId === def.id) {
+        existing.placement = { ...p, trophyId: def.id, dim };
+        existing.dim = dim;
         existing.root.position.set(p.x, p.y, p.z);
         existing.root.rotation.y = p.yaw ?? 0;
         existing.root.scale.setScalar(p.scale ?? 1);
