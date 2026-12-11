@@ -136,6 +136,12 @@ import {
   type TrophyMonumentInstance,
   type TrophyMonumentKind,
 } from './render/trophyMonumentsView';
+import {
+  WaybeaconsView,
+  WAYBEACONS_PROXIMITY_RADIUS,
+  type WaybeaconInstance,
+  type WaybeaconKind,
+} from './render/waybeaconsView';
 import { BossTrophyGallery, buildSanctuaryTrophyPlacements, collectOwnedTrophyIds } from './render/trophyView';
 import { RELIQUARY_KEYS, ReliquaryGalleryView, type ReliquaryEntry, type ReliquaryKey } from './render/relicPedestalView';
 import { TemperAuraView } from './render/temperAura';
@@ -728,6 +734,39 @@ const TROPHY_MONUMENT_SPARKLE_COLOR: Readonly<Record<TrophyMonumentKind, number>
   glacial_sovereign_plinth: 0x74e8ff,
   tempest_dragon_plinth: 0x5ee0ff,
   nightlord_eclipse_plinth: 0xc878ff,
+};
+type MutableWaybeaconEntry = {
+  id: string;
+  kind: WaybeaconKind;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+  lit: boolean;
+  snapBeacon: boolean | undefined;
+};
+const WAYBEACON_SYNC_INTERVAL = 0.4;
+const WAYBEACON_MOVE_SQ = 16; // resync immediately on >= 4-block movement
+const WAYBEACON_MAX_CANDIDATES = 1024;
+const WAYBEACON_VISIBILITY_RADIUS = 120; // generous horizon visibility radius for towering beacons
+const WAYBEACON_IGNITE_RANGE_SQ = WAYBEACONS_PROXIMITY_RADIUS * WAYBEACONS_PROXIMITY_RADIUS;
+const WAYBEACON_SLOT_SPECS: readonly (readonly [string, WaybeaconKind])[] = [
+  // Overworld (`dim === 0`, 3 slots): Sanctuary coastal/ridge overlook (starts lit), Northern Frostpeak ridge, Southern/Western abyssal scar
+  ['ow_waybeacon_dawn_lighthouse', 'dawn_lighthouse_beacon'],
+  ['ow_waybeacon_frost_aurora', 'frost_aurora_spire'],
+  ['ow_waybeacon_eclipse_omen', 'eclipse_omen_monolith'],
+  // The Hollow (`dim === 1`, 1 slot): Hollow sanctum entrance overlook (`sy >= 31`)
+  ['hollow_waybeacon_eclipse_omen', 'eclipse_omen_monolith'],
+  // Sky Islands (`dim === 2`, 2 slots): Sky Citadel crown plaza + outer skyward watch-promontory (`sy >= 24`)
+  ['sky_waybeacon_citadel_orrery', 'sky_citadel_orrery'],
+  ['sky_waybeacon_dawn_watch', 'dawn_lighthouse_beacon'],
+];
+const WAYBEACON_SPARK_COLOR: Readonly<Record<WaybeaconKind, number>> = {
+  dawn_lighthouse_beacon: 0xffc857,
+  frost_aurora_spire: 0x72f0ff,
+  sky_citadel_orrery: 0xffe382,
+  eclipse_omen_monolith: 0xd27cff,
 };
 type ArcTetherEndpointMode = 'fixed' | 'player' | 'mob';
 type TrackedArcTether = {
@@ -1385,6 +1424,27 @@ export class Game {
   private readonly tmCandSurf = new Uint16Array(TROPHY_MONUMENT_MAX_CANDIDATES);
   private readonly tmCandSlope = new Uint8Array(TROPHY_MONUMENT_MAX_CANDIDATES);
   private readonly tmCandFlat2 = new Uint8Array(TROPHY_MONUMENT_MAX_CANDIDATES);
+  private waybeaconsView: WaybeaconsView;
+  private readonly waybeaconEntryPool: MutableWaybeaconEntry[] = WAYBEACON_SLOT_SPECS.map(([id, kind]) => ({
+    id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, lit: false, snapBeacon: undefined,
+  }));
+  private readonly waybeaconEntries: MutableWaybeaconEntry[] = [];
+  private readonly litWaybeaconIds = new Set<string>(['ow_waybeacon_dawn_lighthouse']);
+  private readonly celebratedWaybeaconIds = new Set<string>(['ow_waybeacon_dawn_lighthouse']);
+  private waybeaconSyncT = 0;
+  private waybeaconLastX = NaN;
+  private waybeaconLastZ = NaN;
+  private waybeaconLastDim = -1;
+  private waybeaconLastAnchorSig = -1;
+  private waybeaconArrivalX = 0;
+  private waybeaconArrivalY = 64;
+  private waybeaconArrivalZ = 0;
+  private readonly wbCandX = new Int32Array(WAYBEACON_MAX_CANDIDATES);
+  private readonly wbCandY = new Int32Array(WAYBEACON_MAX_CANDIDATES);
+  private readonly wbCandZ = new Int32Array(WAYBEACON_MAX_CANDIDATES);
+  private readonly wbCandSurf = new Uint16Array(WAYBEACON_MAX_CANDIDATES);
+  private readonly wbCandSlope = new Uint8Array(WAYBEACON_MAX_CANDIDATES);
+  private readonly wbCandFlat2 = new Uint8Array(WAYBEACON_MAX_CANDIDATES);
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
   private readonly weatherAnchors: WaystoneAnchor[] = [];
   resCharge = 0; concerto = 0;
@@ -1560,7 +1620,7 @@ export class Game {
     this.pedestals = new PedestalView(this.models);
     this.stationView = new StationView(this.gfx.scene);
     this.altarView = new AltarView(this.gfx.scene);
-    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene); this.shrineMonuments = new ShrineMonumentsView(this.gfx.scene); this.ritualBanners = new RitualBannersView(this.gfx.scene); this.guardianStatues = new GuardianStatuesView(this.gfx.scene); this.awakeningOrbs = new AwakeningOrbsView(this.gfx.scene); this.townMarket = new TownMarketView(this.gfx.scene, { maxStalls: 8 }); this.biomeRuins = new BiomeRuinsView(this.gfx.scene, { maxRuins: 16 }); this.dungeonTraps = new DungeonTrapsView(this.gfx.scene, { maxTraps: 16 }); this.treasureChestsView = new TreasureChestsView({ maxChests: 16 }); this.gfx.scene.add(this.treasureChestsView.group); this.treasureChestsView.group.visible = false; this.campShrinesView = new CampShrinesView({ maxShrines: 16 }); this.gfx.scene.add(this.campShrinesView.group); this.campShrinesView.group.visible = false; this.guildWorkshopsView = new GuildWorkshopsView({ maxWorkshops: 8 }); this.gfx.scene.add(this.guildWorkshopsView.group); this.guildWorkshopsView.group.visible = false; this.trophyMonumentsView = new TrophyMonumentsView({ maxMonuments: 8 }); this.gfx.scene.add(this.trophyMonumentsView.group); this.trophyMonumentsView.group.visible = false;
+    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene); this.shrineMonuments = new ShrineMonumentsView(this.gfx.scene); this.ritualBanners = new RitualBannersView(this.gfx.scene); this.guardianStatues = new GuardianStatuesView(this.gfx.scene); this.awakeningOrbs = new AwakeningOrbsView(this.gfx.scene); this.townMarket = new TownMarketView(this.gfx.scene, { maxStalls: 8 }); this.biomeRuins = new BiomeRuinsView(this.gfx.scene, { maxRuins: 16 }); this.dungeonTraps = new DungeonTrapsView(this.gfx.scene, { maxTraps: 16 }); this.treasureChestsView = new TreasureChestsView({ maxChests: 16 }); this.gfx.scene.add(this.treasureChestsView.group); this.treasureChestsView.group.visible = false; this.campShrinesView = new CampShrinesView({ maxShrines: 16 }); this.gfx.scene.add(this.campShrinesView.group); this.campShrinesView.group.visible = false; this.guildWorkshopsView = new GuildWorkshopsView({ maxWorkshops: 8 }); this.gfx.scene.add(this.guildWorkshopsView.group); this.guildWorkshopsView.group.visible = false; this.trophyMonumentsView = new TrophyMonumentsView({ maxMonuments: 8 }); this.gfx.scene.add(this.trophyMonumentsView.group); this.trophyMonumentsView.group.visible = false; this.waybeaconsView = new WaybeaconsView({ maxBeacons: 8 }); this.gfx.scene.add(this.waybeaconsView.group); this.waybeaconsView.group.visible = false;
     this.trophyGallery = new BossTrophyGallery(this.gfx.scene);
     this.reliquaryGallery = new ReliquaryGalleryView(this.gfx.scene);
     this.pool = cfg.pool;
@@ -2287,7 +2347,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.pos[0], m.pos[1], m.pos[2]); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.pos[0], m.pos[1], m.pos[2]); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.pos[0], m.pos[1], m.pos[2]); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.pos[0], m.pos[1], m.pos[2]); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.pos[0], m.pos[1], m.pos[2]); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.pos[0], m.pos[1], m.pos[2]); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.pos[0], m.pos[1], m.pos[2]); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.pos[0], m.pos[1], m.pos[2], true); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.pos[0], m.pos[1], m.pos[2]); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.pos[0], m.pos[1], m.pos[2]); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.pos[0], m.pos[1], m.pos[2]); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.pos[0], m.pos[1], m.pos[2]); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.pos[0], m.pos[1], m.pos[2]); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.pos[0], m.pos[1], m.pos[2]); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.pos[0], m.pos[1], m.pos[2]); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.pos[0], m.pos[1], m.pos[2], true); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.pos[0], m.pos[1], m.pos[2], true); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -2299,7 +2359,7 @@ export class Game {
     const wasReady = this.everReady;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.x, m.y, m.z); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.x, m.y, m.z); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.x, m.y, m.z); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.x, m.y, m.z); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.x, m.y, m.z); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.x, m.y, m.z); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.x, m.y, m.z); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.x, m.y, m.z); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.x, m.y, m.z, false); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.x, m.y, m.z); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.x, m.y, m.z); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.x, m.y, m.z); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.x, m.y, m.z); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.x, m.y, m.z); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.x, m.y, m.z); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.x, m.y, m.z); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.x, m.y, m.z); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.x, m.y, m.z, false); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.x, m.y, m.z, false); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); this.reliquaryEntries.length = 0; this.reliquaryGallery.clear(); this.reliquaryGallery.group.visible = false; this.reliquaryMask = -1; if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; }
@@ -2454,7 +2514,7 @@ export class Game {
     this.trialView.dispose();
     this.stationView.dispose();
     this.altarView.dispose();
-    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose(); this.shrineMonuments.dispose(); this.ritualBanners.dispose(); this.guardianStatues.dispose(); this.awakeningOrbs.dispose(); this.townMarket.dispose(); this.biomeRuins.dispose(); this.dungeonTraps.dispose(); this.treasureChestsView.dispose(); this.campShrinesView.dispose(); this.guildWorkshopsView.dispose(); this.trophyMonumentsView.dispose();
+    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose(); this.shrineMonuments.dispose(); this.ritualBanners.dispose(); this.guardianStatues.dispose(); this.awakeningOrbs.dispose(); this.townMarket.dispose(); this.biomeRuins.dispose(); this.dungeonTraps.dispose(); this.treasureChestsView.dispose(); this.campShrinesView.dispose(); this.guildWorkshopsView.dispose(); this.trophyMonumentsView.dispose(); this.waybeaconsView.dispose();
     this.trophyGallery.dispose();
     this.reliquaryGallery.dispose();
     this.deathFx.dispose();
@@ -2984,6 +3044,7 @@ export class Game {
     const kills = (this.bossKillCount.get(key) ?? (firstClear ? 0 : 1)) + 1;
     this.bossKillCount.set(key, kills);
     this.claimTrophyMonumentForBoss(key);
+    this.igniteWaybeaconsForBoss(key);
     this.hud.showBossVictory({ bossKey: key, kills, durationSec, firstClear });
     this.playVictoryFanfare();
   }
@@ -3088,6 +3149,7 @@ export class Game {
     }
     if (def) {
       this.claimTrophyMonumentForBoss(def.key);
+      this.igniteWaybeaconsForBoss(def.key);
       this.triggerBossVictory(def.key, def.boss ? !this.flags.has('boss:' + def.boss.n) : false);
     }
     const gy = floorNear(this.world, x, z, y);
@@ -3826,6 +3888,7 @@ export class Game {
       this.updateCampShrines(vdt, p.x, p.y, p.z);
       this.updateGuildWorkshops(vdt, p.x, p.y, p.z);
       this.updateTrophyMonuments(vdt, p.x, p.y, p.z);
+      this.updateWaybeacons(vdt, p.x, p.y, p.z);
       const reliquaryVis = this.dim === 0 && this.isWorldPropPoolVisible(this.reliquaryEntries);
       this.reliquaryGallery.group.visible = reliquaryVis;
       if (reliquaryVis) this.reliquaryGallery.update(vdt, this.time, p.x, p.y, p.z);
@@ -4380,13 +4443,13 @@ export class Game {
    * Zero-allocation distance-culling & empty-pool guard for world-prop views.
    * Returns true iff at least one mounted entry lies within the camera's active render horizon.
    */
-  private isWorldPropPoolVisible(entries: readonly { x: number; z: number }[]): boolean {
+  private isWorldPropPoolVisible(entries: readonly { x: number; z: number }[], minRadius = 96): boolean {
     const n = entries.length;
     if (n === 0) return false;
     const cam = this.gfx.camera.position;
     const cx = cam.x;
     const cz = cam.z;
-    const cullDist = Math.max(96, this.cfg.settings.gfx.renderDist * 16 + 24);
+    const cullDist = Math.max(minRadius, this.cfg.settings.gfx.renderDist * 16 + 24);
     const maxSq = cullDist * cullDist;
     for (let i = 0; i < n; i++) {
       const dx = entries[i].x - cx;
@@ -11222,6 +11285,646 @@ export class Game {
     if (pick >= 0) {
       const wx = candX[pick], wz = candZ[pick];
       this.pushTrophyMonumentEntry(5, wx, candY[pick], wz, Math.atan2(cx - wx, cz - wz), 1.05);
+    }
+  }
+
+  // ---- WaybeaconsView (Sculpted Horizon Signal Waybeacons & Discovery Ignition) -----------------
+
+  private resetWaybeaconSync(ax: number, ay: number, az: number, clearDiscovered: boolean): void {
+    this.waybeaconEntries.length = 0;
+    if (clearDiscovered) {
+      this.litWaybeaconIds.clear();
+      this.celebratedWaybeaconIds.clear();
+      this.litWaybeaconIds.add('ow_waybeacon_dawn_lighthouse');
+      this.celebratedWaybeaconIds.add('ow_waybeacon_dawn_lighthouse');
+    }
+    this.waybeaconSyncT = 0;
+    this.waybeaconLastX = NaN;
+    this.waybeaconLastZ = NaN;
+    this.waybeaconLastDim = -1;
+    this.waybeaconLastAnchorSig = -1;
+    this.waybeaconArrivalX = ax;
+    this.waybeaconArrivalY = ay;
+    this.waybeaconArrivalZ = az;
+  }
+
+  private sampleWaybeaconColumn(wx: number, wz: number): number {
+    const sy = this.sampleShrineMonumentColumn(wx, wz);
+    if (sy < 0 || this.hasAdjacentDoor(wx, sy, wz)) return -1;
+    const topClear = this.world.getBlock(wx, sy + 6, wz);
+    if (T_SOLID[topClear] || T_LIQUID[topClear]) return -1;
+    if (this.sampleShrineMonumentFootprint(wx, sy, wz, 1) < 0) return -1;
+    return sy;
+  }
+
+  private isNearWaybeacon(wx: number, wz: number, minDistSq: number): boolean {
+    const list = this.waybeaconEntries;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const dx = wx + 0.5 - e.x;
+      const dz = wz + 0.5 - e.z;
+      if (dx * dx + dz * dz < minDistSq) return true;
+    }
+    return false;
+  }
+
+  private isNearCoastalWater(wx: number, sy: number, wz: number): boolean {
+    const w = this.world;
+    for (let dz = -6; dz <= 6; dz += 3) {
+      for (let dx = -6; dx <= 6; dx += 3) {
+        if (dx === 0 && dz === 0) continue;
+        const ty = w.topY(wx + dx, wz + dz);
+        if (ty >= 2 && ty <= sy + 1 && w.getBlock(wx + dx, ty, wz + dz) === B.water) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private resolveWaybeaconBossLit(id: string, kind: WaybeaconKind): boolean {
+    if (id === 'ow_waybeacon_dawn_lighthouse') return true;
+    if (this.litWaybeaconIds.has(id)) return true;
+    const flags = this.flags;
+    const kills = this.bossKillCount;
+    switch (kind) {
+      case 'frost_aurora_spire':
+        return (
+          flags.has('domain:frost') ||
+          flags.has('boss:3') ||
+          (kills.get('b_glacies') ?? 0) > 0 ||
+          (kills.get('b_warden') ?? 0) > 0 ||
+          (this.awakening !== null && this.awakening.act >= 2 && this.awakening.done >= 2)
+        );
+      case 'eclipse_omen_monolith':
+        return (
+          flags.has('domain:void') ||
+          flags.has('domain:moonsword') ||
+          flags.has('boss:7') ||
+          (id === 'hollow_waybeacon_eclipse_omen' && flags.has('boss:4')) ||
+          (kills.get('b_void') ?? 0) > 0 ||
+          (kills.get('b_eclipse') ?? 0) > 0 ||
+          (kills.get('b_abyssal') ?? 0) > 0 ||
+          (kills.get('b_hart') ?? 0) > 0
+        );
+      case 'sky_citadel_orrery':
+        return (
+          flags.has('domain:tempest') ||
+          flags.has('domain:solar') ||
+          flags.has('boss:5') ||
+          flags.has('boss:8') ||
+          (kills.get('b_tempest') ?? 0) > 0 ||
+          (kills.get('b_regent') ?? 0) > 0 ||
+          (kills.get('b_harrier') ?? 0) > 0 ||
+          (kills.get('b_luminarch') ?? 0) > 0 ||
+          (kills.get('b_seraph') ?? 0) > 0 ||
+          (kills.get('b_sovereign') ?? 0) > 0
+        );
+      case 'dawn_lighthouse_beacon':
+        return (
+          flags.has('domain:solar') ||
+          flags.has('boss:5') ||
+          flags.has('boss:8') ||
+          (kills.get('b_ignis') ?? 0) > 0 ||
+          (kills.get('b_sovereign') ?? 0) > 0 ||
+          (kills.get('b_seraph') ?? 0) > 0 ||
+          (kills.get('b_arbiter') ?? 0) > 0
+        );
+    }
+  }
+
+  private emitWaybeaconIgnitionPulse(e: MutableWaybeaconEntry): void {
+    if (this.celebratedWaybeaconIds.has(e.id)) return;
+    this.celebratedWaybeaconIds.add(e.id);
+    const pCol = WAYBEACON_SPARK_COLOR[e.kind];
+    for (let k = 0; k < 14; k++) {
+      const a = (k / 14) * Math.PI * 2;
+      const rad = 0.85 + (k % 2) * 0.35;
+      this.particles.spawn(
+        e.x + Math.cos(a) * rad,
+        e.y + 3.15 + (k % 3) * 0.45,
+        e.z + Math.sin(a) * rad,
+        Math.cos(a) * 1.15,
+        1.55 + (k % 3) * 0.45,
+        Math.sin(a) * 1.15,
+        0.95,
+        0.13,
+        pCol,
+        0.95,
+        2,
+      );
+    }
+  }
+
+  private igniteWaybeaconsForBoss(bossKey?: string): void {
+    if (!bossKey) return;
+    const list = this.waybeaconEntries;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.lit) continue;
+      if (this.resolveWaybeaconBossLit(e.id, e.kind)) {
+        this.litWaybeaconIds.add(e.id);
+        e.lit = true;
+        e.snapBeacon = false;
+        const inst: WaybeaconInstance = e;
+        this.waybeaconsView.setBeacon(inst);
+        this.emitWaybeaconIgnitionPulse(e);
+      }
+    }
+  }
+
+  /**
+   * Smoothly ignites dormant waybeacons when the player approaches within `WAYBEACONS_PROXIMITY_RADIUS`
+   * (12m) or defeats the corresponding domain boss/tier, emitting a one-time spark pulse (zero allocations).
+   */
+  private checkWaybeaconIgnitions(px: number, py: number, pz: number): void {
+    const list = this.waybeaconEntries;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (e.lit) continue;
+      const dx = px - e.x;
+      const dz = pz - e.z;
+      const inRange = dx * dx + dz * dz <= WAYBEACON_IGNITE_RANGE_SQ && Math.abs(py - e.y) <= 8.5;
+      if (!inRange && !this.resolveWaybeaconBossLit(e.id, e.kind)) continue;
+
+      this.litWaybeaconIds.add(e.id);
+      e.lit = true;
+      e.snapBeacon = false;
+      const inst: WaybeaconInstance = e;
+      this.waybeaconsView.setBeacon(inst);
+      this.emitWaybeaconIgnitionPulse(e);
+    }
+  }
+
+  private pushWaybeaconEntry(
+    slotIdx: number,
+    wx: number,
+    sy: number,
+    wz: number,
+    yaw: number,
+    scale = 1.0,
+  ): void {
+    const slot = this.waybeaconEntryPool[slotIdx];
+    const wasLit = slot.lit;
+    const nextLit = this.resolveWaybeaconBossLit(slot.id, slot.kind);
+    if (nextLit) this.litWaybeaconIds.add(slot.id);
+    const activeIds = this.waybeaconsView.getActiveIds();
+    let alreadyMounted = false;
+    for (let i = 0; i < activeIds.length; i++) {
+      if (activeIds[i] === slot.id) {
+        alreadyMounted = true;
+        break;
+      }
+    }
+    slot.x = wx + 0.5;
+    slot.y = sy + 1;
+    slot.z = wz + 0.5;
+    slot.yaw = yaw;
+    slot.scale = scale;
+    slot.lit = nextLit;
+    slot.snapBeacon = alreadyMounted && !wasLit && nextLit ? false : undefined;
+    this.waybeaconEntries.push(slot);
+    if (alreadyMounted && !wasLit && nextLit) {
+      this.emitWaybeaconIgnitionPulse(slot);
+    }
+  }
+
+  /**
+   * Zero-allocation deterministic Horizon Signal Waybeacons placement, discovery ignition & culling.
+   * Overworld (`dim === 0`, 3 slots): Sanctuary coastal/ridge `dawn_lighthouse_beacon` (starts lit),
+   * northern Frostpeak ridge `frost_aurora_spire`, southern/western abyssal scar `eclipse_omen_monolith`.
+   * The Hollow (`dim === 1`, 1 slot): `eclipse_omen_monolith` near the Hollow sanctum entrance (`sy >= 31`).
+   * Sky Islands (`dim === 2`, 2 slots): `sky_citadel_orrery` on Citadel crown plaza +
+   * `dawn_lighthouse_beacon` on outer skyward watch-promontory (`sy >= 24`).
+   */
+  private updateWaybeacons(vdt: number, px: number, py: number, pz: number): void {
+    this.waybeaconSyncT -= vdt;
+    const dx = px - this.waybeaconLastX;
+    const dz = pz - this.waybeaconLastZ;
+    const moved = !Number.isFinite(dx) || !Number.isFinite(dz) || dx * dx + dz * dz >= WAYBEACON_MOVE_SQ;
+    const dimChanged = this.waybeaconLastDim !== this.dim;
+    const anchorSig =
+      (this.wayfarerEntries.length & 7) |
+      ((this.portalGatewayEntries.length & 7) << 3) |
+      ((this.shrineMonumentEntries.length & 7) << 6) |
+      ((this.townMarketEntries.length & 7) << 9) |
+      ((this.biomeRuinEntries.length & 7) << 12) |
+      ((this.dungeonTrapEntries.length & 7) << 15) |
+      ((this.treasureChestEntries.length & 7) << 18) |
+      ((this.campShrineEntries.length & 7) << 21) |
+      ((this.guildWorkshopEntries.length & 7) << 24) |
+      ((this.trophyMonumentEntries.length & 7) << 27);
+    const anchorsChanged = anchorSig !== this.waybeaconLastAnchorSig;
+
+    const camPos = this.gfx.camera.position;
+
+    if (!dimChanged && !moved && !anchorsChanged && this.waybeaconSyncT > 0) {
+      const vis = this.isWorldPropPoolVisible(this.waybeaconEntries, WAYBEACON_VISIBILITY_RADIUS);
+      this.waybeaconsView.group.visible = vis;
+      if (vis) {
+        this.checkWaybeaconIgnitions(px, py, pz);
+        this.waybeaconsView.update(vdt, this.time, camPos);
+      }
+      return;
+    }
+
+    this.waybeaconSyncT = WAYBEACON_SYNC_INTERVAL;
+    this.waybeaconLastX = px;
+    this.waybeaconLastZ = pz;
+    this.waybeaconLastDim = this.dim;
+    this.waybeaconLastAnchorSig = anchorSig;
+
+    this.waybeaconEntries.length = 0;
+    if (this.dim === 0) {
+      this.rebuildOverworldWaybeacons();
+    } else if (this.dim === 1) {
+      this.rebuildHollowWaybeacons();
+    } else if (this.dim === 2) {
+      this.rebuildSkyWaybeacons(px, pz);
+    }
+
+    if (this.waybeaconEntries.length > 0 || this.waybeaconsView.activeCount() > 0) {
+      const entries: readonly WaybeaconInstance[] = this.waybeaconEntries;
+      this.waybeaconsView.syncBeacons(entries, vdt, this.time, camPos);
+    }
+    const vis = this.isWorldPropPoolVisible(this.waybeaconEntries, WAYBEACON_VISIBILITY_RADIUS);
+    this.waybeaconsView.group.visible = vis;
+    if (vis) {
+      this.checkWaybeaconIgnitions(px, py, pz);
+    }
+  }
+
+  private rebuildOverworldWaybeacons(): void {
+    const w = this.world;
+    const hub = this.rpg.town.hub;
+    const hsx = Math.floor(hub ? hub[0] : this.worldSpawn[0]);
+    const hsz = Math.floor(hub ? hub[2] : this.worldSpawn[1]);
+    const sx = Math.floor(this.worldSpawn[0]);
+    const sz = Math.floor(this.worldSpawn[1]);
+    const spawnTop = w.topY(hsx, hsz);
+    const spawnY = spawnTop > 2 ? spawnTop : Math.floor(this.player.y);
+
+    // 0. Dawn Lighthouse Beacon overlooking Sanctuary coast/overlook (starts lit)
+    let dawnX = 0;
+    let dawnY = -1;
+    let dawnZ = 0;
+    let dawnBest = -1e9;
+    for (let pass = 0; pass < 2 && dawnY < 0; pass++) {
+      const minR = pass === 0 ? 18 : 14;
+      const maxR = pass === 0 ? 42 : 54;
+      const minR2 = minR * minR;
+      const maxR2 = maxR * maxR;
+      for (let dz = -maxR; dz <= maxR; dz += 2) {
+        for (let dx = -maxR; dx <= maxR; dx += 2) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 < minR2 || d2 > maxR2) continue;
+          const wx = hsx + dx;
+          const wz = hsz + dz;
+          const wdx = wx - sx;
+          const wdz = wz - sz;
+          if (wdx * wdx + wdz * wdz < 12.0 * 12.0) continue;
+          if (this.isNearReliquary(wx, wz, 6.0 * 6.0)) continue;
+          if (this.isNearTownMarket(wx, wz, 6.8 * 6.8)) continue;
+          if (this.isNearGuildWorkshop(wx, wz, 6.8 * 6.8)) continue;
+          if (this.isNearWayfarerStructure(wx, wz, 6.8 * 6.8)) continue;
+          if (this.isNearPortalGateway(wx, wz, 7.2 * 7.2)) continue;
+          if (this.isNearShrineMonument(wx, wz, 6.8 * 6.8)) continue;
+          if (this.isNearGuardianStatue(wx, wz, 6.0 * 6.0)) continue;
+          if (this.isNearRitualBanner(wx, wz, 4.8 * 4.8)) continue;
+          if (this.isNearBiomeRuin(wx, wz, 7.0 * 7.0)) continue;
+          if (this.isNearDungeonTrap(wx, wz, 6.5 * 6.5)) continue;
+          if (this.isNearTreasureChest(wx, wz, 6.0 * 6.0)) continue;
+          if (this.isNearCampShrine(wx, wz, 6.5 * 6.5)) continue;
+          if (this.isNearTrophyMonument(wx, wz, 7.0 * 7.0)) continue;
+
+          const sy = this.sampleWaybeaconColumn(wx, wz);
+          if (sy < 0) continue;
+          const slope = this.sampleShrineMonumentFootprint(wx, sy, wz, 1);
+          if (slope < 0) continue;
+          const flat2 = this.sampleShrineMonumentFootprint(wx, sy, wz, 2) >= 0;
+          const dist = Math.sqrt(d2);
+          const surf = w.getBlock(wx, sy, wz);
+          const coastal = this.isNearCoastalWater(wx, sy, wz);
+
+          let score = 34 - Math.abs(dist - 27.0) * 0.95;
+          score += clamp((sy - spawnY) * 1.45, -8, 16);
+          if (coastal) score += 18;
+          if (dx >= 0) score += 6; // dawn eastern/coastal overlook bias
+          if (slope === 0) score += 15;
+          if (flat2) score += 14;
+          if (
+            surf === B.sand ||
+            surf === B.stone ||
+            surf === B.stone_bricks ||
+            surf === B.grass ||
+            surf === B.cobble
+          ) {
+            score += 8;
+          }
+          score += hash01(wx, sy, wz, this.seed ^ 8803) * 1.5;
+          if (score > dawnBest) {
+            dawnBest = score;
+            dawnX = wx;
+            dawnY = sy;
+            dawnZ = wz;
+          }
+        }
+      }
+    }
+    if (dawnY >= 0) {
+      const yaw = Math.atan2(hsx + 0.5 - (dawnX + 0.5), hsz + 0.5 - (dawnZ + 0.5));
+      this.pushWaybeaconEntry(0, dawnX, dawnY, dawnZ, yaw, 1.0);
+    }
+
+    // Outer Overworld candidate ring for northern Frost Aurora Spire & southern/western Eclipse Omen Monolith
+    const candX = this.wbCandX;
+    const candY = this.wbCandY;
+    const candZ = this.wbCandZ;
+    const candSurf = this.wbCandSurf;
+    const candSlope = this.wbCandSlope;
+    const candFlat2 = this.wbCandFlat2;
+    let nCand = 0;
+
+    for (let dz = -68; dz <= 68 && nCand < WAYBEACON_MAX_CANDIDATES; dz += 3) {
+      for (let dx = -68; dx <= 68 && nCand < WAYBEACON_MAX_CANDIDATES; dx += 3) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 24 * 24 || d2 > 68 * 68) continue;
+        const wx = sx + dx;
+        const wz = sz + dz;
+        if (this.isNearReliquary(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearTownMarket(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearGuildWorkshop(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearWayfarerStructure(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearPortalGateway(wx, wz, 7.5 * 7.5)) continue;
+        if (this.isNearShrineMonument(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 6.2 * 6.2)) continue;
+        if (this.isNearRitualBanner(wx, wz, 5.0 * 5.0)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 7.5 * 7.5)) continue;
+        if (this.isNearDungeonTrap(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearTreasureChest(wx, wz, 6.2 * 6.2)) continue;
+        if (this.isNearCampShrine(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearTrophyMonument(wx, wz, 7.5 * 7.5)) continue;
+        if (this.isNearWaybeacon(wx, wz, 20.0 * 20.0)) continue;
+
+        const sy = this.sampleWaybeaconColumn(wx, wz);
+        if (sy < 0) continue;
+        const slope = this.sampleShrineMonumentFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candSlope[nCand] = slope;
+        candFlat2[nCand] = this.sampleShrineMonumentFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    const minSepSq = 22 * 22;
+    let pickFrost = -1;
+    let pickEclipse = -1;
+
+    // 1. Frost Aurora Spire on northern frozen ridge
+    const frostAnchor =
+      this.findBiomeRuinByKind('glacial_observatory_dome') ??
+      this.findPortalGatewayByKind('skyrift_citadel_gate');
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = 0;
+      if (frostAnchor) {
+        const adist = Math.hypot(wx + 0.5 - frostAnchor.x, wz + 0.5 - frostAnchor.z);
+        score += 36 - Math.abs(adist - 14.0) * 1.65;
+      } else {
+        score += (dz <= -12 ? 26 : 4) - Math.abs(dist - 44.0) * 0.55;
+      }
+      if (dz < 0) score += 12;
+      if (surf === B.snowy_grass || surf === B.snow || surf === B.stone) score += 16;
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 12;
+      score += clamp((sy - spawnY) * 1.5, -6, 20);
+      score += hash01(wx, sy, wz, this.seed ^ 8839) * 1.5;
+      if (score > bestScore) { bestScore = score; pickFrost = i; }
+    }
+    if (pickFrost >= 0) {
+      const wx = candX[pickFrost], wz = candZ[pickFrost];
+      this.pushWaybeaconEntry(1, wx, candY[pickFrost], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+
+    // 2. Eclipse Omen Monolith near the southern/western abyssal scar
+    const voidAnchor =
+      this.findBiomeRuinByKind('void_spire_obelisk') ??
+      this.findPortalGatewayByKind('nightlord_void_rift');
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pickFrost >= 0 && (wx - candX[pickFrost]) ** 2 + (wz - candZ[pickFrost]) ** 2 < minSepSq) continue;
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = 0;
+      if (voidAnchor) {
+        const adist = Math.hypot(wx + 0.5 - voidAnchor.x, wz + 0.5 - voidAnchor.z);
+        score += 36 - Math.abs(adist - 14.0) * 1.65;
+      } else {
+        score += (dx <= 0 && dz >= 0 ? 28 : dx <= 0 || dz >= 0 ? 14 : 2) - Math.abs(dist - 46.0) * 0.55;
+      }
+      if (dx <= 0 || dz >= 0) score += 10;
+      if (surf === B.stone || surf === B.deepstone || surf === B.gloomstone || surf === B.scoria) score += 15;
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 12;
+      score += hash01(wx, sy, wz, this.seed ^ 8887) * 1.5;
+      if (score > bestScore) { bestScore = score; pickEclipse = i; }
+    }
+    if (pickEclipse >= 0) {
+      const wx = candX[pickEclipse], wz = candZ[pickEclipse];
+      this.pushWaybeaconEntry(2, wx, candY[pickEclipse], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+  }
+
+  private rebuildHollowWaybeacons(): void {
+    const w = this.world;
+    let ax = Math.floor(this.waybeaconArrivalX);
+    let ay = Math.floor(this.waybeaconArrivalY);
+    let az = Math.floor(this.waybeaconArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 1) {
+        ax = Math.floor(g[2]);
+        ay = Math.floor(g[3]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+
+    const candX = this.wbCandX;
+    const candY = this.wbCandY;
+    const candZ = this.wbCandZ;
+    const candSurf = this.wbCandSurf;
+    const candFlat2 = this.wbCandFlat2;
+    let nCand = 0;
+
+    for (let dz = -36; dz <= 36 && nCand < WAYBEACON_MAX_CANDIDATES; dz += 2) {
+      for (let dx = -36; dx <= 36 && nCand < WAYBEACON_MAX_CANDIDATES; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 12 * 12 || d2 > 36 * 36) continue;
+        const wx = ax + dx;
+        const wz = az + dz;
+        if (this.isNearPortalGateway(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 6.0 * 6.0)) continue;
+        if (this.isNearRitualBanner(wx, wz, 4.8 * 4.8)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearDungeonTrap(wx, wz, 6.2 * 6.2)) continue;
+        if (this.isNearTreasureChest(wx, wz, 5.8 * 5.8)) continue;
+        if (this.isNearCampShrine(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearGuildWorkshop(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearTrophyMonument(wx, wz, 7.5 * 7.5)) continue;
+
+        const sy = this.sampleHollowGuardianStatueColumn(wx, wz, ay);
+        if (sy < 31) continue;
+
+        const head6 = w.getBlock(wx, sy + 6, wz);
+        const clear6 = !T_SOLID[head6] && !T_LIQUID[head6] ? 1 : 0;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candFlat2[nCand] = clear6;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    // 3. Eclipse Omen Monolith near the Hollow sanctum entrance (`sy >= 31`)
+    let pick = -1;
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dist = Math.hypot(wx - ax, wz - az);
+      const surf = candSurf[i];
+      let score = 32 - Math.abs(dist - 19.5) * 1.05 - Math.abs(sy - ay) * 1.6;
+      if (candFlat2[i] === 1) score += 20; // strongly prefer 6-block ceiling clearance for 5.3m monolith
+      if (surf === B.deepstone || surf === B.gloomstone || surf === B.scoria || surf === B.stone_bricks) score += 12;
+      score += hash01(wx, sy, wz, this.seed ^ 8923) * 1.5;
+      if (score > bestScore) { bestScore = score; pick = i; }
+    }
+    if (pick >= 0) {
+      const wx = candX[pick], wz = candZ[pick];
+      this.pushWaybeaconEntry(3, wx, candY[pick], wz, Math.atan2(ax - wx, az - wz), 1.04);
+    }
+  }
+
+  private rebuildSkyWaybeacons(px: number, pz: number): void {
+    const w = this.world;
+    let ax = Math.floor(this.waybeaconArrivalX);
+    let az = Math.floor(this.waybeaconArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 2) {
+        ax = Math.floor(g[2]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+    const cx = Math.hypot(px - ax, pz - az) <= 96 ? ax : Math.round(px / 32) * 32;
+    const cz = Math.hypot(px - ax, pz - az) <= 96 ? az : Math.round(pz / 32) * 32;
+    const padExclSq = 13 * 13;
+
+    const candX = this.wbCandX;
+    const candY = this.wbCandY;
+    const candZ = this.wbCandZ;
+    const candSurf = this.wbCandSurf;
+    const candSlope = this.wbCandSlope;
+    const candFlat2 = this.wbCandFlat2;
+    let nCand = 0;
+
+    for (let dz = -48; dz <= 48 && nCand < WAYBEACON_MAX_CANDIDATES; dz += 2) {
+      for (let dx = -48; dx <= 48 && nCand < WAYBEACON_MAX_CANDIDATES; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 15 * 15 || d2 > 48 * 48) continue;
+        const wx = cx + dx;
+        const wz = cz + dz;
+        const adx = wx - ax, adz = wz - az;
+        if (adx * adx + adz * adz < padExclSq || wx * wx + wz * wz < padExclSq) continue;
+        if (this.isNearWayfarerStructure(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearPortalGateway(wx, wz, 7.5 * 7.5)) continue;
+        if (this.isNearShrineMonument(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 6.2 * 6.2)) continue;
+        if (this.isNearRitualBanner(wx, wz, 5.0 * 5.0)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 7.2 * 7.2)) continue;
+        if (this.isNearDungeonTrap(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearTreasureChest(wx, wz, 6.0 * 6.0)) continue;
+        if (this.isNearCampShrine(wx, wz, 6.8 * 6.8)) continue;
+        if (this.isNearGuildWorkshop(wx, wz, 7.0 * 7.0)) continue;
+        if (this.isNearTrophyMonument(wx, wz, 7.5 * 7.5)) continue;
+
+        const sy = this.sampleWaybeaconColumn(wx, wz);
+        if (sy < 24) continue;
+        const slope = this.sampleShrineMonumentFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candSlope[nCand] = slope;
+        candFlat2[nCand] = this.sampleShrineMonumentFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    const minSepSq = 18 * 18;
+    let pickOrrery = -1;
+    let pickWatch = -1;
+
+    // 4. Sky Citadel Orrery on the Sky Citadel crown plaza (`sy >= 24`)
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dist = Math.hypot(wx - cx, wz - cz);
+      const surf = candSurf[i];
+      let score = 34 - Math.abs(dist - 22.0) * 1.05 + Math.min(14, (sy - 24) * 0.45);
+      if (surf === B.skyturf || surf === B.stone_bricks || surf === B.sandstone || surf === B.stone) score += 12;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 14;
+      score += hash01(wx, sy, wz, this.seed ^ 8963) * 1.5;
+      if (score > bestScore) { bestScore = score; pickOrrery = i; }
+    }
+    if (pickOrrery >= 0) {
+      const wx = candX[pickOrrery], wz = candZ[pickOrrery];
+      this.pushWaybeaconEntry(4, wx, candY[pickOrrery], wz, Math.atan2(cx - wx, cz - wz), 1.04);
+    }
+
+    // 5. Dawn Lighthouse Beacon on the outer skyward watch-promontory (`sy >= 24`)
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pickOrrery >= 0 && (wx - candX[pickOrrery]) ** 2 + (wz - candZ[pickOrrery]) ** 2 < minSepSq) continue;
+      const dist = Math.hypot(wx - cx, wz - cz);
+      const surf = candSurf[i];
+      let score = 32 - Math.abs(dist - 32.0) * 0.9 + Math.min(12, (sy - 24) * 0.4);
+      if (pickOrrery >= 0) {
+        const dot = (wx - cx) * (candX[pickOrrery] - cx) + (wz - cz) * (candZ[pickOrrery] - cz);
+        if (dot < 0) score += 18;
+      }
+      if (surf === B.skyturf || surf === B.stone_bricks || surf === B.sandstone || surf === B.stone) score += 11;
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 12;
+      score += hash01(wx, sy, wz, this.seed ^ 9001) * 1.5;
+      if (score > bestScore) { bestScore = score; pickWatch = i; }
+    }
+    if (pickWatch >= 0) {
+      const wx = candX[pickWatch], wz = candZ[pickWatch];
+      this.pushWaybeaconEntry(5, wx, candY[pickWatch], wz, Math.atan2(cx - wx, cz - wz), 1.02);
     }
   }
 

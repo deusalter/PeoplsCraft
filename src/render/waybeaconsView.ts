@@ -122,8 +122,8 @@ export const WAYBEACON_SPECS: Readonly<Record<WaybeaconKind, WaybeaconSpec>> = {
     label: 'Sky Citadel Orrery',
     horizonTheme: 'Sky-Island Citadel Zenith',
     footprintRadius: 1.75,
-    approxWidth: 3.15,
-    approxHeight: 4.85,
+    approxWidth: 3.2,
+    approxHeight: 5.04,
     maxHdr: 1.76,
   },
   eclipse_omen_monolith: {
@@ -2735,10 +2735,10 @@ function buildFrostAuroraGeos(): FrostAuroraGeos {
 
   // 4. Levitating Diamond Cryo-Prism (`cryoPrismBezelStatic` with isotropicGuard = true + core glow)
   const prismBezelParts: THREE.BufferGeometry[] = [];
-  // Two tilted interlocking hammered-silver cryo-prism collars
+  // Two tilted concentric hammered-silver cryo-prism collars with clean 4.2cm radial separation
   placeTonePart(
     prismBezelParts,
-    buildRawFacetedRing(0.32, 0.026, 6, 12, 1.0),
+    buildRawFacetedRing(0.295, 0.026, 6, 12, 1.0),
     TONE.hammeredSilver,
     0,
     0,
@@ -2754,7 +2754,7 @@ function buildFrostAuroraGeos(): FrostAuroraGeos {
   );
   placeTonePart(
     prismBezelParts,
-    buildRawFacetedRing(0.36, 0.022, 6, 12, 1.0),
+    buildRawFacetedRing(0.385, 0.022, 6, 12, 1.0),
     TONE.frostedSilver,
     0,
     0,
@@ -3026,14 +3026,15 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
     1.98,
     0,
   );
-  // Semicircular lower brass meridian cradle arc in XY plane cradling the 1.18m outer ring cleanly
+  // Semicircular lower brass meridian cradle arc in XY plane cradling the 1.16m outer ring with >= 6.2cm clearance
+  const orreryCenterY = 3.22;
   const cradlePts: [number, number, number][] = [];
-  const cradleR = 1.34;
+  const cradleR = 1.48;
   const cradleSteps = 18;
   for (let i = 0; i <= cradleSteps; i++) {
     const t = i / cradleSteps;
     const ang = lerp(-Math.PI * 0.5, Math.PI * 0.5, t);
-    cradlePts.push([Math.sin(ang) * cradleR, 3.15 - Math.cos(ang) * cradleR, 0]);
+    cradlePts.push([Math.sin(ang) * cradleR, orreryCenterY - Math.cos(ang) * cradleR, 0]);
   }
   placeTonePart(staticParts, buildRawCurvedTube(cradlePts, 0.056, 8), TONE.burnishedGold);
   // Twin upper carved brass meridian observatory arches rising from trunnions to an open zenith crown aperture
@@ -3043,24 +3044,24 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
     for (let i = 0; i <= upperSteps; i++) {
       const t = i / upperSteps;
       const ang = lerp(Math.PI * 0.5, Math.PI * 0.94, t);
-      upperArcPts.push([s * Math.sin(ang) * cradleR, 3.15 - Math.cos(ang) * cradleR, 0]);
+      upperArcPts.push([s * Math.sin(ang) * cradleR, orreryCenterY - Math.cos(ang) * cradleR, 0]);
     }
     placeTonePart(staticParts, buildRawCurvedTube(upperArcPts, [0.052, 0.048, 0.044, 0.042, 0.04], 8), TONE.burnishedGold);
 
-    // Twin gilded trunnion bearing medallions at the cradle equator (x = +-1.34, y = 3.15)
+    // Twin gilded trunnion bearing medallions at the cradle equator (x = +-1.48, y = 3.22, inner clearance >= 1.425m)
     placeTonePart(
       staticParts,
       buildRawTurnedLoft(
         [
-          { y: -0.09, rx: 0.1 },
+          { y: -0.055, rx: 0.095 },
           { y: 0.0, rx: 0.12 },
-          { y: 0.09, rx: 0.075 },
+          { y: 0.095, rx: 0.075 },
         ],
         8,
       ),
       TONE.burnishedGold,
-      s * 1.34,
-      3.15,
+      s * cradleR,
+      orreryCenterY,
       0,
       0,
       0,
@@ -3070,21 +3071,21 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
       staticParts,
       buildRawBipyramid(0.055, 0.055, 0.12, 0.05, 6),
       TONE.giltBronze,
-      s * 1.34,
-      3.28,
+      s * cradleR,
+      orreryCenterY + 0.13,
       0,
     );
   }
-  // Open gilded zenith crown aperture ring (y = 4.48m, r = 0.28m) framing the vertical starlight column
+  // Open gilded zenith crown aperture ring (y = 4.67m, r = 0.28m) framing the vertical starlight column
   placeTonePart(
     staticParts,
     buildRawFacetedRing(0.28, 0.042, 8, 16, 0.9),
     TONE.burnishedGold,
     0,
-    4.48,
+    4.67,
     0,
   );
-  // 4 slender gilded astrolabe zenith crown finials peaking cleanly at y = 4.78m
+  // 4 slender gilded astrolabe zenith crown finials peaking cleanly at y = 4.97m
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * TAU;
     placeTonePart(
@@ -3092,18 +3093,19 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
       buildRawBipyramid(0.036, 0.036, 0.28, 0.06, 6),
       TONE.burnishedGold,
       Math.cos(a) * 0.28,
-      4.5,
+      4.69,
       Math.sin(a) * 0.28,
     );
   }
 
-  // 4. Outer Armillary Ring (`ring1Static` + `ring1Glow`, r = 1.18m, isotropicGuard = true)
-  // Carries sculpted Sapphire Star Sphere cleanly on outer perimeter!
+  // 4. Outer Armillary Ring (`ring1Static` + `ring1Glow`, r = 1.16m, isotropicGuard = true)
+  // Carries sculpted Sapphire Star Sphere cleanly on outer perimeter (max reach 1.362m vs arch inner 1.424m -> 6.2cm clearance!)
+  const ring1R = 1.16;
   const ring1Parts: THREE.BufferGeometry[] = [];
   const ring1GlowParts: THREE.BufferGeometry[] = [];
   placeTonePart(
     ring1Parts,
-    buildRawFacetedRing(1.18, 0.052, 8, 32, 0.72),
+    buildRawFacetedRing(ring1R, 0.05, 8, 32, 0.72),
     TONE.burnishedGold,
     0,
     0,
@@ -3123,9 +3125,9 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
       ring1Parts,
       buildRawBipyramid(0.028, 0.028, 0.042, 0.042, 4),
       TONE.giltBronze,
-      Math.cos(a) * 1.23,
+      Math.cos(a) * (ring1R + 0.05),
       0,
-      Math.sin(a) * 1.23,
+      Math.sin(a) * (ring1R + 0.05),
       0,
       0,
       Math.PI * 0.5,
@@ -3136,12 +3138,12 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
       true,
     );
   }
-  // Orbiting Sapphire Star Sphere mounted at (+1.18, 0, 0) on Ring 1
+  // Orbiting Sapphire Star Sphere mounted at (+1.16, 0, 0) on Ring 1
   placeTonePart(
     ring1Parts,
-    buildRawFacetedSphere(0.115, 8, 12),
+    buildRawFacetedSphere(0.112, 8, 12),
     TONE.celestialSapphire,
-    1.18,
+    ring1R,
     0,
     0,
     0,
@@ -3155,9 +3157,9 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
   );
   placeTonePart(
     ring1Parts,
-    buildRawFacetedRing(0.165, 0.018, 6, 14, 1.0),
+    buildRawFacetedRing(0.158, 0.017, 6, 14, 1.0),
     TONE.burnishedGold,
-    1.18,
+    ring1R,
     0,
     0,
     0.52,
@@ -3169,16 +3171,16 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
     false,
     true,
   );
-  // 4-point star spikes & sapphire glow accents around the star sphere
+  // 4-point star spikes & sapphire glow accents around the star sphere (max tip radius = 1.362m)
   for (let p = 0; p < 4; p++) {
     const pa = (p / 4) * TAU;
     placeLuminousPart(
       ring1GlowParts,
-      buildRawBipyramid(0.022, 0.022, 0.088, 0.02, 4),
+      buildRawBipyramid(0.022, 0.022, 0.082, 0.02, 4),
       [0.64, 0.86, 0.9],
       [0.24, 0.56, 0.9],
-      1.18 + Math.cos(pa) * 0.125,
-      Math.sin(pa) * 0.125,
+      ring1R + Math.cos(pa) * 0.12,
+      Math.sin(pa) * 0.12,
       0,
       0,
       0,
@@ -3384,7 +3386,7 @@ function buildSkyOrreryGeos(): SkyOrreryGeos {
     ring3Glow: mergeSculptedGeos(ring3GlowParts, false, false),
     zenithHubStatic: mergeSculptedGeos(hubStaticParts, true, true),
     zenithHubGlow: mergeSculptedGeos(hubGlowParts, false, false),
-    starlightColumnGeo: buildStarlightZenithColumnGeo(1.05, 4.85, 28, 12),
+    starlightColumnGeo: buildStarlightZenithColumnGeo(1.05, 5.04, 28, 12),
   };
 }
 
@@ -3704,15 +3706,21 @@ function buildEclipseMonolithGeos(): EclipseMonolithGeos {
     true,
   );
 
-  // Crisp glowing gold cleft bisecting the fractured Dark-Sun Eclipse Disc
+  // Crisp glowing gold cleft bisecting the fractured Dark-Sun Eclipse Disc (centered at y = 0 BEFORE rotating by rz = 0.22)
   const discCleftParts: THREE.BufferGeometry[] = [];
+  const cleftBarGeo = transformGeo(
+    buildRawChamferedBlock(0.082, 0.88, 0.145, 0.016),
+    0,
+    -0.44,
+    0,
+  );
   placeLuminousPart(
     discCleftParts,
-    buildRawChamferedBlock(0.082, 0.88, 0.145, 0.016),
+    cleftBarGeo,
     [0.9, 0.82, 0.42],
     [0.86, 0.48, 0.14],
     0,
-    -0.44,
+    0,
     0,
     0,
     0,
@@ -4200,10 +4208,10 @@ export class WaybeaconsView {
     orreryPedestalRuneMesh.name = 'skyCitadelPedestalCompassRunes';
     orreryPedestalRuneMesh.frustumCulled = false;
 
-    // Outer armillary ring (`orreryRing1Pivot`, r = 1.18m)
+    // Outer armillary ring (`orreryRing1Pivot`, r = 1.16m)
     const orreryRing1Pivot = new THREE.Group();
     orreryRing1Pivot.name = 'orreryRing1Pivot';
-    orreryRing1Pivot.position.set(0, 3.15, 0);
+    orreryRing1Pivot.position.set(0, 3.22, 0);
     const ring1Mesh = new THREE.Mesh(og.ring1Static, this.sharedStaticMat);
     ring1Mesh.name = 'skyCitadelOuterArmillaryRing';
     ring1Mesh.frustumCulled = false;
@@ -4223,7 +4231,7 @@ export class WaybeaconsView {
     // Middle armillary ring (`orreryRing2Pivot`, r = 0.90m)
     const orreryRing2Pivot = new THREE.Group();
     orreryRing2Pivot.name = 'orreryRing2Pivot';
-    orreryRing2Pivot.position.set(0, 3.15, 0);
+    orreryRing2Pivot.position.set(0, 3.22, 0);
     const ring2Mesh = new THREE.Mesh(og.ring2Static, this.sharedStaticMat);
     ring2Mesh.name = 'skyCitadelMiddleArmillaryRing';
     ring2Mesh.frustumCulled = false;
@@ -4243,7 +4251,7 @@ export class WaybeaconsView {
     // Inner armillary ring (`orreryRing3Pivot`, r = 0.62m)
     const orreryRing3Pivot = new THREE.Group();
     orreryRing3Pivot.name = 'orreryRing3Pivot';
-    orreryRing3Pivot.position.set(0, 3.15, 0);
+    orreryRing3Pivot.position.set(0, 3.22, 0);
     const ring3Mesh = new THREE.Mesh(og.ring3Static, this.sharedStaticMat);
     ring3Mesh.name = 'skyCitadelInnerArmillaryRing';
     ring3Mesh.frustumCulled = false;
@@ -4260,10 +4268,10 @@ export class WaybeaconsView {
     ring3GlowMesh.frustumCulled = false;
     orreryRing3Pivot.add(ring3Mesh, ring3GlowMesh);
 
-    // Central astrolabe focal crystal (`zenithHubPivot` at y = 3.15m)
+    // Central astrolabe focal crystal (`zenithHubPivot` at y = 3.22m)
     const zenithHubPivot = new THREE.Group();
     zenithHubPivot.name = 'zenithHubPivot';
-    zenithHubPivot.position.set(0, 3.15, 0);
+    zenithHubPivot.position.set(0, 3.22, 0);
     const zenithHubCageMesh = new THREE.Mesh(og.zenithHubStatic, this.sharedStaticMat);
     zenithHubCageMesh.name = 'skyCitadelZenithAstrolabeCage';
     zenithHubCageMesh.frustumCulled = false;
@@ -4947,11 +4955,13 @@ export class WaybeaconsView {
       sh.scale.set(sc, sc, sc);
     }
 
+    // Deep smoldering ember when dormant (0.08) for dramatic Dormant -> Lit fissure contrast
+    const fissureLum = clamp(lerp(0.08, 0.86, b) + prox * 0.14, 0.06, 1.0) * breath;
     setClampedRGB(
       SCRATCH_COLOR,
-      ECLIPSE_FISSURE_HDR * archLum,
-      0.42 * archLum,
-      ECLIPSE_FISSURE_HDR * archLum,
+      ECLIPSE_FISSURE_HDR * fissureLum,
+      0.42 * fissureLum,
+      ECLIPSE_FISSURE_HDR * fissureLum,
       ECLIPSE_FISSURE_HDR,
     );
     rig.fissureGlowMat.color.copy(SCRATCH_COLOR);

@@ -189,7 +189,7 @@ test('Custom WuWa GLSL ShaderMaterial factories configure dark-core blending, un
   beamNorm.dispose();
 
   const beamAdd = makeBeamPlasmaMat(0xffffff, 0x44eeff, { additive: true });
-  assert.equal(beamAdd.blending, THREE.AdditiveBlending);
+  assert.equal(beamAdd.blending, THREE.NormalBlending);
   assert.equal(beamAdd.depthWrite, false);
   assert.ok((beamAdd.uniforms.uPeakCap.value as number) <= 1.15);
   beamAdd.dispose();

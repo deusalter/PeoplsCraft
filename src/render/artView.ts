@@ -515,10 +515,10 @@ void main() {
     col = min(col, vec3(uPeakCap));
     alpha = clamp((0.2 + rimSheath * 0.62 + plasma * 0.34) * erode * uOpacity, 0.0, 0.88);
   } else if (uAdditive > 0.5) {
-    // Thin additive inner energy filament strictly capped <= 1.15
-    col = (brightSpine * (0.45 + 0.55 * spine) + veinGlow * plasma * 0.45) * endFade;
+    // Crisp dark-rimmed inner energy filament (NormalBlending, HDR strictly capped <= 1.15)
+    col = mix(darkSheath * 0.8, brightSpine * (0.55 + 0.45 * spine) + veinGlow * plasma * 0.48, clamp(spine * 0.72 + plasma * 0.58, 0.0, 1.0)) * endFade;
     col = min(col, vec3(uPeakCap));
-    alpha = clamp((0.35 * spine + 0.65 * plasma) * endFade * erode * uOpacity, 0.0, 0.9);
+    alpha = clamp((0.35 * spine + 0.65 * plasma) * endFade * erode * uOpacity, 0.0, 0.88);
   } else {
     // Dark-cored anime energy lance with darkened outer sheath, crackling veins & crisp bright spine
     col = mix(darkSheath, brightSpine, spine * 0.8);
@@ -649,9 +649,10 @@ export function makeCrystalShardMat(
 }
 
 /**
- * 4. Scrolling Helical Plasma Beam / Shell ShaderMaterial.
- * Defaults to `NormalBlending` dark-cored anime energy lance (darkened outer sheath + crisp bright spine +
- * crackling veins); optional `additive: true` for thin inner filaments strictly capped at `<= 1.15`.
+ * 4. Scrolling Helical Plasma Beam / Shell ShaderMaterial (`NormalBlending`, `depthWrite: false`).
+ * Renders a dark-cored anime energy lance (darkened outer sheath + crisp bright spine +
+ * crackling veins); `additive: true` selects the thinner inner-filament profile strictly capped at `<= 1.15`
+ * while still using `NormalBlending` so overlapping beams never white out.
  */
 export function makeBeamPlasmaMat(
   coreColor: THREE.ColorRepresentation,
@@ -660,7 +661,7 @@ export function makeBeamPlasmaMat(
 ): THREE.ShaderMaterial {
   const additive = opts?.additive ?? false;
   const shellMode = opts?.shellMode ?? false;
-  const core = toNormalizedColor(coreColor, additive ? 1.0 : 1.0);
+  const core = toNormalizedColor(coreColor, 1.0);
   const outer = outerColor !== undefined ? toNormalizedColor(outerColor, 1.0) : core.clone().multiplyScalar(0.75);
   const peakCap = additive ? 1.15 : 1.38;
   const mat = new THREE.ShaderMaterial({
@@ -676,7 +677,7 @@ export function makeBeamPlasmaMat(
       uAdditive: { value: additive ? 1 : 0 },
       uShellMode: { value: shellMode ? 1 : 0 },
     },
-    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    blending: THREE.NormalBlending,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,

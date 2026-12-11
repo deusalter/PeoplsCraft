@@ -25,12 +25,14 @@ import * as THREE from 'three';
 import { clamp, hash01, lerp, smoothstep } from '../core/noise';
 import {
   applyBossPose,
+  bakeSculptedGeo,
   buildClothSegmentGeo,
   buildCurvedHornGeo,
   buildCurvedPlateGeo,
   buildLoftedArmorGeo,
   createBossSkeleton,
   createNeutralPose,
+  setClampedRGB,
   type BossPoseTarget,
   type BossProportions,
   type BossSkeleton,
@@ -70,6 +72,7 @@ export interface DomainAtmosphere {
 }
 
 const CUTSCENE_DUR = 5.4;
+const DOMAIN_MAX_HDR = 1.80;
 const CLEAVE_START = 2.20;
 const CLEAVE_IMPACT = 2.25;
 const CLEAVE_END = 2.80;
@@ -329,6 +332,136 @@ function lerpAngle(a: number, b: number, k: number): number {
   return a + angleDiff(a, b) * k;
 }
 
+/** Explicit IEC 61966-2-1 sRGB channel decode to linear light space for vertex-color baking. */
+function srgbChannelToLinear(c: number): number {
+  const s = clamp(c, 0, 1);
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+function srgbToLinearRGB(r: number, g: number, b: number): RGB {
+  return [srgbChannelToLinear(r), srgbChannelToLinear(g), srgbChannelToLinear(b)];
+}
+
+/** Sculpted 7-sided beveled lunar crater ridge plate (oriented along +Z for radial lookAt placement). */
+function buildLunarCraterPlateGeo(): THREE.BufferGeometry {
+  const base = srgbToLinearRGB(0.32, 0.28, 0.44);
+  const rim = srgbToLinearRGB(0.62, 0.56, 0.78);
+  const geo = buildLoftedArmorGeo(
+    [
+      { y: -0.45, rx: 0.54, rz: 0.50 },
+      { y: -0.10, rx: 0.50, rz: 0.46, sideFlare: 0.08 },
+      { y: 0.22, rx: 0.43, rz: 0.40, frontCrest: 0.05, backCrest: 0.04 },
+      { y: 0.44, rx: 0.30, rz: 0.28 },
+      { y: 0.28, rx: 0.14, rz: 0.13 },
+    ],
+    7,
+    base,
+    rim,
+    { aoStrength: 0.32, metallicSpec: 0.14 },
+  );
+  geo.rotateX(Math.PI * 0.5);
+  return geo;
+}
+
+/** Sculpted 5-sided double-tapered crystalline fracture fang along the cleaved moon seam. */
+function buildLunarSeamToothGeo(): THREE.BufferGeometry {
+  const geo = buildLoftedArmorGeo(
+    [
+      { y: -3.0, rx: 0.14, rz: 0.16 },
+      { y: -1.45, rx: 1.08, rz: 1.38, frontCrest: 0.36, backCrest: 0.24, sideFlare: 0.16 },
+      { y: 0.15, rx: 1.32, rz: 1.62, frontCrest: 0.44, backCrest: 0.30, sideFlare: 0.20 },
+      { y: 1.65, rx: 0.88, rz: 1.10, frontCrest: 0.28, sideFlare: 0.12 },
+      { y: 3.05, rx: 0.12, rz: 0.14 },
+    ],
+    5,
+    [1, 1, 1],
+    [1, 1, 1],
+    { aoStrength: 0, metallicSpec: 0 },
+  );
+  geo.deleteAttribute('color');
+  return geo;
+}
+
+/** Sculpted beveled celestial astrolabe diamond-chevron finial pointer along local +Y. */
+function buildAstrolabePipGeo(): THREE.BufferGeometry {
+  const geo = buildLoftedArmorGeo(
+    [
+      { y: -2.65, rx: 0.16, rz: 0.14 },
+      { y: -1.35, rx: 1.12, rz: 0.68, frontCrest: 0.24, backCrest: 0.24, sideFlare: 0.18 },
+      { y: -0.15, rx: 1.34, rz: 0.78, frontCrest: 0.30, backCrest: 0.30, sideFlare: 0.24 },
+      { y: 1.10, rx: 0.78, rz: 0.48, frontCrest: 0.18, backCrest: 0.18 },
+      { y: 2.75, rx: 0.12, rz: 0.10 },
+    ],
+    6,
+    [1, 1, 1],
+    [1, 1, 1],
+    { aoStrength: 0, metallicSpec: 0 },
+  );
+  geo.deleteAttribute('color');
+  return geo;
+}
+
+/** Curved diamond-section glowing fuller rune channel hugging the moon-cleaver greatsword belly. */
+function buildSwordFullerRuneGeo(bladeLength: number): THREE.BufferGeometry {
+  const segs = 16;
+  const ringVerts = 4;
+  const pos = new Float32Array((segs + 1) * ringVerts * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const u = lerp(0.08, 0.84, t);
+    const y = u * bladeLength;
+    const curveX = Math.sin(u * Math.PI * 0.92) * 2.15 - u * u * 1.4;
+    const env = Math.pow(Math.sin(t * Math.PI), 0.52);
+    const hw = 0.24 * env;
+    const hd = 0.16 * env;
+    const base = i * ringVerts;
+    const cx = curveX + 0.16;
+    const cz = 0.56;
+
+    pos[base * 3] = cx - hw; pos[base * 3 + 1] = y; pos[base * 3 + 2] = cz;
+    pos[(base + 1) * 3] = cx; pos[(base + 1) * 3 + 1] = y; pos[(base + 1) * 3 + 2] = cz + hd;
+    pos[(base + 2) * 3] = cx + hw; pos[(base + 2) * 3 + 1] = y; pos[(base + 2) * 3 + 2] = cz;
+    pos[(base + 3) * 3] = cx; pos[(base + 3) * 3 + 1] = y; pos[(base + 3) * 3 + 2] = cz - hd * 0.6;
+
+    if (i < segs) {
+      const next = (i + 1) * ringVerts;
+      for (let k = 0; k < ringVerts; k++) {
+        const k2 = (k + 1) % ringVerts;
+        idx.push(base + k, base + k2, next + k, base + k2, next + k2, next + k);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Sculpted swept beveled crescent quillion crossguard wing extending along +X (side=1) or -X (side=-1). */
+function buildSwordGuardWingGeo(side: -1 | 1): THREE.BufferGeometry {
+  const goldBase = srgbToLinearRGB(0.86, 0.72, 0.40);
+  const goldRim = srgbToLinearRGB(1.0, 0.92, 0.66);
+  const geo = buildLoftedArmorGeo(
+    [
+      { y: 0.0, rx: 0.66, rz: 0.58, frontCrest: 0.16, backCrest: 0.14 },
+      { y: 1.25, rx: 0.58, rz: 0.52, xOff: -0.16 * side, frontCrest: 0.22, backCrest: 0.16, sideFlare: 0.18 },
+      { y: 2.65, rx: 0.44, rz: 0.40, xOff: -0.46 * side, frontCrest: 0.20, backCrest: 0.12, sideFlare: 0.16 },
+      { y: 3.90, rx: 0.24, rz: 0.24, xOff: -0.92 * side, frontCrest: 0.12 },
+      { y: 4.75, rx: 0.06, rz: 0.07, xOff: -1.35 * side },
+    ],
+    6,
+    goldBase,
+    goldRim,
+    { aoStrength: 0.26, metallicSpec: 0.36 },
+  );
+  geo.rotateZ(side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5);
+  return geo;
+}
+
 /** Curved tapered crescent ribbon geometry used for the colossal horizon cleave blade. */
 function buildCleaveBladeGeo(innerR: number, outerR: number, arcSpan: number, segs: number): THREE.BufferGeometry {
   const verts = (segs + 1) * 2;
@@ -440,9 +573,9 @@ function buildLunarShellGeo(side: -1 | 1, radius: number): THREE.BufferGeometry 
     const mare = 1 - smoothstep(0.15, 0.65, crater) * 0.42;
     const seamGlow = smoothstep(0.24, 0.0, Math.abs(nx));
 
-    const r = (0.34 * lit * mare + 0.92 * seamGlow * 1.35) * 1.2;
-    const g = (0.33 * lit * mare + 0.16 * seamGlow) * 1.15;
-    const b = (0.46 * lit * mare + 0.48 * seamGlow * 1.2) * 1.25;
+    const r = Math.min(1.76, (0.34 * lit * mare + 0.92 * seamGlow * 1.25) * 1.15);
+    const g = Math.min(1.76, (0.33 * lit * mare + 0.16 * seamGlow) * 1.12);
+    const b = Math.min(1.76, (0.46 * lit * mare + 0.48 * seamGlow * 1.15) * 1.2);
     col[i * 3] = r;
     col[i * 3 + 1] = g;
     col[i * 3 + 2] = b;
@@ -553,10 +686,10 @@ function buildDiamondBeamGeo(len: number, wid: number): THREE.BufferGeometry {
   ]);
   const col = new Float32Array([
     1.0, 1.0, 1.0,
-    0.15, 0.06, 0.14,
-    0.65, 0.45, 0.62,
-    0.15, 0.06, 0.14,
-    0.65, 0.45, 0.62,
+    0.34, 0.32, 0.38,
+    0.82, 0.80, 0.86,
+    0.34, 0.32, 0.38,
+    0.82, 0.80, 0.86,
   ]);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -1065,14 +1198,14 @@ function buildSolarFragmentGeo(radius: number, seed: number): THREE.BufferGeomet
     z *= jag * 0.54;
     pos.setXYZ(i, x, y, z);
 
-    // Crisp volcanic dark-vs-gold contrast: scorched obsidian-crimson outer crust -> glowing molten gold core (<= 2.2)
+    // Crisp volcanic dark-vs-gold contrast: scorched obsidian-crimson outer crust -> glowing molten gold core (<= 1.76)
     const rim = clamp(Math.abs(nx) * 0.55 + Math.abs(ny) * 0.55, 0, 1);
     const heat = 1 - smoothstep(0.28, 0.88, rim);
     const front = smoothstep(-0.35, 0.75, nz);
     const shade = 0.58 + 0.42 * front;
-    col[i * 3] = lerp(0.14, 2.12, heat) * shade;
-    col[i * 3 + 1] = lerp(0.032, 1.16, heat) * shade;
-    col[i * 3 + 2] = lerp(0.014, 0.22, heat) * shade;
+    col[i * 3] = lerp(0.14, 1.76, heat) * shade;
+    col[i * 3 + 1] = lerp(0.032, 0.98, heat) * shade;
+    col[i * 3 + 2] = lerp(0.014, 0.20, heat) * shade;
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -1215,13 +1348,13 @@ function buildAuroraRibbonGeo(radius: number, depth: number, waves: number, segs
 
     const shimmer = 0.55 + 0.45 * Math.sin(a * waves + 1.1);
     // Inner luminous aurora-cyan/emerald edge
-    col[i0 * 3] = 0.22 + 0.24 * shimmer;
-    col[i0 * 3 + 1] = 0.82 + 0.16 * shimmer;
-    col[i0 * 3 + 2] = 0.96;
-    // Outer translucent frost-violet/cobalt mist wisp
-    col[i1 * 3] = 0.18 + 0.20 * (1 - shimmer);
-    col[i1 * 3 + 1] = 0.42 + 0.22 * shimmer;
-    col[i1 * 3 + 2] = 0.76;
+    col[i0 * 3] = 0.18 + 0.22 * shimmer;
+    col[i0 * 3 + 1] = 0.72 + 0.18 * shimmer;
+    col[i0 * 3 + 2] = 0.92;
+    // Outer deep glacial-indigo mist wisp (prevents opaque cyan donut under NormalBlending)
+    col[i1 * 3] = 0.04 + 0.06 * (1 - shimmer);
+    col[i1 * 3 + 1] = 0.16 + 0.10 * shimmer;
+    col[i1 * 3 + 2] = 0.36;
 
     if (i < segs) {
       idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
@@ -1330,6 +1463,56 @@ function buildVoidAccretionRibbonGeo(radius: number, depth: number, waves: numbe
   return geo;
 }
 
+const SOFT_CORONA_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const SOFT_CORONA_FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform vec3 uOuterColor;
+uniform float uOpacity;
+varying vec2 vUv;
+void main() {
+  // vUv.y: 0.0 at inner eclipse rim -> 1.0 at outer fade boundary
+  float r = clamp(vUv.y, 0.0, 1.0);
+  float innerSoft = smoothstep(0.0, 0.14, r);
+  float outerFalloff = pow(max(0.0, 1.0 - r), 2.35);
+  float shimmer = 0.88 + 0.12 * sin(vUv.x * 37.6991);
+  float a = innerSoft * outerFalloff * shimmer * uOpacity;
+  if (a <= 0.005) discard;
+  vec3 col = mix(uColor, uOuterColor, smoothstep(0.08, 0.85, r));
+  col = min(col, vec3(1.80));
+  gl_FragColor = vec4(col, clamp(a, 0.0, 0.92));
+}
+`;
+
+/** Radial ring strip with UVs (u = angle 0..1, v = radial 0..1) for smooth NormalBlending eclipse corona falloff. */
+function buildSoftCoronaRingGeo(innerR: number, outerR: number, segs = 56): THREE.BufferGeometry {
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const uv = new Float32Array((segs + 1) * 2 * 2);
+  const idx: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const a = u * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const i0 = i * 2, i1 = i0 + 1;
+    pos[i0 * 3] = ca * innerR; pos[i0 * 3 + 1] = sa * innerR; pos[i0 * 3 + 2] = 0;
+    uv[i0 * 2] = u; uv[i0 * 2 + 1] = 0;
+    pos[i1 * 3] = ca * outerR; pos[i1 * 3 + 1] = sa * outerR; pos[i1 * 3 + 2] = 0;
+    uv[i1 * 2] = u; uv[i1 * 2 + 1] = 1;
+    if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return geo;
+}
+
 // Starry Cosmic-Void Sky-Rift GLSL Shader for Domain 5 (*The Astral Singularity* / Sky-Rift Cleave)
 const COSMOS_RIFT_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -1379,19 +1562,19 @@ void main() {
     + vec3(0.14, 0.04, 0.28) * neb * (0.5 + 0.5 * edgeDist)
     + vec3(0.05, 0.14, 0.26) * (1.0 - neb) * 0.42;
 
-  // Crisp stars in pale moonlight-cyan, starlight-white, and crimson-violet
-  vec3 starCol = r > 0.94 ? vec3(1.85, 0.46, 1.38) : r > 0.85 ? vec3(0.82, 1.62, 2.08) : vec3(1.52, 1.68, 2.04);
-  cosmos += starCol * (star * 1.15 + micro * 0.62);
+  // Crisp stars in pale moonlight-cyan, starlight-white, and crimson-violet (<= 1.78)
+  vec3 starCol = r > 0.94 ? vec3(1.66, 0.42, 1.24) : r > 0.85 ? vec3(0.72, 1.44, 1.78) : vec3(1.38, 1.52, 1.78);
+  cosmos += starCol * (star * 1.12 + micro * 0.58);
 
-  // Radiant jagged sky-tear edge framing: astral-violet -> pale moonlight-cyan -> crimson fracture rim (<= 2.15)
+  // Radiant jagged sky-tear edge framing: astral-violet -> pale moonlight-cyan -> crimson fracture rim (<= 1.80)
   float rimBand = smoothstep(0.64, 0.96, edgeDist);
   float hotLip = smoothstep(0.84, 0.99, edgeDist);
   float wave = 0.5 + 0.5 * sin(vUv.y * 28.0 - uTime * 3.8);
-  vec3 rimViolet = mix(vec3(1.26, 0.28, 2.02), vec3(0.68, 1.56, 2.06), wave);
-  vec3 rimCrimson = vec3(2.04, 0.34, 1.18);
+  vec3 rimViolet = mix(vec3(1.12, 0.24, 1.74), vec3(0.60, 1.38, 1.78), wave);
+  vec3 rimCrimson = vec3(1.76, 0.30, 1.04);
   vec3 col = mix(cosmos, rimViolet, rimBand * 0.88);
   col = mix(col, rimCrimson, hotLip * 0.72);
-  col = clamp(col, 0.0, 2.16);
+  col = clamp(col, 0.0, 1.80);
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1706,7 +1889,7 @@ export class DomainShift {
   private readonly sWholeSunMat: THREE.MeshBasicMaterial;
   private readonly sEclipseCoreMat: THREE.MeshBasicMaterial;
   private readonly sCoronaRingMat: THREE.MeshBasicMaterial;
-  private readonly sCoronaHaloMat: THREE.MeshBasicMaterial;
+  private readonly sCoronaHaloMat: THREE.ShaderMaterial;
   private readonly sFragmentMat: THREE.MeshBasicMaterial;
   private readonly sShockAMat: THREE.MeshBasicMaterial;
   private readonly sShockBMat: THREE.MeshBasicMaterial;
@@ -1868,7 +2051,7 @@ export class DomainShift {
   private readonly mantleCrownMat: THREE.MeshBasicMaterial;
   private readonly riftBeamMat: THREE.MeshBasicMaterial;
   private readonly riftCoreMat: THREE.MeshBasicMaterial;
-  private readonly auraHaloMat: THREE.MeshBasicMaterial;
+  private readonly auraHaloMat: THREE.ShaderMaterial;
   private readonly monolithMat: THREE.MeshBasicMaterial;
   private readonly runeMat: THREE.MeshBasicMaterial;
   private readonly emberMat: THREE.MeshBasicMaterial;
@@ -1900,78 +2083,93 @@ export class DomainShift {
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => { this.geometries.push(g); return g; };
     const trackMat = <T extends THREE.Material>(m: T): T => { this.materials.push(m); return m; };
 
-    // ---- Shared HDR materials ----
+    // ---- Shared HDR materials (NormalBlending only, strictly clamped <= 1.80) ----
     this.moonShellMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1 }));
-    this.craterMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.craterMat.color.setRGB(0.16, 0.14, 0.24);
+    this.craterMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1 }));
+    this.craterMat.color.setRGB(1, 1, 1);
 
-    // Blazing HDR molten crimson-violet fracture inner face
+    // Blazing HDR molten crimson-violet fracture inner face (clamped <= 1.80)
     this.fractureMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: 1 }));
-    this.fractureMat.color.setRGB(3.6, 0.35, 0.85);
+    setClampedRGB(this.fractureMat.color, 1.62, 0.20, 0.56, DOMAIN_MAX_HDR);
 
     this.fractureCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: 1 }));
-    this.fractureCoreMat.color.setRGB(5.4, 1.45, 2.25);
+    setClampedRGB(this.fractureCoreMat.color, 1.78, 0.54, 0.92, DOMAIN_MAX_HDR);
 
-    this.ringAMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.ringAMat.color.setRGB(2.4, 1.85, 3.6);
+    this.ringAMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.NormalBlending, depthWrite: false }));
+    setClampedRGB(this.ringAMat.color, 1.36, 0.96, 1.76, DOMAIN_MAX_HDR);
 
-    this.ringBMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.ringBMat.color.setRGB(3.2, 0.55, 1.95);
+    this.ringBMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.82, blending: THREE.NormalBlending, depthWrite: false }));
+    setClampedRGB(this.ringBMat.color, 1.68, 0.30, 1.12, DOMAIN_MAX_HDR);
 
-    this.cleaveBladeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.cleaveBladeMat.color.setRGB(6.0, 1.4, 2.2);
+    this.cleaveBladeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.cleaveBladeMat.color, 1.78, 0.44, 0.88, DOMAIN_MAX_HDR);
 
-    this.cleaveTrailMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.cleaveTrailMat.color.setRGB(3.8, 0.32, 1.45);
+    this.cleaveTrailMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.cleaveTrailMat.color, 1.56, 0.18, 0.84, DOMAIN_MAX_HDR);
 
-    this.shockAMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.shockAMat.color.setRGB(5.6, 1.3, 2.1);
+    this.shockAMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.shockAMat.color, 1.78, 0.42, 0.86, DOMAIN_MAX_HDR);
 
-    this.shockBMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.shockBMat.color.setRGB(3.2, 0.45, 2.5);
+    this.shockBMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.shockBMat.color, 1.48, 0.24, 1.38, DOMAIN_MAX_HDR);
 
-    this.riftBeamMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.riftBeamMat.color.setRGB(2.8, 0.28, 1.35);
+    this.riftBeamMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.riftBeamMat.color, 1.48, 0.18, 0.88, DOMAIN_MAX_HDR);
 
-    this.riftCoreMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.riftCoreMat.color.setRGB(5.5, 1.65, 2.85);
+    this.riftCoreMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.riftCoreMat.color, 1.78, 0.62, 1.24, DOMAIN_MAX_HDR);
 
-    this.auraHaloMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.auraHaloMat.color.setRGB(1.85, 0.22, 0.92);
+    this.auraHaloMat = trackMat(new THREE.ShaderMaterial({
+      vertexShader: SOFT_CORONA_VERT,
+      fragmentShader: SOFT_CORONA_FRAG,
+      uniforms: {
+        uColor: { value: new THREE.Color(1.48, 0.22, 0.82) },
+        uOuterColor: { value: new THREE.Color(0.32, 0.05, 0.26) },
+        uOpacity: { value: 0 },
+      },
+      blending: THREE.NormalBlending,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    }));
 
     this.monolithMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.monolithMat.color.setRGB(0.06, 0.04, 0.11);
 
     this.runeMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.runeMat.color.setRGB(3.4, 0.36, 1.35);
+    setClampedRGB(this.runeMat.color, 1.68, 0.24, 0.86, DOMAIN_MAX_HDR);
 
-    this.emberMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.emberMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.NormalBlending, depthWrite: false }));
     this.emberMat.color.setRGB(1, 1, 1);
 
     this.debrisMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.debrisMat.color.setRGB(2.4, 0.38, 0.92);
+    setClampedRGB(this.debrisMat.color, 1.58, 0.26, 0.68, DOMAIN_MAX_HDR);
 
     // Colossal 3D Moon-Cleaver Greatsword + Glint + Swordsman Mantle Silhouette materials
     this.swordBladeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
-    this.swordEdgeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.swordEdgeMat.color.setRGB(4.8, 0.85, 1.5);
-    this.swordGoldMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.swordGoldMat.color.setRGB(1.15, 0.86, 0.38);
+    this.swordEdgeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.swordEdgeMat.color, 1.72, 0.34, 0.74, DOMAIN_MAX_HDR);
+    this.swordGoldMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1 }));
+    this.swordGoldMat.color.setRGB(1, 1, 1);
     this.swordHiltMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.swordHiltMat.color.setRGB(0.11, 0.08, 0.19);
-    this.swordRingMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.swordRingMat.color.setRGB(4.2, 1.25, 2.25);
-    this.swordGlintMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.swordGlintMat.color.setRGB(6.5, 2.2, 3.0);
-    this.swordArcMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.swordArcMat.color.setRGB(5.2, 1.05, 2.05);
+    this.swordRingMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.NormalBlending, depthWrite: false }));
+    setClampedRGB(this.swordRingMat.color, 1.68, 0.48, 1.08, DOMAIN_MAX_HDR);
+    this.swordGlintMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.swordGlintMat.color, 1.78, 0.72, 1.18, DOMAIN_MAX_HDR);
+    this.swordArcMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.swordArcMat.color, 1.74, 0.38, 0.92, DOMAIN_MAX_HDR);
     this.mantleCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.92, side: THREE.DoubleSide }));
     this.mantleArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96 }));
     this.mantleEyeMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
-    this.mantleEyeMat.color.setRGB(6.2, 0.55, 1.15);
+    setClampedRGB(this.mantleEyeMat.color, 1.76, 0.22, 0.56, DOMAIN_MAX_HDR);
     this.mantleCrownMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96 }));
 
     // ---- 1. Colossal 3D Sculpted Split Moon ----
+    this.moonGroup.name = 'moonGroup';
+    this.leftHalf.name = 'moonLeftHalf';
+    this.rightHalf.name = 'moonRightHalf';
     this.moonGroup.position.set(0, Math.sin(MOON_ELEV) * MOON_DIST, -Math.cos(MOON_ELEV) * MOON_DIST);
     this.moonGroup.rotation.set(MOON_ELEV, 0, CLEAVE_TILT, 'XYZ');
 
@@ -1979,23 +2177,28 @@ export class DomainShift {
     const rightShellGeo = trackGeo(buildLunarShellGeo(1, MOON_R));
     const fractureCapGeo = trackGeo(new THREE.CircleGeometry(MOON_R * 0.985, 20));
     const fractureCoreGeo = trackGeo(new THREE.CircleGeometry(MOON_R * 0.58, 16));
-    const craterBoxGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1));
-    const seamToothGeo = trackGeo(new THREE.BoxGeometry(2.6, 5.8, 3.2));
+    const craterPlateGeo = trackGeo(buildLunarCraterPlateGeo());
+    const seamToothGeo = trackGeo(buildLunarSeamToothGeo());
 
     const populateHalf = (half: THREE.Group, shellGeo: THREE.BufferGeometry, side: -1 | 1): void => {
-      half.add(new THREE.Mesh(shellGeo, this.moonShellMat));
+      const sideTag = side < 0 ? 'L' : 'R';
+      const shellMesh = new THREE.Mesh(shellGeo, this.moonShellMat);
+      shellMesh.name = `moonShell_${sideTag}`;
+      half.add(shellMesh);
 
       const cap = new THREE.Mesh(fractureCapGeo, this.fractureMat);
+      cap.name = `moonFractureCap_${sideTag}`;
       cap.rotation.y = side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
       cap.position.x = side * 0.35;
       half.add(cap);
 
       const core = new THREE.Mesh(fractureCoreGeo, this.fractureCoreMat);
+      core.name = `moonFractureCore_${sideTag}`;
       core.rotation.y = side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
       core.position.x = side * 0.05;
       half.add(core);
 
-      // Sculpted dark lunar crater ridges & plates
+      // Sculpted dark lunar crater ridges & beveled plates
       for (let i = 0; i < 6; i++) {
         const seed = side < 0 ? 11 + i * 7 : 53 + i * 7;
         const lat = (hash01(i, 1, seed, 3) - 0.5) * 1.9;
@@ -2004,7 +2207,8 @@ export class DomainShift {
         const cx = side * Math.sin(lon) * clat * (MOON_R - 0.8);
         const cy = Math.sin(lat) * (MOON_R - 0.8);
         const cz = Math.cos(lon) * clat * (MOON_R - 0.8);
-        const crater = new THREE.Mesh(craterBoxGeo, this.craterMat);
+        const crater = new THREE.Mesh(craterPlateGeo, this.craterMat);
+        crater.name = `moonCrater_${sideTag}_${i}`;
         const w = 4.2 + hash01(i, 3, seed, 9) * 6.5;
         crater.scale.set(w, w * 0.72, 2.4);
         crater.position.set(cx, cy, cz);
@@ -2012,10 +2216,11 @@ export class DomainShift {
         half.add(crater);
       }
 
-      // Glowing jagged fracture teeth along the cleaved edge
+      // Glowing jagged crystalline fracture fangs along the cleaved edge
       for (let i = 0; i < 6; i++) {
         const a = ((i + 0.5) / 6 - 0.5) * Math.PI * 0.82;
         const tooth = new THREE.Mesh(seamToothGeo, this.fractureCoreMat);
+        tooth.name = `moonSeamTooth_${sideTag}_${i}`;
         tooth.position.set(side * 0.8, Math.sin(a) * (MOON_R * 0.93), Math.cos(a) * (MOON_R * 0.93));
         tooth.rotation.set(a * 0.4, 0, side * 0.25);
         half.add(tooth);
@@ -2051,21 +2256,27 @@ export class DomainShift {
     // Concentric Rotating Celestial Astrolabe Rings
     const ringAGeo = trackGeo(new THREE.TorusGeometry(MOON_R * 1.46, 0.95, 8, 64));
     const ringBGeo = trackGeo(new THREE.TorusGeometry(MOON_R * 1.82, 0.72, 8, 72));
-    const pipGeo = trackGeo(new THREE.BoxGeometry(2.4, 5.2, 1.4));
+    const pipGeo = trackGeo(buildAstrolabePipGeo());
 
-    this.ringA.add(new THREE.Mesh(ringAGeo, this.ringAMat));
+    const ringAMesh = new THREE.Mesh(ringAGeo, this.ringAMat);
+    ringAMesh.name = 'astrolabeRingA';
+    this.ringA.add(ringAMesh);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const pip = new THREE.Mesh(pipGeo, this.ringAMat);
+      pip.name = `astrolabePipA_${i}`;
       pip.position.set(Math.cos(a) * MOON_R * 1.46, Math.sin(a) * MOON_R * 1.46, 0);
       pip.rotation.z = a + Math.PI * 0.5;
       this.ringA.add(pip);
     }
 
-    this.ringB.add(new THREE.Mesh(ringBGeo, this.ringBMat));
+    const ringBMesh = new THREE.Mesh(ringBGeo, this.ringBMat);
+    ringBMesh.name = 'astrolabeRingB';
+    this.ringB.add(ringBMesh);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       const pip = new THREE.Mesh(pipGeo, this.ringBMat);
+      pip.name = `astrolabePipB_${i}`;
       pip.scale.set(0.85, 0.75, 0.85);
       pip.position.set(Math.cos(a) * MOON_R * 1.82, Math.sin(a) * MOON_R * 1.82, 0);
       pip.rotation.z = a + Math.PI * 0.5;
@@ -2073,9 +2284,10 @@ export class DomainShift {
     }
     this.moonGroup.add(this.ringA, this.ringB);
 
-    // Distant eclipse aura ring behind the moon
-    const auraGeo = trackGeo(new THREE.RingGeometry(MOON_R * 1.05, MOON_R * 2.55, 48));
+    // Distant eclipse aura ring behind the moon (soft radial shader falloff under NormalBlending)
+    const auraGeo = trackGeo(buildSoftCoronaRingGeo(MOON_R * 0.96, MOON_R * 2.55, 56));
     this.auraHalo = new THREE.Mesh(auraGeo, this.auraHaloMat);
+    this.auraHalo.name = 'moonEclipseCoronaHalo';
     this.auraHalo.position.set(0, 0, -28);
     this.moonGroup.add(this.auraHalo);
 
@@ -2119,46 +2331,59 @@ export class DomainShift {
     this.cutsceneSwordRoot.rotation.set(SWORD_ELEV, 0, 0, 'XYZ');
 
     // Sculpted 26-unit Crescent Greatsword (`swordGroup`)
+    const swordGoldBase = srgbToLinearRGB(0.86, 0.72, 0.40);
+    const swordGoldRim = srgbToLinearRGB(1.0, 0.92, 0.66);
     const moonBladeGeo = trackGeo(buildMoonCleaverBladeGeo(26, 3.6, 0.72));
     const moonEdgeGeo = trackGeo(buildMoonCleaverEdgeGeo(26, 3.6));
-    const fullerRuneGeo = trackGeo(new THREE.BoxGeometry(0.32, 18.5, 0.22));
-    const guardWingGeo = trackGeo(new THREE.BoxGeometry(4.4, 1.05, 1.1));
-    const guardCoreGeo = trackGeo(new THREE.OctahedronGeometry(1.45, 0));
+    const fullerRuneGeo = trackGeo(buildSwordFullerRuneGeo(26));
+    const guardWingLGeo = trackGeo(buildSwordGuardWingGeo(-1));
+    const guardWingRGeo = trackGeo(buildSwordGuardWingGeo(1));
+    const guardCoreGeo = trackGeo(bakeSculptedGeo(new THREE.OctahedronGeometry(1.45, 0), swordGoldBase, swordGoldRim, { metallicSpec: 0.36 }));
     const moonRingGeo = trackGeo(new THREE.TorusGeometry(2.35, 0.24, 8, 32));
     const hiltShaftGeo = trackGeo(new THREE.CylinderGeometry(0.54, 0.62, 6.2, 8));
-    const hiltBandGeo = trackGeo(new THREE.TorusGeometry(0.66, 0.12, 6, 16));
-    const pommelGeo = trackGeo(new THREE.OctahedronGeometry(1.18, 0));
+    const hiltBandGeo = trackGeo(bakeSculptedGeo(new THREE.TorusGeometry(0.66, 0.12, 6, 16), swordGoldBase, swordGoldRim, { metallicSpec: 0.34 }));
+    const pommelGeo = trackGeo(bakeSculptedGeo(new THREE.OctahedronGeometry(1.18, 0), swordGoldBase, swordGoldRim, { metallicSpec: 0.38 }));
 
-    this.swordGroup.add(new THREE.Mesh(moonBladeGeo, this.swordBladeMat));
-    this.swordGroup.add(new THREE.Mesh(moonEdgeGeo, this.swordEdgeMat));
+    const bladeMesh = new THREE.Mesh(moonBladeGeo, this.swordBladeMat);
+    bladeMesh.name = 'moonSwordBlade';
+    const edgeMesh = new THREE.Mesh(moonEdgeGeo, this.swordEdgeMat);
+    edgeMesh.name = 'moonSwordEdge';
+    this.swordGroup.add(bladeMesh, edgeMesh);
     const fullerRune = new THREE.Mesh(fullerRuneGeo, this.swordRingMat);
-    fullerRune.position.set(0.55, 11.2, 0.56);
+    fullerRune.name = 'moonSwordFullerRune';
     this.swordGroup.add(fullerRune);
 
-    // Gilded eclipse crossguard with swept crescent wings & rotating glowing moon-ring
-    const guardL = new THREE.Mesh(guardWingGeo, this.swordGoldMat);
-    guardL.position.set(-2.35, 0.35, 0);
-    guardL.rotation.z = -0.34;
-    const guardR = new THREE.Mesh(guardWingGeo, this.swordGoldMat);
-    guardR.position.set(2.35, 0.35, 0);
-    guardR.rotation.z = 0.34;
+    // Gilded eclipse crossguard with swept crescent quillion wings & rotating glowing moon-ring
+    const guardL = new THREE.Mesh(guardWingLGeo, this.swordGoldMat);
+    guardL.name = 'moonSwordGuardL';
+    guardL.position.set(-0.35, 0.25, 0);
+    guardL.rotation.z = -0.18;
+    const guardR = new THREE.Mesh(guardWingRGeo, this.swordGoldMat);
+    guardR.name = 'moonSwordGuardR';
+    guardR.position.set(0.35, 0.25, 0);
+    guardR.rotation.z = 0.18;
     const guardCore = new THREE.Mesh(guardCoreGeo, this.swordGoldMat);
+    guardCore.name = 'moonSwordGuardCore';
     guardCore.position.set(0, 0.1, 0);
     this.swordMoonRing = new THREE.Mesh(moonRingGeo, this.swordRingMat);
+    this.swordMoonRing.name = 'moonSwordRing';
     this.swordMoonRing.position.set(0, 0.15, 0.15);
     this.swordGroup.add(guardL, guardR, guardCore, this.swordMoonRing);
 
     // Wrapped hilt + gilded wrap rings + heavy pommel
     const hilt = new THREE.Mesh(hiltShaftGeo, this.swordHiltMat);
+    hilt.name = 'moonSwordHilt';
     hilt.position.set(0, -3.2, 0);
     this.swordGroup.add(hilt);
     for (let i = 0; i < 4; i++) {
       const band = new THREE.Mesh(hiltBandGeo, this.swordGoldMat);
+      band.name = `moonSwordHiltBand_${i}`;
       band.position.set(0, -1.2 - i * 1.3, 0);
       band.rotation.x = Math.PI * 0.5;
       this.swordGroup.add(band);
     }
     const pommel = new THREE.Mesh(pommelGeo, this.swordGoldMat);
+    pommel.name = 'moonSwordPommel';
     pommel.position.set(0, -6.7, 0);
     this.swordGroup.add(pommel);
 
@@ -2401,8 +2626,8 @@ export class DomainShift {
     const c = new THREE.Color();
     for (let i = 0; i < EMBER_COUNT; i++) {
       const warm = hash01(i, 1, 131, 7) > 0.45;
-      if (warm) c.setRGB(3.6, 0.55, 1.55);
-      else c.setRGB(2.4, 1.45, 3.8);
+      if (warm) setClampedRGB(c, 1.74, 0.32, 0.88, DOMAIN_MAX_HDR);
+      else setClampedRGB(c, 1.28, 0.78, 1.76, DOMAIN_MAX_HDR);
       this.emberMesh.setColorAt(i, c);
       this.embers.push({
         angle: hash01(i, 2, 137, 11) * Math.PI * 2,
@@ -2426,40 +2651,40 @@ export class DomainShift {
     this.tArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
     this.tCrownMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
     this.tVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
-    this.tVisorMat.color.setRGB(0.55, 1.72, 2.12);
-    this.tHaloMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tHaloMat.color.setRGB(0.28, 1.42, 1.98);
+    setClampedRGB(this.tVisorMat.color, 0.46, 1.44, 1.76, DOMAIN_MAX_HDR);
+    this.tHaloMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tHaloMat.color, 0.24, 1.26, 1.72, DOMAIN_MAX_HDR);
 
     this.tHalberdBodyMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
-    this.tHalberdEdgeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tHalberdEdgeMat.color.setRGB(0.40, 1.50, 2.02);
+    this.tHalberdEdgeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tHalberdEdgeMat.color, 0.34, 1.32, 1.74, DOMAIN_MAX_HDR);
     this.tHalberdGoldMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.tHalberdGoldMat.color.setRGB(0.76, 0.58, 0.20);
     this.tHalberdShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.tHalberdShaftMat.color.setRGB(0.024, 0.038, 0.082);
-    this.tHalberdCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.tHalberdCoreMat.color.setRGB(1.88, 1.48, 0.46);
-    this.tGlintMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tGlintMat.color.setRGB(0.62, 1.78, 2.15);
+    this.tHalberdCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96, blending: THREE.NormalBlending, depthWrite: false }));
+    setClampedRGB(this.tHalberdCoreMat.color, 1.72, 1.36, 0.42, DOMAIN_MAX_HDR);
+    this.tGlintMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tGlintMat.color, 0.52, 1.52, 1.78, DOMAIN_MAX_HDR);
 
     this.tCloudMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96, side: THREE.DoubleSide }));
-    this.tEyeCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tEyeCoreMat.color.setRGB(0.22, 0.82, 1.28);
-    this.tEyeRimMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tEyeRimMat.color.setRGB(1.58, 1.32, 0.48);
-    this.tVortexArcMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tVortexArcMat.color.setRGB(0.48, 1.60, 2.05);
-    this.tShockAMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tShockAMat.color.setRGB(0.55, 1.68, 2.10);
-    this.tShockBMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tShockBMat.color.setRGB(1.62, 1.32, 0.46);
-    this.tFractureMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.tFractureMat.color.setRGB(0.62, 1.76, 2.15);
+    this.tEyeCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.56, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tEyeCoreMat.color, 0.18, 0.68, 1.12, DOMAIN_MAX_HDR);
+    this.tEyeRimMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tEyeRimMat.color, 1.58, 1.32, 0.48, DOMAIN_MAX_HDR);
+    this.tVortexArcMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tVortexArcMat.color, 0.42, 1.40, 1.76, DOMAIN_MAX_HDR);
+    this.tShockAMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tShockAMat.color, 0.48, 1.46, 1.78, DOMAIN_MAX_HDR);
+    this.tShockBMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tShockBMat.color, 1.62, 1.32, 0.46, DOMAIN_MAX_HDR);
+    this.tFractureMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+    setClampedRGB(this.tFractureMat.color, 0.52, 1.50, 1.78, DOMAIN_MAX_HDR);
 
     this.tShardGlassMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92 }));
     this.tShardGlassMat.color.setRGB(0.022, 0.046, 0.095);
-    this.tShardCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.tShardCoreMat.color.setRGB(0.36, 1.36, 1.88);
+    this.tShardCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false }));
+    setClampedRGB(this.tShardCoreMat.color, 0.32, 1.24, 1.72, DOMAIN_MAX_HDR);
 
     // ---- 2A. Giant 3D Tempest Sovereign Silhouette + 28-unit Blazing Lightning Halberd ----
     this.tempestCutsceneRoot.position.set(
@@ -2790,19 +3015,19 @@ export class DomainShift {
       const height = 156;
 
       const coreMat = trackMat(new THREE.MeshBasicMaterial({
-        vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
       }));
-      coreMat.color.setRGB(0.66, 1.78, 2.15);
+      setClampedRGB(coreMat.color, 0.54, 1.48, 1.78, DOMAIN_MAX_HDR);
 
       const sheathMat = trackMat(new THREE.MeshBasicMaterial({
-        vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
       }));
-      sheathMat.color.setRGB(0.18, 0.86, 1.56);
+      setClampedRGB(sheathMat.color, 0.16, 0.78, 1.42, DOMAIN_MAX_HDR);
 
       const ringMat = trackMat(new THREE.MeshBasicMaterial({
-        toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
       }));
-      ringMat.color.setRGB(0.42, 1.42, 1.96);
+      setClampedRGB(ringMat.color, 0.36, 1.26, 1.72, DOMAIN_MAX_HDR);
 
       const coreGeo = trackGeo(buildJaggedBoltGeo(height, 1.35, 5.4, 14, 503 + i * 29));
       const sheathGeo = trackGeo(buildJaggedBoltGeo(height, 4.2, 6.6, 12, 541 + i * 31));
@@ -2881,39 +3106,49 @@ export class DomainShift {
     //           + 6 Towering Molten Obsidian Forge-Chains + 14 Rising Ember Monoliths)
     // =========================================================================
     this.sWholeSunMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
-    this.sWholeSunMat.color.setRGB(2.15, 1.24, 0.26);
+    setClampedRGB(this.sWholeSunMat.color, 1.76, 1.02, 0.22, DOMAIN_MAX_HDR);
 
     this.sEclipseCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.98 }));
     this.sEclipseCoreMat.color.setRGB(0.016, 0.006, 0.006);
 
     this.sCoronaRingMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.sCoronaRingMat.color.setRGB(2.15, 1.12, 0.20);
+    setClampedRGB(this.sCoronaRingMat.color, 1.78, 0.94, 0.18, DOMAIN_MAX_HDR);
 
-    this.sCoronaHaloMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.54, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    this.sCoronaHaloMat = trackMat(new THREE.ShaderMaterial({
+      vertexShader: SOFT_CORONA_VERT,
+      fragmentShader: SOFT_CORONA_FRAG,
+      uniforms: {
+        uColor: { value: new THREE.Color(1.62, 0.64, 0.12) },
+        uOuterColor: { value: new THREE.Color(0.38, 0.09, 0.02) },
+        uOpacity: { value: 0.44 },
+      },
+      blending: THREE.NormalBlending,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
     }));
-    this.sCoronaHaloMat.color.setRGB(1.24, 0.38, 0.06);
 
     this.sFragmentMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide,
     }));
 
     this.sShockAMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.sShockAMat.color.setRGB(2.20, 1.16, 0.22);
+    setClampedRGB(this.sShockAMat.color, 1.78, 0.96, 0.18, DOMAIN_MAX_HDR);
 
     this.sShockBMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.sShockBMat.color.setRGB(1.82, 0.54, 0.09);
+    setClampedRGB(this.sShockBMat.color, 1.64, 0.48, 0.08, DOMAIN_MAX_HDR);
 
     this.sCrackMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.sCrackMat.color.setRGB(2.22, 1.32, 0.28);
+    setClampedRGB(this.sCrackMat.color, 1.78, 1.08, 0.24, DOMAIN_MAX_HDR);
 
     this.sTitanArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
     this.sTitanTrimMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
@@ -2923,12 +3158,12 @@ export class DomainShift {
     this.sTitanGoldMat.color.setRGB(0.86, 0.58, 0.18);
 
     this.sTitanVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
-    this.sTitanVisorMat.color.setRGB(2.05, 1.52, 0.48);
+    setClampedRGB(this.sTitanVisorMat.color, 1.72, 1.28, 0.40, DOMAIN_MAX_HDR);
 
     this.sTitanMagmaMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.sTitanMagmaMat.color.setRGB(1.92, 0.70, 0.12);
+    setClampedRGB(this.sTitanMagmaMat.color, 1.68, 0.62, 0.10, DOMAIN_MAX_HDR);
 
     this.sHammerShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.sHammerShaftMat.color.setRGB(0.036, 0.022, 0.024);
@@ -2936,30 +3171,30 @@ export class DomainShift {
     this.sHammerHeadMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1 }));
 
     this.sHammerMagmaMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.96, blending: THREE.NormalBlending, depthWrite: false,
     }));
-    this.sHammerMagmaMat.color.setRGB(2.05, 0.78, 0.14);
+    setClampedRGB(this.sHammerMagmaMat.color, 1.74, 0.68, 0.12, DOMAIN_MAX_HDR);
 
     this.sGlintMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.sGlintMat.color.setRGB(2.20, 1.50, 0.42);
+    setClampedRGB(this.sGlintMat.color, 1.78, 1.24, 0.34, DOMAIN_MAX_HDR);
 
     this.sChainDarkMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96 }));
     this.sChainDarkMat.color.setRGB(0.030, 0.018, 0.020);
 
     this.sChainMagmaMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.NormalBlending, depthWrite: false,
     }));
-    this.sChainMagmaMat.color.setRGB(1.82, 0.56, 0.09);
+    setClampedRGB(this.sChainMagmaMat.color, 1.62, 0.50, 0.08, DOMAIN_MAX_HDR);
 
     this.sMonolithMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96 }));
     this.sMonolithMat.color.setRGB(0.026, 0.016, 0.018);
 
     this.sMonolithEmberMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false,
     }));
-    this.sMonolithEmberMat.color.setRGB(1.88, 0.64, 0.10);
+    setClampedRGB(this.sMonolithEmberMat.color, 1.68, 0.58, 0.10, DOMAIN_MAX_HDR);
 
     // ---- 3A. Overhead Shattered Sun: Whole Sun -> 5 Drifting Solar Fragments + Dark Volcanic Eclipse-Core + Golden Corona ----
     this.solarSunGroup.position.set(
@@ -2982,8 +3217,9 @@ export class DomainShift {
     this.solarCoronaRing = new THREE.Mesh(coronaRingGeo, this.sCoronaRingMat);
     this.solarSunGroup.add(this.solarCoronaRing);
 
-    const coronaHaloGeo = trackGeo(new THREE.RingGeometry(SOLAR_SUN_R * 0.98, SOLAR_SUN_R * 2.35, 48));
+    const coronaHaloGeo = trackGeo(buildSoftCoronaRingGeo(SOLAR_SUN_R * 0.92, SOLAR_SUN_R * 2.45, 56));
     this.solarCoronaHalo = new THREE.Mesh(coronaHaloGeo, this.sCoronaHaloMat);
+    this.solarCoronaHalo.name = 'solarEclipseCoronaHalo';
     this.solarCoronaHalo.position.z = -18;
     this.solarSunGroup.add(this.solarCoronaHalo);
 
@@ -3406,34 +3642,34 @@ export class DomainShift {
     this.gEclipseCoreMat.color.setRGB(0.012, 0.024, 0.058);
 
     this.gCrownRingMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gCrownRingMat.color.setRGB(0.46, 1.66, 2.15);
+    setClampedRGB(this.gCrownRingMat.color, 0.38, 1.40, 1.78, DOMAIN_MAX_HDR);
 
     this.gCrownOuterMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.82, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gCrownOuterMat.color.setRGB(0.32, 1.38, 1.98);
+    setClampedRGB(this.gCrownOuterMat.color, 0.28, 1.20, 1.70, DOMAIN_MAX_HDR);
 
     this.gAuroraMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.64, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gAuroraMat.color.setRGB(0.44, 1.72, 2.12);
+    setClampedRGB(this.gAuroraMat.color, 0.36, 1.44, 1.76, DOMAIN_MAX_HDR);
 
     this.gShockAMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gShockAMat.color.setRGB(0.56, 1.84, 2.18);
+    setClampedRGB(this.gShockAMat.color, 0.46, 1.52, 1.78, DOMAIN_MAX_HDR);
 
     this.gShockBMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gShockBMat.color.setRGB(0.30, 1.42, 2.08);
+    setClampedRGB(this.gShockBMat.color, 0.26, 1.22, 1.74, DOMAIN_MAX_HDR);
 
     this.gFractureMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gFractureMat.color.setRGB(0.62, 1.88, 2.18);
+    setClampedRGB(this.gFractureMat.color, 0.50, 1.54, 1.78, DOMAIN_MAX_HDR);
 
     this.gArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
     this.gTrimMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
@@ -3441,43 +3677,43 @@ export class DomainShift {
     this.gWingMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.95 }));
 
     this.gVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
-    this.gVisorMat.color.setRGB(0.62, 1.86, 2.18);
+    setClampedRGB(this.gVisorMat.color, 0.50, 1.52, 1.76, DOMAIN_MAX_HDR);
 
     this.gCoreGlowMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gCoreGlowMat.color.setRGB(0.45, 1.72, 2.15);
+    setClampedRGB(this.gCoreGlowMat.color, 0.38, 1.44, 1.76, DOMAIN_MAX_HDR);
 
     this.gWeaponShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.gWeaponShaftMat.color.setRGB(0.028, 0.062, 0.135);
 
     this.gWeaponBladeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
     this.gWeaponEdgeMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.96, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gWeaponEdgeMat.color.setRGB(0.48, 1.76, 2.15);
+    setClampedRGB(this.gWeaponEdgeMat.color, 0.40, 1.46, 1.76, DOMAIN_MAX_HDR);
 
     this.gWeaponSilverMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.gWeaponSilverMat.color.setRGB(0.66, 0.84, 1.04);
 
     this.gGlintMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gGlintMat.color.setRGB(0.70, 1.92, 2.18);
+    setClampedRGB(this.gGlintMat.color, 0.58, 1.58, 1.78, DOMAIN_MAX_HDR);
 
     this.gCleaveArcMat = trackMat(new THREE.MeshBasicMaterial({
-      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
     }));
-    this.gCleaveArcMat.color.setRGB(0.54, 1.82, 2.18);
+    setClampedRGB(this.gCleaveArcMat.color, 0.46, 1.50, 1.78, DOMAIN_MAX_HDR);
 
     this.gSpireMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.95 }));
     this.gSpireGlowMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.88, blending: THREE.NormalBlending, depthWrite: false,
     }));
-    this.gSpireGlowMat.color.setRGB(0.40, 1.62, 2.12);
+    setClampedRGB(this.gSpireGlowMat.color, 0.34, 1.36, 1.74, DOMAIN_MAX_HDR);
 
     this.gShardMat = trackMat(new THREE.MeshBasicMaterial({
-      toneMapped: false, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false,
+      toneMapped: false, transparent: true, opacity: 0.92, blending: THREE.NormalBlending, depthWrite: false,
     }));
     this.gShardMat.color.setRGB(1, 1, 1);
 
@@ -3893,9 +4129,9 @@ export class DomainShift {
     const gc = new THREE.Color();
     for (let i = 0; i < GLACIAL_SHARD_COUNT; i++) {
       const tintPick = hash01(i, 1, 1061, 7);
-      if (tintPick < 0.38) gc.setRGB(0.45, 1.76, 2.15);
-      else if (tintPick < 0.74) gc.setRGB(0.28, 1.50, 2.02);
-      else gc.setRGB(0.72, 1.94, 2.18);
+      if (tintPick < 0.38) setClampedRGB(gc, 0.38, 1.46, 1.76, DOMAIN_MAX_HDR);
+      else if (tintPick < 0.74) setClampedRGB(gc, 0.24, 1.28, 1.70, DOMAIN_MAX_HDR);
+      else setClampedRGB(gc, 0.58, 1.58, 1.78, DOMAIN_MAX_HDR);
       this.glacialShardMesh.setColorAt(i, gc);
       this.glacialShards.push({
         angle: hash01(i, 2, 1063, 11) * Math.PI * 2,
@@ -3935,43 +4171,43 @@ export class DomainShift {
     this.vBlackCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.99 }));
     this.vBlackCoreMat.color.setRGB(0.012, 0.005, 0.028);
 
-    // Clamped HDR crimson-violet singularity materials (ALL strictly <= 2.18, zero additive whiteout on core)
+    // Clamped HDR crimson-violet singularity materials (ALL strictly <= 1.80, NormalBlending only)
     this.vEclipseRingMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide,
     }));
-    this.vEclipseRingMat.color.setRGB(1.94, 0.28, 1.54);
+    setClampedRGB(this.vEclipseRingMat.color, 1.68, 0.24, 1.34, DOMAIN_MAX_HDR);
 
     this.vEclipseInnerMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0.92, side: THREE.DoubleSide,
     }));
-    this.vEclipseInnerMat.color.setRGB(1.36, 0.20, 2.08);
+    setClampedRGB(this.vEclipseInnerMat.color, 1.18, 0.18, 1.76, DOMAIN_MAX_HDR);
 
     this.vOrbitOuterMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0.88, side: THREE.DoubleSide,
     }));
-    this.vOrbitOuterMat.color.setRGB(1.22, 0.24, 1.96);
+    setClampedRGB(this.vOrbitOuterMat.color, 1.08, 0.22, 1.72, DOMAIN_MAX_HDR);
 
     this.vOrbitInnerMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0.86, side: THREE.DoubleSide,
     }));
-    this.vOrbitInnerMat.color.setRGB(1.88, 0.30, 1.28);
+    setClampedRGB(this.vOrbitInnerMat.color, 1.64, 0.26, 1.12, DOMAIN_MAX_HDR);
 
     this.vAccretionMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vAccretionMat.color.setRGB(1.82, 0.32, 1.98);
+    setClampedRGB(this.vAccretionMat.color, 1.56, 0.28, 1.70, DOMAIN_MAX_HDR);
 
     this.vRiftBeamMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vRiftBeamMat.color.setRGB(1.56, 0.22, 2.04);
+    setClampedRGB(this.vRiftBeamMat.color, 1.34, 0.20, 1.74, DOMAIN_MAX_HDR);
 
     this.vRiftCoreMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vRiftCoreMat.color.setRGB(2.12, 0.42, 1.64);
+    setClampedRGB(this.vRiftCoreMat.color, 1.78, 0.36, 1.40, DOMAIN_MAX_HDR);
 
-    // Exposed Dark-Core Starry Cosmos Sky-Rift Shader (clamped <= 2.16, zero whiteout)
+    // Exposed Dark-Core Starry Cosmos Sky-Rift Shader (clamped <= 1.80, zero whiteout)
     this.vCosmosGashMat = trackMat(new THREE.ShaderMaterial({
       vertexShader: COSMOS_RIFT_VERT,
       fragmentShader: COSMOS_RIFT_FRAG,
@@ -3988,34 +4224,34 @@ export class DomainShift {
     this.vCyanFractureMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vCyanFractureMat.color.setRGB(0.76, 1.72, 2.14);
+    setClampedRGB(this.vCyanFractureMat.color, 0.64, 1.44, 1.78, DOMAIN_MAX_HDR);
 
     this.vShockAMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vShockAMat.color.setRGB(2.08, 0.34, 1.56);
+    setClampedRGB(this.vShockAMat.color, 1.76, 0.28, 1.34, DOMAIN_MAX_HDR);
 
     this.vShockBMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vShockBMat.color.setRGB(1.28, 0.24, 2.10);
+    setClampedRGB(this.vShockBMat.color, 1.10, 0.20, 1.76, DOMAIN_MAX_HDR);
 
     this.vFractureMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vFractureMat.color.setRGB(2.04, 0.36, 1.88);
+    setClampedRGB(this.vFractureMat.color, 1.74, 0.30, 1.60, DOMAIN_MAX_HDR);
 
     this.vArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
     this.vTrimMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
     this.vCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.94, side: THREE.DoubleSide }));
 
     this.vVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
-    this.vVisorMat.color.setRGB(2.04, 0.30, 1.64);
+    setClampedRGB(this.vVisorMat.color, 1.72, 0.26, 1.38, DOMAIN_MAX_HDR);
 
     this.vHaloMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0.92, side: THREE.DoubleSide,
     }));
-    this.vHaloMat.color.setRGB(1.68, 0.26, 2.04);
+    setClampedRGB(this.vHaloMat.color, 1.44, 0.22, 1.74, DOMAIN_MAX_HDR);
 
     this.vWeaponShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.vWeaponShaftMat.color.setRGB(0.036, 0.018, 0.088);
@@ -4024,7 +4260,7 @@ export class DomainShift {
     this.vWeaponEdgeMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide,
     }));
-    this.vWeaponEdgeMat.color.setRGB(2.04, 0.34, 1.78);
+    setClampedRGB(this.vWeaponEdgeMat.color, 1.72, 0.28, 1.50, DOMAIN_MAX_HDR);
 
     this.vWeaponTrimMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
     this.vWeaponTrimMat.color.setRGB(0.56, 0.38, 0.78);
@@ -4032,18 +4268,18 @@ export class DomainShift {
     this.vGlintMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vGlintMat.color.setRGB(2.12, 0.44, 1.86);
+    setClampedRGB(this.vGlintMat.color, 1.78, 0.38, 1.56, DOMAIN_MAX_HDR);
 
     this.vCleaveArcMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
     }));
-    this.vCleaveArcMat.color.setRGB(2.02, 0.32, 1.76);
+    setClampedRGB(this.vCleaveArcMat.color, 1.72, 0.28, 1.50, DOMAIN_MAX_HDR);
 
     this.vMonolithMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.95 }));
     this.vMonolithGlowMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0.90, side: THREE.DoubleSide,
     }));
-    this.vMonolithGlowMat.color.setRGB(1.74, 0.26, 1.98);
+    setClampedRGB(this.vMonolithGlowMat.color, 1.50, 0.22, 1.70, DOMAIN_MAX_HDR);
 
     this.vShardMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false, transparent: true, opacity: 0.92,
@@ -4517,9 +4753,9 @@ export class DomainShift {
     const vc = new THREE.Color();
     for (let i = 0; i < VOID_SHARD_COUNT; i++) {
       const pick = hash01(i, 1, 1229, 7);
-      if (pick < 0.36) vc.setRGB(1.94, 0.30, 1.56); // crimson-violet fracture shard
-      else if (pick < 0.70) vc.setRGB(0.76, 1.66, 2.12); // pale moonlight-cyan sky shard
-      else vc.setRGB(1.24, 0.28, 2.08); // radiant astral-violet cosmos shard
+      if (pick < 0.36) setClampedRGB(vc, 1.68, 0.26, 1.36, DOMAIN_MAX_HDR); // crimson-violet fracture shard
+      else if (pick < 0.70) setClampedRGB(vc, 0.64, 1.40, 1.76, DOMAIN_MAX_HDR); // pale moonlight-cyan sky shard
+      else setClampedRGB(vc, 1.08, 0.24, 1.76, DOMAIN_MAX_HDR); // radiant astral-violet cosmos shard
       this.voidShardMesh.setColorAt(i, vc);
       this.voidShards.push({
         angle: hash01(i, 2, 1231, 11) * Math.PI * 2,
@@ -5007,7 +5243,7 @@ export class DomainShift {
     this.voidAccretionInner.rotation.z = -time * 0.26;
     this.voidAccretionInner.rotation.y = Math.cos(time * 0.82) * 0.14;
     this.voidAccretionInner.scale.setScalar(0.74 + 0.34 * split + Math.sin(time * 2.5) * 0.04);
-    this.vAccretionMat.opacity = visAlpha * (0.30 + 0.52 * Math.min(1, split + this.intensity * 0.5) + this.flash * 0.22);
+    this.vAccretionMat.opacity = visAlpha * (0.18 + 0.30 * Math.min(1, split + this.intensity * 0.5) + this.flash * 0.16);
 
     // Sky-splitting Singularity Shockwave Rings & 6 Dimensional Void-Rift Fracture Rays (2.25s -> 3.95s)
     const showImpact = this.phase === 'cutscene' && this.cutsceneT >= VOID_IMPACT && this.cutsceneT <= 3.95;
@@ -5094,10 +5330,12 @@ export class DomainShift {
         this.vHaloMat.opacity = silAlpha * 0.92;
         this.vVisorMat.opacity = silAlpha;
         const visorK = 0.86 + clamp(energyBoost - 1.0, 0, 1.6) * 0.14;
-        this.vVisorMat.color.setRGB(
-          clamp(1.94 * visorK, 0, 2.18),
-          clamp(0.30 * visorK, 0, 0.44),
-          clamp(1.60 * visorK, 0, 1.96),
+        setClampedRGB(
+          this.vVisorMat.color,
+          1.64 * visorK,
+          0.25 * visorK,
+          1.34 * visorK,
+          DOMAIN_MAX_HDR,
         );
 
         // Counter-rotating dorsal & shoulder rings + gestural 3rd skeletal-armored arm holding Fractured Night-Tear Orb
@@ -5179,10 +5417,12 @@ export class DomainShift {
         this.vWeaponTrimMat.opacity = weaponAlpha;
         this.vWeaponEdgeMat.opacity = weaponAlpha;
         const edgeK = 0.88 + clamp(energyBoost - 1.0, 0, 1.5) * 0.14;
-        this.vWeaponEdgeMat.color.setRGB(
-          clamp(1.94 * edgeK, 0, 2.18),
-          clamp(0.32 * edgeK, 0, 0.48),
-          clamp(1.74 * edgeK, 0, 2.10),
+        setClampedRGB(
+          this.vWeaponEdgeMat.color,
+          1.64 * edgeK,
+          0.26 * edgeK,
+          1.44 * edgeK,
+          DOMAIN_MAX_HDR,
         );
 
         const showGlint = t >= VOID_GLINT_START && t <= VOID_GLINT_END;
@@ -5307,7 +5547,7 @@ export class DomainShift {
     this.glacialAuroraInner.rotation.z = -time * 0.22;
     this.glacialAuroraInner.rotation.y = Math.cos(time * 0.85) * 0.14;
     this.glacialAuroraInner.scale.setScalar(0.72 + 0.36 * split + Math.sin(time * 2.4) * 0.04);
-    this.gAuroraMat.opacity = visAlpha * (0.28 + 0.56 * Math.min(1, split + this.intensity * 0.5) + this.flash * 0.28);
+    this.gAuroraMat.opacity = visAlpha * (0.14 + 0.26 * Math.min(1, split + this.intensity * 0.5) + this.flash * 0.16);
 
     // Sky-shattering Glacial Shockwave Rings & 6 Frost-Fracture Rays (2.25s -> 3.95s)
     const showImpact = this.phase === 'cutscene' && this.cutsceneT >= GLACIAL_IMPACT && this.cutsceneT <= 3.95;
@@ -5404,10 +5644,12 @@ export class DomainShift {
         this.gCoreGlowMat.opacity = silAlpha * 0.94;
         this.gVisorMat.opacity = silAlpha;
         const visorK = 0.86 + clamp(energyBoost - 1.0, 0, 1.6) * 0.14;
-        this.gVisorMat.color.setRGB(
-          clamp(0.62 * visorK, 0, 0.88),
-          clamp(1.86 * visorK, 0, 2.10),
-          clamp(2.14 * visorK, 0, 2.20),
+        setClampedRGB(
+          this.gVisorMat.color,
+          0.48 * visorK,
+          1.46 * visorK,
+          1.68 * visorK,
+          DOMAIN_MAX_HDR,
         );
 
         // Animate all 6 fanned dorsal crystalline wing-blades with dynamic splay & shimmer
@@ -5496,10 +5738,12 @@ export class DomainShift {
         this.gWeaponSilverMat.opacity = weaponAlpha;
         this.gWeaponEdgeMat.opacity = weaponAlpha;
         const edgeK = 0.88 + clamp(energyBoost - 1.0, 0, 1.5) * 0.14;
-        this.gWeaponEdgeMat.color.setRGB(
-          clamp(0.48 * edgeK, 0, 0.72),
-          clamp(1.76 * edgeK, 0, 2.04),
-          clamp(2.12 * edgeK, 0, 2.20),
+        setClampedRGB(
+          this.gWeaponEdgeMat.color,
+          0.38 * edgeK,
+          1.42 * edgeK,
+          1.68 * edgeK,
+          DOMAIN_MAX_HDR,
         );
 
         const showGlint = t >= GLACIAL_GLINT_START && t <= GLACIAL_GLINT_END;
@@ -5616,7 +5860,7 @@ export class DomainShift {
 
     this.solarCoronaHalo.rotation.z = -time * 0.14;
     this.solarCoronaHalo.scale.setScalar(1.0 + Math.sin(time * 1.9) * 0.04 + this.flash * 0.28);
-    this.sCoronaHaloMat.opacity = visAlpha * (0.28 + 0.34 * this.intensity + this.flash * 0.35);
+    this.sCoronaHaloMat.uniforms.uOpacity.value = visAlpha * Math.min(0.88, 0.36 + 0.36 * this.intensity + this.flash * 0.24);
 
     // 5 Drifting Blazing Solar Fragments
     this.sFragmentMat.opacity = visAlpha * smoothstep(0.0, 0.18, split);
@@ -5728,10 +5972,12 @@ export class DomainShift {
         this.sTitanGoldMat.opacity = silAlpha * 0.98;
         this.sTitanVisorMat.opacity = silAlpha;
         const visorK = 0.85 + clamp(energyBoost - 1.0, 0, 1.8) * 0.14;
-        this.sTitanVisorMat.color.setRGB(
-          clamp(2.05 * visorK, 0, 2.25),
-          clamp(1.52 * visorK, 0, 1.85),
-          clamp(0.48 * visorK, 0, 0.68),
+        setClampedRGB(
+          this.sTitanVisorMat.color,
+          1.64 * visorK,
+          1.22 * visorK,
+          0.38 * visorK,
+          DOMAIN_MAX_HDR,
         );
         this.sTitanMagmaMat.opacity = silAlpha * 0.92;
 
@@ -5831,10 +6077,12 @@ export class DomainShift {
         this.sHammerHeadMat.opacity = hammerAlpha;
         this.sHammerMagmaMat.opacity = hammerAlpha;
         const magmaK = 0.85 + clamp(energyBoost - 1.0, 0, 2.0) * 0.15;
-        this.sHammerMagmaMat.color.setRGB(
-          clamp(2.05 * magmaK, 0, 2.25),
-          clamp(0.78 * magmaK, 0, 1.05),
-          clamp(0.14 * magmaK, 0, 0.24),
+        setClampedRGB(
+          this.sHammerMagmaMat.color,
+          1.64 * magmaK,
+          0.64 * magmaK,
+          0.11 * magmaK,
+          DOMAIN_MAX_HDR,
         );
 
         const showGlint = t >= SOLAR_GLINT_START && t <= SOLAR_GLINT_END;
@@ -5971,10 +6219,12 @@ export class DomainShift {
         this.tCrownMat.opacity = silAlpha * 0.98;
         this.tVisorMat.opacity = silAlpha;
         const visorK = 0.85 + clamp(energyBoost - 1.0, 0, 1.5) * 0.16;
-        this.tVisorMat.color.setRGB(
-          clamp(0.55 * visorK, 0, 0.80),
-          clamp(1.72 * visorK, 0, 1.98),
-          clamp(2.08 * visorK, 0, 2.20),
+        setClampedRGB(
+          this.tVisorMat.color,
+          0.44 * visorK,
+          1.38 * visorK,
+          1.68 * visorK,
+          DOMAIN_MAX_HDR,
         );
         this.tHaloMat.opacity = silAlpha * 0.88;
 
@@ -6047,16 +6297,20 @@ export class DomainShift {
         this.tHalberdShaftMat.opacity = halberdAlpha;
         this.tHalberdEdgeMat.opacity = halberdAlpha;
         const edgeK = 0.86 + clamp(energyBoost - 1.0, 0, 1.5) * 0.16;
-        this.tHalberdEdgeMat.color.setRGB(
-          clamp(0.40 * edgeK, 0, 0.65),
-          clamp(1.50 * edgeK, 0, 1.88),
-          clamp(1.98 * edgeK, 0, 2.15),
+        setClampedRGB(
+          this.tHalberdEdgeMat.color,
+          0.32 * edgeK,
+          1.26 * edgeK,
+          1.66 * edgeK,
+          DOMAIN_MAX_HDR,
         );
-        this.tHalberdCoreMat.opacity = halberdAlpha;
-        this.tHalberdCoreMat.color.setRGB(
-          clamp(1.88 * edgeK, 0, 2.15),
-          clamp(1.48 * edgeK, 0, 1.78),
-          clamp(0.46 * edgeK, 0, 0.68),
+        this.tHalberdCoreMat.opacity = halberdAlpha * 0.95;
+        setClampedRGB(
+          this.tHalberdCoreMat.color,
+          1.62 * edgeK,
+          1.28 * edgeK,
+          0.40 * edgeK,
+          DOMAIN_MAX_HDR,
         );
 
         const showGlint = t >= TEMPEST_GLINT_START && t <= TEMPEST_GLINT_END;
@@ -6094,8 +6348,8 @@ export class DomainShift {
       this.tempestEyeCore.scale.setScalar(eyePulse);
       this.tempestEyeRim.rotation.y = -time * 1.4;
       this.tempestEyeRim.scale.setScalar(0.96 + Math.cos(time * 4.2) * 0.05);
-      this.tEyeCoreMat.opacity = vortexAlpha * 0.86;
-      this.tEyeRimMat.opacity = vortexAlpha * 0.94;
+      this.tEyeCoreMat.opacity = vortexAlpha * 0.56;
+      this.tEyeRimMat.opacity = vortexAlpha * 0.92;
 
       this.tempestVortexArcsGroup.rotation.y = time * 1.35;
       const arcFlicker = 0.65 + 0.35 * Math.sin(time * 15.0);
@@ -6256,7 +6510,7 @@ export class DomainShift {
     this.auraHalo.rotation.z = time * 0.08;
     const haloPulse = 1 + Math.sin(time * 1.8) * 0.04 + this.flash * 0.22;
     this.auraHalo.scale.setScalar(haloPulse);
-    this.auraHaloMat.opacity = visAlpha * (0.28 + 0.36 * this.intensity + this.flash * 0.4);
+    this.auraHaloMat.uniforms.uOpacity.value = visAlpha * Math.min(0.88, 0.34 + 0.38 * this.intensity + this.flash * 0.24);
 
     // Persistent Astral Rift Tear between the halves
     const riftVis = split > 0.01 && visAlpha > 0.01;
@@ -6288,8 +6542,8 @@ export class DomainShift {
         this.cleaveTrail.position.y = lerp(130, -88, Math.max(0, sweep - 0.06));
         this.cleaveBlade.scale.set(1.0 + sweep * 0.25, 0.85 + Math.sin(u * Math.PI) * 0.35, 1);
         this.cleaveTrail.scale.set(1.05 + sweep * 0.3, 0.9 + Math.sin(u * Math.PI) * 0.4, 1);
-        this.cleaveBladeMat.opacity = fade;
-        this.cleaveTrailMat.opacity = fade * 0.72;
+        this.cleaveBladeMat.opacity = fade * 0.88;
+        this.cleaveTrailMat.opacity = fade * 0.48;
       } else {
         this.cleaveBlade.visible = false;
         this.cleaveTrail.visible = false;
@@ -6300,7 +6554,7 @@ export class DomainShift {
         const eA = 1 - Math.pow(1 - uA, 3);
         this.shockA.visible = uA < 1;
         this.shockA.scale.setScalar(lerp(12, 265, eA));
-        this.shockAMat.opacity = Math.pow(1 - uA, 1.7) * 0.95;
+        this.shockAMat.opacity = Math.pow(1 - uA, 1.7) * 0.74;
 
         const uB = clamp((t - CLEAVE_IMPACT) / 1.65, 0, 1);
         const eB = 1 - Math.pow(1 - uB, 2.6);
@@ -6368,8 +6622,8 @@ export class DomainShift {
       this.swordBladeMat.opacity = swordAlpha;
       this.swordGoldMat.opacity = swordAlpha;
       this.swordHiltMat.opacity = swordAlpha;
-      this.swordRingMat.opacity = swordAlpha * 0.95;
-      this.swordEdgeMat.color.setRGB(4.8 * edgeBoost, 0.85 * edgeBoost, 1.5 * edgeBoost);
+      this.swordRingMat.opacity = swordAlpha * 0.92;
+      setClampedRGB(this.swordEdgeMat.color, 1.48 * edgeBoost, 0.30 * edgeBoost, 0.68 * edgeBoost, DOMAIN_MAX_HDR);
       this.swordEdgeMat.opacity = swordAlpha;
 
       // 4-point HDR Crossguard Star-Glint Flare (1.85s -> 2.24s)
@@ -6408,8 +6662,8 @@ export class DomainShift {
         this.mantleCloakMat.opacity = mantleAlpha * 0.92;
         this.mantleArmorMat.opacity = mantleAlpha * 0.96;
         this.mantleCrownMat.opacity = mantleAlpha * 0.96;
-        const eyeBoost = showGlint || (t >= CLEAVE_START && t < SWORD_CLEAVE_END) ? 1.5 : 1.0;
-        this.mantleEyeMat.color.setRGB(6.2 * eyeBoost, 0.55 * eyeBoost, 1.15 * eyeBoost);
+        const eyeBoost = showGlint || (t >= CLEAVE_START && t < SWORD_CLEAVE_END) ? 1.25 : 1.0;
+        setClampedRGB(this.mantleEyeMat.color, 1.52 * eyeBoost, 0.20 * eyeBoost, 0.52 * eyeBoost, DOMAIN_MAX_HDR);
         this.mantleEyeMat.opacity = mantleAlpha;
 
         const p = this.moonPose;
