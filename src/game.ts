@@ -266,6 +266,10 @@ import {
   ExecutionBurstVfxView,
   type ExecutionBurstKind,
 } from './render/executionBurstVfx';
+import {
+  ResonancePulseVfxView,
+  type ResonancePulseKind,
+} from './render/resonancePulseVfx';
 import { FirstPersonOffhandView, type FirstPersonOffhandState } from './render/firstPersonOffhand';
 import { floorNear } from './sim/boss';
 import { elementOfSkill, elementOfWeapon } from './data/synergy';
@@ -1552,6 +1556,27 @@ export class Game {
     tempest_thunder_verdict: -1e9,
     nightlord_destined_end: -1e9,
   };
+  private resonancePulseVfx: ResonancePulseVfxView;
+  private readonly resonancePulsePos = new THREE.Vector3();
+  private readonly resonancePulseOpts: {
+    scale: number;
+    radiusM: number | undefined;
+    duration: number;
+    colorHex: number | undefined;
+    initialProgress: number;
+  } = {
+    scale: 1.0,
+    radiusM: undefined,
+    duration: 2.85,
+    colorHex: undefined,
+    initialProgress: 0,
+  };
+  private readonly lastResonancePulseAt: Record<ResonancePulseKind, number> = {
+    solar_flare_ripple: -1e9,
+    glacial_frost_nova: -1e9,
+    tempest_sonic_boom: -1e9,
+    nightlord_abyssal_toll: -1e9,
+  };
   private readonly handInfusionLocalMat = new THREE.Matrix4();
   private readonly handInfusionWorldMat = new THREE.Matrix4();
   private readonly handInfusionPos = new THREE.Vector3();
@@ -2315,6 +2340,8 @@ export class Game {
     this.astralChainVfx.group.visible = false;
     this.executionBurstVfx = new ExecutionBurstVfxView(this.gfx.scene);
     this.executionBurstVfx.group.visible = false;
+    this.resonancePulseVfx = new ResonancePulseVfxView(this.gfx.scene);
+    this.resonancePulseVfx.group.visible = false;
     this.statusAuras = new StatusAuraVfxView(this.gfx.scene);
     this.photoPresetActive = this.lastPhotoState.preset !== 'dawn_crest';
     this.photoFovActive = this.lastPhotoState.fov !== 62;
@@ -2460,6 +2487,20 @@ export class Game {
           undefined,
           0.65,
         );
+        const parryPulseKind = this.resolvePlayerResonancePulseKind(this.inv.held()?.k ?? '');
+        this.triggerResonancePulse(
+          parryPulseKind,
+          x,
+          y,
+          z,
+          p.yaw + Math.PI,
+          1.04,
+          7.6,
+          2.45,
+          undefined,
+          undefined,
+          0.55,
+        );
         this.severBossArcTethers();
       },
       onBossSummon: (mobIdx, x, y, z) => this.onBossSummon(mobIdx, x, y, z),
@@ -2486,6 +2527,8 @@ export class Game {
           this.triggerAstralChain(domChain, x, y, z, yaw, 3.2, 1.32, 5.4, undefined, undefined, 1.2);
           const domExec = this.resolveDomainExecutionBurstKind(domainId);
           this.triggerExecutionBurst(domExec, x, y, z, yaw, 1.52, 3.35, undefined, undefined, undefined, 1.0);
+          const domPulse = this.resolveDomainResonancePulseKind(domainId);
+          this.triggerResonancePulse(domPulse, x, y, z, yaw, 1.42, 11.2, 3.2, undefined, undefined, 0.9);
           const domWave: BladeWaveKind = domainId === 3 ? 'solar_dawn_wave' : domainId === 4 ? 'glacial_moonlight_arc' : domainId === 2 ? 'tempest_gale_crescent' : 'nightlord_destined_cleave';
           const p = this.player;
           this.triggerBossBladeWave(undefined, x, y, z, 3.0, yaw, p.ex, p.ey - 0.35, p.ez, {
@@ -2573,6 +2616,20 @@ export class Game {
           undefined,
           undefined,
           0.85,
+        );
+        const ultPulse = this.resolveUltResonancePulseKind(k, castEl, isLocal);
+        this.triggerResonancePulse(
+          ultPulse,
+          x,
+          isLocal ? this.player.y : y,
+          z,
+          ultYaw,
+          1.34,
+          10.4,
+          3.05,
+          undefined,
+          undefined,
+          0.75,
         );
         const ultInf = this.resolveCastElementInfusionKind(castEl);
         if (isLocal) this.grantWeaponInfusionBuff(ultInf, 14.0);
@@ -2820,6 +2877,28 @@ export class Game {
             1.1,
           );
         }
+        const skillPulse = this.resolveSkillResonancePulseKind(skillKey, scKind);
+        if (skillPulse) {
+          const pulseGroundY = nearPlayer ? this.player.y : floorNear(this.world, x, z, y);
+          const isBurstSkill =
+            skillKey === 'sky_breaker' || skillKey === 'frost_ring'
+            || skillKey === 'eclipse_domain' || skillKey === 'abyssal_crown'
+            || skillKey === 'solar_pillar' || skillKey === 'volcanic_spire'
+            || skillKey === 'jade_tempest';
+          this.triggerResonancePulse(
+            skillPulse,
+            x,
+            pulseGroundY,
+            z,
+            skillYaw,
+            isBurstSkill ? 1.18 : 0.96,
+            isBurstSkill ? 8.8 : 7.4,
+            isBurstSkill ? 2.85 : 2.5,
+            undefined,
+            pulseGroundY,
+            0.85,
+          );
+        }
         const skillMeteor = this.resolveSkillMeteorBarrageKind(skillKey);
         if (skillMeteor) {
           const selfCenteredMeteor =
@@ -2955,6 +3034,19 @@ export class Game {
           undefined,
           0.9,
         );
+        this.triggerResonancePulse(
+          this.resolveCastElementResonancePulseKind(rxEl),
+          x,
+          y,
+          z,
+          rxYaw,
+          rxFinisher === 'void_execute' ? 1.18 : 1.06,
+          rxFinisher === 'void_execute' ? 8.8 : 8.0,
+          2.8,
+          undefined,
+          undefined,
+          0.75,
+        );
         const rxInf = this.resolveCastElementInfusionKind(rxEl);
         this.grantWeaponInfusionBuff(rxInf, 10.0);
         this.triggerWorldWeaponInfusionBurst(rxInf, x, y + 0.35, z, rxYaw, 1.35, 0.13, 0.95, 1.0, color > 0 ? color : undefined);
@@ -2981,6 +3073,19 @@ export class Game {
           const gy = floorNear(this.world, x, z, y);
           this.triggerMobilityVfx('dive_slam_crater', x, gy, z, plungeYaw, 1.95, color > 0 ? color : undefined);
           this.triggerImpactCrater(this.resolvePlayerCraterKind('molten_caldera_slam'), x, gy, z, 2.05, plungeYaw, 2.8, color > 0 ? color : undefined, true, 0.35);
+          this.triggerResonancePulse(
+            this.resolvePlayerResonancePulseKind(this.inv.held()?.k ?? ''),
+            x,
+            gy,
+            z,
+            plungeYaw,
+            1.02,
+            7.6,
+            2.55,
+            undefined,
+            gy,
+            0.55,
+          );
         }
         const introWave = this.resolvePlayerBladeWaveKind(this.inv.held()?.k ?? '');
         const introGroundY = floorNear(this.world, x, z, y);
@@ -3048,6 +3153,19 @@ export class Game {
         this.triggerMobilityVfx('dive_slam_crater', x, gy, z, diveYaw, clamp((r || 4.5) * 0.55, 1.9, 3.6), color > 0 ? color : undefined);
         this.triggerImpactCrater(this.resolvePlayerCraterKind('molten_caldera_slam'), x, gy, z, clamp((r || 4.5) * 0.58, 2.0, 3.8), diveYaw, 3.4, color > 0 ? color : undefined, true, 0.35);
         this.triggerOrbitalBeam(this.resolvePlayerOrbitalBeamKind('solar_judgment_pillar'), x, gy, z, clamp((r || 4.5) * 0.45, 1.5, 2.8), 8.6, 2.6, diveYaw, color > 0 ? color : undefined, true, 0.65, 0.26);
+        this.triggerResonancePulse(
+          this.resolvePlayerResonancePulseKind(this.inv.held()?.k ?? ''),
+          x,
+          gy,
+          z,
+          diveYaw,
+          clamp((r || 4.5) * 0.25, 1.0, 1.48),
+          clamp((r || 4.5) * 1.9, 6.5, 12.0),
+          2.85,
+          undefined,
+          gy,
+          0.5,
+        );
       },
       onTrial: (state, tierIdx, wave, totalWaves, x, y, z, radius, modMask, colorHex) => {
         const wasActive = this.trialActive;
@@ -3338,6 +3456,19 @@ export class Game {
             color: slamCol,
           });
           this.triggerImpactCrater(this.resolveSlamCraterKind(), ev[2], ev[3], ev[4], clamp((ev[5] || 3.5) * 0.68, 1.8, 4.2), 0, 3.0, slamCol, false, 0.35);
+          this.triggerResonancePulse(
+            this.resolveSlamResonancePulseKind(),
+            ev[2],
+            ev[3],
+            ev[4],
+            Math.atan2(this.player.x - ev[2], this.player.z - ev[4]),
+            clamp((ev[5] || 3.5) * 0.24, 0.85, 1.38),
+            clamp((ev[5] || 3.5) * 1.8, 5.5, 11.5),
+            2.65,
+            undefined,
+            undefined,
+            0.65,
+          );
         } else if (ev[1] === BURST.eruption) {
           this.spawnGroundSlamVfx(ev[2], ev[3], ev[4], 5.2, ev[6] || 0xff7a22);
           this.bossHazardView.spawn('seismic_slam', ev[2], ev[3], ev[4], {
@@ -3347,6 +3478,19 @@ export class Game {
           });
           this.triggerImpactCrater('molten_caldera_slam', ev[2], ev[3], ev[4], 3.2, 0, 3.4, ev[6] || 0xff7a22, false, 0.35);
           this.triggerOrbitalBeam('solar_judgment_pillar', ev[2], ev[3], ev[4], 2.1, 8.8, 2.8, 0, ev[6] || 0xff7a22, false, 0.85);
+          this.triggerResonancePulse(
+            'solar_flare_ripple',
+            ev[2],
+            ev[3],
+            ev[4],
+            Math.atan2(this.player.x - ev[2], this.player.z - ev[4]),
+            1.22,
+            9.2,
+            2.85,
+            undefined,
+            undefined,
+            0.65,
+          );
         }
       }
       if (domainEnded && this.batchHasLevelUp) hasVictory = true;
@@ -3507,7 +3651,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.pos[0], m.pos[1], m.pos[2]); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.pos[0], m.pos[1], m.pos[2]); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.pos[0], m.pos[1], m.pos[2]); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.pos[0], m.pos[1], m.pos[2]); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.pos[0], m.pos[1], m.pos[2]); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.pos[0], m.pos[1], m.pos[2]); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.pos[0], m.pos[1], m.pos[2]); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.pos[0], m.pos[1], m.pos[2], true); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.pos[0], m.pos[1], m.pos[2], true); this.skyDocksView.clear(); this.skyDocksView.group.visible = false; this.resetSkyDockSync(m.pos[0], m.pos[1], m.pos[2]); this.citadelRelicsView.clear(); this.citadelRelicsView.group.visible = false; this.resetCitadelRelicSync(m.pos[0], m.pos[1], m.pos[2]); this.sanctuaryBridgesView.clear(); this.sanctuaryBridgesView.group.visible = false; this.resetSanctuaryBridgeSync(m.pos[0], m.pos[1], m.pos[2]); this.astralObservatoriesView.clear(); this.astralObservatoriesView.group.visible = false; this.resetAstralObservatorySync(m.pos[0], m.pos[1], m.pos[2]); this.citadelGatesView.clear(); this.citadelGatesView.group.visible = false; this.resetCitadelGateSync(m.pos[0], m.pos[1], m.pos[2]); this.sanctuaryFountainsView.clear(); this.sanctuaryFountainsView.group.visible = false; this.resetSanctuaryFountainSync(m.pos[0], m.pos[1], m.pos[2]); this.clockTowersView.clear(); this.clockTowersView.group.visible = false; this.resetClockTowerSync(m.pos[0], m.pos[1], m.pos[2]); this.warMonumentsView.clear(); this.warMonumentsView.group.visible = false; this.resetWarMonumentSync(m.pos[0], m.pos[1], m.pos[2]); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState(); this.sigilFieldVfx.clear(); this.sigilFieldVfx.group.visible = false; this.resetSigilFieldState(); this.meteorBarrageVfx.clear(); this.meteorBarrageVfx.group.visible = false; this.resetMeteorBarrageState(); this.riftTearVfx.clear(); this.riftTearVfx.group.visible = false; this.resetRiftTearState(); this.parryBurstVfx.clear(); this.parryBurstVfx.group.visible = false; this.resetParryBurstState(); this.astralChainVfx.clear(); this.astralChainVfx.group.visible = false; this.resetAstralChainState(); this.executionBurstVfx.clear(); this.executionBurstVfx.group.visible = false; this.resetExecutionBurstState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.pinnedMobIds.clear(); this.seenPinnedIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.pos[0], m.pos[1], m.pos[2]); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.pos[0], m.pos[1], m.pos[2]); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.pos[0], m.pos[1], m.pos[2]); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.pos[0], m.pos[1], m.pos[2]); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.pos[0], m.pos[1], m.pos[2]); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.pos[0], m.pos[1], m.pos[2]); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.pos[0], m.pos[1], m.pos[2]); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.pos[0], m.pos[1], m.pos[2], true); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.pos[0], m.pos[1], m.pos[2], true); this.skyDocksView.clear(); this.skyDocksView.group.visible = false; this.resetSkyDockSync(m.pos[0], m.pos[1], m.pos[2]); this.citadelRelicsView.clear(); this.citadelRelicsView.group.visible = false; this.resetCitadelRelicSync(m.pos[0], m.pos[1], m.pos[2]); this.sanctuaryBridgesView.clear(); this.sanctuaryBridgesView.group.visible = false; this.resetSanctuaryBridgeSync(m.pos[0], m.pos[1], m.pos[2]); this.astralObservatoriesView.clear(); this.astralObservatoriesView.group.visible = false; this.resetAstralObservatorySync(m.pos[0], m.pos[1], m.pos[2]); this.citadelGatesView.clear(); this.citadelGatesView.group.visible = false; this.resetCitadelGateSync(m.pos[0], m.pos[1], m.pos[2]); this.sanctuaryFountainsView.clear(); this.sanctuaryFountainsView.group.visible = false; this.resetSanctuaryFountainSync(m.pos[0], m.pos[1], m.pos[2]); this.clockTowersView.clear(); this.clockTowersView.group.visible = false; this.resetClockTowerSync(m.pos[0], m.pos[1], m.pos[2]); this.warMonumentsView.clear(); this.warMonumentsView.group.visible = false; this.resetWarMonumentSync(m.pos[0], m.pos[1], m.pos[2]); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState(); this.sigilFieldVfx.clear(); this.sigilFieldVfx.group.visible = false; this.resetSigilFieldState(); this.meteorBarrageVfx.clear(); this.meteorBarrageVfx.group.visible = false; this.resetMeteorBarrageState(); this.riftTearVfx.clear(); this.riftTearVfx.group.visible = false; this.resetRiftTearState(); this.parryBurstVfx.clear(); this.parryBurstVfx.group.visible = false; this.resetParryBurstState(); this.astralChainVfx.clear(); this.astralChainVfx.group.visible = false; this.resetAstralChainState(); this.executionBurstVfx.clear(); this.executionBurstVfx.group.visible = false; this.resetExecutionBurstState(); this.resonancePulseVfx.clear(); this.resonancePulseVfx.group.visible = false; this.resetResonancePulseState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.pinnedMobIds.clear(); this.seenPinnedIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -3519,7 +3663,7 @@ export class Game {
     const wasReady = this.everReady;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.x, m.y, m.z); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.x, m.y, m.z); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.x, m.y, m.z); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.x, m.y, m.z); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.x, m.y, m.z); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.x, m.y, m.z); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.x, m.y, m.z); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.x, m.y, m.z); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.x, m.y, m.z, false); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.x, m.y, m.z, false); this.skyDocksView.clear(); this.skyDocksView.group.visible = false; this.resetSkyDockSync(m.x, m.y, m.z); this.citadelRelicsView.clear(); this.citadelRelicsView.group.visible = false; this.resetCitadelRelicSync(m.x, m.y, m.z); this.sanctuaryBridgesView.clear(); this.sanctuaryBridgesView.group.visible = false; this.resetSanctuaryBridgeSync(m.x, m.y, m.z); this.astralObservatoriesView.clear(); this.astralObservatoriesView.group.visible = false; this.resetAstralObservatorySync(m.x, m.y, m.z); this.citadelGatesView.clear(); this.citadelGatesView.group.visible = false; this.resetCitadelGateSync(m.x, m.y, m.z); this.sanctuaryFountainsView.clear(); this.sanctuaryFountainsView.group.visible = false; this.resetSanctuaryFountainSync(m.x, m.y, m.z); this.clockTowersView.clear(); this.clockTowersView.group.visible = false; this.resetClockTowerSync(m.x, m.y, m.z); this.warMonumentsView.clear(); this.warMonumentsView.group.visible = false; this.resetWarMonumentSync(m.x, m.y, m.z); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState(); this.sigilFieldVfx.clear(); this.sigilFieldVfx.group.visible = false; this.resetSigilFieldState(); this.meteorBarrageVfx.clear(); this.meteorBarrageVfx.group.visible = false; this.resetMeteorBarrageState(); this.riftTearVfx.clear(); this.riftTearVfx.group.visible = false; this.resetRiftTearState(); this.parryBurstVfx.clear(); this.parryBurstVfx.group.visible = false; this.resetParryBurstState(); this.astralChainVfx.clear(); this.astralChainVfx.group.visible = false; this.resetAstralChainState(); this.executionBurstVfx.clear(); this.executionBurstVfx.group.visible = false; this.resetExecutionBurstState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.pinnedMobIds.clear(); this.seenPinnedIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.wayfarerStructures.group.visible = false; this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.portalGateways.group.visible = false; this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.shrineMonuments.group.visible = false; this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.ritualBanners.group.visible = false; this.resetRitualBannerSync(m.x, m.y, m.z); this.guardianStatues.clear(); this.guardianStatues.group.visible = false; this.resetGuardianStatueSync(m.x, m.y, m.z); this.awakeningOrbs.clear(); this.awakeningOrbs.group.visible = false; this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.x, m.y, m.z); this.townMarket.clear(); this.townMarket.group.visible = false; this.resetTownMarketSync(); this.biomeRuins.clear(); this.biomeRuins.group.visible = false; this.resetBiomeRuinSync(m.x, m.y, m.z); this.dungeonTraps.clear(); this.dungeonTraps.group.visible = false; this.resetDungeonTrapSync(m.x, m.y, m.z); this.treasureChestsView.clear(); this.treasureChestsView.group.visible = false; this.resetTreasureChestSync(m.x, m.y, m.z); this.campShrinesView.clear(); this.campShrinesView.group.visible = false; this.resetCampShrineSync(m.x, m.y, m.z); this.guildWorkshopsView.clear(); this.guildWorkshopsView.group.visible = false; this.resetGuildWorkshopSync(m.x, m.y, m.z); this.trophyMonumentsView.clear(); this.trophyMonumentsView.group.visible = false; this.resetTrophyMonumentSync(m.x, m.y, m.z, false); this.waybeaconsView.clear(); this.waybeaconsView.group.visible = false; this.resetWaybeaconSync(m.x, m.y, m.z, false); this.skyDocksView.clear(); this.skyDocksView.group.visible = false; this.resetSkyDockSync(m.x, m.y, m.z); this.citadelRelicsView.clear(); this.citadelRelicsView.group.visible = false; this.resetCitadelRelicSync(m.x, m.y, m.z); this.sanctuaryBridgesView.clear(); this.sanctuaryBridgesView.group.visible = false; this.resetSanctuaryBridgeSync(m.x, m.y, m.z); this.astralObservatoriesView.clear(); this.astralObservatoriesView.group.visible = false; this.resetAstralObservatorySync(m.x, m.y, m.z); this.citadelGatesView.clear(); this.citadelGatesView.group.visible = false; this.resetCitadelGateSync(m.x, m.y, m.z); this.sanctuaryFountainsView.clear(); this.sanctuaryFountainsView.group.visible = false; this.resetSanctuaryFountainSync(m.x, m.y, m.z); this.clockTowersView.clear(); this.clockTowersView.group.visible = false; this.resetClockTowerSync(m.x, m.y, m.z); this.warMonumentsView.clear(); this.warMonumentsView.group.visible = false; this.resetWarMonumentSync(m.x, m.y, m.z); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.orbitalBeamVfx.clear(); this.orbitalBeamVfx.group.visible = false; this.resetOrbitalBeamState(); this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState(); this.guardianShieldVfx.clear(); this.guardianShieldVfx.group.visible = false; this.resetGuardianShieldState(); this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState(); this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState(); this.sigilFieldVfx.clear(); this.sigilFieldVfx.group.visible = false; this.resetSigilFieldState(); this.meteorBarrageVfx.clear(); this.meteorBarrageVfx.group.visible = false; this.resetMeteorBarrageState(); this.riftTearVfx.clear(); this.riftTearVfx.group.visible = false; this.resetRiftTearState(); this.parryBurstVfx.clear(); this.parryBurstVfx.group.visible = false; this.resetParryBurstState(); this.astralChainVfx.clear(); this.astralChainVfx.group.visible = false; this.resetAstralChainState(); this.executionBurstVfx.clear(); this.executionBurstVfx.group.visible = false; this.resetExecutionBurstState(); this.resonancePulseVfx.clear(); this.resonancePulseVfx.group.visible = false; this.resetResonancePulseState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.pinnedMobIds.clear(); this.seenPinnedIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); this.reliquaryEntries.length = 0; this.reliquaryGallery.clear(); this.reliquaryGallery.group.visible = false; this.reliquaryMask = -1; if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; }
@@ -3542,7 +3686,7 @@ export class Game {
     if (m.load) {
       this.domainNovaVfx.clear(); this.domainNovaVfx.group.visible = false; this.resetDomainNovaState();
       this.arcTetherVfx.clear(); this.arcTetherVfx.group.visible = false; this.resetArcTetherState();
-      this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState(); this.sigilFieldVfx.clear(); this.sigilFieldVfx.group.visible = false; this.resetSigilFieldState(); this.meteorBarrageVfx.clear(); this.meteorBarrageVfx.group.visible = false; this.resetMeteorBarrageState(); this.riftTearVfx.clear(); this.riftTearVfx.group.visible = false; this.resetRiftTearState(); this.parryBurstVfx.clear(); this.parryBurstVfx.group.visible = false; this.resetParryBurstState(); this.astralChainVfx.clear(); this.astralChainVfx.group.visible = false; this.resetAstralChainState(); this.executionBurstVfx.clear(); this.executionBurstVfx.group.visible = false; this.resetExecutionBurstState();
+      this.spiritArsenalVfx.clear(); this.spiritArsenalVfx.group.visible = false; this.resetSpiritArsenalState(); this.bladeWaveVfxView.clear(); this.bladeWaveVfxView.group.visible = false; this.resetBladeWaveState(); this.celestialSummonVfx.clear(); this.celestialSummonVfx.group.visible = false; this.resetCelestialSummonState(); this.sigilFieldVfx.clear(); this.sigilFieldVfx.group.visible = false; this.resetSigilFieldState(); this.meteorBarrageVfx.clear(); this.meteorBarrageVfx.group.visible = false; this.resetMeteorBarrageState(); this.riftTearVfx.clear(); this.riftTearVfx.group.visible = false; this.resetRiftTearState(); this.parryBurstVfx.clear(); this.parryBurstVfx.group.visible = false; this.resetParryBurstState(); this.astralChainVfx.clear(); this.astralChainVfx.group.visible = false; this.resetAstralChainState(); this.executionBurstVfx.clear(); this.executionBurstVfx.group.visible = false; this.resetExecutionBurstState(); this.resonancePulseVfx.clear(); this.resonancePulseVfx.group.visible = false; this.resetResonancePulseState();
       if (this.everReady && this.time - this.lastWaystoneWarpAt >= 0.8) {
         this.lastWaystoneWarpAt = this.time;
         this.audio.play('waystone_warp', 0.88, 1.0);
@@ -3690,6 +3834,7 @@ export class Game {
     this.parryBurstVfx.dispose();
     this.astralChainVfx.dispose();
     this.executionBurstVfx.dispose();
+    this.resonancePulseVfx.dispose();
     this.statusAuras.dispose();
     this.fpOffhand.dispose();
     this.weatherView.dispose();
@@ -4248,6 +4393,19 @@ export class Game {
           gy,
           1.0,
         );
+        this.triggerResonancePulse(
+          this.resolveBossResonancePulseKind(bossKey),
+          x,
+          gy,
+          z,
+          bossYaw,
+          1.46,
+          11.4,
+          3.2,
+          undefined,
+          gy,
+          0.85,
+        );
         this.triggerBossArsenalVolley(mobId, bossKey, x, gy, z, bossYaw, 10.0, this.player.ex, this.player.ey - 0.35, this.player.ez, 1.55);
       } else if (!wasActive) {
         const gy = floorNear(this.world, x, z, y);
@@ -4581,6 +4739,19 @@ export class Game {
       gy,
       1.0,
     );
+    this.triggerResonancePulse(
+      this.resolveBossResonancePulseKind(bossDef?.key),
+      x,
+      gy,
+      z,
+      phaseYaw,
+      1.44,
+      11.0,
+      3.15,
+      undefined,
+      gy,
+      0.85,
+    );
     this.recordTelemetryEvent('stagger');
     this.player.shake(0.32);
   }
@@ -4670,6 +4841,19 @@ export class Game {
         hy,
         0.55,
       );
+      this.triggerResonancePulse(
+        this.resolveBossResonancePulseKind(bossKey),
+        atkState >= 4 ? x : hx,
+        atkState >= 4 ? y : hy,
+        atkState >= 4 ? z : hz,
+        yaw,
+        atkState >= 4 ? 1.32 : 1.08,
+        atkState >= 4 ? 10.2 : 8.2,
+        2.9,
+        undefined,
+        atkState >= 4 ? undefined : hy,
+        1.45,
+      );
       if (atkState === 4 || atkState === 5) {
         this.triggerAstralChain(
           this.resolveBossAstralChainKind(bossKey),
@@ -4737,6 +4921,7 @@ export class Game {
       this.triggerSigilField(this.resolveBossSigilFieldKind(key), lx, gy, lz, clamp(rad * 0.68, 2.2, 4.2), 5.2, boss.yaw, 1.0, col, true, 1.8);
       this.triggerMeteorBarrage(this.resolveBossMeteorBarrageKind(key), lx, gy, lz, boss.yaw, clamp(rad * 0.28, 0.95, 1.45), 2.15, col, true, 0.85);
       this.triggerBossBladeWave(key, boss.x, boss.y, boss.z, boss.h, boss.yaw, p.ex, p.ey - 0.35, p.ez, { scale: 1.36, speed: 13.8, roll: 0.0, colorHex: col });
+      this.triggerResonancePulse(this.resolveBossResonancePulseKind(key), lx, gy, lz, boss.yaw, clamp(rad * 0.26, 0.95, 1.44), clamp(rad * 1.85, 6.5, 12.0), 2.85, undefined, gy, 1.25);
       this.lastBossHazardAt = this.time;
     } else if (b.kind === 'vortex') {
       const gy = floorNear(w, boss.x, boss.z, p.y);
@@ -4746,6 +4931,7 @@ export class Game {
       this.triggerSigilField(this.resolveBossSigilFieldKind(key), boss.x, gy, boss.z, clamp(rad * 0.65, 2.4, 4.2), 5.4, boss.yaw, 1.04, col, true, 1.8);
       this.triggerMeteorBarrage(this.resolveBossMeteorBarrageKind(key), boss.x, gy, boss.z, boss.yaw, clamp(rad * 0.26, 1.0, 1.45), 2.3, col, true, 0.9);
       this.triggerBossBladeWave(key, boss.x, boss.y, boss.z, boss.h, boss.yaw, p.ex, p.ey - 0.35, p.ez, { scale: 1.42, speed: 13.5, roll: -0.26, colorHex: col });
+      this.triggerResonancePulse(this.resolveBossResonancePulseKind(key), boss.x, gy, boss.z, boss.yaw, clamp(rad * 0.28, 1.05, 1.48), clamp(rad * 1.9, 7.2, 12.5), 3.0, undefined, gy, 1.25);
       this.lastBossHazardAt = this.time;
     } else if (b.kind === 'judgementPillars' || b.kind === 'solarOrbital') {
       const gy = floorNear(w, p.x, p.z, p.y);
@@ -4762,6 +4948,7 @@ export class Game {
       this.triggerBossBladeWave(key, boss.x, boss.y, boss.z, boss.h, boss.yaw, p.ex, p.ey - 0.35, p.ez, { scale: 1.44, speed: 14.2, roll: 0.0, colorHex: jCol });
       this.triggerRiftTear(this.resolveBossRiftTearKind(key), p.x, gy + 1.5, p.z, p.x - boss.x, 0, p.z - boss.z, boss.yaw, 0.0, 1.24, 2.65, undefined, jCol, gy, 0.65);
       this.triggerAstralChain(this.resolveBossAstralChainKind(key), p.x, gy, p.z, Math.atan2(boss.x - p.x, boss.z - p.z), 2.45, 1.06, 4.4, undefined, gy, 1.8);
+      this.triggerResonancePulse(this.resolveBossResonancePulseKind(key), p.x, gy, p.z, boss.yaw, 1.14, 8.6, 2.8, undefined, gy, 1.35);
       this.lastBossHazardAt = this.time;
     } else if (b.kind === 'voidRifts') {
       const yaw = Math.atan2(b.ax, b.az);
@@ -4780,6 +4967,7 @@ export class Game {
       this.triggerBossBladeWave(key, boss.x, boss.y, boss.z, boss.h, yaw, p.ex, p.ey - 0.35, p.ez, { kind: 'nightlord_destined_cleave', scale: 1.46, speed: 14.4, roll: 1.3, colorHex: vrCol });
       this.triggerRiftTear('nightlord_destined_fissure', p.x, gy + 1.55, p.z, b.ax, 0, b.az, yaw, 0.0, 1.36, 2.85, 1.22, vrCol, gy, 0.55);
       this.triggerAstralChain('nightlord_destined_chains', p.x, gy, p.z, Math.atan2(boss.x - p.x, boss.z - p.z), 2.55, 1.1, 4.6, undefined, gy, 1.8);
+      this.triggerResonancePulse('nightlord_abyssal_toll', p.x, gy, p.z, yaw, 1.18, 9.0, 3.0, undefined, gy, 1.35);
       this.lastBossHazardAt = this.time;
     } else if (b.kind === 'gravityWell') {
       const gy = floorNear(w, boss.x, boss.z, p.y);
@@ -4792,6 +4980,7 @@ export class Game {
       this.triggerSigilField(key === 'b_sporemother' ? 'glacial_permafrost_field' : 'nightlord_eclipse_mire', boss.x, gy, boss.z, 3.3, 5.8, boss.yaw, 1.08, gwCol, true, 1.8);
       this.triggerMeteorBarrage(key === 'b_sporemother' ? 'glacial_comet_hail' : 'nightlord_eclipse_star', boss.x, gy, boss.z, boss.yaw, 1.22, 2.4, gwCol, true, 0.85);
       this.triggerAstralChain(key === 'b_sporemother' ? 'glacial_rime_fetters' : 'nightlord_destined_chains', boss.x, gy, boss.z, Math.atan2(p.x - boss.x, p.z - boss.z), 2.95, 1.2, 4.8, undefined, gy, 1.8);
+      this.triggerResonancePulse(key === 'b_sporemother' ? 'glacial_frost_nova' : 'nightlord_abyssal_toll', boss.x, gy, boss.z, boss.yaw, 1.26, 9.6, 3.05, undefined, gy, 1.35);
       this.lastBossHazardAt = this.time;
     } else if (b.kind === 'lanceWall') {
       const yaw = Math.atan2(boss.x - p.x, boss.z - p.z);
@@ -4822,6 +5011,10 @@ export class Game {
         roll: atkRoll,
         colorHex: col,
       });
+      if (b.kind === 'ring' || b.kind === 'spiral') {
+        const gy = floorNear(w, boss.x, boss.z, p.y);
+        this.triggerResonancePulse(this.resolveBossResonancePulseKind(key), boss.x, gy, boss.z, boss.yaw, 1.22, 9.4, 2.9, undefined, gy, 1.35);
+      }
       this.lastBossHazardAt = this.time;
     }
   }
@@ -4972,6 +5165,19 @@ export class Game {
       this.spawnGroundSlamVfx(p.x, gy, p.z, rad, p.wing.color);
       this.triggerMobilityVfx('dive_slam_crater', p.x, gy, p.z, slamYaw, clamp(rad * 0.72, 1.85, 3.2), p.wing.color);
       this.triggerImpactCrater(this.resolvePlayerCraterKind('molten_caldera_slam'), p.x, gy, p.z, clamp(rad * 0.74, 1.85, 3.4), slamYaw, 3.1, p.wing.color, true, 0.35);
+      this.triggerResonancePulse(
+        this.resolvePlayerResonancePulseKind(this.inv.held()?.k ?? ''),
+        p.x,
+        gy,
+        p.z,
+        slamYaw,
+        clamp(rad * 0.3, 0.95, 1.42),
+        clamp(rad * 2.1, 6.5, 11.5),
+        2.75,
+        undefined,
+        gy,
+        0.55,
+      );
       for (let i = 0; i < 28; i++) {
         const ang = (i / 28) * Math.PI * 2;
         this.particles.spawn(p.x + Math.cos(ang) * 0.6, p.y + 0.22, p.z + Math.sin(ang) * 0.6,
@@ -5300,6 +5506,12 @@ export class Game {
         this.executionBurstVfx.group.visible = this.executionBurstVfx.getActiveCount() > 0;
       } else {
         this.executionBurstVfx.group.visible = false;
+      }
+      if (this.resonancePulseVfx.getActiveCount() > 0) {
+        this.resonancePulseVfx.update(vdt, this.time);
+        this.resonancePulseVfx.group.visible = this.resonancePulseVfx.getActiveCount() > 0;
+      } else {
+        this.resonancePulseVfx.group.visible = false;
       }
       this.updateWorldWeaponInfusions(vdt, p.x, p.y, p.z);
       this.syncBossHazards(activeBoss);
@@ -20947,6 +21159,208 @@ export class Game {
 
     this.executionBurstVfx.group.visible = true;
     this.executionBurstVfx.spawn(kind, this.executionBurstPos, Number.isFinite(yaw) ? yaw : 0, opts);
+  }
+
+  // ---- ResonancePulseVfxView (Sculpted 3D Elemental Resonance Pulse-Wave Combat Arts) -----------
+
+  private resetResonancePulseState(): void {
+    this.lastResonancePulseAt.solar_flare_ripple = -1e9;
+    this.lastResonancePulseAt.glacial_frost_nova = -1e9;
+    this.lastResonancePulseAt.tempest_sonic_boom = -1e9;
+    this.lastResonancePulseAt.nightlord_abyssal_toll = -1e9;
+  }
+
+  private resolveInfusionResonancePulseKind(inf: WeaponInfusionKind): ResonancePulseKind {
+    if (inf === 'frost_rime') return 'glacial_frost_nova';
+    if (inf === 'storm_arc') return 'tempest_sonic_boom';
+    if (inf === 'void_eclipse') return 'nightlord_abyssal_toll';
+    return 'solar_flare_ripple';
+  }
+
+  private resolveCastElementResonancePulseKind(castEl: CastAuraElement): ResonancePulseKind {
+    if (castEl === 'frost') return 'glacial_frost_nova';
+    if (castEl === 'lightning' || castEl === 'verdant') return 'tempest_sonic_boom';
+    if (castEl === 'void') return 'nightlord_abyssal_toll';
+    return 'solar_flare_ripple';
+  }
+
+  private resolvePlayerResonancePulseKind(
+    heldKey: string,
+    fallbackInf?: WeaponInfusionKind | null,
+  ): ResonancePulseKind {
+    if (this.weaponInfusionBuffT > 0 && this.weaponInfusionBuffKind) {
+      return this.resolveInfusionResonancePulseKind(this.weaponInfusionBuffKind);
+    }
+    const relicId = this.fpOffhandState.relicId ?? '';
+    const checkKey = heldKey || relicId;
+    if (checkKey) {
+      const wInf = this.resolveWeaponInfusionKind(checkKey);
+      if (wInf) return this.resolveInfusionResonancePulseKind(wInf);
+      const wEl = elementOfWeapon(checkKey);
+      if (wEl === 'rift' || VOID_KEY_RE.test(checkKey)) return 'nightlord_abyssal_toll';
+      if (wEl === 'storm' || STORM_INFUSION_RE.test(checkKey)) return 'tempest_sonic_boom';
+      if (wEl === 'frost' || FROST_INFUSION_RE.test(checkKey) || MOONLIGHT_WAVE_RE.test(checkKey)) {
+        return 'glacial_frost_nova';
+      }
+      if (wEl === 'ember' || EMBER_INFUSION_RE.test(checkKey)) return 'solar_flare_ripple';
+    }
+    if (fallbackInf) return this.resolveInfusionResonancePulseKind(fallbackInf);
+    if (this.activeSkill) {
+      const sInf = this.resolveSkillInfusionKind(this.activeSkill);
+      if (sInf) return this.resolveInfusionResonancePulseKind(sInf);
+      const sEl = elementOfSkill(this.activeSkill);
+      if (sEl) return this.resolveCastElementResonancePulseKind(this.castElementOfKey(this.activeSkill, sEl));
+    }
+    if (this.playerFrostWardT > 0) return 'glacial_frost_nova';
+    if (this.stats.buffs.has('flask_voidward')) return 'nightlord_abyssal_toll';
+    return 'solar_flare_ripple';
+  }
+
+  private resolveSkillResonancePulseKind(
+    skillKey: string,
+    scKind: SpellCircleKind | null,
+  ): ResonancePulseKind | null {
+    if (!skillKey) return null;
+    switch (skillKey) {
+      case 'solar_pillar':
+      case 'solar_aegis':
+      case 'stone_bulwark':
+      case 'volcanic_spire':
+      case 'iron_meteor':
+      case 'crimson_blossom':
+      case 'ember_brand':
+        return 'solar_flare_ripple';
+      case 'frost_ring':
+      case 'aurora_shroud':
+      case 'glacial_lance':
+      case 'star_chorus':
+      case 'comet_barrage':
+      case 'mirror_aegis':
+      case 'tidal_surge':
+        return 'glacial_frost_nova';
+      case 'sky_breaker':
+      case 'jade_tempest':
+      case 'tempest_spear':
+      case 'storm_dash':
+      case 'thunder_step':
+      case 'gale_vault':
+      case 'briar_whip':
+        return 'tempest_sonic_boom';
+      case 'eclipse_domain':
+      case 'abyssal_crown':
+      case 'gravity_well':
+      case 'astral_well':
+      case 'lunar_rift':
+      case 'void_rift_cut':
+        return 'nightlord_abyssal_toll';
+      default:
+        break;
+    }
+    if (scKind === 'solar_sanctum') return 'solar_flare_ripple';
+    if (scKind === 'frost_domain') return 'glacial_frost_nova';
+    if (scKind === 'storm_conduit') return 'tempest_sonic_boom';
+    if (scKind === 'eclipse_rift_seal') return 'nightlord_abyssal_toll';
+    if (WAVE_ACTIVE_SKILLS.has(skillKey)) {
+      return this.resolveCastElementResonancePulseKind(this.castElementOfKey(skillKey, elementOfSkill(skillKey)));
+    }
+    return null;
+  }
+
+  private resolveUltResonancePulseKind(
+    kind: UltKind,
+    castEl: CastAuraElement,
+    isLocal: boolean,
+  ): ResonancePulseKind {
+    if (castEl === 'frost') return 'glacial_frost_nova';
+    if (castEl === 'lightning') return 'tempest_sonic_boom';
+    if (castEl === 'void') return 'nightlord_abyssal_toll';
+    if (castEl === 'solar') return 'solar_flare_ripple';
+    if (isLocal) {
+      const heldKey = this.inv.held()?.k ?? '';
+      const inf = this.resolveWeaponInfusionKind(heldKey)
+        ?? (this.activeSkill ? this.resolveSkillInfusionKind(this.activeSkill) : null);
+      if (inf) return this.resolveInfusionResonancePulseKind(inf);
+    }
+    if (kind === 2) return 'nightlord_abyssal_toll';
+    if (kind === 3 || castEl === 'verdant') return 'tempest_sonic_boom';
+    return 'solar_flare_ripple';
+  }
+
+  private resolveDomainResonancePulseKind(domainId: number): ResonancePulseKind {
+    if (domainId === 3) return 'solar_flare_ripple';
+    if (domainId === 4) return 'glacial_frost_nova';
+    if (domainId === 2) return 'tempest_sonic_boom';
+    return 'nightlord_abyssal_toll';
+  }
+
+  private resolveBossResonancePulseKind(bossKey?: string): ResonancePulseKind {
+    switch (bossKey) {
+      case 'b_glacies':
+      case 'b_warden':
+      case 'b_sporemother':
+        return 'glacial_frost_nova';
+      case 'b_tempest':
+      case 'b_harrier':
+      case 'b_seraph':
+      case 'b_regent':
+      case 'b_luminarch':
+        return 'tempest_sonic_boom';
+      case 'b_void':
+      case 'b_eclipse':
+      case 'b_abyssal':
+      case 'b_hart':
+        return 'nightlord_abyssal_toll';
+      case 'b_ignis':
+      case 'b_arbiter':
+      case 'b_sovereign':
+      case 'b_maw':
+      case 'b_colossus':
+      default:
+        return 'solar_flare_ripple';
+    }
+  }
+
+  private resolveSlamResonancePulseKind(): ResonancePulseKind {
+    if (this.voidView.active || this.moonswordView.active) return 'nightlord_abyssal_toll';
+    if (this.frostView.active) return 'glacial_frost_nova';
+    if (this.tempestView.active) return 'tempest_sonic_boom';
+    if (this.solarView.active) return 'solar_flare_ripple';
+    const boss = this.ents.boss();
+    if (boss) return this.resolveBossResonancePulseKind(boss.def.key);
+    return this.resolvePlayerResonancePulseKind(this.inv.held()?.k ?? '');
+  }
+
+  private triggerResonancePulse(
+    kind: ResonancePulseKind,
+    x: number,
+    y: number,
+    z: number,
+    yaw = 0,
+    scale = 1.0,
+    radiusM?: number,
+    duration = 2.85,
+    colorHex?: number,
+    groundY?: number,
+    cooldown = 0.55,
+  ): void {
+    if (!this.ready) return;
+    if (cooldown > 0 && this.time - this.lastResonancePulseAt[kind] < cooldown) return;
+    this.lastResonancePulseAt[kind] = this.time;
+
+    const gy = groundY !== undefined && Number.isFinite(groundY)
+      ? groundY
+      : floorNear(this.world, x, z, y);
+    this.resonancePulsePos.set(x, gy, z);
+
+    const opts = this.resonancePulseOpts;
+    opts.scale = clamp(scale, 0.55, 2.2);
+    opts.radiusM = radiusM !== undefined && Number.isFinite(radiusM) ? clamp(radiusM, 2.5, 16.0) : undefined;
+    opts.duration = clamp(duration, 1.2, 5.0);
+    opts.colorHex = colorHex !== undefined && colorHex > 0 ? colorHex : undefined;
+    opts.initialProgress = 0;
+
+    this.resonancePulseVfx.group.visible = true;
+    this.resonancePulseVfx.spawn(kind, this.resonancePulsePos, Number.isFinite(yaw) ? yaw : 0, opts);
   }
 
   private pushStatusAura(
