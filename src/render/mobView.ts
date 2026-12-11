@@ -235,8 +235,151 @@ function atkCurve(rem: number): number {
 // pose of the creature being drawn, set once by draw() and read by boxes() for every box list of that creature
 let cAmp = 0, cMv = 0, cAtk = 0, cPose = 0, cLook = 0, cWind = 0, cRawWind = 0, cStrike = 0, cStrikeP = 0, cRage = 0, cAim = 0, cJaw = 0, cOpen = 0, cSpin = 0, cGal = 0, cFlinch = 0, cFlinchX = 0, cFlinchZ = 0, cTurn = 0, cFq = 16, cFa = 0.75, cBob = 0, cSky = 1, cBlk = 0, cFlash = 0, cEmul = 1, cGlow = 0, cPhz = 0;
 let cKey = '', cKind = '', cRaptor = false, cSeraphic = false, cFocus = 0, cRear = 0, cRearStrike = 0, cTwist = 0, cCrouch = 0, cWingSpread = 0;
+let cNpc = false, cNpcNear = 0, cWarband = false;
+// Zero-allocation scratch offsets computed once per draw for townsfolk idle/talk & warband combat guard
+let cArmARx = 0, cArmARy = 0, cArmARz = 0, cArmBRx = 0, cArmBRy = 0, cArmBRz = 0, cForeARx = 0, cForeBRx = 0;
+let cTorsoRx = 0, cTorsoRy = 0, cTorsoRz = 0, cTorsoOy = 0, cHeadRx = 0, cHeadRy = 0, cHeadRz = 0;
 let cLiveBoss = false, cPrevShatter = 0, cNewShatter = 0, cCoreX = 0, cCoreY = 0, cCoreZ = 0, cSuctionCol0 = 0xffd27a, cSuctionCol1 = 0xffffff;
 let cP: readonly number[] = POSE0;
+
+/** Evaluate role-specific living craft/talk gestures for townsfolk and coiled guard stances for sand-country warband fighters (zero heap allocations). */
+function evalLivingPose(time: number, id: number, npcIdle: number, npcWork: number, npcTalk: number, npcShift: number, wbIdle: number, wbBob: number): void {
+  cArmARx = 0; cArmARy = 0; cArmARz = 0; cArmBRx = 0; cArmBRy = 0; cArmBRz = 0; cForeARx = 0; cForeBRx = 0;
+  cTorsoRx = 0; cTorsoRy = 0; cTorsoRz = 0; cTorsoOy = 0; cHeadRx = 0; cHeadRy = 0; cHeadRz = 0;
+  if (npcIdle > 0) {
+    cTorsoRx = Math.sin(time * 1.85 + id) * 0.022 * npcIdle;
+    cTorsoRy = cLook * 0.32 * npcTalk;
+    cTorsoRz = (npcShift - 0.5) * 0.055 * npcIdle;
+    cTorsoOy = -0.014 * npcIdle;
+    cHeadRx = Math.sin(time * 3.1 + id) * 0.07 * npcTalk;
+    cHeadRy = Math.sin(time * 0.72 + id * 1.7) * 0.16 * npcWork;
+    cHeadRz = Math.sin(time * 1.15 + id * 2.1) * 0.065 * npcTalk + (npcShift - 0.5) * 0.035 * npcWork;
+    let aRx = -0.18, aRy = 0.06, aRz = -0.06, bRx = -0.18, bRy = -0.06, bRz = 0.06, fA = -0.36, fB = -0.36;
+    switch (cKey) {
+      case 'n_smith': {
+        // rhythmic forging hammer cadence on right arm; steady iron tongs forward in left hand
+        const w = Math.sin(time * 3.8 + id) * 0.5 + 0.5;
+        const beat = Math.pow(w, 4), lift = Math.pow(1 - w, 2);
+        aRx = -0.34 - lift * 0.36 + beat * 0.34; aRy = 0.14; aRz = -0.08 - lift * 0.06; fA = -0.72 + beat * 0.34 - lift * 0.14;
+        bRx = -0.45 + beat * 0.03; bRy = -0.16; bRz = 0.06; fB = -0.62 - beat * 0.04;
+        cTorsoRx += (0.04 + beat * 0.06) * npcWork;
+        cTorsoRy += (-0.05 + beat * 0.09) * npcWork;
+        cTorsoOy -= beat * 0.014 * npcWork;
+        cHeadRx += (0.11 + beat * 0.03) * npcWork;
+        break;
+      }
+      case 'n_wayfinder': {
+        // left hand raised checking compass/map; right arm relaxed with horizon-gesture sway
+        const sway = Math.sin(time * 1.15 + id) * 0.08;
+        aRx = -0.14 + sway; aRy = -0.06 + Math.cos(time * 0.8 + id) * 0.05; aRz = -0.08; fA = -0.35 + Math.sin(time * 1.15 + id - 0.6) * 0.08;
+        bRx = -0.52 + Math.sin(time * 1.4 + id) * 0.04; bRy = -0.24; bRz = 0.08; fB = -0.75 + Math.cos(time * 1.4 + id) * 0.05;
+        cTorsoRy += (-0.07 + Math.sin(time * 0.65 + id) * 0.05) * npcWork;
+        cHeadRx += -0.05 * npcWork;
+        cHeadRy += Math.sin(time * 0.52 + id * 1.3) * 0.08 * npcWork;
+        break;
+      }
+      case 'n_provisioner': {
+        // jovial open-hand weighing & welcoming merchant gesture
+        const wA = Math.sin(time * 2.1 + id), wB = Math.sin(time * 2.1 + id + 2.4);
+        aRx = -0.30 + wA * 0.10; aRy = -0.10; aRz = -0.16 - Math.max(0, wA) * 0.08; fA = -0.60 + wA * 0.16;
+        bRx = -0.28 + wB * 0.10; bRy = 0.10; bRz = 0.16 + Math.max(0, wB) * 0.08; fB = -0.58 + wB * 0.16;
+        cTorsoRx += -0.02 * npcWork;
+        cTorsoRy += Math.sin(time * 1.2 + id) * 0.05 * npcWork;
+        break;
+      }
+      case 'n_apothecary': {
+        // careful herbal mixing & vial-inspecting out-of-phase swirl
+        const sA = Math.sin(time * 2.5 + id), sC = Math.cos(time * 2.5 + id);
+        aRx = -0.48 + sA * 0.07; aRy = 0.22 + sC * 0.09; aRz = -0.06 + sC * 0.04; fA = -0.72 + sC * 0.10;
+        bRx = -0.48 - sA * 0.06; bRy = -0.22 - sC * 0.06; bRz = 0.06; fB = -0.72 - sA * 0.08;
+        cTorsoRx += 0.045 * npcWork;
+        cTorsoRz += Math.sin(time * 1.5 + id) * 0.025 * npcWork;
+        cHeadRx += 0.12 * npcWork;
+        break;
+      }
+      case 'n_tinker': {
+        // precision tinkering with fine rhythmic micro-adjustments before chest
+        const t1 = Math.sin(time * 4.6 + id), t2 = Math.cos(time * 3.1 + id * 1.3);
+        aRx = -0.46 + t2 * 0.04; aRy = 0.28 + t1 * 0.05; aRz = -0.04; fA = -0.78 + t1 * 0.11;
+        bRx = -0.44 - t2 * 0.03; bRy = -0.28 - t2 * 0.04; bRz = 0.04; fB = -0.74 + t2 * 0.09;
+        cTorsoRx += 0.065 * npcWork;
+        cHeadRx += 0.14 * npcWork;
+        break;
+      }
+      case 'n_runescribe': {
+        // graceful figure-eight rune-tracing arc with right arm; left hand poised with scroll
+        const rp = time * 1.45 + id;
+        aRx = -0.62 + Math.sin(rp) * 0.12; aRy = 0.10 + Math.sin(rp) * 0.22; aRz = -0.14 + Math.sin(rp * 2) * 0.10; fA = -0.64 + Math.cos(rp) * 0.14;
+        bRx = -0.42 + Math.sin(rp * 0.5) * 0.04; bRy = -0.22; bRz = 0.08; fB = -0.68 + Math.cos(rp * 0.5) * 0.04;
+        cTorsoRx += -0.02 * npcIdle;
+        cTorsoRy += Math.sin(time * 0.9 + id) * 0.06 * npcWork;
+        cTorsoOy += Math.sin(time * 1.3 + id) * 0.014 * npcIdle;
+        cHeadRx += 0.04 * npcWork;
+        break;
+      }
+      case 'n_beastcaller': {
+        // alert scout poise: right hand poised near belt knife, left arm balanced
+        const sc = Math.sin(time * 1.2 + id);
+        aRx = -0.10 + sc * 0.04; aRy = 0.12; aRz = -0.14; fA = -0.52 + sc * 0.05;
+        bRx = -0.22 - sc * 0.06; bRy = -0.08 + sc * 0.06; bRz = 0.16; fB = -0.44 - sc * 0.06;
+        cTorsoRx += 0.06 * npcWork;
+        cTorsoRy += Math.sin(time * 0.75 + id) * 0.07 * npcWork;
+        cTorsoOy -= 0.018 * npcWork;
+        cHeadRy += Math.sin(time * 1.05 + id * 1.7) * 0.08 * npcWork;
+        break;
+      }
+      case 'n_deserter': {
+        // watchful desert veteran guard braced asymmetrically across torso
+        const vg = Math.sin(time * 1.35 + id);
+        aRx = -0.34 + vg * 0.04; aRy = 0.20; aRz = -0.12; fA = -0.76 + vg * 0.04;
+        bRx = -0.26 - vg * 0.03; bRy = -0.24; bRz = 0.10; fB = -0.64 - vg * 0.04;
+        cTorsoRx += 0.03 * npcWork;
+        cTorsoRy += 0.10 * npcWork;
+        cHeadRy += Math.sin(time * 0.95 + id * 1.9) * 0.08 * npcWork;
+        break;
+      }
+      case 'n_walker': {
+        // steady burdened traveler balancing clay pot & stone slab on back
+        const wl = Math.sin(time * 1.3 + id);
+        aRx = -0.22 + wl * 0.05; aRy = 0.12; aRz = -0.08; fA = -0.52 + Math.sin(time * 1.3 + id + 0.5) * 0.06;
+        bRx = -0.24 - wl * 0.05; bRy = -0.12; bRz = 0.08; fB = -0.54 - Math.sin(time * 1.3 + id + 0.5) * 0.06;
+        cTorsoRx += (0.085 - cNpcNear * 0.03) * npcIdle;
+        break;
+      }
+    }
+    // Smooth blend from role craft-work (npcWork) into warm conversational gestures (talkW = npcTalk * 0.72, so npcWork + talkW === npcIdle)
+    const talkW = npcTalk * 0.72;
+    const tSin = Math.sin(time * 2.8 + id), tCos = Math.cos(time * 2.8 + id);
+    cArmARx = aRx * npcWork + (-0.35 + tSin * 0.18) * talkW;
+    cArmARy = aRy * npcWork + (0.10 + Math.cos(time * 1.9 + id) * 0.08) * talkW;
+    cArmARz = aRz * npcWork + (-0.14 - Math.sin(time * 2.2 + id) * 0.06) * talkW;
+    cForeARx = fA * npcWork + (-0.68 + tCos * 0.16) * talkW;
+    cArmBRx = bRx * npcWork + (-0.22 + Math.sin(time * 2.1 + id + 1.4) * 0.06) * talkW;
+    cArmBRy = bRy * npcWork - 0.08 * talkW;
+    cArmBRz = bRz * npcWork + 0.10 * talkW;
+    cForeBRx = fB * npcWork + (-0.45 + Math.cos(time * 2.1 + id + 1.4) * 0.06) * talkW;
+  } else if (wbIdle > 0) {
+    cTorsoRx = (0.06 + wbBob * 0.02) * wbIdle;
+    cTorsoRy = 0.16 * wbIdle;
+    cTorsoOy = -(0.02 + wbBob * 0.008) * wbIdle;
+    cHeadRx = 0.05 * wbIdle;
+    cHeadRy = -0.06 * wbIdle;
+    if (cKey === 'ashen_raider') {
+      // scimitar cocked forward-outward in desert duelist's guard; buckler braced high across chest
+      cArmARx = (-0.42 + wbBob * 0.04) * wbIdle; cArmARy = -0.10 * wbIdle; cArmARz = (-0.16 - wbBob * 0.03) * wbIdle; cForeARx = (-0.58 + wbBob * 0.04) * wbIdle;
+      cArmBRx = (-0.55 - wbBob * 0.03) * wbIdle; cArmBRy = -0.28 * wbIdle; cArmBRz = (0.24 + wbBob * 0.02) * wbIdle; cForeBRx = (-0.78 - wbBob * 0.03) * wbIdle;
+    } else if (cKey === 'ashen_hexer') {
+      // ash-staff poised forward; off-hand raised in mystic channeling weave
+      const hw = Math.sin(time * 2.4 + id), hc = Math.cos(time * 2.4 + id);
+      cArmARx = (-0.46 + wbBob * 0.03) * wbIdle; cArmARy = 0.06 * wbIdle; cArmARz = -0.08 * wbIdle; cForeARx = (-0.64 + wbBob * 0.03) * wbIdle;
+      cArmBRx = (-0.52 + hw * 0.12) * wbIdle; cArmBRy = (-0.12 + hc * 0.14) * wbIdle; cArmBRz = (0.16 + Math.cos(time * 1.8 + id) * 0.08) * wbIdle; cForeBRx = (-0.72 + hc * 0.10) * wbIdle;
+    } else {
+      // siege_brute: heavy menacing maul guard
+      cArmARx = (-0.34 + wbBob * 0.03) * wbIdle; cArmARy = 0.08 * wbIdle; cArmARz = (-0.18 - wbBob * 0.02) * wbIdle; cForeARx = (-0.48 + wbBob * 0.03) * wbIdle;
+      cArmBRx = (-0.24 - wbBob * 0.03) * wbIdle; cArmBRy = -0.14 * wbIdle; cArmBRz = (0.18 + wbBob * 0.02) * wbIdle; cForeBRx = (-0.42 - wbBob * 0.03) * wbIdle;
+    }
+  }
+}
 /** World matrix of every box's joint in the model being drawn, so `par` children can ride on it. */
 const joints: THREE.Matrix4[] = [];
 for (let i = 0; i < MAX_PARTS + 1; i++) joints.push(new THREE.Matrix4());
@@ -603,6 +746,8 @@ export class MobRender {
     // stretch and squash: non-linear wind-up anticipation crouch -> explosive strike overshoot -> weighted settle
     let q = 1 - Math.abs(cFlinch) * (b ? 0.05 : 0.12), lift = 0, mPitch = 0, mRoll = 0;
     cGal = 0; cKey = d.key; cKind = b ? b.kind : '';
+    cNpc = ci < 0 && d.ai === 'npc';
+    cWarband = ci < 0 && (d.key === 'ashen_raider' || d.key === 'ashen_hexer' || d.key === 'siege_brute');
     cSeraphic = !!(b && (d.key === 'b_seraph' || d.key === 'b_arbiter'));
     cRaptor = !!(b && spec && !cSeraphic && (spec.move === 'fly' || d.key === 'b_regent' || d.key === 'b_harrier'));
     cRear = 0; cRearStrike = 0; cTwist = 0; cCrouch = 0; cWingSpread = 0;
@@ -712,8 +857,17 @@ export class MobRender {
       }
     } else if (ci < 0) {
       cP = POSE0;
-      // living idle breathing micro-pulse for all wildlife & realm creatures
-      q *= 1 + Math.sin(time * (2.3 + Math.min(2.2, m.moving * 0.4)) + m.id) * 0.018;
+      // living idle breathing micro-pulse for all wildlife, townsfolk & realm creatures
+      const brFreq = cNpc ? 1.85 + Math.min(1.6, m.moving * 0.35) : 2.3 + Math.min(2.2, m.moving * 0.4);
+      q *= 1 + Math.sin(time * brFreq + m.id) * (cNpc ? 0.015 : 0.018);
+      if (cNpc) {
+        // gentle pelvis settle into relaxed contrapposto idle stance
+        lift -= 0.008 * Math.max(0, 1 - amp * 2.2);
+      } else if (cWarband) {
+        // subtle coiled battle-ready bob when settled in combat guard
+        const wbSettle = Math.max(0, 1 - amp * 1.8 - Math.min(1, Math.abs(cAtk)));
+        lift += (-0.016 + Math.sin(time * 2.6 + m.id) * 0.007) * wbSettle;
+      }
       // melee anticipation crouch -> explosive forward lunge for regular hostile creatures
       if (cAtk !== 0) {
         if (cAtk < 0) { q *= 1 + cAtk * 0.22; mPitch += -cAtk * 0.24; }
@@ -861,10 +1015,12 @@ export class MobRender {
     cEmul = emul;
     // grazing animals and townsfolk glance at a nearby player; hostiles subtly track within 10 blocks
     cLook = 0;
+    cNpcNear = 0;
     if (ci < 0 && m.flee <= 0) {
       if (d.ai === 'npc' || d.ai === 'passive') {
         const dx = g.player.x - x, dz = g.player.z - z, dist = Math.hypot(dx, dz);
         if (dist < 7) { let a = Math.atan2(dx, dz) - yaw; a -= Math.round(a / 6.2832) * 6.2832; cLook = Math.max(-0.8, Math.min(0.8, a)) * Math.min(1, (7 - dist) / 3); }
+        if (cNpc) cNpcNear = Math.max(0, Math.min(1, (5.5 - dist) / 3.0));
       } else if (d.hostile) {
         const dx = g.player.x - x, dz = g.player.z - z, dist = Math.hypot(dx, dz);
         if (dist < 10) {
@@ -940,6 +1096,20 @@ export class MobRender {
     const crouchFlex = Math.min(1, (cCrouch < 0 ? cWind * -cCrouch * 1.4 : 0) + Math.max(0, -cAtk) * 1.1 + Math.max(0, cFlinch) * 0.35);
     // coiled athletic idle stance factor for bosses (fades out cleanly into stride, gallop, or attack poses)
     const idleStance = b ? Math.max(0, 1 - amp * 1.6 - cPose * 1.15 - cGal) : 0;
+    // living townsfolk idle/craft/talk & sand-country warband combat guard weights
+    const npcIdle = cNpc && !b ? Math.max(0, 1 - amp * 2.2) : 0;
+    const npcTalk = npcIdle * cNpcNear;
+    const npcWork = npcIdle * (1 - cNpcNear * 0.72);
+    const wbIdle = cWarband && !b ? Math.max(0, 1 - amp * 1.8 - Math.min(1, Math.abs(cAtk))) : 0;
+    const liveBlend = Math.min(1, npcIdle + wbIdle);
+    const npcShift = npcIdle > 0 ? Math.sin(time * 0.85 + id) * 0.5 + 0.5 : 0;
+    const wbBob = wbIdle > 0 ? Math.sin(time * 2.6 + id) : 0;
+    if (liveBlend > 0) evalLivingPose(time, id, npcIdle, npcWork, npcTalk, npcShift, wbIdle, wbBob);
+    else {
+      cArmARx = 0; cArmARy = 0; cArmARz = 0; cArmBRx = 0; cArmBRy = 0; cArmBRz = 0; cForeARx = 0; cForeBRx = 0;
+      cTorsoRx = 0; cTorsoRy = 0; cTorsoRz = 0; cTorsoOy = 0; cHeadRx = 0; cHeadRy = 0; cHeadRz = 0;
+    }
+    const scoutKnee = npcWork > 0 && cKey === 'n_beastcaller' ? npcWork : 0;
     // crisp hit-stagger recoil damped gently during active boss telegraphs so attacks always read clearly
     const flW = b ? 1 - Math.max(cRawWind, cStrikeP) * 0.42 : 1;
     const fl = cFlinch * flW, flX = cFlinchX * flW, flZ = cFlinchZ * flW;
@@ -954,6 +1124,8 @@ export class MobRender {
             if (cKey === 'b_colossus') rx += (-0.09 + Math.sin(time * 1.2 + id) * 0.015) * idleStance;
             else if (cKey === 'b_hart') rx += ((pp[2] > 0 ? -0.05 : 0.04) + Math.sin(time * 1.35 + id) * 0.014) * idleStance;
           }
+          if (npcIdle > 0) rx += (-0.08 - npcShift * 0.04) * npcIdle - scoutKnee * 0.04;
+          else if (wbIdle > 0) rx += (-0.14 - wbBob * 0.02) * wbIdle;
           if (cGal) rx += (Math.sin(m.anim * 0.6 + (pp[2] > 0 ? 0.3 : 2.5) + ap) * 0.98 - rx) * cGal;
           if (cRear || cRearStrike) rx += pp[2] > 0 ? -cRear * (0.95 + Math.sin(time * 9 + id) * 0.36) + cRearStrike * 0.46 : cRear * 0.52;
           oy = 0; break;
@@ -963,6 +1135,8 @@ export class MobRender {
             if (cKey === 'b_colossus') rx += (0.04 - Math.sin(time * 1.2 + id) * 0.015) * idleStance;
             else if (cKey === 'b_hart') rx += ((pp[2] > 0 ? 0.03 : -0.04) - Math.sin(time * 1.35 + id) * 0.014) * idleStance;
           }
+          if (npcIdle > 0) rx += (0.04 + (1 - npcShift) * 0.03) * npcIdle;
+          else if (wbIdle > 0) rx += (0.08 + wbBob * 0.015) * wbIdle;
           if (cGal) rx += (Math.sin(m.anim * 0.6 + (pp[2] > 0 ? 0 : 2.2) + ap) * 0.98 - rx) * cGal;
           if (cRear || cRearStrike) rx += pp[2] > 0 ? -cRear * (0.95 + Math.sin(time * 9 + id + 2.6) * 0.36) + cRearStrike * 0.46 : cRear * 0.52;
           oy = 0; break;
@@ -974,6 +1148,8 @@ export class MobRender {
             if (cKey === 'b_colossus') rx += 0.17 * idleStance;
             else if (cKey === 'b_hart') rx += (fore ? 0.08 : 0.06) * idleStance;
           }
+          if (npcIdle > 0) rx += (0.14 + npcShift * 0.05) * npcIdle + scoutKnee * 0.06;
+          else if (wbIdle > 0) rx += (0.24 + wbBob * 0.03) * wbIdle;
           if (cGal) rx += (Math.max(0, -Math.cos(m.anim * 0.6 + (fore ? 0.3 : 2.5) + ap)) * 1.25 - rx) * cGal;
           if (cRear) rx += fore ? cRear * (0.92 + Math.max(0, Math.cos(time * 9 + id)) * 0.45) : cRear * 0.24;
           break;
@@ -985,6 +1161,8 @@ export class MobRender {
             if (cKey === 'b_colossus') rx += 0.09 * idleStance;
             else if (cKey === 'b_hart') rx += (fore ? 0.06 : 0.08) * idleStance;
           }
+          if (npcIdle > 0) rx += (0.07 + (1 - npcShift) * 0.04) * npcIdle + scoutKnee * 0.05;
+          else if (wbIdle > 0) rx += (0.12 + wbBob * 0.02) * wbIdle;
           if (cGal) rx += (Math.max(0, -Math.cos(m.anim * 0.6 + (fore ? 0 : 2.2) + ap)) * 1.25 - rx) * cGal;
           if (cRear) rx += fore ? cRear * (0.92 + Math.max(0, Math.cos(time * 9 + id + 2.6)) * 0.45) : cRear * 0.24;
           break;
@@ -995,9 +1173,9 @@ export class MobRender {
           const idleRx = idleStance > 0 ? (cKey === 'b_colossus' ? -0.16 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.12 : 0) * idleStance : 0;
           const idleRz = idleStance > 0 ? (cKey === 'b_colossus' ? -0.12 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.16 : 0) * idleStance : 0;
           const wardenSpread = cKey === 'b_warden' && cKind === 'crossGrid' ? -0.16 * (cWind + cStrikeP * 0.5) : 0;
-          rx = (m.noclip ? Math.sin(ph * 1.35) * 0.09 + cMv : -Math.sin(m.anim + ap) * amp * 0.8 + Math.sin(ph * 1.45) * 0.05) + idleRx - cAtk * 1.75 + P[0] * poseK + P[4] * cStrike * cPose - flX * 0.26;
-          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + flZ * 0.22;
-          rz = -P[2] * poseK + idleRz + wardenSpread + (heavySnap ? cStrike * 0.32 : 0) - Math.max(0, fl) * 0.28;
+          rx = (m.noclip ? Math.sin(ph * 1.35) * 0.09 + cMv : -Math.sin(m.anim + ap) * amp * 0.8 + Math.sin(ph * 1.45) * 0.05 * (1 - liveBlend * 0.7)) + idleRx + cArmARx - cAtk * 1.75 + P[0] * poseK + P[4] * cStrike * cPose - flX * 0.26;
+          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + cArmARy + flZ * 0.22;
+          rz = -P[2] * poseK + idleRz + cArmARz + wardenSpread + (heavySnap ? cStrike * 0.32 : 0) - Math.max(0, fl) * 0.28;
           break;
         }
         case 'armB': {
@@ -1005,24 +1183,24 @@ export class MobRender {
           const idleRx = idleStance > 0 ? (cKey === 'b_colossus' ? 0.08 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.12 : 0) * idleStance : 0;
           const idleRz = idleStance > 0 ? (cKey === 'b_colossus' ? 0.14 : cKey === 'b_warden' ? 0.14 : cKey === 'b_sovereign' ? 0.16 : 0) * idleStance : 0;
           const wardenSpread = cKey === 'b_warden' && cKind === 'crossGrid' ? 0.16 * (cWind + cStrikeP * 0.5) : 0;
-          rx = (m.noclip ? -Math.sin(ph * 1.35) * 0.09 + cMv : Math.sin(m.anim + ap) * amp * 0.8 - Math.sin(ph * 1.45) * 0.05) + idleRx + P[1] * poseK + P[4] * cStrike * cPose - flX * 0.26;
-          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + flZ * 0.22;
-          rz = P[2] * poseK + idleRz + wardenSpread - (heavySnap ? cStrike * 0.32 : 0) + Math.max(0, fl) * 0.28;
+          rx = (m.noclip ? -Math.sin(ph * 1.35) * 0.09 + cMv : Math.sin(m.anim + ap) * amp * 0.8 - Math.sin(ph * 1.45) * 0.05 * (1 - liveBlend * 0.7)) + idleRx + cArmBRx + P[1] * poseK + P[4] * cStrike * cPose - flX * 0.26;
+          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + cArmBRy + flZ * 0.22;
+          rz = P[2] * poseK + idleRz + cArmBRz + wardenSpread - (heavySnap ? cStrike * 0.32 : 0) + Math.max(0, fl) * 0.28;
           break;
         }
         case 'foreA': case 'foreB': {
           const heavySnap = cKey === 'b_colossus' || cKey === 'b_warden' || cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
           const idleBend = idleStance > 0 ? (cKey === 'b_colossus' ? 0.26 : cKey === 'b_warden' ? 0.28 : cKey === 'b_sovereign' ? 0.24 : 0) * idleStance : 0;
-          rx = -(0.18 + idleBend + P[3] * poseK * (1 - (heavySnap ? 0.88 : 0.72) * cStrikeP) + cAtk * 0.56 + Math.max(0, fl) * 0.18);
+          rx = -(0.18 * (1 - liveBlend) + idleBend + P[3] * poseK * (1 - (heavySnap ? 0.88 : 0.72) * cStrikeP) + cAtk * 0.56 + Math.max(0, fl) * 0.18) + (part.a === 'foreA' ? cForeARx : cForeBRx);
           break;
         }
         case 'body': {
           const bFreq = 1.7 + cRage * 1.3;
           const colIdleRx = cKey === 'b_colossus' ? 0.06 * idleStance : 0;
           const colIdleRy = cKey === 'b_colossus' ? (0.09 + Math.sin(time * 1.1 + id) * 0.04) * idleStance : 0;
-          rx = P[5] * cWind + P[6] * cStrike + P[7] * open + colIdleRx + Math.sin(time * bFreq + id) * (0.028 + cRage * 0.018) + cAtk * 0.22 - flX * (b ? 0.17 : 0.24);
-          rz = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.12 : 0.065) + Math.cos(time * (bFreq * 0.55) + id) * (cKey === 'b_warden' ? 0.032 : 0.024) + flZ * (b ? 0.11 : 0.14);
-          ry = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.15 : 0.06) + colIdleRy + cTwist * (-cWind + 1.25 * cStrike) + cAtk * 0.44 + flZ * (b ? 0.17 : 0.24);
+          rx = P[5] * cWind + P[6] * cStrike + P[7] * open + colIdleRx + cTorsoRx + Math.sin(time * bFreq + id) * (0.028 + cRage * 0.018) + cAtk * 0.22 - flX * (b ? 0.17 : 0.24);
+          rz = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.12 : 0.065) + Math.cos(time * (bFreq * 0.55) + id) * (cKey === 'b_warden' ? 0.032 : 0.024) + cTorsoRz + flZ * (b ? 0.11 : 0.14);
+          ry = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.15 : 0.06) + colIdleRy + cTorsoRy + cTwist * (-cWind + 1.25 * cStrike) + cAtk * 0.44 + flZ * (b ? 0.17 : 0.24);
           if (cKey === 'b_colossus') {
             oy += Math.sin(time * bFreq + id) * 0.03 * idleStance + cWind * 0.14 - cStrikeP * cStrikeP * 0.36;
           } else if (cKey === 'b_warden') {
@@ -1031,7 +1209,7 @@ export class MobRender {
           } else if (b) {
             oy += Math.sin(time * bFreq + id) * 0.025 + cCrouch * (cWind * 0.16 - cStrike * 0.18);
           } else {
-            oy += Math.min(0, cAtk) * 0.1;
+            oy += Math.min(0, cAtk) * 0.1 + cTorsoOy;
           }
           break;
         }
@@ -1039,17 +1217,17 @@ export class MobRender {
           const idleHeadRx = idleStance > 0 ? (cKey === 'b_colossus' ? 0.05 : cKey === 'b_hart' ? 0.08 : 0) * idleStance : 0;
           const idleHeadRy = idleStance > 0 ? (cKey === 'b_colossus' ? Math.sin(time * 0.85 + id) * 0.08 : cKey === 'b_hart' ? Math.sin(time * 0.9 + id) * 0.07 : 0) * idleStance : 0;
           const antlerSweep = cKey === 'b_hart' && cKind === 'voidRifts' ? cTwist * (-0.36 * cWind + 0.54 * cStrike) : 0;
-          rx = Math.sin(time * (1.45 + cRage * 0.9) + id + ap) * 0.065 + idleHeadRx - cAtk * 0.34 + P[8] * poseK - cStrike * 0.22 - flX * (b ? 0.28 : 0.34) - (cGal ? Math.sin(m.anim * 0.6 + 0.5) * 0.12 * cGal : 0);
-          ry = cLook + idleHeadRy + cTurn * 0.22 + cTwist * (-0.2 * cWind + 0.28 * cStrike) + antlerSweep;
-          rz = flZ * (b ? 0.2 : 0.26) - cTurn * 0.08;
+          rx = Math.sin(time * (1.45 + cRage * 0.9) + id + ap) * 0.065 + idleHeadRx + cHeadRx - cAtk * 0.34 + P[8] * poseK - cStrike * 0.22 - flX * (b ? 0.28 : 0.34) - (cGal ? Math.sin(m.anim * 0.6 + 0.5) * 0.12 * cGal : 0);
+          ry = cLook + idleHeadRy + cHeadRy + cTurn * 0.22 + cTwist * (-0.2 * cWind + 0.28 * cStrike) + antlerSweep;
+          rz = flZ * (b ? 0.2 : 0.26) + cHeadRz - cTurn * 0.08;
           break;
         }
         case 'neck': {
           const hartIdle = cKey === 'b_hart' ? -0.06 * idleStance : 0;
           const antlerSweep = cKey === 'b_hart' && cKind === 'voidRifts' ? cTwist * (-0.22 * cWind + 0.34 * cStrike) : 0;
-          rx = Math.sin(time * (1.25 + cRage * 0.8) + id + ap) * 0.05 + hartIdle + P[9] * poseK - flX * 0.2 + (cGal ? Math.sin(m.anim * 0.6 + 0.5) * 0.22 * cGal : 0) + (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.36 : 0);
-          ry = cLook * 0.52 + cTurn * 0.18 + antlerSweep + (cKey === 'b_hart' ? Math.sin(time * 0.9 + id) * 0.04 * idleStance : 0);
-          rz = flZ * 0.15;
+          rx = Math.sin(time * (1.25 + cRage * 0.8) + id + ap) * 0.05 + hartIdle + cHeadRx * 0.4 + P[9] * poseK - flX * 0.2 + (cGal ? Math.sin(m.anim * 0.6 + 0.5) * 0.22 * cGal : 0) + (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.36 : 0);
+          ry = cLook * 0.52 + cHeadRy * 0.45 + cTurn * 0.18 + antlerSweep + (cKey === 'b_hart' ? Math.sin(time * 0.9 + id) * 0.04 * idleStance : 0);
+          rz = flZ * 0.15 + cHeadRz * 0.4;
           break;
         }
         case 'neck2': {
@@ -1069,6 +1247,13 @@ export class MobRender {
             ps = Math.max(0.68, 1 + sp); sy = Math.max(0.7, 1 - sp * (gWell ? 0.92 : 0.85));
           } else {
             oy += bw * 0.028 * ba; rx = bw * 0.025 * ba - flX * 0.14;
+            if (npcIdle > 0) {
+              rx += Math.sin(time * 1.85 + id + ap) * 0.014 * npcIdle;
+              ry += cLook * 0.16 * npcTalk;
+            } else if (wbIdle > 0) {
+              rx += (0.03 + wbBob * 0.015) * wbIdle;
+              ry += 0.08 * wbIdle;
+            }
             ps = 1 + bw * 0.026 * ba * kk; sy = 1 + bw * 0.02 * ba * kk;
           }
           break;
@@ -1111,6 +1296,8 @@ export class MobRender {
             if (cKey === 'b_colossus') rx += -0.08 * idleStance;
             else if (cKey === 'b_hart') rx += (fz > 0 ? -0.03 : -0.1) * idleStance;
           }
+          if (npcIdle > 0) rx += (-0.06 - npcShift * 0.02) * npcIdle;
+          else if (wbIdle > 0) rx += (-0.10 - wbBob * 0.01) * wbIdle;
           if (cGal) {
             const gp = m.anim * 0.6 + (fz > 0 ? 0.3 : 2.5) + ap;
             rx += (-Math.max(0, -Math.cos(gp)) * 0.6 + Math.max(0, Math.sin(gp - 0.5)) * 0.35 - rx) * cGal;
@@ -1125,6 +1312,8 @@ export class MobRender {
             if (cKey === 'b_colossus') rx += -0.13 * idleStance;
             else if (cKey === 'b_hart') rx += (fz > 0 ? -0.09 : -0.04) * idleStance;
           }
+          if (npcIdle > 0) rx += (-0.08 - (1 - npcShift) * 0.02) * npcIdle;
+          else if (wbIdle > 0) rx += (-0.16 - wbBob * 0.015) * wbIdle;
           if (cGal) {
             const gp = m.anim * 0.6 + (fz > 0 ? 0 : 2.2) + ap;
             rx += (-Math.max(0, -Math.cos(gp)) * 0.6 + Math.max(0, Math.sin(gp - 0.5)) * 0.35 - rx) * cGal;
