@@ -5,10 +5,11 @@ import { tx } from '../../core/text';
 import { BLOCKS } from '../../data/blocks';
 import { RARITY, item } from '../../data/items';
 import { RECIPES, type Recipe, STATION_NAMES } from '../../data/recipes';
-import { type Slot, canAfford, matchRecipe, recipesFor } from '../../sim/inventory';
+import { type Slot, matchRecipe, recipesFor } from '../../sim/inventory';
 import type { Tip } from '../kit/node';
-import type { MakingSource, PanelState, PatternCell } from '../kit/screens/play/making';
+import type { CraftFilterChip, MakingSource, PanelState, PatternCell } from '../kit/screens/play/making';
 import type { Stack } from '../kit/screens/play/port';
+import { CRAFT_FILTER_KEYS, type CraftFilterKey, craftFilterModel } from '../models/craftFilter';
 import type { PlayGame } from './game';
 import type { GameHand } from './hand';
 import { itemTip, recipeTip } from './stack';
@@ -33,7 +34,7 @@ export interface GridView { store: string; ghost: (string | null)[]; result: Sta
  *  as the kinds they want. */
 export interface MakingState { panel: PanelState; laid: Recipe | null }
 
-export function makingState(): MakingState { return { panel: { search: '', canMake: false, tab: 0 }, laid: null }; }
+export function makingState(): MakingState { return { panel: { search: '', canMake: false, tab: 0, ['filter']: 'all' }, laid: null }; }
 
 /** Where each kind of a pattern lies on a grid `w` wide, as `lay` puts it: a shape from the top left, loose things in order. */
 function layoutOf(r: Recipe, w: number): (string | null)[] {
@@ -66,6 +67,14 @@ export function gridView(g: PlayGame, hand: GameHand, station: string, w: number
 export function makingSource(g: PlayGame, station: string, w: number, ms: MakingState): MakingSource {
   const stations = readable(g, station);
   const at = (st: PanelState): string => stations[Math.min(st.tab, stations.length - 1)];
+  const recipesForTab = (st: PanelState): { list: Recipe[]; here: boolean; grid: Slot[]; laid: Recipe | null } => {
+    const s = at(st), here = st.tab === 0, inv = g.inv;
+    const grid = inv.craft.slice(0, w * w), laid = here ? matchRecipe(grid, w, station) : null;
+    // the station's own patterns first, then those made by hand, as the web book listed them
+    const list = here ? recipesFor(station, w) : RECIPES.filter((r) => r.station === s);
+    if (here && station !== 'hand') list.sort((a, b) => (a.station === 'hand' ? 1 : 0) - (b.station === 'hand' ? 1 : 0));
+    return { list, here, grid, laid };
+  };
   return {
     words: { search: tx('win:search'), canMake: tx('win:can_make'), layOut: tx('ui.core:lay_out'), make: tx('ui.core:make'), noneMatch: tx('win:none_match'), of: (n, of) => tx('ui.core:of', { n, of }) },
     // A station's screen always draws the five tabs, those not read here flat with the lock (T1 to T5), so that a tab
@@ -81,21 +90,53 @@ export function makingSource(g: PlayGame, station: string, w: number, ms: Making
       if (tab === 0) return station === 'hand' ? tx('ui.core:by_hand') : tx('ui.core:patterns');
       return s === 'hand' ? tx('ui.core:patterns_by_hand') : tx('ui.core:patterns_of', { station: STATION_NAMES[s] });
     },
+    filters: (st): readonly CraftFilterChip[] => {
+      const { list, here, grid, laid } = recipesForTab(st);
+      const countsModel = craftFilterModel({
+        recipes: list,
+        inv: g.inv,
+        grid: here ? grid : EMPTY,
+        laidRecipe: laid,
+        search: st.search,
+        ['filter']: 'all',
+        canMakeOnly: false,
+      });
+      const activeKey: CraftFilterKey = st.filter ?? 'all';
+      return CRAFT_FILTER_KEYS.map((key) => {
+        const count = countsModel.counts[key];
+        const name = tx('ui.core:cf_n.' + key);
+        return {
+          key,
+          label: tx('ui.core:cf_s.' + key),
+          count,
+          active: activeKey === key,
+          tip: `${name} (${count})`,
+        };
+      });
+    },
+    onFilter: (st, key) => { st.filter = key; },
     cells: (st) => {
-      const s = at(st), here = st.tab === 0, q = st.search.trim().toLowerCase(), inv = g.inv;
-      const grid = inv.craft.slice(0, w * w), laid = here ? matchRecipe(grid, w, station) : null;
-      // the station's own patterns first, then those made by hand, as the web book listed them
-      const list = here ? recipesFor(station, w) : RECIPES.filter((r) => r.station === s);
-      if (here && station !== 'hand') list.sort((a, b) => (a.station === 'hand' ? 1 : 0) - (b.station === 'hand' ? 1 : 0));
-      const out: PatternCell[] = [];
-      for (const r of list) {
-        const name = item(r.out).name.toLowerCase();
-        if (q && !name.includes(q)) continue;
-        const can = canAfford(inv, r, here ? grid : EMPTY) || r === laid;
-        if (st.canMake && !can) continue;
-        const ri = RECIPES.indexOf(r);
-        out.push({
-          id: `pattern:${ri}`, icon: r.out, n: r.n, makeable: can, laid: r === laid,
+      const { list, here, grid, laid } = recipesForTab(st);
+      const inv = g.inv;
+      const filtered = craftFilterModel({
+        recipes: list,
+        inv,
+        grid: here ? grid : EMPTY,
+        laidRecipe: laid,
+        search: st.search,
+        ['filter']: st.filter ?? 'all',
+        canMakeOnly: st.canMake,
+      });
+      return filtered.entries.map((entry): PatternCell => {
+        const r = entry.recipe;
+        const ri = entry.recipeIndex;
+        return {
+          id: `pattern:${ri}`,
+          icon: r.out,
+          n: r.n,
+          makeable: entry.makeable,
+          laid: r === laid,
+          pinned: entry.isPinned || undefined,
           tip: () => recipeTip(r, inv, g.stats, g.flags, here),
           press: (e) => {
             if (!here) { g.toast(tx('toast:made_at', { station: STATION_NAMES[r.station] }), TONE.refused); g.audio.play('error', 0.5); return false; }
@@ -113,9 +154,8 @@ export function makingSource(g: PlayGame, station: string, w: number, ms: Making
             if (res.ok && res.snd === 'click') g.audio.play('click'); else g.audio.play('error', res.ok ? 0.6 : 0.5);
             return res.ok;
           },
-        });
-      }
-      return out;
+        };
+      });
     },
   };
 }

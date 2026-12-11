@@ -103,6 +103,21 @@ export interface BuffStripHud {
   readonly overflow: number;
 }
 
+export interface CombatReadyPipHud {
+  readonly key: 'parry' | 'flask' | 'mount' | 'echo';
+  readonly tag: string;
+  readonly keyHint: string;
+  readonly state: 'ready' | 'active' | 'cooling' | 'empty' | 'none';
+  readonly frac: number;
+  readonly badge: string;
+  readonly accent: Colour;
+  readonly label: string;
+}
+
+export interface CombatReadyHud {
+  readonly pips: readonly CombatReadyPipHud[];
+}
+
 export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number; accent?: Colour; tag?: string }
 export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
 export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
@@ -148,6 +163,8 @@ export interface HudView {
   pinnedCraft?: PinnedCraftHud | null;
   /** Active combat buff / flask / aura badge strip seated in the left HUD column. */
   buffStrip?: BuffStripHud | null;
+  /** Bottom-left Combat Readiness Strip (Parry, Flask, Mount, Echo). */
+  combatReady?: CombatReadyHud | null;
   look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
   /** A line in the readout's place when nothing is looked at: "Click to take control". */
   prompt: string | null;
@@ -793,6 +810,161 @@ export function buffStripNode(
         s.text(tag, centreX(tag, bx + 3, bw - 4, SMALL), by + 3, 'salt', false, SMALL);
         s.fill(bx + 3, by + 10, barW, 2, 'root.2');
       }
+    },
+  };
+}
+
+/**
+ * Compact bottom-left Combat Readiness Strip (Parry, Flask, Mount, Echo):
+ * - Compact 2x2 grid (`compact === true`, 59x17) for 320x240 narrow stages.
+ * - Wide 1x4 horizontal row (`compact === false`, up to 118x14) for 400+ stages.
+ */
+export function combatReadyStrip(
+  x: number,
+  y: number,
+  w: number,
+  cr: CombatReadyHud,
+  compact: boolean,
+): Node {
+  const pipsList = cr.pips.slice(0, 4);
+  const count = pipsList.length;
+  const readText = pipsList.map((p) => (p.badge ? `${p.tag} ${p.badge}` : p.tag)).join(' ');
+  const anyActive = pipsList.some((p) => p.state === 'active');
+
+  if (compact) {
+    const pipW = 29;
+    const pipH = 8;
+    const gap = 1;
+    const cols = 2;
+    const usedCols = Math.min(cols, Math.max(1, count));
+    const rows = Math.max(1, Math.ceil(count / cols));
+    const totalW = usedCols * pipW + Math.max(0, usedCols - 1) * gap;
+    const totalH = rows * pipH + Math.max(0, rows - 1) * gap;
+    return {
+      id: 'combat-ready',
+      x,
+      y,
+      w: totalW,
+      h: totalH,
+      anim: anyActive || undefined,
+      read: { text: readText },
+      paint: (s) => {
+        const barW = pipW - 3;
+        pipsList.forEach((p, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const bx = col * (pipW + gap);
+          const by = row * (pipH + gap);
+          const isReady = p.state === 'ready' || p.state === 'active';
+          const leftAccent: Colour = isReady ? p.accent : p.state === 'cooling' ? 'root.4' : 'root.3';
+          const tagCol: Colour =
+            p.state === 'active'
+              ? p.accent
+              : p.state === 'ready'
+                ? 'salt'
+                : p.state === 'cooling'
+                  ? 'stone.lt'
+                  : 'root.4';
+          const badgeCol: Colour =
+            p.state === 'active'
+              ? 'salt'
+              : p.state === 'ready'
+                ? p.accent
+                : p.state === 'cooling'
+                  ? 'ember.lt'
+                  : p.state === 'empty'
+                    ? 'blood.lt'
+                    : 'root.3';
+
+          s.fill(bx, by, pipW, 1, 'root.0');
+          s.fill(bx, by + pipH - 1, pipW, 1, 'root.0');
+          s.fill(bx, by + 1, 1, pipH - 2, 'root.0');
+          s.fill(bx + pipW - 1, by + 1, 1, pipH - 2, 'root.0');
+          s.fill(bx + 1, by + 1, pipW - 2, pipH - 2, 'root.1');
+          s.fill(bx + 1, by + 1, 1, pipH - 2, leftAccent);
+
+          const tag = cutSmall(p.tag, 15);
+          const tagW = tag ? measure(tag, SMALL) : 0;
+          if (tag) s.text(tag, bx + 3, by + 1, tagCol, false, SMALL);
+
+          const badgeRoom = Math.max(4, pipW - 2 - (3 + tagW + 1));
+          const badge = cutSmall(p.badge, badgeRoom);
+          if (badge) {
+            const bw = measure(badge, SMALL);
+            s.text(badge, bx + pipW - 2 - bw, by + 1, badgeCol, false, SMALL);
+          }
+
+          s.fill(bx + 2, by + 6, barW, 1, 'root.2');
+          const fw = Math.round(barW * clamp01(p.frac));
+          if (fw > 0) {
+            const barCol: Colour = p.state === 'empty' ? 'blood.dk' : p.state === 'none' ? 'root.3' : p.accent;
+            s.fill(bx + 2, by + 6, fw, 1, barCol);
+          }
+        });
+      },
+    };
+  }
+
+  const gap = 2;
+  const pipW = Math.min(28, Math.max(20, Math.floor((w - gap * Math.max(0, count - 1)) / Math.max(1, count))));
+  const pipH = 14;
+  const totalW = count * pipW + Math.max(0, count - 1) * gap;
+  return {
+    id: 'combat-ready',
+    x,
+    y,
+    w: totalW,
+    h: pipH,
+    anim: anyActive || undefined,
+    read: { text: readText },
+    paint: (s) => {
+      const barW = pipW - 3;
+      pipsList.forEach((p, idx) => {
+        const bx = idx * (pipW + gap);
+        const isReady = p.state === 'ready' || p.state === 'active';
+        const topTrim: Colour = p.state === 'active' ? p.accent : 'root.0';
+        const leftAccent: Colour = isReady ? p.accent : p.state === 'cooling' ? 'root.4' : 'root.2';
+        const tagCol: Colour =
+          p.state === 'active'
+            ? p.accent
+            : p.state === 'ready'
+              ? 'salt'
+              : p.state === 'cooling'
+                ? 'stone.lt'
+                : 'root.4';
+        const badgeCol: Colour =
+          p.state === 'active'
+            ? 'salt'
+            : p.state === 'ready'
+              ? p.accent
+              : p.state === 'cooling'
+                ? 'ember.lt'
+                : p.state === 'empty'
+                  ? 'blood.lt'
+                  : 'root.3';
+
+        // Sculpted cut-corner dark plate (h = 14)
+        s.fill(bx + 1, 0, pipW - 2, 1, topTrim);
+        s.fill(bx + 1, 13, pipW - 2, 1, 'root.0');
+        s.fill(bx, 1, 1, 12, 'root.0');
+        s.fill(bx + pipW - 1, 1, 1, 12, 'root.0');
+        s.fill(bx + 1, 1, pipW - 2, 12, 'root.1');
+        s.fill(bx + 1, 1, 1, 12, leftAccent);
+
+        const innerW = pipW - 3;
+        const tag = cutSmall(p.tag, innerW);
+        if (tag) s.text(tag, centreX(tag, bx + 2, innerW, SMALL), 1, tagCol, false, SMALL);
+
+        const badge = cutSmall(p.badge, innerW);
+        if (badge) s.text(badge, centreX(badge, bx + 2, innerW, SMALL), 7, badgeCol, false, SMALL);
+
+        s.fill(bx + 2, 12, barW, 1, 'root.2');
+        const fw = Math.round(barW * clamp01(p.frac));
+        if (fw > 0) {
+          const barCol: Colour = p.state === 'empty' ? 'blood.dk' : p.state === 'none' ? 'root.3' : p.accent;
+          s.fill(bx + 2, 12, fw, 1, barCol);
+        }
+      });
     },
   };
 }
@@ -1506,6 +1678,19 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
 
   if (crewNode) out.push(crewNode);
 
+  // Bottom-left Combat Readiness Strip (Parry, Flask, Mount, Echo), seated clear of level, hotbar, and chat.
+  let combatReadyNode: Node | null = null;
+  if (v.combatReady && v.combatReady.pips.length > 0 && !v.entry && !v.fallen) {
+    const crAvailW = L(cx - 91) - L(4) - 3;
+    if (crAvailW >= 59) {
+      const crCompact = crAvailW < 100;
+      const crY = crCompact ? H - 4 - 17 : H - 4 - 14;
+      combatReadyNode = combatReadyStrip(L(4), crY, crAvailW, v.combatReady, crCompact);
+      out.push(combatReadyNode);
+    }
+  }
+  const leftLaneFloor = combatReadyNode ? Math.min(H - 56, combatReadyNode.y - 3) : H - 56;
+
   // Pinned Craft Tracker chip seated cleanly in the left column, clear of compass, crew, weather, chat, and bottom vitals.
   let pinNode: Node | null = null;
   if (v.pinnedCraft && !v.entry) {
@@ -1521,7 +1706,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
         wxOverlapsPinX && weatherNode ? weatherNode.y + weatherNode.h + 2 : 0,
       );
       const cand = pinnedCraftChip(L(4), pinY, pinW, v.pinnedCraft, compactPin);
-      if (pinY + cand.h <= H - 56) {
+      if (pinY + cand.h <= leftLaneFloor) {
         pinNode = cand;
         out.push(pinNode);
       }
@@ -1544,7 +1729,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
             wxOverlapsLeftX && weatherNode ? weatherNode.y + weatherNode.h + 2 : 0,
           );
       const cand = buffStripNode(L(4), buffY, leftLaneW, v.buffStrip, ui.t);
-      if (cand && buffY + cand.h <= H - 56) {
+      if (cand && buffY + cand.h <= leftLaneFloor) {
         buffNode = cand;
         out.push(buffNode);
       }
@@ -1558,9 +1743,10 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     const pinBottom = pinNode ? pinNode.y + pinNode.h + 2 : 0;
     const buffBottom = buffNode ? buffNode.y + buffNode.h + 2 : 0;
     const top = Math.max(showCrew ? lowY + v.crew!.length * CREW_ROW + 1 : 4, wxBottom, pinBottom, buffBottom);
-    const maxRows = Math.floor((chatBottom(W, H) - top) / 10);
+    const chatBot = combatReadyNode ? Math.min(chatBottom(W, H), combatReadyNode.y - 3) : chatBottom(W, H);
+    const maxRows = Math.floor((chatBot - top) / 10);
     if (maxRows > 0) {
-      chatNode = { ...chat({ x: L(4), bottom: chatBottom(W, H), lines: v.chat, wrap: chatWrap(W), most: maxRows }), id: 'chat' };
+      chatNode = { ...chat({ x: L(4), bottom: chatBot, lines: v.chat, wrap: chatWrap(W), most: maxRows }), id: 'chat' };
     }
   }
 
