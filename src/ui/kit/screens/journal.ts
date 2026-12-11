@@ -8,9 +8,11 @@ import {
   type AwakeningCompendiumView,
   type BestiaryView,
   type BountyRowView,
+  type CrewMode,
   type GuideChapterView,
   type GuideMode,
   type JournalSection,
+  type LoadoutSpreadView,
   type PeopleSpreadView,
   type RecipeCodexView,
   type TownBoardView,
@@ -571,6 +573,94 @@ const SAMPLE_BESTIARY_WORDS: BestiaryWords = {
   activeTag: 'Unslain',
 };
 
+const SAMPLE_LOADOUT: Omit<LoadoutSpreadView, 'relicIdx' | 'onRelic' | 'onCrewMode' | 'trials'> & {
+  trials: Omit<LoadoutSpreadView['trials'], 'selectedIdx' | 'onTrial'>;
+} = {
+  weapon: {
+    key: 'blade',
+    name: 'Cleft-Moon Greatsword',
+    temperTag: '+5',
+    temperLevel: 5,
+    subLine: 'Star-Forged, Sunder Edge',
+  },
+  armor: {
+    iconKey: 'ingot',
+    name: 'Skydancer Regalia',
+    countText: '3/3',
+    active: true,
+    bonusLine: '+28% airborne power, kills refill wings',
+  },
+  wing: {
+    key: 'feather',
+    name: 'Solar Cairn Wings',
+    tierTag: 'T6',
+    subLine: '4.8s, 1.7x, Hover',
+  },
+  relics: [
+    { slot: 0, key: 'feather', name: 'Solar Cairn Wings', rarity: 5 },
+    { slot: 1, key: 'mana_crystal', name: 'Storm-Owl Echo', rarity: 4 },
+    { slot: 2, key: 'ember_dust', name: 'Duelist Sigil', rarity: 3 },
+    { slot: 3, key: 'warden_bell', name: 'Prism Blink', rarity: 4 },
+  ],
+  stats: {
+    atk: '148',
+    def: '42',
+    crit: '29%',
+    spd: '124%',
+    res: '+65%',
+    hp: '260',
+    levelText: 'LV 24',
+  },
+  flasks: [
+    { key: 'flask_resonance', tag: 'RES', name: 'Flask of Resonance', accent: 'cyan.lt', active: true, timeText: '3m' },
+    { key: 'flask_gale', tag: 'GALE', name: 'Flask of Gale', accent: 'growth.lt', active: true, timeText: '48s' },
+    { key: 'flask_aegis', tag: 'DEF', name: 'Flask of Aegis', accent: 'arm.lt', active: false, timeText: '--' },
+    { key: 'flask_crit', tag: 'CRIT', name: 'Flask of Precision', accent: 'ember.lt', active: true, timeText: '2m' },
+    { key: 'flask_starlight', tag: 'STAR', name: 'Flask of Starlight', accent: 'violet.lt', active: false, timeText: '--' },
+    { key: 'flask_voidward', tag: 'WARD', name: 'Flask of Voidward', accent: 'rose.lt', active: false, timeText: '--' },
+  ],
+  flaskTally: '3/6',
+  trophies: {
+    count: 7,
+    total: 13,
+    tallyText: '7/13',
+    auraSummary: '+12 Max Life, +5 Armour, +4% Crit, +4% Melee, +6% Ranged',
+    hasAuras: true,
+  },
+  trials: {
+    rows: [
+      { key: 'meadow', name: 'Meadow Trial', bossRush: false, cleared: true, grade: 'S', clearsText: 'x4', accent: 'growth' },
+      { key: 'hollow', name: 'Hollow Trial', bossRush: false, cleared: true, grade: 'A', clearsText: 'x2', accent: 'violet.lt' },
+      { key: 'rift', name: 'Island Trial', bossRush: false, cleared: true, grade: 'B', clearsText: 'x1', accent: 'cyan.lt' },
+      { key: 'mythic', name: 'Apex Trial', bossRush: false, cleared: false, grade: null, clearsText: '', accent: 'ember.lt' },
+      { key: 'bossrush', name: 'Great Feeder Rush', bossRush: true, cleared: true, grade: 'C', clearsText: 'x1', accent: 'rose.lt' },
+    ],
+    tallyText: '4/5',
+  },
+  words: {
+    title: 'Hero Build',
+    crewTab: 'Crew',
+    buildTab: 'Build',
+    noWeapon: 'No weapon held',
+    noArmor: 'No armour set',
+    noWing: 'No wings worn',
+    noRelics: 'None worn',
+    relicsHead: 'Relics',
+    statsHead: 'Combat Stats',
+    flasksHead: 'Active Flasks',
+    trophiesHead: 'Trophy Auras',
+    noTrophies: 'Carry Boss Trophies to awaken auras',
+    trialsHead: 'Crucible Trials',
+    atkLabel: 'ATK',
+    defLabel: 'DEF',
+    critLabel: 'CRIT',
+    spdLabel: 'SPD',
+    resLabel: 'RES',
+    hpLabel: 'HP',
+    levelTag: 'LV 24',
+  },
+};
+
 function sample(
   name: string,
   title: string,
@@ -579,11 +669,13 @@ function sample(
   awkSpread = 0,
   awkBossTab: CompendiumBossTab = 'bosses',
   guideMode: GuideMode = 'tasks',
+  crewMode: CrewMode = 'crew',
 ): NamedScreen {
   let sec = section;
   const st = {
     chapter: present.chapter, step: present.step, ask: 0, bounty: 0, people: 0, member: 0,
-    guideMode, rcpCat: 'weapons' as RecipeGuideCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
+    guideMode, crewMode, bldRelic: 0, bldTrial: 0,
+    rcpCat: 'weapons' as RecipeGuideCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
     bstFilter: 'all' as BestiaryFilterKey, bstRow: 0, bstScroll: 0, bstDrop: 0, bstDropScroll: 0,
     awkSpread, awkRow: 0, awkScroll: 0, awkEl: 'all' as CompendiumElementFilter, awkEq: 'root_snare',
     awkBossTab, awkTrophyCat: 'all' as CompendiumTrophyFilter,
@@ -760,6 +852,19 @@ function sample(
         body: { head: m.worn[0] ? STONE : BARE, body: m.worn[1] ? STONE : BARE, legs: m.worn[2] ? STONE : BARE },
       })),
       member: st.member,
+      crewMode: st.crewMode,
+      onCrewMode: (mode) => { st.crewMode = mode; ui.invalidate(); },
+      loadout: {
+        ...SAMPLE_LOADOUT,
+        relicIdx: st.bldRelic,
+        onRelic: (i) => { st.bldRelic = i; ui.invalidate(); },
+        trials: {
+          ...SAMPLE_LOADOUT.trials,
+          selectedIdx: st.bldTrial,
+          onTrial: (i) => { st.bldTrial = i; ui.invalidate(); },
+        },
+        onCrewMode: () => { st.crewMode = 'crew'; ui.invalidate(); },
+      },
       onSection: (s) => { sec = s; ui.invalidate(); },
       onPage: (i) => {
         if (sec === 'awakening') { st.awkSpread = i; st.awkRow = 0; st.awkScroll = 0; }
@@ -788,4 +893,5 @@ export const SCREENS: NamedScreen[] = [
   sample('journal-asked', 'Journal: asked', 'asked'),
   sample('journal-standing', 'Journal: standing', 'standing'),
   sample('journal-crew', 'Journal: the crew', 'crew'),
+  sample('journal-loadout', 'Journal: hero build & trials', 'crew', PRESENT, 0, 'bosses', 'tasks', 'build'),
 ];

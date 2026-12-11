@@ -23,11 +23,13 @@ import {
   type AskedRowView,
   type BestiaryView,
   type BountyRowView,
+  type CrewMode,
   type CrewPageView,
   type GuideChapterView,
   type GuideMode,
   type JournalSection,
   type JournalView,
+  type LoadoutSpreadView,
   type RecipeCodexView,
   type TownBoardView,
   journalScreen,
@@ -41,6 +43,7 @@ import { awakeningModel } from '../models/awakening';
 import { type BestiaryFilter, bossBestiaryModel } from '../models/bossBestiary';
 import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
+import { loadoutStatsModel } from '../models/loadoutStats';
 import { RECIPE_CATEGORIES, type RecipeCategory, recipeCodexModel } from '../models/recipeCodex';
 import { skillDeckModel } from '../models/skillDeck';
 import { mainTree, skillsModel } from '../models/skills';
@@ -578,10 +581,157 @@ function buildBestiaryView(g: PlayGame, bump: () => void): BestiaryView {
   };
 }
 
+const TRIAL_ACCENTS: Readonly<Record<string, Colour>> = {
+  meadow: 'growth',
+  hollow: 'violet.lt',
+  rift: 'cyan.lt',
+  mythic: 'ember.lt',
+  bossrush: 'rose.lt',
+};
+
+function formatFlaskTime(sec: number): string {
+  if (sec <= 0) return '--';
+  if (sec >= 60) return `${Math.floor(sec / 60)}m`;
+  return `${Math.ceil(sec)}s`;
+}
+
+function fmtNum1(n: number): string {
+  return n.toFixed(1).replace(/\.0$/, '');
+}
+
+function buildLoadoutView(g: PlayGame, bump: () => void): LoadoutSpreadView {
+  const m = loadoutStatsModel(g.inv, g.stats, g.flags);
+  const wpn = m.weapon
+    ? (() => {
+      const subParts: string[] = [];
+      if (m.weapon.temperName) subParts.push(m.weapon.temperName);
+      if (m.weapon.capstoneName) subParts.push(m.weapon.capstoneName);
+      else if (m.weapon.elementName) subParts.push(m.weapon.elementName);
+      return {
+        key: m.weapon.key,
+        name: m.weapon.name,
+        temperTag: m.weapon.temperTag,
+        temperLevel: m.weapon.temperLevel,
+        subLine: subParts.join(', '),
+      };
+    })()
+    : null;
+  const armor = {
+    iconKey: m.armor.iconKey,
+    name: m.armor.setName ?? tx('ui.books:bld_no_arm'),
+    countText: `${m.armor.pieces}/${m.armor.total}`,
+    active: m.armor.active,
+    bonusLine: m.armor.bonusText,
+  };
+  const wing = m.wing
+    ? {
+      key: m.wing.key,
+      name: m.wing.name,
+      tierTag: tx('ui.books:trp_tier_tag', { n: m.wing.tier }),
+      subLine: m.wing.hover
+        ? tx('ui.books:bld_wing_hover', { sec: fmtNum1(m.wing.flightSec), spd: fmtNum1(m.wing.airSpeedMul) })
+        : tx('ui.books:bld_wing_sub', { sec: fmtNum1(m.wing.flightSec), spd: fmtNum1(m.wing.airSpeedMul) }),
+    }
+    : null;
+  const relics = m.relics.slice(0, 5).map((r) => ({
+    slot: r.slot,
+    key: r.key,
+    name: r.name,
+    rarity: r.rarity,
+  }));
+  kept.bldRelic = relics.length ? Math.max(0, Math.min(relics.length - 1, kept.bldRelic)) : 0;
+
+  const trialRows = m.trials.rows.map((tr) => ({
+    key: tr.key,
+    name: tr.name,
+    bossRush: tr.bossRush,
+    cleared: tr.cleared,
+    grade: tr.gradeLetter,
+    clearsText: tr.clears > 0 ? tx('ui.books:bld_clears', { n: tr.clears }) : '',
+    accent: TRIAL_ACCENTS[tr.key] ?? 'ember',
+  }));
+  kept.bldTrial = trialRows.length ? Math.max(0, Math.min(trialRows.length - 1, kept.bldTrial)) : 0;
+
+  return {
+    weapon: wpn,
+    armor,
+    wing,
+    relics,
+    relicIdx: kept.bldRelic,
+    onRelic: (i) => {
+      if (i >= 0 && i < relics.length) {
+        kept.bldRelic = i;
+        bump();
+      }
+    },
+    stats: {
+      atk: String(m.stats.atk),
+      def: String(m.stats.def),
+      crit: `${m.stats.critPct}%`,
+      spd: `${m.stats.spdPct}%`,
+      res: `${m.stats.resPct > 0 ? '+' : ''}${m.stats.resPct}%`,
+      hp: String(m.stats.maxHp),
+      levelText: tx('ui.books:bld_lv', { n: m.stats.level }),
+    },
+    flasks: m.flasks.map((f) => ({
+      key: f.key,
+      tag: f.tag,
+      name: f.name,
+      accent: f.accent,
+      active: f.active,
+      timeText: f.active ? formatFlaskTime(f.remainingSec) : '--',
+    })),
+    flaskTally: `${m.activeFlaskCount}/${m.flasks.length}`,
+    trophies: {
+      count: m.trophyAuras.ownedCount,
+      total: m.trophyAuras.total,
+      tallyText: `${m.trophyAuras.ownedCount}/${m.trophyAuras.total}`,
+      auraSummary: m.trophyAuras.cappedLines.join(', '),
+      hasAuras: m.trophyAuras.hasAuras,
+    },
+    trials: {
+      rows: trialRows,
+      tallyText: `${m.trials.clearedCount}/${m.trials.total}`,
+      selectedIdx: kept.bldTrial,
+      onTrial: (i) => {
+        kept.bldTrial = trialRows.length ? Math.max(0, Math.min(trialRows.length - 1, i)) : 0;
+        bump();
+      },
+    },
+    words: {
+      title: tx('ui.books:bld_title'),
+      crewTab: tx('ui.books:bld_tab_crew'),
+      buildTab: tx('ui.books:bld_tab'),
+      noWeapon: tx('ui.books:bld_no_wpn'),
+      noArmor: tx('ui.books:bld_no_arm'),
+      noWing: tx('ui.books:bld_no_wing'),
+      noRelics: tx('ui.books:bld_no_rel'),
+      relicsHead: tx('ui.books:bld_relics'),
+      statsHead: tx('ui.books:bld_stats'),
+      flasksHead: tx('ui.books:bld_flasks'),
+      trophiesHead: tx('ui.books:bld_trophies'),
+      noTrophies: tx('ui.books:bld_no_trophies'),
+      trialsHead: tx('ui.books:bld_trials'),
+      atkLabel: tx('ui.books:bld_atk'),
+      defLabel: tx('ui.books:bld_def'),
+      critLabel: tx('ui.books:bld_crit'),
+      spdLabel: tx('ui.books:bld_spd'),
+      resLabel: tx('ui.books:bld_res'),
+      hpLabel: tx('ui.books:bld_hp'),
+      levelTag: tx('ui.books:bld_lv', { n: m.stats.level }),
+    },
+    onCrewMode: () => {
+      kept.crewMode = 'crew';
+      bump();
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
   guideMode: 'tasks' as GuideMode,
+  crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
   bstFilter: 'all' as BestiaryFilter, bstRow: 0, bstScroll: 0, bstDrop: 0, bstDropScroll: 0,
   ask: 0, bountyIdx: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1,
@@ -617,6 +767,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const town = buildTownView(g);
   const recipes = buildRecipesView(g, bump);
   const bestiary = buildBestiaryView(g, bump);
+  const loadout = buildLoadoutView(g, bump);
 
   const asked: AskedRowView[] = m.asked.map((a) => {
     const told = a.line === tx('ask.ui:told');
@@ -708,6 +859,9 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     onBountyAction: (act, id) => { g.session?.send({ t: 'bounty', act, ...(id ? { id } : {}) }); bump(); },
     tonight: [...m.tonight, ...sitsAgreed(g.clock, m.tonight)].slice(0, 2).map((t) => tx('ui.books:tonight_stone', { stone: t.stone, sitter: t.sitter })),
     asked, ask: kept.ask, peoples, people: kept.people, crew, member: kept.member,
+    crewMode: kept.crewMode,
+    onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
+    loadout,
     words: {
       tabs: [tx('win:guide'), tx('ui.books:awakening'), tx('ui.books:asked'), tx('ui.books:standing'), tx('ui.books:crew')],
       asked: tx('ui.books:asked'), open: open ? tx('ui.books:open', { n: open }) : null, none: NONE_YET(), tonight: tx('ui.books:tonight'),

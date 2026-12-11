@@ -39,11 +39,17 @@ import {
   type BestiaryView,
   bestiaryPages,
 } from './bestiary';
+import {
+  type LoadoutSpreadView,
+  loadoutPages,
+} from './loadout';
 
 export type { AwakeningCompendiumView } from './awakening';
 export type { BestiaryView } from './bestiary';
+export type { LoadoutSpreadView } from './loadout';
 export type { RecipeCodexView } from './recipes';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary';
+export type CrewMode = 'crew' | 'build';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
 export const SECTIONS: JournalSection[] = ['guide', 'awakening', 'asked', 'standing', 'crew'];
@@ -165,6 +171,10 @@ export interface JournalView {
   asked: AskedRowView[]; ask: number;
   peoples: PeopleSpreadView[]; people: number;
   crew: CrewPageView[]; member: number;
+  /** Crew sub-mode: crew roster or Hero Build, Flasks, Trophy Auras & Crucible Trials spread. */
+  crewMode?: CrewMode;
+  onCrewMode?(mode: CrewMode): void;
+  loadout?: LoadoutSpreadView;
   onSection(s: JournalSection): void;
   /** The Guide's chapter, the Awakening spread, or the people of the Standing spread. */
   onPage(i: number): void;
@@ -664,9 +674,17 @@ const CREW_NAME_X = CREW_HEAD_X + HEAD_SIZE + 3;
 const WORN_SLOTS: SilhouetteName[] = ['head', 'body', 'legs', 'trinket', 'trinket'];
 
 function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
+  if (v.crewMode === 'build' && v.loadout) return loadoutPages(v.loadout);
   const w = v.words;
   const col = Math.max(measure(w.level), measure(w.away));
-  const left: Node[] = [pageHeading({ x: 0, y: 0, w: PW, text: w.crew }), inkLine(0, 0, PW - 2, w.level, 'ink.faded', true)];
+  const hasBuild = Boolean(v.loadout && v.onCrewMode);
+  const left: Node[] = hasBuild
+    ? [
+      pageHeading({ x: 0, y: 0, w: 38, text: cut(w.crew, 38) }),
+      smallPill('jr.crew.build', 40, 0, 36, v.loadout!.words.buildTab, false, () => v.onCrewMode?.('build')),
+      inkLine(78, 0, PW - 80, w.level, 'ink.faded', true),
+    ]
+    : [pageHeading({ x: 0, y: 0, w: PW, text: w.crew }), inkLine(0, 0, PW - 2, w.level, 'ink.faded', true)];
   v.crew.forEach((m, i) => {
     const name = cut(m.name, PW - 2 - col - 6 - CREW_NAME_X);
     const head = (m.online ? HEADS : AWAY_HEADS)[(m.seat - 1) % 8];
@@ -687,9 +705,20 @@ function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   const ww = fig.w + 24, wh = fig.h + 12;
   if (room >= wh + 2) {
     const fx = Math.floor((ww - 2 - fig.w) / 2), fy = wh - 2 - 8 - fig.h + 1;
+    const fl = floor(0, wh - 2 - 8, ww - 2, 8, fx + Math.floor(fig.w / 2));
+    const fg = figure(fx, fy, sz, m.body, m.seat);
     left.push(frameWell({
       x: Math.floor((PW - ww) / 2), y: listEnd + 8 + Math.floor((room - wh) / 2), w: ww, h: wh, host: 'clay', floor: 'clay.sh',
-      kids: [floor(0, wh - 2 - 8, ww - 2, 8, fx + Math.floor(fig.w / 2)), figure(fx, fy, sz, m.body, m.seat)],
+      kids: [{
+        x: 0, y: 0, w: ww - 2, h: wh - 2,
+        paint: (s, live) => {
+          s.translate(fl.x, fl.y);
+          fl.paint?.(s, live);
+          s.translate(fg.x - fl.x, fg.y - fl.y);
+          fg.paint?.(s, live);
+          s.translate(-fg.x, -fg.y);
+        },
+      }],
     }));
   }
   const head = (m.online ? HEADS : AWAY_HEADS)[(m.seat - 1) % 8];
@@ -755,15 +784,18 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
 
   const inRecipes = sec === 'guide' && v.guideMode === 'recipes' && !!v.recipes;
   const inBestiary = sec === 'guide' && v.guideMode === 'bestiary' && !!v.bestiary;
+  const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
 
   const rows = inRecipes ? v.recipes!.items.length
     : inBestiary ? v.bestiary!.items.length
+    : inLoadout ? v.loadout!.trials.rows.length
     : sec === 'guide' ? v.chapters[v.chapter].steps.length
     : sec === 'awakening' ? (v.awakening ? awakeningRowCount(v.awakening, awkSpread) : 0)
     : sec === 'asked' ? entries.length
     : sec === 'crew' ? v.crew.length : 0;
   const chosen = inRecipes ? v.recipes!.row
     : inBestiary ? v.bestiary!.row
+    : inLoadout ? v.loadout!.trials.selectedIdx
     : sec === 'guide' ? v.step
     : sec === 'awakening' ? awkRow
     : sec === 'asked' ? Math.max(0, selU)
@@ -860,6 +892,9 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             v.bestiary!.onRow(j);
             const focusIdx = Math.max(0, Math.min(BESTIARY_LIST_VISIBLE - 1, j - nextScroll));
             ui.focusOn(`bst.row.${focusIdx}`, true);
+          } else if (inLoadout) {
+            v.loadout!.trials.onTrial(j);
+            ui.focusOn(`bld.trial.${j}`, true);
           } else if (sec === 'awakening') {
             v.onAwakeningRow?.(j);
             const focusIdx = awakeningIsScrolled(awkSpread) ? Math.max(0, Math.min(AWAKENING_LIST_VISIBLE - 1, j - awkScroll)) : j;
