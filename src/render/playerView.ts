@@ -1455,13 +1455,13 @@ function createSculptRig(
   wristL.add(offhandFocusMount);
 
   // Dynamic sculpted back-gear mount on upper chest back (ranger_quiver & sovereign_scabbard, clear of armor/cape/wings)
-  const backGearMount = makeJoint('backGearMount', -1.65 * PU, 3.15 * PU, -3.45 * PU);
-  backGearMount.rotation.set(0.04, Math.PI, 0, 'YXZ');
+  const backGearMount = makeJoint('backGearMount', -1.85 * PU, 3.35 * PU, -5.05 * PU);
+  backGearMount.rotation.set(-0.14, Math.PI, 0, 'YXZ');
   backGearMount.visible = false;
   chest.add(backGearMount);
 
   // Dynamic sculpted hip-carry scabbard mount on pelvis when wings are equipped (zero wing overlap)
-  const hipGearMount = makeJoint('hipGearMount', 4.45 * PU, -0.35 * PU, -0.85 * PU);
+  const hipGearMount = makeJoint('hipGearMount', 5.05 * PU, -0.35 * PU, -0.85 * PU);
   hipGearMount.rotation.set(0.46, Math.PI / 2, 0.16, 'YXZ');
   hipGearMount.visible = false;
   pelvis.add(hipGearMount);
@@ -2764,15 +2764,15 @@ export class PlayerRender {
           sculpt.backGearMount.userData.offhandKey = sculpt.backOffhandKey;
           if (sculpt.backOffhandKey === 'ranger_quiver') {
             if (hasSculptWings) {
-              sculpt.backGearMount.position.set(-2.35 * PU, 2.15 * PU, -3.65 * PU);
+              sculpt.backGearMount.position.set(-2.55 * PU, 2.35 * PU, -5.15 * PU);
             } else {
-              sculpt.backGearMount.position.set(-1.65 * PU, 3.15 * PU, -3.45 * PU);
+              sculpt.backGearMount.position.set(-1.85 * PU, 3.35 * PU, -5.05 * PU);
             }
-            sculpt.backGearMount.rotation.set(0.04, Math.PI, 0, 'YXZ');
+            sculpt.backGearMount.rotation.set(-0.14, Math.PI, 0, 'YXZ');
             sculpt.backGearMount.scale.setScalar(0.72);
           } else {
-            sculpt.backGearMount.position.set(0.35 * PU, 2.55 * PU, -3.50 * PU);
-            sculpt.backGearMount.rotation.set(0.05, Math.PI, -0.46, 'YXZ');
+            sculpt.backGearMount.position.set(0.45 * PU, 3.25 * PU, -5.15 * PU);
+            sculpt.backGearMount.rotation.set(-0.14, Math.PI, -0.46, 'YXZ');
             sculpt.backGearMount.scale.setScalar(0.70);
           }
         }
