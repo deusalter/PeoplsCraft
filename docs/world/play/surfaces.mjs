@@ -622,7 +622,9 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'cmp_s.atk', 'cmp_s.dps', 'cmp_s.def', 'cmp_s.crit', 'cmp_s.spd', 'cmp_s.hp', 'cmp_s.mana', 'cmp_s.flight', 'cmp_s.res', 'cmp_s.dmg',
   'bf_t.aura', 'bf_t.town', 'bf_t.wing', 'bf_t.mount', 'bf_t.relic',
   'bf_n.aura', 'bf_n.town', 'bf_n.wing', 'bf_n.mount', 'bf_n.relic',
-  'bf_l.aura', 'bf_l.town', 'bf_l.wing', 'bf_l.mount', 'bf_l.relic'];
+  'bf_l.aura', 'bf_l.town', 'bf_l.wing', 'bf_l.mount', 'bf_l.relic',
+  'tac_p1', 'tac_p2', 'tac_p3', 'tac_break', 'tac_wave',
+  'tac_wev.blood_eclipse', 'tac_wev.solar_flare', 'tac_wev.astral_convergence'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], buff_crit: ['{n}'], buff_hp: ['{n}'], buff_arm: ['{n}'], buff_dmg: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
   lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
   lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],
@@ -631,7 +633,7 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'
   lo_wpn_el: ['{el}'], lo_art_line: ['{art}'], lo_art_stats: ['{mul}', '{cd}', '{cost}'],
   vic_aura: ['{aura}'], vic_boss_meta: ['{n}', '{time}'], vic_trial_meta: ['{waves}', '{time}'],
   vic_trial_reward: ['{coins}', '{xp}'], vic_trial_reward_items: ['{coins}', '{xp}', '{n}'],
-  'bf_l.aura': ['{n}'], 'bf_l.relic': ['{n}'] };
+  'bf_l.aura': ['{n}'], 'bf_l.relic': ['{n}'], tac_wave: ['{n}', '{of}'] };
 /** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
 const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
   'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below',
@@ -810,8 +812,34 @@ const UI_BOOKS = {
   'ms_h.sly_all_eight': [], 'ms_h.sly_first_trial': [], 'ms_h.sly_trial_s_rank': [],
   'ms_h.asc_level_30': [], 'ms_h.asc_awakening_acts': [], 'ms_h.asc_sanctuary_trophies': [],
   'ms_h.asc_four_domains': [], 'ms_h.asc_void_vanquished': [], 'ms_h.asc_full_trophies': [],
+  enc_title: [], enc_tab: [],
+  'enc_f.all': [], 'enc_f.events': [], 'enc_f.dungeons': [], 'enc_f.trials': [], 'enc_f.realms': [],
+  'enc_head.all': [], 'enc_head.events': [], 'enc_head.dungeons': [], 'enc_head.trials': [], 'enc_head.realms': [],
+  enc_trigger_head: [], enc_rewards_head: [], enc_tip_head: [],
+  enc_tier: ['{n}'], enc_lv: ['{n}'], enc_grade: ['{g}'], enc_empty: [],
+  'enc_st.live': [], 'enc_st.clear': [], 'enc_st.seen': [], 'enc_st.unseen': [],
+  'enc_n.ev_blood_eclipse': [], 'enc_n.ev_solar_flare': [], 'enc_n.ev_astral_convergence': [],
+  'enc_n.dng_seam_catacomb': [], 'enc_n.dng_sun_reliquary': [], 'enc_n.dng_ashen_sanctum': [], 'enc_n.dng_celestial_citadel': [],
+  'enc_n.tr_meadow': [], 'enc_n.tr_hollow': [], 'enc_n.tr_rift': [], 'enc_n.tr_mythic': [], 'enc_n.tr_bossrush': [],
+  'enc_n.rlm_sky_citadels': [], 'enc_n.rlm_hollow_gate': [], 'enc_n.rlm_skyrift_portal': [],
+  'enc_r.ev_blood_eclipse': [], 'enc_r.ev_solar_flare': [], 'enc_r.ev_astral_convergence': [],
+  'enc_r.dng_seam_catacomb': [], 'enc_r.dng_sun_reliquary': [], 'enc_r.dng_ashen_sanctum': [], 'enc_r.dng_celestial_citadel': [],
+  'enc_r.tr_meadow': [], 'enc_r.tr_hollow': [], 'enc_r.tr_rift': [], 'enc_r.tr_mythic': [], 'enc_r.tr_bossrush': [],
+  'enc_r.rlm_sky_citadels': [], 'enc_r.rlm_hollow_gate': [], 'enc_r.rlm_skyrift_portal': [],
+  'enc_tr.ev_blood_eclipse': [], 'enc_tr.ev_solar_flare': [], 'enc_tr.ev_astral_convergence': [],
+  'enc_tr.dng_seam_catacomb': [], 'enc_tr.dng_sun_reliquary': [], 'enc_tr.dng_ashen_sanctum': [], 'enc_tr.dng_celestial_citadel': [],
+  'enc_tr.tr_meadow': [], 'enc_tr.tr_hollow': [], 'enc_tr.tr_rift': [], 'enc_tr.tr_mythic': [], 'enc_tr.tr_bossrush': [],
+  'enc_tr.rlm_sky_citadels': [], 'enc_tr.rlm_hollow_gate': [], 'enc_tr.rlm_skyrift_portal': [],
+  'enc_rw.ev_blood_eclipse': [], 'enc_rw.ev_solar_flare': [], 'enc_rw.ev_astral_convergence': [],
+  'enc_rw.dng_seam_catacomb': [], 'enc_rw.dng_sun_reliquary': [], 'enc_rw.dng_ashen_sanctum': [], 'enc_rw.dng_celestial_citadel': [],
+  'enc_rw.tr_meadow': [], 'enc_rw.tr_hollow': [], 'enc_rw.tr_rift': [], 'enc_rw.tr_mythic': [], 'enc_rw.tr_bossrush': [],
+  'enc_rw.rlm_sky_citadels': [], 'enc_rw.rlm_hollow_gate': [], 'enc_rw.rlm_skyrift_portal': [],
+  'enc_tp.ev_blood_eclipse': [], 'enc_tp.ev_solar_flare': [], 'enc_tp.ev_astral_convergence': [],
+  'enc_tp.dng_seam_catacomb': [], 'enc_tp.dng_sun_reliquary': [], 'enc_tp.dng_ashen_sanctum': [], 'enc_tp.dng_celestial_citadel': [],
+  'enc_tp.tr_meadow': [], 'enc_tp.tr_hollow': [], 'enc_tp.tr_rift': [], 'enc_tp.tr_mythic': [], 'enc_tp.tr_bossrush': [],
+  'enc_tp.rlm_sky_citadels': [], 'enc_tp.rlm_hollow_gate': [], 'enc_tp.rlm_skyrift_portal': [],
 };
-const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h)\./.test(k)));
+const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
 const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
   'point_at', 'ground_unvisited', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'recall_here', 'no_stone', 'way', 'at', 'at_unwalked',

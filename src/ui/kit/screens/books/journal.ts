@@ -40,6 +40,12 @@ import {
   bestiaryPages,
 } from './bestiary';
 import {
+  ENCOUNTER_FILTER_KEYS,
+  ENCOUNTER_LIST_VISIBLE,
+  type EncounterGuideView,
+  encounterGuidePages,
+} from './encounters';
+import {
   type LoadoutSpreadView,
   loadoutPages,
 } from './loadout';
@@ -65,11 +71,12 @@ import {
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
 export type { BestiaryView } from './bestiary';
+export type { EncounterGuideView } from './encounters';
 export type { LoadoutSpreadView } from './loadout';
 export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
-export type GuideMode = 'tasks' | 'recipes' | 'bestiary';
+export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters';
 export type StandingMode = 'standing' | 'town' | 'atlas';
 export type CrewMode = 'crew' | 'build' | 'milestones';
 
@@ -172,11 +179,12 @@ export interface JournalView {
   chapters: GuideChapterView[];
   /** The Guide's page open and the step chosen on it. */
   chapter: number; step: number;
-  /** Guide sub-mode: quest tasks, interactive recipe codex, or boss & elder bestiary. */
+  /** Guide sub-mode: quest tasks, interactive recipe codex, boss & elder bestiary, or world encounters guide. */
   guideMode?: GuideMode;
   onGuideMode?(mode: GuideMode): void;
   recipes?: RecipeCodexView;
   bestiary?: BestiaryView;
+  encounters?: EncounterGuideView;
   /** Awakening Compendium 7-spread data & selection state. */
   awakening?: AwakeningCompendiumView;
   awakeningSpread?: number;
@@ -267,6 +275,7 @@ function wholeSentences(text: string, w: number, lines: number): string {
 function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.guideMode === 'recipes' && v.recipes) return recipeCodexPages(v.recipes);
   if (v.guideMode === 'bestiary' && v.bestiary) return bestiaryPages(v.bestiary);
+  if (v.guideMode === 'encounters' && v.encounters) return encounterGuidePages(v.encounters);
   const ch = v.chapters[v.chapter];
   const hasRecipes = Boolean(v.recipes && v.onGuideMode);
   const hasBestiary = Boolean(v.bestiary && v.onGuideMode);
@@ -855,6 +864,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
 
   const inRecipes = sec === 'guide' && v.guideMode === 'recipes' && !!v.recipes;
   const inBestiary = sec === 'guide' && v.guideMode === 'bestiary' && !!v.bestiary;
+  const inEncounters = sec === 'guide' && v.guideMode === 'encounters' && !!v.encounters;
   const inTown = sec === 'standing' && v.standingMode === 'town' && !!v.townRoster;
   const inAtlas = sec === 'standing' && v.standingMode === 'atlas' && !!v.atlas;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
@@ -862,6 +872,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
 
   const rows = inRecipes ? v.recipes!.items.length
     : inBestiary ? v.bestiary!.items.length
+    : inEncounters ? v.encounters!.items.length
     : inTown ? v.townRoster!.rows.length
     : inAtlas ? v.atlas!.rows.length
     : inLoadout ? v.loadout!.trials.rows.length
@@ -872,6 +883,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : sec === 'crew' ? v.crew.length : 0;
   const chosen = inRecipes ? v.recipes!.row
     : inBestiary ? v.bestiary!.row
+    : inEncounters ? v.encounters!.row
     : inTown ? v.townRoster!.rowIdx
     : inAtlas ? v.atlas!.rowIdx
     : inLoadout ? v.loadout!.trials.selectedIdx
@@ -894,12 +906,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inTown || inAtlas ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inTown || inAtlas ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inTown || inAtlas ? 0
+  const at = inRecipes || inBestiary || inEncounters || inTown || inAtlas ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -955,6 +967,14 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           v.bestiary!.onFilter(next);
           return true;
         }
+        if (inEncounters && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const idx = Math.max(0, ENCOUNTER_FILTER_KEYS.indexOf(v.encounters!.filter));
+          const next = ENCOUNTER_FILTER_KEYS[(idx + dir + ENCOUNTER_FILTER_KEYS.length) % ENCOUNTER_FILTER_KEYS.length];
+          ui.cue('page');
+          v.encounters!.onFilter(next);
+          return true;
+        }
         if (inTown && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
           const idx = Math.max(0, TOWN_GROUP_KEYS.indexOf(v.townRoster!.activeGroup));
@@ -996,6 +1016,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             v.bestiary!.onRow(j);
             const focusIdx = Math.max(0, Math.min(BESTIARY_LIST_VISIBLE - 1, j - nextScroll));
             ui.focusOn(`bst.row.${focusIdx}`, true);
+          } else if (inEncounters) {
+            const curScroll = v.encounters!.scroll;
+            const nextScroll = j < curScroll ? j : j >= curScroll + ENCOUNTER_LIST_VISIBLE ? j - ENCOUNTER_LIST_VISIBLE + 1 : curScroll;
+            v.encounters!.onRow(j);
+            const focusIdx = Math.max(0, Math.min(ENCOUNTER_LIST_VISIBLE - 1, j - nextScroll));
+            ui.focusOn(`enc.row.${focusIdx}`, true);
           } else if (inTown) {
             const curScroll = v.townRoster!.scroll;
             const nextScroll = j < curScroll ? j : j >= curScroll + TOWN_LIST_VISIBLE ? j - TOWN_LIST_VISIBLE + 1 : curScroll;

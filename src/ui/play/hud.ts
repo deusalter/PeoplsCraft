@@ -406,8 +406,35 @@ export class PlayHud {
     if (g.inv?.acc) {
       for (const acc of g.inv.acc) if (acc) relicCount++;
     }
+    let tacticalBoss: Parameters<typeof hudModel>[0]['tacticalBoss'] = null;
+    if (boss && boss.def.boss) {
+      const f = Math.max(0, Math.min(1, boss.hp / Math.max(1, boss.maxHp)));
+      const phasesDef = boss.def.boss.phases;
+      let hpPhase = 0;
+      for (let i = 0; i < phasesDef.length; i++) if (f <= phasesDef[i].below) hpPhase = i;
+      const dv = this.domainViewFor(boss.def.key);
+      const domain = DOMAIN_BOSS_KEYS.has(boss.def.key) || !!dv?.active;
+      const domainPhase = dv?.active && dv.phase >= 1 ? Math.max(0, Math.floor(dv.phase) - 1) : 0;
+      const rawBoss = boss.boss as { phase?: number; posture?: number; staggered?: boolean } | null;
+      const phase = Math.max(rawBoss?.phase ?? 0, hpPhase, domainPhase);
+      const phases = Math.max(domain ? 2 : 1, phasesDef.length, phase + 1);
+      const hasExplicit = rawBoss?.posture !== undefined || rawBoss?.staggered !== undefined;
+      const staggered = hasExplicit && rawBoss?.staggered !== undefined ? !!rawBoss.staggered : this.bossStaggerT > 0;
+      const posture = Math.max(0, Math.min(1, staggered ? 1 : (rawBoss?.posture !== undefined ? rawBoss.posture : this.bossPosture)));
+      tacticalBoss = {
+        key: boss.def.key,
+        name: boss.def.boss.title ? `${boss.def.name}, ${boss.def.boss.title}` : boss.def.name,
+        hpFrac: f,
+        phase,
+        phases,
+        posture,
+        staggered,
+        domain,
+      };
+    }
     return hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, dim: g.dim, boss: boss ? boss.def.key : null,
       bossPos: boss ? { x: boss.x, z: boss.z, dim: g.dim } : null,
+      tacticalBoss,
       worldEvent: g.eventSkyView,
       weather: g.weatherView?.state ?? null,
       combatCallout: this.callout && this.callout.t > 0
@@ -736,6 +763,7 @@ export class PlayHud {
       progress: ev.progress,
       remainingSec: ev.remainingSec,
       tag: ev.tag || undefined,
+      waveTag: m.tactical.worldEvent?.waveTag || undefined,
     };
   }
 
@@ -810,7 +838,8 @@ export class PlayHud {
     const posture = showPosture
       ? Math.max(0, Math.min(1, staggered ? 1 : (rawBoss?.posture !== undefined ? rawBoss.posture : this.bossPosture)))
       : undefined;
-    const staggerLabel = tx('ui.core:boss_stagger');
+    const staggerLabel = m.tactical.boss?.staggerLabel ?? tx('ui.core:boss_stagger');
+    const phaseStageLabel = showPosture ? m.tactical.boss?.phaseLabel : undefined;
     return {
       name: b.def.boss!.title ? `${b.def.name}, ${b.def.boss!.title}` : b.def.name,
       f, was, marks, growth: m.bossMarks || undefined,
@@ -819,6 +848,7 @@ export class PlayHud {
       posture,
       staggered: showPosture && staggered ? true : undefined,
       staggerLabel: showPosture ? staggerLabel : undefined,
+      phaseStageLabel,
     };
   }
 }

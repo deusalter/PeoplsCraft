@@ -26,6 +26,7 @@ import {
   type BountyRowView,
   type CrewMode,
   type CrewPageView,
+  type EncounterGuideView,
   type GuideChapterView,
   type GuideMode,
   type JournalSection,
@@ -42,6 +43,7 @@ import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
+import { ENCOUNTER_LIST_VISIBLE } from '../kit/screens/books/encounters';
 import { RECIPE_LIST_VISIBLE } from '../kit/screens/books/recipes';
 import { type KnownEntry, type KnownSection, type KnownView, knownScreen } from '../kit/screens/books/codex';
 import { NONE_YET, carryLine } from '../models/asks';
@@ -49,6 +51,7 @@ import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import { awakeningModel } from '../models/awakening';
 import { type BestiaryFilter, bossBestiaryModel } from '../models/bossBestiary';
 import { codexModel } from '../models/codex';
+import { type EncounterCategory, encounterGuideModel } from '../models/encounterGuide';
 import { journalModel } from '../models/journal';
 import { loadoutStatsModel } from '../models/loadoutStats';
 import { type MilestoneGroup, milestonesModel } from '../models/milestones';
@@ -541,6 +544,7 @@ function buildBestiaryView(g: PlayGame, bump: () => void): BestiaryView {
       tasksTab: tx('ui.books:rcp_tab_tasks'),
       recipesTab: tx('ui.books:rcp_tab_recipes'),
       bestiaryTab: tx('ui.books:bst_tab'),
+      encountersTab: tx('ui.books:enc_tab'),
       filters: {
         all: tx('ui.books:bst_f.all'),
         story: tx('ui.books:bst_f.story'),
@@ -600,6 +604,108 @@ function buildBestiaryView(g: PlayGame, bump: () => void): BestiaryView {
     },
     onRecipesMode: () => {
       kept.guideMode = 'recipes';
+      bump();
+    },
+    onEncountersMode: () => {
+      kept.guideMode = 'encounters';
+      bump();
+    },
+  };
+}
+
+function buildEncounterGuideView(g: PlayGame, bump: () => void): EncounterGuideView {
+  const evSky = (g as { eventSkyView?: { readonly active: boolean; readonly eventId: string } }).eventSkyView;
+  const activeWorldEventId = evSky?.active ? evSky.eventId : null;
+  const m = encounterGuideModel({
+    flags: g.flags,
+    rpg: g.rpg,
+    dim: g.dim,
+    playerLevel: g.stats.level,
+    activeWorldEventId,
+    activeCategory: kept.encCat,
+  });
+  const len = m.entries.length;
+  kept.encRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.encRow)) : 0;
+  const maxScroll = Math.max(0, len - ENCOUNTER_LIST_VISIBLE);
+  kept.encScroll = Math.max(0, Math.min(maxScroll, kept.encScroll));
+
+  const clearedTally = kept.encCat === 'all'
+    ? `${m.counts.cleared}/${m.counts.all}`
+    : `${m.entries.filter((e) => e.cleared).length}/${m.entries.length}`;
+
+  const filter = kept.encCat;
+  return {
+    filter,
+    row: kept.encRow,
+    scroll: kept.encScroll,
+    items: m.entries.map((e) => ({
+      id: e.id,
+      category: e.category,
+      name: e.name,
+      realmLabel: e.realmLabel,
+      tier: e.tier,
+      tierTag: e.tierTag,
+      levelTag: tx('ui.books:enc_lv', { n: e.recommendedLevel }),
+      recommendedLevel: e.recommendedLevel,
+      triggerHint: e.triggerHint,
+      rewardSummary: e.rewardSummary,
+      tacticalTip: e.tacticalTip,
+      discovered: e.discovered,
+      cleared: e.cleared,
+      clearCount: e.clearCount,
+      bestGrade: e.bestGrade,
+      gradeTag: e.bestGrade ? tx('ui.books:enc_grade', { g: e.bestGrade }) : null,
+      activeNow: e.activeNow,
+      statusTag: e.statusTag,
+    })),
+    words: {
+      title: tx('ui.books:enc_title'),
+      bestiaryTab: tx('ui.books:bst_tab'),
+      tasksTab: tx('ui.books:rcp_tab_tasks'),
+      filters: {
+        all: tx('ui.books:enc_f.all'),
+        events: tx('ui.books:enc_f.events'),
+        dungeons: tx('ui.books:enc_f.dungeons'),
+        trials: tx('ui.books:enc_f.trials'),
+        realms: tx('ui.books:enc_f.realms'),
+      },
+      filterHead: {
+        all: tx('ui.books:enc_head.all'),
+        events: tx('ui.books:enc_head.events'),
+        dungeons: tx('ui.books:enc_head.dungeons'),
+        trials: tx('ui.books:enc_head.trials'),
+        realms: tx('ui.books:enc_head.realms'),
+      },
+      clearedTally,
+      triggerHead: tx('ui.books:enc_trigger_head'),
+      rewardsHead: tx('ui.books:enc_rewards_head'),
+      tipHead: tx('ui.books:enc_tip_head'),
+      emptyFilter: tx('ui.books:enc_empty'),
+      moreAbove: tx('ui.books:more_above'),
+      moreBelow: tx('ui.books:more_below'),
+    },
+    onFilter: (f) => {
+      kept.encCat = f;
+      kept.encRow = 0;
+      kept.encScroll = 0;
+      bump();
+    },
+    onRow: (i) => {
+      kept.encRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.encRow < kept.encScroll) kept.encScroll = kept.encRow;
+      else if (kept.encRow >= kept.encScroll + ENCOUNTER_LIST_VISIBLE) kept.encScroll = kept.encRow - ENCOUNTER_LIST_VISIBLE + 1;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.encScroll = Math.max(0, Math.min(maxScroll, kept.encScroll + d));
+      bump();
+    },
+    onBestiaryMode: () => {
+      kept.guideMode = 'bestiary';
+      bump();
+    },
+    onTasksMode: () => {
+      kept.guideMode = 'tasks';
       bump();
     },
   };
@@ -1064,6 +1170,7 @@ const kept = {
   msGroup: 'all' as MilestoneGroup, msRow: 0, msScroll: 0,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
   bstFilter: 'all' as BestiaryFilter, bstRow: 0, bstScroll: 0, bstDrop: 0, bstDropScroll: 0,
+  encCat: 'all' as EncounterCategory, encRow: 0, encScroll: 0,
   ask: 0, bountyIdx: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1,
   awkSpread: -1, awkRow: 0, awkScroll: 0, awkSkillEl: 'all' as CompendiumElementFilter,
   awkBossTab: 'bosses' as CompendiumBossTab, awkTrophyCat: 'all' as TrophyFilter,
@@ -1097,6 +1204,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const town = buildTownView(g);
   const recipes = buildRecipesView(g, bump);
   const bestiary = buildBestiaryView(g, bump);
+  const encounters = buildEncounterGuideView(g, bump);
   const townRoster = buildTownRosterView(g, bump);
   const atlas = buildAtlasView(g, bump);
   const loadout = buildLoadoutView(g, bump);
@@ -1174,6 +1282,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     onGuideMode: (mode) => { kept.guideMode = mode; bump(); },
     recipes,
     bestiary,
+    encounters,
     awakening: awk.view, awakeningSpread: kept.awkSpread, awakeningRow: kept.awkRow, awakeningScroll: kept.awkScroll,
     onAwakeningRow: (i) => {
       const len = awakeningRowCount(awk.view, kept.awkSpread);

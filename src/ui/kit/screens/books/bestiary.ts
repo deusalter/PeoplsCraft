@@ -56,6 +56,7 @@ export interface BestiaryWords {
   tasksTab: string;
   recipesTab: string;
   bestiaryTab: string;
+  encountersTab?: string;
   filters: Record<BestiaryFilterKey, string>;
   filterHead: Record<BestiaryFilterKey, string>;
   defeatedTally: string;
@@ -83,6 +84,7 @@ export interface BestiaryView {
   onDropScroll(d: number): void;
   onTasksMode(): void;
   onRecipesMode(): void;
+  onEncountersMode?(): void;
 }
 
 const PW = PAGE_TEXT.w;
@@ -105,6 +107,32 @@ const RARITY_ACCENTS: readonly Colour[] = [
 
 function rule(y: number): Node {
   return { x: 0, y, w: PW, h: 1, paint: (s) => s.fill(0, 0, PW, 1, 'clay.sh') };
+}
+
+/** Normalize text to the exact glyph set supported by SMALL (ASCII uppercase/digits + basic punctuation, zero tofu). */
+function cleanSmall(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\|/g, '/')
+    .replace(/;/g, ',')
+    .replace(/&/g, '+')
+    .replace(/…/g, '...')
+    .replace(/[^A-Za-z0-9 :.,\-+/%'()!?]/g, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+}
+
+/** Truncate text for SMALL font using pure ASCII `...` (SMALL has no Unicode ellipsis glyph). */
+function cutSmall(text: string, maxW: number): string {
+  const clean = cleanSmall(text);
+  if (measure(clean, SMALL) <= maxW) return clean;
+  const dots = '...';
+  const dotsW = measure(dots, SMALL);
+  if (dotsW > maxW) return '';
+  let out = clean;
+  while (out.length > 0 && measure(out.trimEnd(), SMALL) + dotsW > maxW) out = out.slice(0, -1);
+  return out.trimEnd().replace(/[,:\s/-]+$/, '') + dots;
 }
 
 function scrollArrow(id: string, x: number, y: number, d: -1 | 1, says: string, onPress: () => void): Node {
@@ -132,10 +160,22 @@ export function bestiaryPages(v: BestiaryView): { left: Node[]; right: Node[] } 
   const tallyW = measure(w.defeatedTally);
   const anyDefeated = w.defeatedTally.length > 0 && !w.defeatedTally.startsWith('0/');
 
+  const hasEncounters = Boolean(v.onEncountersMode && w.encountersTab);
+  const topHeader: Node[] = hasEncounters
+    ? [
+      pageHeading({ x: 0, y: 0, w: 40, text: cut(w.title, 40) }),
+      smallPill('bst.mode.tasks', 42, 0, 24, cutSmall(w.tasksTab, 20), false, () => v.onTasksMode()),
+      smallPill('bst.mode.recipes', 68, 0, 31, cutSmall(w.recipesTab, 27), false, () => v.onRecipesMode()),
+      smallPill('bst.mode.encounters', 100, 0, 26, cutSmall(w.encountersTab!, 22), false, () => v.onEncountersMode?.()),
+    ]
+    : [
+      pageHeading({ x: 0, y: 0, w: 54, text: cut(w.title, 54) }),
+      smallPill('bst.mode.tasks', 56, 0, 34, cutSmall(w.tasksTab, 30), false, () => v.onTasksMode()),
+      smallPill('bst.mode.recipes', 92, 0, 34, cutSmall(w.recipesTab, 30), false, () => v.onRecipesMode()),
+    ];
+
   const left: Node[] = [
-    pageHeading({ x: 0, y: 0, w: 54, text: cut(w.title, 54) }),
-    smallPill('bst.mode.tasks', 56, 0, 34, w.tasksTab, false, () => v.onTasksMode()),
-    smallPill('bst.mode.recipes', 92, 0, 34, w.recipesTab, false, () => v.onRecipesMode()),
+    ...topHeader,
     // Row 1: All (0..28) | Story 8 (30..76) | Domain 5 (78..126)
     smallPill('bst.cat.all', 0, 14, 28, w.filters.all, v.filter === 'all', () => v.onFilter('all'), { tip: w.filterHead.all }),
     smallPill('bst.cat.story', 30, 14, 46, w.filters.story, v.filter === 'story', () => v.onFilter('story'), { tip: w.filterHead.story }),
