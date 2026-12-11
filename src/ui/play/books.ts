@@ -54,6 +54,7 @@ import {
   journalScreen,
 } from '../kit/screens/books/journal';
 import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
+import type { AtelierSpreadView } from '../kit/screens/books/atelier';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -186,6 +187,16 @@ import { mainTree, skillsModel } from '../models/skills';
 import { type TownRosterGroup, townRosterModel } from '../models/townRoster';
 import { type TrophyFilter, trophyHallModel } from '../models/trophyHall';
 import { type AtlasRealmGroup, waystoneTravelModel } from '../models/waystoneTravel';
+import {
+  arcTethersModel,
+  getWorkshopsTethersRev,
+  getWorkshopsTethersState,
+  guildWorkshopsModel,
+  selectArcTether,
+  selectWorkshop,
+  setTetherElementFilter,
+  setWorkshopFilter,
+} from '../models/workshopsTethersGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1588,6 +1599,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       expeditionsTab: tx('ui.books:ex_tab'),
       vaultsTab: tx('ui.books:vt_tab'),
       sanctumTab: tx('ui.books:sn_tab'),
+      atelierTab: tx('ui.books:at_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1640,6 +1652,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onSanctumMode: () => {
       kept.standingMode = 'sanctum';
+      bump();
+    },
+    onAtelierMode: () => {
+      kept.standingMode = 'atelier';
       bump();
     },
     onGroup: (grp) => {
@@ -2525,6 +2541,121 @@ function buildSanctumView(g: PlayGame, bump: () => void): SanctumSpreadView {
   };
 }
 
+function buildAtelierView(g: PlayGame, bump: () => void): AtelierSpreadView {
+  const st = getWorkshopsTethersState();
+  const filter = st.workshopFilter;
+  const townTier = Math.max(1, Math.min(5, Math.floor(g.rpg.town?.rank ?? 1)));
+  const wm = guildWorkshopsModel({
+    flags: g.flags,
+    dim: g.dim,
+    townTier,
+    filter,
+    selectedWorkshopId: st.selectedWorkshopId,
+    onFilter: (f) => {
+      setWorkshopFilter(f);
+      bump();
+    },
+    onSelectWorkshop: (id) => {
+      selectWorkshop(id);
+      bump();
+    },
+  });
+  const tm = arcTethersModel({
+    flags: g.flags,
+    elementFilter: st.tetherFilter,
+    selectedTetherId: st.selectedTetherId,
+    onElementFilter: (el) => {
+      setTetherElementFilter(el);
+      bump();
+    },
+    onSelectTether: (id) => {
+      selectArcTether(id);
+      bump();
+    },
+  });
+
+  return {
+    workshopFilter: wm.filter,
+    workshops: wm.entries.map((ws) => ({
+      id: ws.id,
+      name: ws.name,
+      tierLevel: ws.tierLevel,
+      tierLabel: ws.tierLabel,
+      specialty: ws.specialty,
+      built: ws.built,
+      statusLabel: ws.statusLabel,
+      selected: ws.selected,
+      actionLabel: ws.actionLabel,
+      accent: ws.accent,
+    })),
+    workshopShortTally: wm.shortTally,
+    workshopTally: wm.tallyText,
+    selectedWorkshopId: wm.selectedWorkshopId,
+    tetherFilter: tm.elementFilter,
+    tethers: tm.entries.map((th) => ({
+      id: th.id,
+      element: th.element,
+      name: th.name,
+      effectSummary: th.effectSummary,
+      severRule: th.severRule,
+      rangeText: th.rangeText,
+      source: th.source,
+      sourceLabel: th.sourceLabel,
+      mastered: th.mastered,
+      selected: th.selected,
+      accent: th.accent,
+    })),
+    tetherTally: tm.tallyText,
+    selectedTetherId: tm.selectedTetherId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      vaultsTab: tx('ui.books:vt_tab'),
+      sanctumTab: tx('ui.books:at_tab_camps'),
+      atelierTab: tx('ui.books:at_tab'),
+      leftTitle: tx('ui.books:at_left_title'),
+      rightTitle: tx('ui.books:at_right_title'),
+      workshopFilters: {
+        all: tx('ui.books:at_wf_all'),
+        built: tx('ui.books:at_wf_built'),
+        blueprint: tx('ui.books:at_wf_blueprint'),
+      },
+      tetherFilters: {
+        all: tx('ui.books:at_tf_all'),
+        solar: tx('ui.books:at_tf_solar'),
+        frost: tx('ui.books:at_tf_frost'),
+        storm: tx('ui.books:at_tf_storm'),
+        void: tx('ui.books:at_tf_void'),
+      },
+      emptyWorkshop: tx('ui.books:at_ws_empty'),
+      emptyTether: tx('ui.books:at_th_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onVaultsMode: () => {
+      kept.standingMode = 'vaults';
+      bump();
+    },
+    onSanctumMode: () => {
+      kept.standingMode = 'sanctum';
+      bump();
+    },
+    onWorkshopFilter: (f) => {
+      wm.onFilter(f);
+    },
+    onSelectWorkshop: (id) => {
+      wm.onSelectWorkshop(id);
+    },
+    onTetherFilter: (el) => {
+      tm.onElementFilter(el);
+    },
+    onSelectTether: (id) => {
+      tm.onSelectTether(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -2586,6 +2717,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const expeditions = buildExpeditionsView(g, bump);
   const vaults = buildVaultsWardsView(g, bump);
   const sanctum = buildSanctumView(g, bump);
+  const atelier = buildAtelierView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -2695,6 +2827,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     expeditions,
     vaults,
     sanctum,
+    atelier,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -2744,7 +2877,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
