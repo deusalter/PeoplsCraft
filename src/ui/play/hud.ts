@@ -28,6 +28,7 @@ import type { CompassMark, Member, ReadoutOpts } from '../kit/parts/plates';
 import { type CombatCalloutKind, type HudView, type StateFrame, type ToastView, type WorldEventHud, hudScreen } from '../kit/screens/play/hudview';
 import { hudModel } from '../models/hud';
 import { statesModel } from '../models/states';
+import type { BossVictoryInput, TrialVictoryInput, VictoryCardInput } from '../models/victoryCard';
 import { type Floater, chatEntry, chatLines, floatTone, rosterMount, worldMarks } from './crew';
 import type { PlayGame } from './game';
 import type { PlayHost } from './host';
@@ -179,6 +180,7 @@ export class PlayHud {
   private pq = [0, 0, 0]; private bossKey = ''; private bossWas = 0; private bossLastF = 1; private bossHoldT = 0;
   private bossPosture = 0; private bossPostureHoldT = 0; private bossStaggerT = 0; private wasBossStaggered = false;
   private callout: { kind: CombatCalloutKind; t: number; max: number; combo: number; chainT: number } | null = null;
+  private victory: { input: VictoryCardInput; t: number; max: number } | null = null;
 
   constructor(private g: HudGame, private host: PlayHost) {
     const so = this.social;
@@ -306,6 +308,16 @@ export class PlayHud {
     const combo = this.callout && this.callout.chainT > 0 ? Math.min(99, this.callout.combo + 1) : 1;
     this.callout = { kind, t: max, max, combo, chainT: 4.5 };
   }
+  /** Display a Boss Slain victory celebration card on the HUD. */
+  showBossVictory(input: Omit<BossVictoryInput, 'kind'>): void {
+    const max = 5.5;
+    this.victory = { input: { ...input, kind: 'boss' }, t: max, max };
+  }
+  /** Display a Crucible Trial Cleared victory celebration card on the HUD. */
+  showTrialVictory(input: Omit<TrialVictoryInput, 'kind'>): void {
+    const max = 5.5;
+    this.victory = { input: { ...input, kind: 'trial' }, t: max, max };
+  }
 
   // ---- every frame
 
@@ -339,6 +351,10 @@ export class PlayHud {
       this.callout.t = Math.max(0, this.callout.t - dt);
       this.callout.chainT = Math.max(0, this.callout.chainT - dt);
       if (this.callout.t <= 0 && this.callout.chainT <= 0) this.callout = null;
+    }
+    if (this.victory) {
+      this.victory.t = Math.max(0, this.victory.t - dt);
+      if (this.victory.t <= 0) this.victory = null;
     }
     // the site's line waits out a banner: the two stand in one band, one at a time
     if (this.sightT > 0 && !this.banners.length) { this.sightT -= bandDt; if (this.sightT <= 0) this.sightText = null; }
@@ -383,6 +399,9 @@ export class PlayHud {
       combatCallout: this.callout && this.callout.t > 0
         ? { kind: this.callout.kind, remaining: this.callout.t / Math.max(0.01, this.callout.max), combo: this.callout.combo }
         : null,
+      victoryCard: this.victory && this.victory.t > 0
+        ? { ...this.victory.input, remaining: this.victory.t / Math.max(0.01, this.victory.max) }
+        : null,
       listen: { now, mobs: g.ents.mobs, world: g.world as never, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
   }
 
@@ -413,9 +432,12 @@ export class PlayHud {
     const cbSig = this.callout && this.callout.t > 0
       ? `${this.callout.kind}:${this.callout.combo}:${Math.round((this.callout.t / Math.max(0.01, this.callout.max)) * 20)}`
       : '';
+    const vcSig = this.victory && this.victory.t > 0
+      ? `${this.victory.input.kind}:${this.victory.input.kind === 'boss' ? this.victory.input.bossKey : this.victory.input.tierKey}:${Math.round((this.victory.t / Math.max(0.01, this.victory.max)) * 20)}`
+      : '';
     return [
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
-      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig, cbSig,
+      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig, cbSig, vcSig,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.total}:${g.awakening.next}` : '',
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
@@ -445,6 +467,19 @@ export class PlayHud {
       weather: m.weather ? { kind: m.weather.kind, label: m.weather.label, shortLabel: m.weather.shortLabel, intensity: m.weather.intensity, severe: m.weather.severe } : null,
       combatCallout: m.combatCallout
         ? { kind: m.combatCallout.kind, label: m.combatCallout.label, shortLabel: m.combatCallout.shortLabel, remaining: m.combatCallout.remaining, combo: m.combatCallout.combo }
+        : null,
+      victoryCard: !this.roster.shown && m.victoryCard
+        ? {
+            kind: m.victoryCard.kind,
+            headerTag: m.victoryCard.headerTag,
+            title: m.victoryCard.title,
+            subtitle: m.victoryCard.subtitle,
+            detailLine: m.victoryCard.detailLine,
+            badge: m.victoryCard.badge,
+            gradeLetter: m.victoryCard.gradeLetter,
+            accent: m.victoryCard.accent,
+            remaining: m.victoryCard.remaining,
+          }
         : null,
       look: st.dead ? null : this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,

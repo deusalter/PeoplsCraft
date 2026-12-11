@@ -21,6 +21,7 @@ import {
 } from '../kit/screens/books/awakening';
 import {
   type AskedRowView,
+  type AtlasSpreadView,
   type BestiaryView,
   type BountyRowView,
   type CrewMode,
@@ -31,9 +32,11 @@ import {
   type JournalView,
   type LoadoutSpreadView,
   type RecipeCodexView,
+  type StandingMode,
   type TownBoardView,
   journalScreen,
 } from '../kit/screens/books/journal';
+import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
 import { RECIPE_LIST_VISIBLE } from '../kit/screens/books/recipes';
 import { type KnownEntry, type KnownSection, type KnownView, knownScreen } from '../kit/screens/books/codex';
@@ -48,6 +51,7 @@ import { RECIPE_CATEGORIES, type RecipeCategory, recipeCodexModel } from '../mod
 import { skillDeckModel } from '../models/skillDeck';
 import { mainTree, skillsModel } from '../models/skills';
 import { type TrophyFilter, trophyHallModel } from '../models/trophyHall';
+import { type AtlasRealmGroup, waystoneTravelModel } from '../models/waystoneTravel';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -727,10 +731,136 @@ function buildLoadoutView(g: PlayGame, bump: () => void): LoadoutSpreadView {
   };
 }
 
+function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
+  const m = waystoneTravelModel({
+    dim: g.dim,
+    flags: g.flags,
+    rpg: g.rpg,
+    playerLevel: g.stats.level,
+    waystoneCharges: g.inv.count('waystone_charge'),
+    recallStones: g.inv.count('recall_stone'),
+    activeGroup: kept.atlGroup,
+  });
+  const len = m.entries.length;
+  kept.atlRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.atlRow)) : 0;
+  const maxScroll = Math.max(0, len - ATLAS_LIST_VISIBLE);
+  kept.atlScroll = Math.max(0, Math.min(maxScroll, kept.atlScroll));
+
+  return {
+    activeGroup: m.activeGroup,
+    rows: m.entries.map((d) => ({
+      id: d.id,
+      name: d.name,
+      realmLabel: d.realmLabel,
+      summary: d.summary,
+      powerLabel: d.powerLabel,
+      tier: d.tier,
+      bossName: d.bossName,
+      bossDefeated: d.bossDefeated,
+      discovered: d.discovered,
+      unlocked: d.unlocked,
+      activeRealm: d.activeRealm,
+      waystoneLinked: d.waystoneLinked,
+      travelReady: d.travelReady,
+    })),
+    rowIdx: kept.atlRow,
+    scroll: kept.atlScroll,
+    tallyText: tx('ui.books:atl_tally', {
+      open: m.counts.unlocked,
+      total: m.counts.all,
+      def: m.counts.bossesDefeated,
+      bosses: m.counts.bossesTotal,
+    }),
+    chargesText: tx('ui.books:atl_charges', {
+      ws: m.waystoneCharges,
+      free: m.freeCharges,
+      rec: m.recallStones,
+    }),
+    words: {
+      title: tx('ui.books:atl_title'),
+      standingTab: tx('ui.books:atl_tab_standing'),
+      atlasTab: tx('ui.books:atl_tab'),
+      groupLabels: {
+        all: tx('ui.books:atl_g.all'),
+        overworld: tx('ui.books:atl_g.overworld'),
+        dungeons: tx('ui.books:atl_g.dungeons'),
+        hollow: tx('ui.books:atl_g.hollow'),
+        islands: tx('ui.books:atl_g.islands'),
+        domains: tx('ui.books:atl_g.domains'),
+      },
+      hereTag: tx('ui.books:atl_here'),
+      unlockedTag: tx('ui.books:atl_unlocked'),
+      lockedTag: tx('ui.books:atl_locked'),
+      linkedTag: tx('ui.books:atl_linked'),
+      bossSlainTag: tx('ui.books:atl_boss_slain'),
+      bossLiveTag: tx('ui.books:atl_boss_live'),
+      travelBtn: tx('ui.books:atl_travel'),
+      travelLocked: tx('ui.books:atl_travel_locked'),
+      emptyText: tx('ui.books:atl_empty'),
+    },
+    onStandingMode: () => {
+      kept.standingMode = 'standing';
+      bump();
+    },
+    onGroup: (grp) => {
+      kept.atlGroup = grp;
+      kept.atlRow = 0;
+      kept.atlScroll = 0;
+      bump();
+    },
+    onRow: (i) => {
+      kept.atlRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.atlRow < kept.atlScroll) kept.atlScroll = kept.atlRow;
+      else if (kept.atlRow >= kept.atlScroll + ATLAS_LIST_VISIBLE) kept.atlScroll = kept.atlRow - ATLAS_LIST_VISIBLE + 1;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.atlScroll = Math.max(0, Math.min(maxScroll, kept.atlScroll + d));
+      bump();
+    },
+    onTravel: (destId) => {
+      const dest = m.all.find((d) => d.id === destId);
+      if (!dest || !dest.travelReady) return;
+      if (dest.id === 'hearth_sanctuary') {
+        if (dest.coords) {
+          g.session?.send({
+            t: 'travel',
+            to: {
+              kind: 'town',
+              dim: dest.dim,
+              x: Math.round(dest.coords[0]),
+              y: Math.round(dest.coords[1]),
+              z: Math.round(dest.coords[2]),
+            },
+          });
+        } else {
+          g.session?.send({ t: 'travel', to: { kind: 'home' } });
+        }
+      } else if (dest.coords) {
+        g.session?.send({
+          t: 'travel',
+          to: {
+            kind: 'waystone',
+            dim: dest.dim,
+            x: Math.round(dest.coords[0]),
+            y: Math.round(dest.coords[1]),
+            z: Math.round(dest.coords[2]),
+          },
+        });
+      } else {
+        g.session?.send({ t: 'travel' });
+      }
+      bump();
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
   guideMode: 'tasks' as GuideMode,
+  standingMode: 'standing' as StandingMode,
+  atlGroup: 'all' as AtlasRealmGroup, atlRow: 0, atlScroll: 0,
   crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
   bstFilter: 'all' as BestiaryFilter, bstRow: 0, bstScroll: 0, bstDrop: 0, bstDropScroll: 0,
@@ -767,6 +897,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const town = buildTownView(g);
   const recipes = buildRecipesView(g, bump);
   const bestiary = buildBestiaryView(g, bump);
+  const atlas = buildAtlasView(g, bump);
   const loadout = buildLoadoutView(g, bump);
 
   const asked: AskedRowView[] = m.asked.map((a) => {
@@ -858,7 +989,11 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     onBountyChoose: (i) => { kept.bountyIdx = i; bump(); },
     onBountyAction: (act, id) => { g.session?.send({ t: 'bounty', act, ...(id ? { id } : {}) }); bump(); },
     tonight: [...m.tonight, ...sitsAgreed(g.clock, m.tonight)].slice(0, 2).map((t) => tx('ui.books:tonight_stone', { stone: t.stone, sitter: t.sitter })),
-    asked, ask: kept.ask, peoples, people: kept.people, crew, member: kept.member,
+    asked, ask: kept.ask, peoples, people: kept.people,
+    standingMode: kept.standingMode,
+    onStandingMode: (mode) => { kept.standingMode = mode; bump(); },
+    atlas,
+    crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
     loadout,
@@ -903,7 +1038,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.elders}|${r.progress}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

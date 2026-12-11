@@ -614,13 +614,17 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'wx.rain', 'wx.storm', 'wx.blizzard', 'wx.ashfall', 'wx.rift_squall', 'wx.dust_squall', 'wx.petal_drift',
   'wx_s.rain', 'wx_s.storm', 'wx_s.blizzard', 'wx_s.ashfall', 'wx_s.rift_squall', 'wx_s.dust_squall', 'wx_s.petal_drift',
   'cb.parry', 'cb.dodge', 'cb.stagger', 'cb.resonance',
-  'cb_s.parry', 'cb_s.dodge', 'cb_s.stagger', 'cb_s.resonance'];
+  'cb_s.parry', 'cb_s.dodge', 'cb_s.stagger', 'cb_s.resonance',
+  'vic_story_boss', 'vic_domain_boss', 'vic_trial_clear', 'vic_aura',
+  'vic_boss_meta', 'vic_trial_meta', 'vic_trial_reward', 'vic_trial_reward_items'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], buff_crit: ['{n}'], buff_hp: ['{n}'], buff_arm: ['{n}'], buff_dmg: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
   lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
   lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],
   lo_wing_fly: ['{sec}', '{spd}'], lo_wing_short: ['{tier}', '{sec}'],
   lo_echo_pulse: ['{sec}', '{range}'], lo_echo_dmg: ['{n}'], lo_echo_chain: ['{n}'], lo_echo_heal: ['{n}'], lo_echo_arm: ['{n}'], lo_echo_res: ['{n}'],
-  lo_wpn_el: ['{el}'], lo_art_line: ['{art}'], lo_art_stats: ['{mul}', '{cd}', '{cost}'] };
+  lo_wpn_el: ['{el}'], lo_art_line: ['{art}'], lo_art_stats: ['{mul}', '{cd}', '{cost}'],
+  vic_aura: ['{aura}'], vic_boss_meta: ['{n}', '{time}'], vic_trial_meta: ['{waves}', '{time}'],
+  vic_trial_reward: ['{coins}', '{xp}'], vic_trial_reward_items: ['{coins}', '{xp}', '{n}'] };
 /** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
 const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
   'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below',
@@ -736,8 +740,28 @@ const UI_BOOKS = {
   bld_lv: ['{n}'], bld_wing_sub: ['{sec}', '{spd}'], bld_wing_hover: ['{sec}', '{spd}'], bld_clears: ['{n}'],
   'bld_tmp.honed': [], 'bld_tmp.tempered': [], 'bld_tmp.resonant': [], 'bld_tmp.ascended': [], 'bld_tmp.star_forged': [],
   'bld_cap.sunder_edge': [], 'bld_cap.astral_echo': [], 'bld_cap.pierce_cascade': [], 'bld_cap.twin_spirit': [],
+  atl_title: [], atl_tab: [], atl_tab_standing: [],
+  'atl_g.all': [], 'atl_g.overworld': [], 'atl_g.dungeons': [], 'atl_g.hollow': [], 'atl_g.islands': [], 'atl_g.domains': [],
+  'atl_dim.0': [], 'atl_dim.1': [], 'atl_dim.2': [],
+  atl_power: ['{t}', '{lv}'],
+  atl_tally: ['{open}', '{total}', '{def}', '{bosses}'],
+  atl_charges: ['{ws}', '{free}', '{rec}'],
+  atl_here: [], atl_unlocked: [], atl_locked: [], atl_linked: [],
+  atl_boss_slain: [], atl_boss_live: [], atl_travel: [], atl_travel_locked: [], atl_empty: [],
+  'atl_d.hearth_sanctuary': [], 'atl_d.altar_colossus': [], 'atl_d.altar_maw': [],
+  'atl_d.altar_warden': [], 'atl_d.altar_regent': [], 'atl_d.altar_cairn': [],
+  'atl_d.dng_seam_catacomb': [], 'atl_d.dng_sun_reliquary': [], 'atl_d.dng_ashen_sanctum': [], 'atl_d.dng_celestial_citadel': [],
+  'atl_d.hollow_gate': [], 'atl_d.hollow_sporemother': [], 'atl_d.hollow_brimstone': [],
+  'atl_d.islands_sky_citadel': [], 'atl_d.islands_luminarch': [], 'atl_d.islands_astral_monolith': [],
+  'atl_d.dom_moonsword': [], 'atl_d.dom_tempest': [], 'atl_d.dom_frost': [], 'atl_d.dom_solar': [], 'atl_d.dom_void': [],
+  'atl_s.hearth_sanctuary': [], 'atl_s.altar_colossus': [], 'atl_s.altar_maw': [],
+  'atl_s.altar_warden': [], 'atl_s.altar_regent': [], 'atl_s.altar_cairn': [],
+  'atl_s.dng_seam_catacomb': [], 'atl_s.dng_sun_reliquary': [], 'atl_s.dng_ashen_sanctum': [], 'atl_s.dng_celestial_citadel': [],
+  'atl_s.hollow_gate': [], 'atl_s.hollow_sporemother': [], 'atl_s.hollow_brimstone': [],
+  'atl_s.islands_sky_citadel': [], 'atl_s.islands_luminarch': [], 'atl_s.islands_astral_monolith': [],
+  'atl_s.dom_moonsword': [], 'atl_s.dom_tempest': [], 'atl_s.dom_frost': [], 'atl_s.dom_solar': [], 'atl_s.dom_void': [],
 };
-const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum)\./.test(k)));
+const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
 const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
   'point_at', 'ground_unvisited', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'recall_here', 'no_stone', 'way', 'at', 'at_unwalked',

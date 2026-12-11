@@ -147,5 +147,13 @@
  "ui.core:cb_s.parry": "PARRY",
  "ui.core:cb_s.dodge": "DODGE",
  "ui.core:cb_s.stagger": "BREAK",
- "ui.core:cb_s.resonance": "RESONANCE"
+ "ui.core:cb_s.resonance": "RESONANCE",
+ "ui.core:vic_story_boss": "BOSS SLAIN",
+ "ui.core:vic_domain_boss": "DOMAIN BOSS SLAIN",
+ "ui.core:vic_trial_clear": "CRUCIBLE CLEARED",
+ "ui.core:vic_aura": "Trophy Aura: {aura}",
+ "ui.core:vic_boss_meta": "Kills: {n} | Time: {time}",
+ "ui.core:vic_trial_meta": "Waves: {waves} | Time: {time}",
+ "ui.core:vic_trial_reward": "+{coins} lees | +{xp} XP",
+ "ui.core:vic_trial_reward_items": "+{coins} lees | +{xp} XP | {n} drops"
 }
