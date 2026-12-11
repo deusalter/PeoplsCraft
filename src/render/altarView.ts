@@ -229,13 +229,13 @@ export const MONUMENT_THEMES: Readonly<Record<MonumentKind, MonumentTheme>> = {
     bossIndex: 0,
     flagKey: null,
     label: 'Cleft-Moon Obelisk',
-    stoneBase: [0.032, 0.024, 0.055],
-    stoneRim: [0.30, 0.10, 0.26],
-    metalBase: [0.09, 0.04, 0.13],
-    metalRim: [0.54, 0.16, 0.38],
+    stoneBase: [0.085, 0.068, 0.135],
+    stoneRim: [0.56, 0.28, 0.58],
+    metalBase: [0.18, 0.11, 0.26],
+    metalRim: [0.88, 0.44, 0.78],
     coreDark: [0.035, 0.012, 0.048],
     primaryHdr: [1.74, 0.28, 0.66],
-    secondaryHdr: [1.18, 0.30, 1.76],
+    secondaryHdr: [1.18, 0.30, 1.74],
     defeatedHdr: [0.56, 0.50, 0.62],
   },
 };
@@ -721,6 +721,7 @@ interface AltarAssets {
   // Cleft-Moon Obelisk (`seam_beacon`)
   beaconCollar: THREE.BufferGeometry;
   beaconCleat: THREE.BufferGeometry;
+  beaconHaloRing: THREE.BufferGeometry;
   beaconCrescentUpper: THREE.BufferGeometry;
   beaconCrescentLower: THREE.BufferGeometry;
   beaconCleftFrame: THREE.BufferGeometry;
@@ -781,6 +782,8 @@ interface PylonSlotGroup {
 
 interface BeaconSlotGroup {
   root: THREE.Group;
+  haloGroup: THREE.Group;
+  haloDisc: THREE.Mesh;
   crescentGroup: THREE.Group;
   upperHalf: THREE.Group;
   lowerHalf: THREE.Group;
@@ -1265,6 +1268,7 @@ export class AltarView {
     slot.beacon.root.visible = isBeacon;
 
     const maxHdr = isPylon ? WAYSTONE_CORE_MAX_HDR : ALTAR_MAX_HDR;
+    const sealMaxHdr = isPylon || isBeacon ? WAYSTONE_CORE_MAX_HDR : ALTAR_MAX_HDR;
 
     // Seed initial colors strictly clamped to HDR cap
     setClampedRGB(slot.primaryHdrMat.color, theme.primaryHdr[0], theme.primaryHdr[1], theme.primaryHdr[2], maxHdr);
@@ -1273,11 +1277,11 @@ export class AltarView {
     setClampedRGB(slot.secondaryCrystalMat.color, theme.secondaryHdr[0], theme.secondaryHdr[1], theme.secondaryHdr[2], maxHdr);
 
     const u = slot.sealShaderMat.uniforms;
-    setClampedRGB(u.uCoreColor.value, theme.coreDark[0], theme.coreDark[1], theme.coreDark[2], maxHdr);
-    setClampedRGB(u.uPrimaryColor.value, theme.primaryHdr[0], theme.primaryHdr[1], theme.primaryHdr[2], maxHdr);
-    setClampedRGB(u.uSecondaryColor.value, theme.secondaryHdr[0], theme.secondaryHdr[1], theme.secondaryHdr[2], maxHdr);
-    setClampedRGB(u.uDefeatedColor.value, theme.defeatedHdr[0], theme.defeatedHdr[1], theme.defeatedHdr[2], maxHdr);
-    u.uMaxHdr.value = maxHdr;
+    setClampedRGB(u.uCoreColor.value, theme.coreDark[0], theme.coreDark[1], theme.coreDark[2], sealMaxHdr);
+    setClampedRGB(u.uPrimaryColor.value, theme.primaryHdr[0], theme.primaryHdr[1], theme.primaryHdr[2], sealMaxHdr);
+    setClampedRGB(u.uSecondaryColor.value, theme.secondaryHdr[0], theme.secondaryHdr[1], theme.secondaryHdr[2], sealMaxHdr);
+    setClampedRGB(u.uDefeatedColor.value, theme.defeatedHdr[0], theme.defeatedHdr[1], theme.defeatedHdr[2], sealMaxHdr);
+    u.uMaxHdr.value = sealMaxHdr;
 
     if (isBoss) {
       const bIdx = theme.bossIndex - 1;
@@ -1507,9 +1511,23 @@ export class AltarView {
         ALTAR_MAX_HDR,
       );
 
+      const u = slot.sealShaderMat.uniforms;
+      u.uTime.value = time + ph * 0.4;
+      u.uProximity.value = proximity;
+      u.uDefeated.value = 0.0;
+      u.uMaxHdr.value = WAYSTONE_CORE_MAX_HDR;
+
       const bc = slot.beacon;
       const bob = Math.sin(time * 2.0 + ph) * 0.06;
       const centerY = 1.04 + proximity * 0.05 + bob;
+
+      bc.haloGroup.position.y = 0.36 + bob * 0.35;
+      bc.haloGroup.rotation.set(
+        Math.sin(time * 0.8 + ph) * 0.055,
+        -a * 0.65,
+        Math.cos(time * 0.75 + ph) * 0.055,
+      );
+      bc.haloGroup.scale.setScalar(1.0 + proximity * 0.05);
 
       bc.crescentGroup.position.y = centerY;
       bc.crescentGroup.rotation.set(
@@ -1520,31 +1538,31 @@ export class AltarView {
 
       // Subtle breathing tension across the diagonal crescent fracture cleft
       const cleftBreath = 0.016 * Math.sin(time * 2.9 + ph) + proximity * 0.020;
-      bc.upperHalf.position.set(0.14 + cleftBreath * 0.6, 0.055 + cleftBreath, 0);
-      bc.lowerHalf.position.set(0.14 - cleftBreath * 0.6, -0.055 - cleftBreath, 0);
+      bc.upperHalf.position.set(0.14 + cleftBreath * 0.5, 0.062 + cleftBreath, 0);
+      bc.lowerHalf.position.set(0.14 - cleftBreath * 0.5, -0.062 - cleftBreath, 0);
 
       bc.cleftCrystal.rotation.y = -a * 1.9;
       bc.cleftCrystal.scale.setScalar(0.94 + 0.12 * Math.sin(time * 3.6 + ph) + proximity * 0.08);
 
-      // Dual counter-rotating oblique eclipse bands
+      // Dual counter-rotating oblique eclipse bands opened to frame the crescent without obscuring its cleft
       bc.bandA.position.y = centerY;
       bc.bandA.rotation.set(
-        0.58 + Math.sin(time * 0.85 + ph) * 0.12,
+        1.12 + Math.sin(time * 0.85 + ph) * 0.11,
         a * 1.28,
-        0.28 + Math.cos(time * 0.75 + ph) * 0.10,
+        0.26 + Math.cos(time * 0.75 + ph) * 0.08,
       );
 
       bc.bandB.position.y = centerY;
       bc.bandB.rotation.set(
-        -0.72 + Math.cos(time * 0.95 + ph) * 0.14,
+        -1.08 + Math.cos(time * 0.95 + ph) * 0.11,
         -a * 1.56,
-        -0.36 + Math.sin(time * 0.85 + ph) * 0.10,
+        -0.30 + Math.sin(time * 0.85 + ph) * 0.08,
       );
 
       for (let s = 0; s < bc.splinters.length; s++) {
         const sp = bc.splinters[s];
         const ang = -a * (1.35 + s * 0.25) + ph + (s * Math.PI * 2) / bc.splinters.length;
-        const rad = 0.26 + (s % 2) * 0.07;
+        const rad = 0.34 + (s % 2) * 0.07;
         sp.position.set(
           Math.cos(ang) * rad,
           centerY + Math.sin(time * 2.7 + ph + s * 2.1) * 0.14,
@@ -1680,7 +1698,7 @@ export class AltarView {
           -a * 1.32,
           -0.22,
         );
-        boss.b8Crown.position.y = obeliskY + (defeated ? 0.44 : 0.56);
+        boss.b8Crown.position.y = obeliskY + (defeated ? 0.36 : 0.43);
         boss.b8Crown.scale.setScalar(defeated ? 0.88 : 1.0);
         boss.b8Crown.rotation.y = -a * 0.82;
         break;
@@ -1776,6 +1794,7 @@ export class AltarView {
       primaryCrystalMat,
       secondaryHdrMat,
       secondaryCrystalMat,
+      sealShaderMat,
     );
 
     root.add(boss.root, pylon.root, beacon.root);
@@ -1907,8 +1926,9 @@ export class AltarView {
       hornPivot.rotation.y = side < 0 ? Math.PI : 0;
       const mainHorn = new THREE.Mesh(a.b1AntlerMain, a.sculptedMat);
       const tine = new THREE.Mesh(a.b1AntlerTine, a.sculptedMat);
-      tine.position.set(0.14, 0.30, 0.03);
-      tine.rotation.z = -0.35;
+      // Root seated directly onto `b1AntlerMain` spine at u = 0.44: (0.079, 0.303, -0.054)
+      tine.position.set(0.078, 0.300, -0.053);
+      tine.rotation.z = -0.44;
       hornPivot.add(mainHorn, tine);
       orn1.add(hornPivot);
     }
@@ -1935,17 +1955,20 @@ export class AltarView {
       jawPivot.position.set(side * 0.24, -0.26, 0);
       jawPivot.rotation.y = side < 0 ? Math.PI : 0;
       const mand = new THREE.Mesh(a.b2Mandible, a.sculptedMat);
+      // Seat barbs flush onto `b2Mandible` spine at u = 0.34 (-0.033, 0.256, 0.029) & u = 0.58 (-0.067, 0.434, 0.043)
       const barb1 = new THREE.Mesh(a.b2BarbTooth, a.sculptedMat);
-      barb1.position.set(0.06, 0.24, 0.02);
-      barb1.rotation.z = 0.85;
+      barb1.position.set(-0.029, 0.256, 0.029);
+      barb1.rotation.z = -0.78;
       const barb2 = new THREE.Mesh(a.b2BarbTooth, a.sculptedMat);
-      barb2.position.set(0.02, 0.44, -0.02);
-      barb2.rotation.z = 0.95;
+      barb2.position.set(-0.064, 0.434, 0.043);
+      barb2.rotation.z = -0.70;
+      barb2.scale.setScalar(0.84);
       jawPivot.add(mand, barb1, barb2);
       orn2.add(jawPivot);
     }
     const fangCrest = new THREE.Mesh(a.b2FangCrest, primaryCrystalMat);
-    fangCrest.position.y = 0.56;
+    fangCrest.position.y = 0.39;
+    fangCrest.rotation.y = Math.PI / 4;
     orn2.add(fangCrest);
     const b2Shards: THREE.Mesh[] = [];
     for (let i = 0; i < 4; i++) {
@@ -2022,7 +2045,8 @@ export class AltarView {
       lower.position.set(0.12, -0.06, -0.02);
       lower.rotation.set(-0.12, 0.22, -0.45);
       const wHorn = new THREE.Mesh(a.b5WingHorn, a.sculptedMat);
-      wHorn.position.set(0.06, 0.08, 0);
+      wHorn.position.set(0.04, 0.05, 0.015);
+      wHorn.rotation.z = -0.18;
       wPivot.add(upper, lower, wHorn);
       b5Wings.add(wPivot);
     }
@@ -2041,8 +2065,9 @@ export class AltarView {
       const vPivot = new THREE.Group();
       vPivot.rotation.y = ang;
       const vane = new THREE.Mesh(a.b6MirrorVane, a.sculptedMat);
-      vane.position.set(0, 0.24, 0.34);
-      vane.rotation.x = -0.18;
+      // Positioned cleanly outboard of both astrolabe rings (min r ~ 0.445 > outer ring 0.428)
+      vane.position.set(0, 0.22, 0.47);
+      vane.rotation.x = -0.06;
       vPivot.add(vane);
       b6Vanes.add(vPivot);
     }
@@ -2054,9 +2079,11 @@ export class AltarView {
       new THREE.Mesh(a.b6AstroRim, primaryHdrMat),
     );
     const b6AstroB = new THREE.Group();
+    const b6AstroInnerRim = new THREE.Mesh(a.b6AstroRim, secondaryHdrMat);
+    b6AstroInnerRim.scale.setScalar(0.76);
     b6AstroB.add(
       new THREE.Mesh(a.b6AstroInner, a.sculptedMat),
-      new THREE.Mesh(a.b6AstroRim, secondaryHdrMat),
+      b6AstroInnerRim,
     );
     orn6.add(b6AstroA, b6AstroB);
     ornaments.push(orn6);
@@ -2070,13 +2097,14 @@ export class AltarView {
       aPivot.position.set(side * 0.14, 0.08, 0);
       aPivot.rotation.y = side < 0 ? Math.PI : 0;
       const beam = new THREE.Mesh(a.b7StagBeam, a.sculptedMat);
+      // Seat tines directly onto `b7StagBeam` curve at u = 0.34 (0.070, 0.263, -0.044) & u = 0.56 (0.137, 0.438, -0.064)
       const tine1 = new THREE.Mesh(a.b7StagTine, a.sculptedMat);
-      tine1.position.set(0.16, 0.26, 0.02);
-      tine1.rotation.z = -0.25;
+      tine1.position.set(0.069, 0.260, -0.044);
+      tine1.rotation.z = -0.52;
       const tine2 = new THREE.Mesh(a.b7StagTine, a.sculptedMat);
-      tine2.position.set(0.24, 0.46, -0.02);
-      tine2.rotation.z = -0.42;
-      tine2.scale.setScalar(0.82);
+      tine2.position.set(0.137, 0.438, -0.064);
+      tine2.rotation.z = -0.58;
+      tine2.scale.setScalar(0.78);
       aPivot.add(beam, tine1, tine2);
       b7Antlers.add(aPivot);
     }
@@ -2099,15 +2127,16 @@ export class AltarView {
     const orn8 = new THREE.Group();
     orn8.name = 'ornament_altar8';
     for (let i = 0; i < 4; i++) {
-      const ang = (i * Math.PI) / 2;
+      // Corner-mounted buttress spires canted outward so they frame cleanly outside `sealGroup` (r = 0.46)
+      const ang = (i * Math.PI) / 2 + Math.PI / 4;
       const spire = new THREE.Mesh(a.b8CathedralSpire, a.sculptedMat);
-      spire.position.set(Math.cos(ang) * 0.43, 0.04, Math.sin(ang) * 0.43);
+      spire.position.set(Math.cos(ang) * 0.52, 0.04, Math.sin(ang) * 0.52);
       spire.rotation.y = -ang;
-      spire.rotation.z = -0.055;
+      spire.rotation.z = -0.15;
       orn8.add(spire);
     }
     const b8Crown = new THREE.Mesh(a.b8SunCrown, a.sculptedMat);
-    b8Crown.position.y = 1.72;
+    b8Crown.position.y = 1.61;
     orn8.add(b8Crown);
 
     const b8RingOuter = new THREE.Mesh(a.b8RoyalRingOuter, a.sculptedMat);
@@ -2250,6 +2279,7 @@ export class AltarView {
     primaryCrystalMat: THREE.MeshBasicMaterial,
     secondaryHdrMat: THREE.MeshBasicMaterial,
     secondaryCrystalMat: THREE.MeshBasicMaterial,
+    sealShaderMat: THREE.ShaderMaterial,
   ): BeaconSlotGroup {
     const a = this.assets;
     const root = new THREE.Group();
@@ -2267,6 +2297,18 @@ export class AltarView {
       root.add(cleat);
     }
 
+    // Sleek dark-core rift rune halo disc bridging the grounded collar and hovering fractured moon (HDR <= 1.75)
+    const haloGroup = new THREE.Group();
+    haloGroup.name = 'cleft_moon_rift_halo';
+    haloGroup.position.y = 0.36;
+    const haloRing = new THREE.Mesh(a.beaconHaloRing, a.sculptedMat);
+    haloRing.rotation.x = Math.PI / 2;
+    const haloDisc = new THREE.Mesh(a.sealDisc, sealShaderMat);
+    haloDisc.rotation.x = -Math.PI / 2;
+    haloDisc.scale.setScalar(0.76);
+    haloGroup.add(haloRing, haloDisc);
+    root.add(haloGroup);
+
     // Hovering fractured crimson-violet crescent moon shard cradling a rift-seam crystal in the cleft
     const crescentGroup = new THREE.Group();
     crescentGroup.name = 'cleft_moon_crescent';
@@ -2274,21 +2316,21 @@ export class AltarView {
 
     // True C-shaped fractured crescent: upper horn sweeps up-left, lower horn rotated around X by PI sweeps down-left
     const upperHalf = new THREE.Group();
-    upperHalf.position.set(0.14, 0.055, 0);
+    upperHalf.position.set(0.14, 0.062, 0);
     const upperHorn = new THREE.Mesh(a.beaconCrescentUpper, a.sculptedMat);
     const upperTrim = new THREE.Mesh(a.beaconCrescentUpper, primaryHdrMat);
-    upperTrim.scale.set(0.84, 0.96, 0.72);
-    upperTrim.position.set(-0.014, 0.01, 0);
+    upperTrim.scale.set(0.80, 0.94, 0.68);
+    upperTrim.position.set(-0.022, 0.012, 0);
     upperHalf.add(upperHorn, upperTrim);
 
     const lowerHalf = new THREE.Group();
-    lowerHalf.position.set(0.14, -0.055, 0);
+    lowerHalf.position.set(0.14, -0.062, 0);
     const lowerHorn = new THREE.Mesh(a.beaconCrescentLower, a.sculptedMat);
     lowerHorn.rotation.x = Math.PI;
     const lowerTrim = new THREE.Mesh(a.beaconCrescentLower, secondaryHdrMat);
     lowerTrim.rotation.x = Math.PI;
-    lowerTrim.scale.set(0.84, 0.96, 0.72);
-    lowerTrim.position.set(-0.014, -0.01, 0);
+    lowerTrim.scale.set(0.80, 0.94, 0.68);
+    lowerTrim.position.set(-0.022, -0.012, 0);
     lowerHalf.add(lowerHorn, lowerTrim);
 
     const cleftFrame = new THREE.Mesh(a.beaconCleftFrame, a.sculptedMat);
@@ -2331,6 +2373,8 @@ export class AltarView {
 
     return {
       root,
+      haloGroup,
+      haloDisc,
       crescentGroup,
       upperHalf,
       lowerHalf,
@@ -2446,7 +2490,23 @@ export class AltarView {
         1.25,
       ),
     );
-    const b2FangCrest = tg(buildCrystalGeo(0.072, 0.20, 4));
+    const b2FangCrest = tg(
+      clampGeoVertexColors(
+        buildLoftedArmorGeo(
+          [
+            { y: -0.075, rx: 0.088, rz: 0.082, sideFlare: 0.14 },
+            { y: -0.005, rx: 0.128, rz: 0.118, sideFlare: 0.24, frontCrest: 0.036, backCrest: 0.036 },
+            { y: 0.06, rx: 0.104, rz: 0.096, sideFlare: 0.20, frontCrest: 0.026, backCrest: 0.026 },
+            { y: 0.105, rx: 0.068, rz: 0.062, sideFlare: 0.10 },
+          ],
+          4,
+          CRYSTAL_SHADE_BASE,
+          CRYSTAL_SHADE_RIM,
+          { aoStrength: 0.08, metallicSpec: 0.24 },
+        ),
+        1.0,
+      ),
+    );
 
     const t3 = MONUMENT_THEMES.altar3;
     const b3WardRib = tg(
@@ -2531,7 +2591,7 @@ export class AltarView {
     );
     const b5WingHorn = tg(
       clampGeoVertexColors(
-        buildCurvedHornGeo(0.46, 0.032, 0.28, 0.02, -0.04, 6, 4, t5.metalBase, t5.metalRim),
+        buildCurvedHornGeo(0.32, 0.028, 0.20, -0.01, -0.03, 6, 4, t5.metalBase, t5.metalRim),
         1.25,
       ),
     );
@@ -2541,7 +2601,7 @@ export class AltarView {
     const t6 = MONUMENT_THEMES.altar6;
     const b6MirrorVane = tg(
       clampGeoVertexColors(
-        buildCurvedPlateGeo(0.17, 0.54, 0.045, 0.024, t6.stoneBase, t6.metalRim, {
+        buildCurvedPlateGeo(0.15, 0.46, 0.042, 0.022, t6.stoneBase, t6.metalRim, {
           taperBot: 0.48,
           flareOut: 0.08,
           notchBot: 0.06,
@@ -2550,12 +2610,12 @@ export class AltarView {
       ),
     );
     const b6AstroOuter = tg(
-      buildSculptedTorusGeo(0.42, 0.018, 6, 16, Math.PI * 2, t6.metalBase, t6.metalRim, 0.48),
+      buildSculptedTorusGeo(0.41, 0.018, 6, 16, Math.PI * 2, t6.metalBase, t6.metalRim, 0.48),
     );
     const b6AstroInner = tg(
-      buildSculptedTorusGeo(0.35, 0.016, 6, 14, Math.PI * 2, t6.stoneBase, t6.stoneRim, 0.46),
+      buildSculptedTorusGeo(0.32, 0.016, 6, 14, Math.PI * 2, t6.stoneBase, t6.stoneRim, 0.46),
     );
-    const b6AstroRim = tg(new THREE.TorusGeometry(0.385, 0.009, 5, 20));
+    const b6AstroRim = tg(new THREE.TorusGeometry(0.38, 0.009, 5, 20));
 
     const t7 = MONUMENT_THEMES.altar7;
     const b7StagBeam = tg(
@@ -2608,15 +2668,16 @@ export class AltarView {
       clampGeoVertexColors(
         buildLoftedArmorGeo(
           [
-            { y: -0.05, rx: 0.11, rz: 0.11 },
-            { y: 0.02, rx: 0.19, rz: 0.19, sideFlare: 0.28, frontCrest: 0.04, backCrest: 0.04 },
-            { y: 0.12, rx: 0.14, rz: 0.14, sideFlare: 0.22 },
-            { y: 0.20, rx: 0.04, rz: 0.04 },
+            { y: -0.05, rx: 0.115, rz: 0.115, sideFlare: 0.14 },
+            { y: 0.01, rx: 0.185, rz: 0.185, sideFlare: 0.26, frontCrest: 0.036, backCrest: 0.036 },
+            { y: 0.10, rx: 0.155, rz: 0.155, sideFlare: 0.24, frontCrest: 0.030, backCrest: 0.030 },
+            { y: 0.13, rx: 0.105, rz: 0.105, sideFlare: 0.12 },
+            { y: 0.07, rx: 0.082, rz: 0.082 },
           ],
           8,
           t8.metalBase,
           t8.metalRim,
-          { aoStrength: 0.16, metallicSpec: 0.50 },
+          { aoStrength: 0.18, metallicSpec: 0.52 },
         ),
         1.25,
       ),
@@ -2703,15 +2764,28 @@ export class AltarView {
         1.25,
       ),
     );
+    const beaconHaloRing = tg(
+      buildSculptedTorusGeo(0.32, 0.015, 6, 18, Math.PI * 2, sb.metalBase, sb.metalRim, 0.52),
+    );
     const beaconCrescentUpper = tg(
       clampGeoVertexColors(
-        buildCurvedHornGeo(0.43, 0.092, -0.33, -0.04, 0.0, 8, 6, sb.coreDark, sb.metalRim),
+        bakeSculptedGeo(
+          buildCurvedHornGeo(0.44, 0.098, -0.34, -0.04, 0.0, 8, 6, sb.metalBase, sb.metalRim),
+          sb.metalBase,
+          sb.metalRim,
+          { aoStrength: 0.18, rimPower: 1.45, rimStrength: 0.72, metallicSpec: 0.54 },
+        ),
         1.25,
       ),
     );
     const beaconCrescentLower = tg(
       clampGeoVertexColors(
-        buildCurvedHornGeo(0.43, 0.092, -0.33, -0.04, 0.0, 8, 6, sb.coreDark, sb.metalRim),
+        bakeSculptedGeo(
+          buildCurvedHornGeo(0.44, 0.098, -0.34, -0.04, 0.0, 8, 6, sb.metalBase, sb.metalRim),
+          sb.metalBase,
+          sb.metalRim,
+          { aoStrength: 0.18, rimPower: 1.45, rimStrength: 0.72, metallicSpec: 0.54 },
+        ),
         1.25,
       ),
     );
@@ -2724,22 +2798,22 @@ export class AltarView {
             { y: 0.15, rx: 0.01, rz: 0.01 },
           ],
           4,
-          sb.coreDark,
-          sb.stoneRim,
-          { aoStrength: 0.30, metallicSpec: 0.30 },
+          sb.stoneBase,
+          sb.metalRim,
+          { aoStrength: 0.24, metallicSpec: 0.42 },
         ),
         1.25,
       ),
     );
     const beaconCleftCrystal = tg(buildCrystalGeo(0.082, 0.19, 4));
     const beaconBandOuter = tg(
-      buildSculptedTorusGeo(0.42, 0.022, 6, 16, Math.PI * 2, sb.stoneBase, sb.metalRim, 0.44),
+      buildSculptedTorusGeo(0.49, 0.019, 6, 18, Math.PI * 2, sb.stoneBase, sb.metalRim, 0.48),
     );
-    const beaconBandOuterRim = tg(new THREE.TorusGeometry(0.382, 0.010, 5, 22));
+    const beaconBandOuterRim = tg(new THREE.TorusGeometry(0.455, 0.009, 5, 24));
     const beaconBandInner = tg(
-      buildSculptedTorusGeo(0.34, 0.018, 6, 14, Math.PI * 2, sb.metalBase, sb.stoneRim, 0.42),
+      buildSculptedTorusGeo(0.41, 0.016, 6, 16, Math.PI * 2, sb.metalBase, sb.stoneRim, 0.46),
     );
-    const beaconBandInnerRim = tg(new THREE.TorusGeometry(0.305, 0.009, 5, 20));
+    const beaconBandInnerRim = tg(new THREE.TorusGeometry(0.378, 0.0085, 5, 22));
 
     return {
       geos,
@@ -2795,6 +2869,7 @@ export class AltarView {
       pylonCapstone,
       beaconCollar,
       beaconCleat,
+      beaconHaloRing,
       beaconCrescentUpper,
       beaconCrescentLower,
       beaconCleftFrame,

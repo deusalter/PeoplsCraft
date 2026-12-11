@@ -39,6 +39,7 @@ import { SolarView } from './render/solarView';
 import { FrostView } from './render/frostView';
 import { VoidView } from './render/voidView';
 import { CombatJuice } from './render/combatJuice';
+import { CombatVfxPool, type CombatHitStyle } from './render/combatVfx';
 import { AmbientFxView } from './render/ambientFx';
 import { MountView } from './render/mountView';
 import { EchoView } from './render/echoView';
@@ -61,7 +62,7 @@ import { AltarView } from './render/altarView';
 import { BossTrophyGallery, buildSanctuaryTrophyPlacements, collectOwnedTrophyIds } from './render/trophyView';
 import { TemperAuraView } from './render/temperAura';
 import { OffhandView } from './render/offhandView';
-import { elementOfSkill } from './data/synergy';
+import { elementOfSkill, elementOfWeapon } from './data/synergy';
 import { bestMountIn } from './data/mounts';
 import { bestEchoIn } from './data/echoes';
 import { type ZiplinePost, type ZiplineRide, stepZiplineRide, ziplineBroken, ziplinePlaced } from './sim/zipline';
@@ -134,7 +135,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly npcEmotes = new NpcEmoteView(); readonly deathFx = new DeathFxView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly altarView: AltarView; readonly trophyGallery: BossTrophyGallery; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView; readonly weatherView: WeatherView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly combatVfx: CombatVfxPool; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly altarView: AltarView; readonly trophyGallery: BossTrophyGallery; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView; readonly weatherView: WeatherView;
   private trophySyncT = 0; private trophyInvRev = -1; private trophyFlagsN = -1;
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
   private readonly weatherAnchors: WaystoneAnchor[] = [];
@@ -181,6 +182,12 @@ export class Game {
   private stepN = 0; private flapN = 0; private wakeT = 0; private ghostT = 0; private wasWet = false; private wasUnder = false; private wasLava = false; private splashCd = 0;
   private portalT = 0; private portalArmed = true; private portalA = 0; private portalGold = false;
   private v = new THREE.Vector3();
+  private vfxPos = new THREE.Vector3();
+  private vfxDir = new THREE.Vector3();
+  private lastHitPos = new THREE.Vector3();
+  private lastHitAt = -1e9;
+  private lastSlamPos = new THREE.Vector3();
+  private lastSlamAt = -1e9;
   private hudOn = true;
   private npcPromptT = 0; private npcPrompt: string | null = null; private npcMob: MobView | null = null;
   /** Date.now() of the last successful save (0 = not yet). */
@@ -237,6 +244,7 @@ export class Game {
     this.frostView = new FrostView(this.gfx.scene);
     this.voidView = new VoidView(this.gfx.scene);
     this.combatJuice = new CombatJuice(this.gfx.scene);
+    this.combatVfx = new CombatVfxPool(this.gfx.scene);
     this.temperAura = new TemperAuraView();
     this.offhandView = new OffhandView();
     this.ambientFx = new AmbientFxView(this.gfx.scene);
@@ -306,6 +314,10 @@ export class Game {
         this.combatJuice.triggerHitStop(48);
         this.combatJuice.triggerCamPunch(0.45, 0, 0.28, -3.0);
         this.offhandView.triggerParryWard(true);
+        const p = this.player, nx = p.x - x, ny = p.y + p.eye - y, nz = p.z - z;
+        if (nx * nx + ny * ny + nz * nz > 0.04) this.vfxDir.set(nx, ny, nz);
+        else p.dir(this.vfxDir);
+        this.combatVfx.spawnParryClash(this.vfxPos.set(x, y, z), this.vfxDir, 0xffd252);
       },
       onBossSummon: (mobIdx, x, y, z) => this.onBossSummon(mobIdx, x, y, z),
       onBossDeath: (mobIdx, x, y, z) => this.onBossDeath(mobIdx, x, y, z),
@@ -352,6 +364,8 @@ export class Game {
         this.combatJuice.spawnCritBurst(x, y + 0.6, z, color);
         this.combatJuice.triggerHitStop(34);
         this.combatJuice.triggerCamPunch(0.32, 0, -0.35, -1.8);
+        const p = this.player;
+        this.combatVfx.spawnHitImpact(this.vfxPos.set(x, y + 0.6, z), this.vfxDir.set(x - p.x, 0.25, z - p.z), this.inferHitStyle(false, kind));
       },
       onIntro: (style, x, y, z, dx, dy, dz, color) => {
         this.artView.spawnIntro(style, x, y, z, dx, dy, dz, color);
@@ -364,11 +378,12 @@ export class Game {
         if (bounces > 0) this.audio.play('prism_bounce', 0.55, 0.92 + bounces * 0.12, [bx, by, bz]);
       },
       onSentry: (id, x, y, z, color) => { if (color === 0) this.beamView.removeSentry(id); else this.beamView.spawnSentry(id, x, y, z, color); },
-      onMeteorDive: (x, y, z, _r, _h, color) => {
+      onMeteorDive: (x, y, z, r, _h, color) => {
         this.audio.play('dive_slam_impact', 0.95, 0.92, [x, y, z]);
         this.combatJuice.spawnCritBurst(x, y + 0.5, z, color || 0xffd27a);
         this.combatJuice.triggerHitStop(44);
         this.combatJuice.triggerCamPunch(0.55, 0, -0.8, -3.2);
+        this.spawnGroundSlamVfx(x, y, z, Math.max(3.2, r || 4.5), color || 0xffd27a);
       },
       onTrial: (state, tierIdx, wave, totalWaves, x, y, z, radius, modMask, colorHex) => {
         this.trialView.sync(state, tierIdx, wave, totalWaves, x, y, z, radius, modMask, colorHex);
@@ -380,7 +395,22 @@ export class Game {
         this.eventSkyView.sync(eventId, progress, x, y, z, colorHex);
         if (eventId && !wasSame) this.gfx.pulseEffect?.(0.24, 0.2);
       },
-    }); this.fx.connect(s);
+    });
+    s.on('fx', (m) => {
+      if (s.stale) return;
+      for (const ev of m.l) {
+        if (ev[0] !== 'p') continue;
+        if (ev[1] === BURST.mobHit) {
+          this.lastHitPos.set(ev[2], ev[3], ev[4]);
+          this.lastHitAt = this.time;
+        } else if (ev[1] === BURST.slamRing) {
+          this.spawnGroundSlamVfx(ev[2], ev[3], ev[4], ev[5], ev[6]);
+        } else if (ev[1] === BURST.eruption) {
+          this.spawnGroundSlamVfx(ev[2], ev[3], ev[4], 5.2, ev[6] || 0xff7a22);
+        }
+      }
+    });
+    this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
       view: { burst: (x, y, z, id) => this.fx.burst(BURST.block, x, y, z, id, 0), play: (n, v, r) => this.audio.play(n, v, r), digTick: (x, y, z, id, nx, ny, nz) => this.digTick(x, y, z, id, nx, ny, nz) },
@@ -504,7 +534,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -513,7 +543,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; }
@@ -616,6 +646,7 @@ export class Game {
     this.temperAura.dispose();
     this.offhandView.dispose();
     this.combatJuice.dispose();
+    this.combatVfx.dispose();
     this.ambientFx.dispose();
     this.voidView.dispose();
     this.frostView.dispose();
@@ -690,10 +721,16 @@ export class Game {
   /** Micro-hitstop & crit shockwave when a strike lands (FxHost callback). */
   onHit(crit: boolean): void {
     this.handAnim.hitstop(crit ? 0.055 : 0.032);
+    const p = this.player, dir = p.dir(this.v);
+    const hasMobHit = this.time - this.lastHitAt < 0.08;
+    const hx = hasMobHit ? this.lastHitPos.x : p.x + dir.x * 2.2;
+    const hy = hasMobHit ? this.lastHitPos.y : p.y + p.eye + dir.y * 2.2;
+    const hz = hasMobHit ? this.lastHitPos.z : p.z + dir.z * 2.2;
+    if (hasMobHit) this.vfxDir.set(hx - p.x, hy - (p.y + p.eye), hz - p.z);
+    else this.vfxDir.copy(dir);
+    this.combatVfx.spawnHitImpact(this.vfxPos.set(hx, hy, hz), this.vfxDir, this.inferHitStyle(crit));
     if (crit) {
       this.player.impulse(-0.025, 0, 0.028, 2.4);
-      const p = this.player, dir = p.dir(this.v);
-      const hx = p.x + dir.x * 2.2, hy = p.y + p.eye + dir.y * 2.2, hz = p.z + dir.z * 2.2;
       this.slash.spawnRing(hx, hy, hz, 0xffe27a, 0xffffff, 0.25, 1.8, 0.28, p.pitch + Math.PI / 2, p.yaw);
       this.combatJuice.spawnCritBurst(hx, hy, hz, 0xffd268);
       this.combatJuice.triggerHitStop(36);
@@ -702,6 +739,41 @@ export class Game {
     } else {
       this.combatJuice.triggerCamPunch(0.14, 0, -0.12, -0.6);
     }
+  }
+  private inferHitStyle(crit: boolean, reactionKind?: string): CombatHitStyle {
+    if (reactionKind) {
+      if (reactionKind === 'eclipse_detonation' || reactionKind === 'crystal_collapse') return 'void';
+      if (reactionKind === 'gravity_arc' || reactionKind === 'superconduct') return 'lightning';
+      if (reactionKind === 'overload_nova') return 'solar';
+      if (reactionKind === 'thermal_shatter') return 'frost';
+      return 'crit';
+    }
+    if (crit) return 'crit';
+    const heldKey = this.inv.held()?.k ?? '';
+    const el = elementOfWeapon(heldKey);
+    if (el === 'ember') return 'solar';
+    if (el === 'storm') return 'lightning';
+    if (el === 'rift') return 'void';
+    if (el === 'frost') return 'frost';
+    const heldDef = heldKey ? item(heldKey) : null;
+    if (heldDef?.weapon?.proj === 'lightning') return 'lightning';
+    return 'melee';
+  }
+  private resolveSlamColor(colorHex: number): number {
+    if (colorHex > 0) return colorHex;
+    if (this.voidView.active) return 0xb658ff;
+    if (this.frostView.active) return 0x58dcff;
+    if (this.solarView.active) return 0xffb230;
+    if (this.tempestView.active) return 0x68c4ff;
+    if (this.moonswordView.active) return 0xdd55cc;
+    return this.ents.boss()?.def.parts[0]?.c ?? 0xff8438;
+  }
+  private spawnGroundSlamVfx(x: number, y: number, z: number, radius: number, colorHex: number): void {
+    const dx = x - this.lastSlamPos.x, dy = y - this.lastSlamPos.y, dz = z - this.lastSlamPos.z;
+    if (this.time - this.lastSlamAt < 0.12 && dx * dx + dy * dy + dz * dz < 4.0) return;
+    this.lastSlamPos.set(x, y, z);
+    this.lastSlamAt = this.time;
+    this.combatVfx.spawnGroundSlam(this.vfxPos.set(x, y, z), radius > 0 ? radius : 4.0, this.resolveSlamColor(colorHex));
   }
   /** Boss awakening cutscene (FxHost callback). */
   onBossSummon(mobIdx: number, x: number, y: number, z: number): void {
@@ -723,6 +795,7 @@ export class Game {
   onBossPhase(mobIdx: number, x: number, y: number, z: number): void {
     const col = MOB_LIST[mobIdx]?.parts[0]?.c ?? 0xffe27a;
     this.slash.spawnRing(x, y + 1.4, z, col, 0xffffff, 1.0, 14, 0.65);
+    this.spawnGroundSlamVfx(x, y, z, 6.5, col);
     this.player.shake(0.32);
   }
   /** One tick of mining: the swing, the dig sound, three chips off the face. */
@@ -827,6 +900,11 @@ export class Game {
       this.audio.play('dash', 0.8, 0.95 + p.dash.tier * 0.12);
       p.shake(0.14);
       this.afterimages.spawn(p.x, p.y, p.z, p.yaw, p.dash.color, !!p.wing, -p.dashDx * 1.2, 0.2, -p.dashDz * 1.2, 0.3);
+      this.combatVfx.spawnDodgeVortex(
+        this.vfxPos.set(p.x, p.y + 0.95, p.z),
+        this.vfxDir.set(p.dashDx, p.onGround ? 0.08 : clamp(p.vy * 0.06, -0.35, 0.35), p.dashDz),
+        p.dash.color,
+      );
       for (let i = 0; i < 14; i++) {
         this.particles.spawn(p.x + (Math.random() - 0.5) * 0.7, p.y + 0.3 + Math.random() * 1.3, p.z + (Math.random() - 0.5) * 0.7,
           -p.dashDx * (3 + Math.random() * 4), (Math.random() - 0.3) * 1.5, -p.dashDz * (3 + Math.random() * 4), 0.38, 0.14, p.dash.color, 0.85, 1);
@@ -849,6 +927,7 @@ export class Game {
     if (p.slammed > 0 && p.wing) {
       p.shake(0.36);
       const rad = 2.6 + p.wing.tier * 0.35;
+      this.spawnGroundSlamVfx(p.x, p.y, p.z, rad, p.wing.color);
       for (let i = 0; i < 28; i++) {
         const ang = (i / 28) * Math.PI * 2;
         this.particles.spawn(p.x + Math.cos(ang) * 0.6, p.y + 0.22, p.z + Math.sin(ang) * 0.6,
@@ -876,6 +955,7 @@ export class Game {
     }
     if (p.slid) {
       this.audio.play('dash', 0.5, 0.72);
+      this.combatVfx.spawnDodgeVortex(this.vfxPos.set(p.x, p.y + 0.55, p.z), this.vfxDir.set(p.slideDx, 0.05, p.slideDz), UPDRAFT_COLOR);
       for (let i = 0; i < 8; i++) {
         this.particles.spawn(p.x + (Math.random() - 0.5) * 0.5, p.y + 0.12, p.z + (Math.random() - 0.5) * 0.5,
           -p.slideDx * (2 + Math.random() * 2), 0.7 + Math.random() * 1.2, -p.slideDz * (2 + Math.random() * 2), 0.35, 0.11, UPDRAFT_COLOR, 0.2, 8);
@@ -1064,6 +1144,7 @@ export class Game {
       const vdbMob = this.voidView.active ? this.ents.mob(this.voidView.mobId) : null;
       this.voidView.update(vdt, this.time, vdbMob ? { x: vdbMob.x, y: vdbMob.y, z: vdbMob.z, yaw: vdbMob.yaw } : null);
       this.combatJuice.update(dt);
+      this.combatVfx.update(vdt);
       const activeDomId = (this.domainShift.phase === 'cutscene' || this.domainShift.phase === 'active') ? this.domainShift.domainId : 0;
       this.ambientFx.update(vdt, this.time, p.ex, p.ey, p.ez, this.dim, this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), isNight(this.clock), activeDomId, this.flags.has(BROKEN_FLAG));
       this.ultView.update(dt, this.time);
