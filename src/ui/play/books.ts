@@ -37,6 +37,7 @@ import {
   type JukeboxPhotoView,
   type LoadoutSpreadView,
   type LoreCodexView,
+  type MarketReliquarySpreadView,
   type MilestonesSpreadView,
   type RecipeCodexView,
   type ShrinesPortalsSpreadView,
@@ -45,6 +46,7 @@ import {
   type TownRosterSpreadView,
   JUKEBOX_LIST_VISIBLE,
   LORE_LIST_VISIBLE,
+  RELIQUARY_LIST_VISIBLE,
   journalScreen,
 } from '../kit/screens/books/journal';
 import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
@@ -112,6 +114,18 @@ import {
 } from '../models/jukeboxPhoto';
 import { loadoutStatsModel } from '../models/loadoutStats';
 import { type LoreCategory, loreCodexModel } from '../models/loreCodex';
+import {
+  type ReliquaryItemId,
+  getMarketReliquaryRev,
+  getMarketReliquaryState,
+  pinReliquaryPedestal,
+  reliquaryGalleryModel,
+  selectMarketStall,
+  selectReliquaryItem,
+  setReliquaryCategory,
+  townMarketModel,
+  trackMarketStall,
+} from '../models/marketReliquary';
 import { type MilestoneGroup, milestonesModel } from '../models/milestones';
 import {
   RECIPE_CATEGORIES,
@@ -1531,6 +1545,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       atlasTab: tx('ui.books:atl_tab'),
       studioTab: tx('ui.books:jk_tab'),
       shrinesTab: tx('ui.books:sh_tab'),
+      reliquaryTab: tx('ui.books:mr_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1563,6 +1578,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onShrinesMode: () => {
       kept.standingMode = 'shrines';
+      bump();
+    },
+    onReliquaryMode: () => {
+      kept.standingMode = 'reliquary';
       bump();
     },
     onGroup: (grp) => {
@@ -1943,6 +1962,146 @@ function buildShrinesPortalsView(g: PlayGame, bump: () => void): ShrinesPortalsS
   };
 }
 
+function buildMarketReliquaryView(g: PlayGame, bump: () => void): MarketReliquarySpreadView {
+  const st = getMarketReliquaryState();
+  const tm = townMarketModel({
+    flags: g.flags,
+    coins: g.inv.coins,
+    housedCount: g.rpg.town?.housed,
+    selectedStallId: st.selectedStallId,
+    trackedStallId: st.trackedStallId,
+    onSelectStall: (id) => {
+      selectMarketStall(id);
+      bump();
+    },
+    onTrackStall: (id) => {
+      trackMarketStall(id);
+      bump();
+    },
+  });
+  const rg = reliquaryGalleryModel({
+    flags: g.flags,
+    inv: g.inv,
+    category: st.category,
+    pinnedItemId: st.pinnedItemId,
+    selectedItemId: st.selectedItemId,
+    onCategory: (cat) => {
+      setReliquaryCategory(cat);
+      kept.mrRow = 0;
+      kept.mrScroll = 0;
+      bump();
+    },
+    onSelectItem: (id) => {
+      selectReliquaryItem(id);
+      bump();
+    },
+    onPinPedestal: (id) => {
+      pinReliquaryPedestal(st.pinnedItemId === id ? null : id);
+      bump();
+    },
+  });
+
+  const len = rg.entries.length;
+  kept.mrRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.mrRow)) : 0;
+  const maxScroll = Math.max(0, len - RELIQUARY_LIST_VISIBLE);
+  kept.mrScroll = Math.max(0, Math.min(maxScroll, kept.mrScroll));
+
+  return {
+    stalls: tm.stalls.map((s) => ({
+      id: s.id,
+      name: s.name,
+      specialty: s.specialty,
+      featuredStock: s.featuredStock,
+      tierLabel: s.tierLabel,
+      costLabel: s.costLabel,
+      unlocked: s.unlocked,
+      affordable: s.affordable,
+      statusLabel: s.statusLabel,
+      selected: s.selected,
+      tracked: s.tracked,
+      trackLabel: s.trackLabel,
+      accent: s.accent,
+    })),
+    stallsTally: tm.tallyText,
+    selectedStallId: tm.selectedStallId,
+    trackedStallId: tm.trackedStallId,
+    activeCategory: rg.category,
+    rows: rg.entries.map((r) => ({
+      id: r.id,
+      groupLabel: r.groupLabel,
+      name: r.name,
+      auraText: r.auraText,
+      unlocked: r.unlocked,
+      pinned: r.pinned,
+      statusLabel: r.statusLabel,
+      pinLabel: r.pinLabel,
+      accent: r.accent,
+    })),
+    rowIdx: kept.mrRow,
+    scroll: kept.mrScroll,
+    collectionTally: rg.tallyText,
+    unlockedCount: rg.unlockedCount,
+    totalCount: rg.totalCount,
+    auraSummary: rg.auraSummary,
+    pinnedItemId: rg.pinnedItemId,
+    words: {
+      townTab: tx('ui.books:twn_tab'),
+      atlasTab: tx('ui.books:atl_tab'),
+      shrinesTab: tx('ui.books:sh_tab'),
+      reliquaryTab: tx('ui.books:mr_tab'),
+      leftTitle: tx('ui.books:mr_left_title'),
+      rightTitle: tx('ui.books:mr_right_title'),
+      catLabels: {
+        all: tx('ui.books:mr_cat.all'),
+        trophies: tx('ui.books:mr_cat.trophies'),
+        orbs: tx('ui.books:mr_cat.orbs'),
+        statues: tx('ui.books:mr_cat.statues'),
+      },
+      pinBtn: tx('ui.books:mr_pin'),
+      pinnedBtn: tx('ui.books:mr_pinned'),
+      emptyText: tx('ui.books:mr_empty'),
+    },
+    onTownMode: () => {
+      kept.standingMode = 'town';
+      bump();
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onShrinesMode: () => {
+      kept.standingMode = 'shrines';
+      bump();
+    },
+    onSelectStall: (id) => {
+      tm.onSelectStall(id);
+    },
+    onTrackStall: (id) => {
+      tm.onTrackStall(id);
+    },
+    onCategory: (cat) => {
+      rg.onCategory(cat);
+    },
+    onRow: (i) => {
+      kept.mrRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.mrRow < kept.mrScroll) kept.mrScroll = kept.mrRow;
+      else if (kept.mrRow >= kept.mrScroll + RELIQUARY_LIST_VISIBLE) {
+        kept.mrScroll = kept.mrRow - RELIQUARY_LIST_VISIBLE + 1;
+      }
+      const chosenItem = rg.entries[kept.mrRow];
+      if (chosenItem) selectReliquaryItem(chosenItem.id);
+      bump();
+    },
+    onScroll: (d) => {
+      kept.mrScroll = Math.max(0, Math.min(maxScroll, kept.mrScroll + d));
+      bump();
+    },
+    onPinPedestal: (id) => {
+      rg.onPinPedestal(id as ReliquaryItemId);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -1951,6 +2110,7 @@ const kept = {
   twnGroup: 'all' as TownRosterGroup, twnRow: 0, twnScroll: 0,
   atlGroup: 'all' as AtlasRealmGroup, atlRow: 0, atlScroll: 0,
   jkRealm: 'sanctuary' as JukeboxRealm, jkRow: 0, jkScroll: 0,
+  mrRow: 0, mrScroll: 0,
   crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
   bpSlot: 'vanguard' as BuildArchetypeId,
   fpSlot: 'weapon' as ForgePlannerSlotId, fpRank: 3 as ForgeTemperRank, fpRev: -1,
@@ -1998,6 +2158,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const atlas = buildAtlasView(g, bump);
   const jukebox = buildJukeboxPhotoView(g, bump);
   const shrines = buildShrinesPortalsView(g, bump);
+  const reliquary = buildMarketReliquaryView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -2102,6 +2263,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     atlas,
     jukebox,
     shrines,
+    reliquary,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -2151,7 +2313,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

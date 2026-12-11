@@ -949,6 +949,23 @@ const UI_BOOKS = {
   'sh_p_n.hollow_caldera': [], 'sh_p_n.skyrift_citadel': [], 'sh_p_n.crucible_trial': [], 'sh_p_n.nightlord_rift': [],
   'sh_p_r.hollow_caldera': [], 'sh_p_r.skyrift_citadel': [], 'sh_p_r.crucible_trial': [], 'sh_p_r.nightlord_rift': [],
   'sh_p_t.hollow_caldera': [], 'sh_p_t.skyrift_citadel': [], 'sh_p_t.crucible_trial': [], 'sh_p_t.nightlord_rift': [],
+  mr_tab: [], mr_left_title: [], mr_right_title: [],
+  mr_open: [], mr_ready: [], mr_locked: [],
+  mr_track: [], mr_tracked: [], mr_pin: [], mr_pinned: [],
+  mr_owned: [], mr_unseen: [],
+  mr_stalls_tally: ['{n}'], mr_coll_tally: ['{n}', '{t}'],
+  mr_tier: ['{n}'], mr_cost: ['{n}'],
+  'mr_cat.all': [], 'mr_cat.trophies': [], 'mr_cat.orbs': [], 'mr_cat.statues': [],
+  'mr_st_n.blacksmith_stall': [], 'mr_st_n.apothecary_cart': [], 'mr_st_n.cartographer_kiosk': [], 'mr_st_n.relic_curio_stand': [],
+  'mr_st_s.blacksmith_stall': [], 'mr_st_s.apothecary_cart': [], 'mr_st_s.cartographer_kiosk': [], 'mr_st_s.relic_curio_stand': [],
+  'mr_st_f.blacksmith_stall': [], 'mr_st_f.apothecary_cart': [], 'mr_st_f.cartographer_kiosk': [], 'mr_st_f.relic_curio_stand': [],
+  'mr_it_n.trophy_hollow': [], 'mr_it_n.trophy_tempest': [], 'mr_it_n.trophy_glacies': [], 'mr_it_n.trophy_void': [],
+  'mr_it_b.trophy_hollow': [], 'mr_it_b.trophy_tempest': [], 'mr_it_b.trophy_glacies': [], 'mr_it_b.trophy_void': [],
+  'mr_it_n.vitality_ember_orb': [], 'mr_it_n.stamina_gale_orb': [], 'mr_it_n.posture_gold_orb': [], 'mr_it_n.nightlord_soul_shard': [],
+  'mr_it_b.vitality_ember_orb': [], 'mr_it_b.stamina_gale_orb': [], 'mr_it_b.posture_gold_orb': [], 'mr_it_b.nightlord_soul_shard': [],
+  'mr_it_n.sentinel_knight': [], 'mr_it_n.seraph_watcher': [], 'mr_it_n.basalt_colossus_idol': [], 'mr_it_n.eclipse_owl_totem': [],
+  'mr_it_b.sentinel_knight': [], 'mr_it_b.seraph_watcher': [], 'mr_it_b.basalt_colossus_idol': [], 'mr_it_b.eclipse_owl_totem': [],
+  mr_aura_none: [], mr_aura_sum: ['{hp}', '{def}', '{pct}'], mr_empty: [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
