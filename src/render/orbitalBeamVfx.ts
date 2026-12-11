@@ -642,10 +642,11 @@ const ORBITAL_BEAM_FRAG = /* glsl */ `
       float z2 = cos(vUv.x * 25.13 - vUv.y * 16.0 - uTime * 11.0);
       vein = smoothstep(0.72, 0.98, abs(z1 * 0.55 + z2 * 0.45));
     } else {
-      // 3: Nightlord swirling abyssal ink & crimson-amethyst void veins
-      float w1 = sin(vUv.x * 18.85 - vUv.y * 14.0 + uTime * 5.2);
-      float w2 = cos(vUv.x * 12.56 + vUv.y * 20.0 - uTime * 6.4);
-      vein = smoothstep(0.68, 0.96, abs(w1 * 0.6 + w2 * 0.4));
+      // 3: Nightlord razor-thin domain-warped helical abyssal filaments weighted toward grazing Fresnel edge
+      float warp = sin(vUv.y * 9.0 - uTime * 3.4) * 0.9;
+      float helixA = pow(max(0.0, 1.0 - abs(sin(vUv.x * 18.85 - vUv.y * 11.5 + uTime * 4.6 + warp))), 8.0);
+      float helixB = pow(max(0.0, 1.0 - abs(sin(vUv.x * 12.56 + vUv.y * 15.0 - uTime * 5.2 - warp * 0.7))), 9.0);
+      vein = clamp(helixA * 0.85 + helixB * 0.65, 0.0, 1.0) * smoothstep(0.18, 0.75, fresnel);
     }
 
     // Soft vertical fade at very top sky tip and tight crispness at ground impact
@@ -2216,16 +2217,21 @@ function tnBuildJaggedHelix(
 
   for (let i = 0; i <= steps; i++) {
     const f = i / steps;
-    const endFade = smoothstep(0, 0.08, f) * smoothstep(1, 0.92, f);
+    const bottomFade = smoothstep(0, 0.08, f);
+    const topSoft = 1 - smoothstep(0.76, 1.0, f);
+    const endFade = bottomFade * topSoft;
     const zigSign = i % 2 === 0 ? 1 : -1;
     const rNoise = tnHashSigned(seed * 13 + i * 5.7);
     const aNoise = tnHashSigned(seed * 29 + i * 8.3);
 
-    const r = clamp(rMid + (zigSign * 0.62 + rNoise * 0.38) * rSpan * endFade, rMin, rMax);
+    const baseR = clamp(rMid + (zigSign * 0.62 + rNoise * 0.38) * rSpan * endFade, rMin, rMax);
+    const r = baseR * lerp(0.72, 1.0, topSoft);
     const a = phaseRad + f * turns * TAU + (zigSign * 0.11 + aNoise * 0.08) * endFade;
     const y = lerp(yStart, yEnd, f);
     points.push([Math.cos(a) * r, y, Math.sin(a) * r]);
-    radii.push(lerp(0.022, 0.040, endFade) * (0.88 + 0.20 * Math.abs(rNoise)));
+    radii.push(
+      lerp(0.022, 0.040, bottomFade) * lerp(0.14, 1.0, topSoft) * (0.88 + 0.20 * Math.abs(rNoise)),
+    );
   }
 
   return { points, radii };
@@ -2617,34 +2623,32 @@ function animateTempestSmite(
     }
   }
 
-  // 2 Converging Sky-Point Thunder Rings (y = 6.30 & y = 7.10)
+  // 2 Converging Sky-Point Thunder Rings (y = 6.30 & y = 7.10; contract on anticipation, disperse cleanly on snap)
   const skyRings = slot.partLists.tnTempestSkyRings;
   if (skyRings && skyRings.length >= 2) {
-    let skyMul = 1.0;
-    let showSky = true;
-    if (ph.stage === 'anticipation') {
-      skyMul = lerp(1.85, 0.58, easeOutExpo(ph.anticipation));
-    } else if (ph.stage === 'snap') {
-      skyMul = lerp(0.58, 1.16, easeOutBack(ph.snap, 1.2));
-    } else if (ph.stage === 'roar') {
-      skyMul = lerp(1.10, 0.92, ph.roar) + 0.04 * Math.sin(tPh * 6.4);
-    } else {
-      skyMul = lerp(0.92, 0.14, smoothstep(0, 0.85, ph.afterglow));
-      showSky = ph.afterglow < 0.88;
-    }
+    const disperse = ph.stage === 'anticipation'
+      ? 1.0
+      : ph.stage === 'snap'
+        ? 1 - smoothstep(0.0, 0.42, ph.snap)
+        : 0.0;
+    const showSky = disperse > 0.005 && ph.telegraphAlpha > 0.005;
 
     skyRings[0].visible = showSky;
     skyRings[1].visible = showSky;
     if (showSky) {
+      const skyMul = ph.stage === 'anticipation'
+        ? lerp(1.85, 0.58, easeOutExpo(ph.anticipation))
+        : lerp(0.58, 1.38, easeOutExpo(clamp(ph.snap / 0.42, 0, 1))) * Math.max(0.08, disperse);
+      const yScale = ph.stage === 'anticipation' ? ph.telegraphAlpha : disperse;
       const s0 = rScale * skyMul;
       const s1 = rScale * skyMul * 1.06;
       skyRings[0].position.set(0, 6.30 * hScale, 0);
       skyRings[0].rotation.y = tPh * 2.6;
-      skyRings[0].scale.set(s0, 1.0, s0);
+      skyRings[0].scale.set(s0, Math.max(0.05, yScale), s0);
 
       skyRings[1].position.set(0, 7.10 * hScale, 0);
       skyRings[1].rotation.y = -tPh * 3.1;
-      skyRings[1].scale.set(s1, 1.0, s1);
+      skyRings[1].scale.set(s1, Math.max(0.05, yScale), s1);
     }
   }
 }
@@ -3040,34 +3044,32 @@ function animateNightlordEclipse(
     }
   }
 
-  // 2 Converging Sky-Point Eclipse Rings (y = 5.40 & y = 6.25)
+  // 2 Converging Sky-Point Eclipse Rings (y = 5.40 & y = 6.25; contract on anticipation, disperse cleanly on snap)
   const skyRings = slot.partLists.tnNightlordSkyRings;
   if (skyRings && skyRings.length >= 2) {
-    let skyMul = 1.0;
-    let showSky = true;
-    if (ph.stage === 'anticipation') {
-      skyMul = lerp(1.88, 0.88, easeOutExpo(ph.anticipation));
-    } else if (ph.stage === 'snap') {
-      skyMul = lerp(0.88, 1.18, easeOutBack(ph.snap, 1.15));
-    } else if (ph.stage === 'roar') {
-      skyMul = lerp(1.12, 0.96, ph.roar) + 0.035 * Math.sin(tPh * 4.8);
-    } else {
-      skyMul = lerp(0.96, 0.12, smoothstep(0, 0.82, ph.afterglow));
-      showSky = ph.afterglow < 0.85;
-    }
+    const disperse = ph.stage === 'anticipation'
+      ? 1.0
+      : ph.stage === 'snap'
+        ? 1 - smoothstep(0.0, 0.42, ph.snap)
+        : 0.0;
+    const showSky = disperse > 0.005 && ph.telegraphAlpha > 0.005;
 
     skyRings[0].visible = showSky;
     skyRings[1].visible = showSky;
     if (showSky) {
+      const skyMul = ph.stage === 'anticipation'
+        ? lerp(1.88, 0.88, easeOutExpo(ph.anticipation))
+        : lerp(0.88, 1.38, easeOutExpo(clamp(ph.snap / 0.42, 0, 1))) * Math.max(0.08, disperse);
+      const yScale = ph.stage === 'anticipation' ? ph.telegraphAlpha : disperse;
       const s0 = rScale * skyMul;
       const s1 = rScale * skyMul * 1.04;
       skyRings[0].position.set(0, 5.40 * hScale, 0);
       skyRings[0].rotation.set(0.10, tPh * 1.95, 0);
-      skyRings[0].scale.set(s0, 1.0, s0);
+      skyRings[0].scale.set(s0, Math.max(0.05, yScale), s0);
 
       skyRings[1].position.set(0, 6.25 * hScale, 0);
       skyRings[1].rotation.set(0.18, -tPh * 2.35, 0);
-      skyRings[1].scale.set(s1, 1.0, s1);
+      skyRings[1].scale.set(s1, Math.max(0.05, yScale), s1);
     }
   }
 }

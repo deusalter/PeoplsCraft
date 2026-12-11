@@ -1201,3 +1201,124 @@ test('OrbitalBeamVfxView: Zero-Allocation 16-Slot Pooling, spawn() + spawnAt() +
   assert.equal(view.activeCount(), 0, 'activeCount() remains 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children remains empty after post-dispose calls');
 });
+
+// ============================================================================
+// Suite 4 — BE1 Visual & Clearance Regressions (Nightlord Helical Filaments,
+//           Sky-Ring Snap Dispersal & Unobstructed Eclipse Disc, Tempest Braid Top Taper)
+// ============================================================================
+
+test('OrbitalBeamVfxView: BE1 Regressions — Fresnel Helical Void Filaments, Sky-Ring Dispersal on Snap/Roar, & Tempest Braid Top Taper', () => {
+  // 4A. Shader regression: ORBITAL_BEAM_FRAG must not use polka-dot abs(w1 * 0.6 + w2 * 0.4)
+  //     and must use sharp power-law helical streaks weighted by Fresnel
+  const srcPath = path.resolve(process.cwd(), 'src/render/orbitalBeamVfx.ts');
+  const srcText = fs.readFileSync(srcPath, 'utf8');
+  const fragMatch = srcText.match(/const ORBITAL_BEAM_FRAG\s*=\s*\/\*[\s\S]*?\*\/\s*`([\s\S]*?)`;/);
+  assert.ok(fragMatch, 'orbitalBeamVfx.ts must define ORBITAL_BEAM_FRAG');
+  const fragSrc = fragMatch[1];
+
+  assert.equal(
+    /abs\(\s*w1\s*\*\s*0\.6\s*\+\s*w2\s*\*\s*0\.4\s*\)/.test(fragSrc),
+    false,
+    'ORBITAL_BEAM_FRAG must not contain the polka-dot abs(w1 * 0.6 + w2 * 0.4) threshold',
+  );
+  assert.match(
+    fragSrc,
+    /pow\([^;]+1\.0\s*-\s*abs\(sin\([^;]+\)\)[^;]*,\s*8\.0\)/,
+    'ORBITAL_BEAM_FRAG must compute sharp power-law helical filaments (pow(..., 8.0))',
+  );
+  assert.match(
+    fragSrc,
+    /pow\([^;]+1\.0\s*-\s*abs\(sin\([^;]+\)\)[^;]*,\s*9\.0\)/,
+    'ORBITAL_BEAM_FRAG must compute secondary sharp power-law helical filaments (pow(..., 9.0))',
+  );
+  assert.match(
+    fragSrc,
+    /smoothstep\(\s*0\.18\s*,\s*0\.75\s*,\s*fresnel\s*\)/,
+    'ORBITAL_BEAM_FRAG must weight Nightlord helical filaments toward grazing Fresnel edge',
+  );
+
+  // 4B. Sky-ring dispersal & zero eclipse-disc slicing during snap/roar
+  const scene = new THREE.Scene();
+  const view = new OrbitalBeamVfxView(scene);
+
+  // Anticipation (u = 0.16): sky-point lock-on rings visible for both Nightlord and Tempest
+  view.spawnAt('nightlord_eclipse_beam', 0, 0, 0, { initialProgress: 0.16 });
+  view.spawnAt('tempest_sky_smite', 8, 0, 0, { initialProgress: 0.16 });
+  const nlAnt = findSingleActiveSlot(view, 'nightlord_eclipse_beam');
+  const tpAnt = findSingleActiveSlot(view, 'tempest_sky_smite');
+  for (const name of ['tn_nightlord_sky_ring_0', 'tn_nightlord_sky_ring_1']) {
+    const obj = nlAnt.getObjectByName(name);
+    assert.ok(obj, `nightlord_eclipse_beam missing "${name}"`);
+    assert.equal(obj.visible, true, `nightlord_eclipse_beam "${name}" should be visible during anticipation (u = 0.16)`);
+  }
+  for (const name of ['tn_tempest_sky_ring_0', 'tn_tempest_sky_ring_1']) {
+    const obj = tpAnt.getObjectByName(name);
+    assert.ok(obj, `tempest_sky_smite missing "${name}"`);
+    assert.equal(obj.visible, true, `tempest_sky_smite "${name}" should be visible during anticipation (u = 0.16)`);
+  }
+
+  // Late snap (u = 0.42), sustained roar (u = 0.44, 0.54, 0.72), & afterglow (u = 0.90):
+  // Nightlord & Tempest sky rings must be cleanly dispersed (visible === false)
+  for (const u of [0.42, 0.44, 0.54, 0.72, 0.90]) {
+    view.clear();
+    view.spawnAt('nightlord_eclipse_beam', 0, 0, 0, { initialProgress: u });
+    view.spawnAt('tempest_sky_smite', 8, 0, 0, { initialProgress: u });
+    const nlRoot = findSingleActiveSlot(view, 'nightlord_eclipse_beam');
+    const tpRoot = findSingleActiveSlot(view, 'tempest_sky_smite');
+
+    for (const name of ['tn_nightlord_sky_ring_0', 'tn_nightlord_sky_ring_1']) {
+      const ring = nlRoot.getObjectByName(name);
+      assert.ok(ring, `nightlord_eclipse_beam missing "${name}"`);
+      assert.equal(
+        ring.visible,
+        false,
+        `nightlord_eclipse_beam "${name}" must be hidden at u=${u} so it never slices the eclipse disc`,
+      );
+    }
+    for (const name of ['tn_tempest_sky_ring_0', 'tn_tempest_sky_ring_1']) {
+      const ring = tpRoot.getObjectByName(name);
+      assert.ok(ring, `tempest_sky_smite missing "${name}"`);
+      assert.equal(
+        ring.visible,
+        false,
+        `tempest_sky_smite "${name}" must be hidden at u=${u} so flat horizontal rings do not hover by storm braids`,
+      );
+    }
+
+    if (u === 0.54) {
+      nlRoot.updateMatrixWorld(true);
+      const discCore = nlRoot.getObjectByName('tn_nightlord_eclipse_disc_core');
+      assert.ok(discCore instanceof THREE.Mesh, 'nightlord_eclipse_beam missing tn_nightlord_eclipse_disc_core');
+      const visibleNlMeshes = collectVisibleMeshes(nlRoot);
+      assert.equal(
+        visibleNlMeshes.includes(discCore),
+        true,
+        'nightlord_eclipse_beam @ roar (u=0.54): tn_nightlord_eclipse_disc_core must be visible',
+      );
+      const discBox = computeMeshWorldBox3(discCore);
+      assert.equal(discBox.isEmpty(), false, 'tn_nightlord_eclipse_disc_core world box must be non-empty');
+      for (const m of visibleNlMeshes) {
+        assert.equal(
+          m.name.startsWith('tn_nightlord_sky_ring_'),
+          false,
+          `nightlord_eclipse_beam @ roar (u=0.54): visible mesh "${m.name}" must never be a sky ring slicing tn_nightlord_eclipse_disc_core`,
+        );
+      }
+
+      // 4C. Tempest braid strands top taper: upper sky tip tapers inward narrower than mid-column body
+      tpRoot.updateMatrixWorld(true);
+      const tpCol = getNamedLayer(tpRoot, 'tempest_sky_smite_column_layer');
+      const isBraid = (m: THREE.Mesh): boolean => m.name.startsWith('tn_tempest_braid_strand_');
+      const midBand = measureHorizontalRadialBand(tpCol, 8, 0, 2.5, 4.5, isBraid);
+      const topBand = measureHorizontalRadialBand(tpCol, 8, 0, 6.9, 7.5, isBraid);
+      assert.ok(midBand.sampleCount > 0 && topBand.sampleCount > 0, 'tempest braid strands must span mid & top altitudes');
+      assert.ok(
+        topBand.maxR < midBand.maxR * 0.85,
+        `tempest braid strands must taper cleanly toward top sky tip (topMaxR=${topBand.maxR.toFixed(4)} vs midMaxR=${midBand.maxR.toFixed(4)})`,
+      );
+    }
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});
