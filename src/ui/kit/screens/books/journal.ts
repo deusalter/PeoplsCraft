@@ -215,6 +215,16 @@ import {
   bastionPages,
   bastionRightFocusId,
 } from './bastion';
+import {
+  BURST_FILTER_KEYS,
+  FOUNTAIN_FILTER_KEYS,
+  PARRY_BURST_KEYS,
+  SANCTUARY_FOUNTAIN_KEYS,
+  type WellspringSpreadView,
+  wellspringFocusId,
+  wellspringPages,
+  wellspringRightFocusId,
+} from './wellspring';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -327,6 +337,16 @@ export {
   bastionRightFocusId,
 } from './bastion';
 export type { BastionSpreadView } from './bastion';
+export {
+  BURST_FILTER_KEYS,
+  FOUNTAIN_FILTER_KEYS,
+  PARRY_BURST_KEYS,
+  SANCTUARY_FOUNTAIN_KEYS,
+  wellspringFocusId,
+  wellspringPages,
+  wellspringRightFocusId,
+} from './wellspring';
+export type { WellspringSpreadView } from './wellspring';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -338,7 +358,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -482,6 +502,7 @@ export interface JournalView {
   readonly dominion?: DominionSpreadView;
   readonly firmament?: FirmamentSpreadView;
   readonly bastion?: BastionSpreadView;
+  readonly wellspring?: WellspringSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -997,6 +1018,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'dominion' && v.dominion) return dominionPages(v.dominion);
   if (v.standingMode === 'firmament' && v.firmament) return firmamentPages(v.firmament);
   if (v.standingMode === 'bastion' && v.bastion) return bastionPages(v.bastion);
+  if (v.standingMode === 'wellspring' && v.wellspring) return wellspringPages(v.wellspring);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1182,6 +1204,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inDominion = sec === 'standing' && v.standingMode === 'dominion' && !!v.dominion;
   const inFirmament = sec === 'standing' && v.standingMode === 'firmament' && !!v.firmament;
   const inBastion = sec === 'standing' && v.standingMode === 'bastion' && !!v.bastion;
+  const inWellspring = sec === 'standing' && v.standingMode === 'wellspring' && !!v.wellspring;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1209,6 +1232,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inDominion ? Math.max(v.dominion!.fields.length, v.dominion!.bridges.length)
     : inFirmament ? Math.max(v.firmament!.meteors.length, v.firmament!.observatories.length)
     : inBastion ? Math.max(v.bastion!.tears.length, v.bastion!.gates.length)
+    : inWellspring ? Math.max(v.wellspring!.bursts.length, v.wellspring!.fountains.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1239,6 +1263,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inDominion ? (v.dominion!.selectedFieldId ? v.dominion!.fields.findIndex((fl) => fl.id === v.dominion!.selectedFieldId) : -1)
     : inFirmament ? (v.firmament!.selectedMeteorId ? v.firmament!.meteors.findIndex((mt) => mt.id === v.firmament!.selectedMeteorId) : -1)
     : inBastion ? (v.bastion!.selectedTearId ? v.bastion!.tears.findIndex((rt) => rt.id === v.bastion!.selectedTearId) : -1)
+    : inWellspring ? (v.wellspring!.selectedBurstId ? v.wellspring!.bursts.findIndex((pb) => pb.id === v.wellspring!.selectedBurstId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1262,12 +1287,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -2098,6 +2123,75 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inWellspring && e.key >= '1' && e.key <= '4') {
+          const fn = v.wellspring!.fountains[Number(e.key) - 1];
+          if (fn) {
+            ui.cue('page');
+            v.wellspring!.onSelectFountain(fn.id);
+            ui.focusOn(`ws.fn.${fn.id}`, true);
+          }
+          return true;
+        }
+        if (inWellspring && e.key === 'Enter') {
+          const curFocus = ui.focused();
+          if (curFocus === 'ws.tab.atlas') {
+            ui.cue('page');
+            v.wellspring!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'ws.tab.firmament') {
+            ui.cue('page');
+            v.wellspring!.onFirmamentMode();
+            return true;
+          }
+          if (curFocus === 'ws.tab.bastion') {
+            ui.cue('page');
+            v.wellspring!.onBastionMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('ws.ff.')) {
+            const ff = curFocus.slice('ws.ff.'.length) as (typeof FOUNTAIN_FILTER_KEYS)[number];
+            if (FOUNTAIN_FILTER_KEYS.includes(ff)) {
+              ui.cue('page');
+              v.wellspring!.onFountainFilter(ff);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('ws.bf.')) {
+            const bf = curFocus.slice('ws.bf.'.length) as (typeof BURST_FILTER_KEYS)[number];
+            if (BURST_FILTER_KEYS.includes(bf)) {
+              ui.cue('page');
+              v.wellspring!.onBurstFilter(bf);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('ws.fn.')) {
+            const fnId = curFocus.slice('ws.fn.'.length) as (typeof SANCTUARY_FOUNTAIN_KEYS)[number];
+            if (SANCTUARY_FOUNTAIN_KEYS.includes(fnId)) {
+              ui.cue('page');
+              v.wellspring!.onSelectFountain(fnId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('ws.pb.')) {
+            const pbId = curFocus.slice('ws.pb.'.length) as (typeof PARRY_BURST_KEYS)[number];
+            if (PARRY_BURST_KEYS.includes(pbId)) {
+              ui.cue('page');
+              v.wellspring!.onSelectBurst(pbId);
+              return true;
+            }
+          }
+          if (v.wellspring!.selectedBurstId) {
+            ui.cue('page');
+            v.wellspring!.onSelectBurst(v.wellspring!.selectedBurstId);
+            return true;
+          }
+          if (v.wellspring!.selectedFountainId) {
+            ui.cue('page');
+            v.wellspring!.onSelectFountain(v.wellspring!.selectedFountainId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -2363,6 +2457,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.bastion!.onTearFilter(next);
           ui.focusOn(`bs.rf.${next}`, true);
+          return true;
+        }
+        if (inWellspring && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('ws.ff.') || curFocus.startsWith('ws.fn.'))) {
+            const idx = Math.max(0, FOUNTAIN_FILTER_KEYS.indexOf(v.wellspring!.fountainFilter));
+            const next = FOUNTAIN_FILTER_KEYS[(idx + dir + FOUNTAIN_FILTER_KEYS.length) % FOUNTAIN_FILTER_KEYS.length];
+            ui.cue('page');
+            v.wellspring!.onFountainFilter(next);
+            ui.focusOn(`ws.ff.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, BURST_FILTER_KEYS.indexOf(v.wellspring!.burstFilter));
+          const next = BURST_FILTER_KEYS[(idx + dir + BURST_FILTER_KEYS.length) % BURST_FILTER_KEYS.length];
+          ui.cue('page');
+          v.wellspring!.onBurstFilter(next);
+          ui.focusOn(`ws.bf.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -2735,6 +2847,39 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(bastionRightFocusId(v.bastion!), true);
+              }
+            }
+          } else if (inWellspring) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('ws.fn.') || curFocus.startsWith('ws.ff.'))) {
+              const fnList = v.wellspring!.fountains;
+              if (fnList.length) {
+                const curIdx = v.wellspring!.selectedFountainId
+                  ? fnList.findIndex((fn) => fn.id === v.wellspring!.selectedFountainId)
+                  : -1;
+                const nextIdx = Math.min(fnList.length - 1, Math.max(0, curIdx + d));
+                const fn = fnList[nextIdx];
+                if (fn) {
+                  v.wellspring!.onSelectFountain(fn.id);
+                  ui.focusOn(`ws.fn.${fn.id}`, true);
+                }
+              } else {
+                ui.focusOn(wellspringFocusId(v.wellspring!), true);
+              }
+            } else {
+              const pbList = v.wellspring!.bursts;
+              if (pbList.length) {
+                const curIdx = v.wellspring!.selectedBurstId
+                  ? pbList.findIndex((pb) => pb.id === v.wellspring!.selectedBurstId)
+                  : -1;
+                const nextIdx = Math.min(pbList.length - 1, Math.max(0, curIdx + d));
+                const pb = pbList[nextIdx];
+                if (pb) {
+                  v.wellspring!.onSelectBurst(pb.id);
+                  ui.focusOn(`ws.pb.${pb.id}`, true);
+                }
+              } else {
+                ui.focusOn(wellspringRightFocusId(v.wellspring!), true);
               }
             }
           } else if (inLoadout) {

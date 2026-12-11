@@ -1123,6 +1123,19 @@ const UI_BOOKS = {
   'bs_rt_t.solar_corona_rent': [], 'bs_rt_t.glacial_mirror_fracture': [], 'bs_rt_t.tempest_void_slipstream': [], 'bs_rt_t.nightlord_destined_fissure': [],
   'bs_rt_s.solar_corona_rent': [], 'bs_rt_s.glacial_mirror_fracture': [], 'bs_rt_s.tempest_void_slipstream': [], 'bs_rt_s.nightlord_destined_fissure': [],
   'bs_rt_e.solar_corona_rent': [], 'bs_rt_e.glacial_mirror_fracture': [], 'bs_rt_e.tempest_void_slipstream': [], 'bs_rt_e.nightlord_destined_fissure': [],
+  ws_tab: [], ws_left_title: [], ws_right_title: [],
+  ws_ff_all: [], ws_ff_flowing: [], ws_ff_dry: [],
+  ws_fn_short: ['{n}'], ws_fn_tally: ['{n}'],
+  ws_fn_flow: [], ws_fn_dry: [], ws_fn_sel: [], ws_fn_pick: [], ws_fn_rad: ['{m}'], ws_fn_empty: [],
+  'ws_fn_n.dawn_sunbasin_fountain': [], 'ws_fn_n.glacial_spring_basin': [], 'ws_fn_n.tempest_aether_geyser': [], 'ws_fn_n.nightlord_ichor_font': [],
+  'ws_fn_c.dawn_sunbasin_fountain': [], 'ws_fn_c.glacial_spring_basin': [], 'ws_fn_c.tempest_aether_geyser': [], 'ws_fn_c.nightlord_ichor_font': [],
+  'ws_fn_b.dawn_sunbasin_fountain': [], 'ws_fn_b.glacial_spring_basin': [], 'ws_fn_b.tempest_aether_geyser': [], 'ws_fn_b.nightlord_ichor_font': [],
+  ws_bf_all: [], ws_bf_solar: [], ws_bf_frost: [], ws_bf_storm: [], ws_bf_void: [],
+  ws_pb_tally: ['{n}'], ws_pb_rad: ['{m}'], ws_pb_empty: [],
+  'ws_pb_n.solar_aegis_clash': [], 'ws_pb_n.glacial_mirror_riposte': [], 'ws_pb_n.tempest_gale_deflect': [], 'ws_pb_n.nightlord_eclipse_parry': [],
+  'ws_pb_t.solar_aegis_clash': [], 'ws_pb_t.glacial_mirror_riposte': [], 'ws_pb_t.tempest_gale_deflect': [], 'ws_pb_t.nightlord_eclipse_parry': [],
+  'ws_pb_w.solar_aegis_clash': [], 'ws_pb_w.glacial_mirror_riposte': [], 'ws_pb_w.tempest_gale_deflect': [], 'ws_pb_w.nightlord_eclipse_parry': [],
+  'ws_pb_e.solar_aegis_clash': [], 'ws_pb_e.glacial_mirror_riposte': [], 'ws_pb_e.tempest_gale_deflect': [], 'ws_pb_e.nightlord_eclipse_parry': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
