@@ -1,8 +1,11 @@
 // Settings (section 6, Settings): a clay slab with four tabs, rows of controls that scroll on the slab, and Done.
 import { GROUND } from '../../art/ground';
+import { SMALL } from '../../font/face';
 import { count, measure, rightX } from '../../font/measure';
 import type { KeyEv, Node, Screen, Ui } from '../../node';
+import type { Colour } from '../../palette';
 import { button } from '../../parts/button';
+import { ring, sunk } from '../../parts/common';
 import { checkbox, slider } from '../../parts/controls';
 import { chat } from '../../parts/plates';
 import { tabbedSlab } from '../../parts/tabs';
@@ -35,6 +38,21 @@ export type Setting = (
 
 export interface SettingsTab { key: string; name: string; icon: string; rows: Setting[] }
 
+export interface SettingsAudioMeter {
+  readonly key: string;
+  readonly label: string;
+  readonly fraction: number;
+  readonly readout: string;
+  readonly muted: boolean;
+}
+
+export interface SettingsSummary {
+  readonly audioTitle?: string;
+  readonly audioBars?: readonly SettingsAudioMeter[];
+  readonly gfxLine?: string;
+  readonly gfxDetail?: string;
+}
+
 export interface SettingsView {
   tabs: SettingsTab[];
   tab: number;
@@ -47,10 +65,38 @@ export interface SettingsView {
   done: string;
   /** The lines chat shows while a chat width is pointed at, at that width. */
   peekLines?: ChatLine[];
+  /** Optional summary strip for Picture and visual mixer card for Sound. */
+  summary?: SettingsSummary;
 }
 
 // Done is the menus' stone button, 4 under the rows and 8 above the slab's foot. H is the slab's height with ten rows.
 const W = 248, H = 212, ROW = 16, ROWS_Y = 20, VISIBLE = 10;
+
+function smallSafe(text: string): string {
+  return text
+    .replace(/\|/g, '/')
+    .replace(/;/g, ',')
+    .replace(/[Āā]/g, 'A')
+    .replace(/[Īī]/g, 'I')
+    .replace(/[Ūū]/g, 'U');
+}
+
+function cutSmall(text: string, maxW: number): string {
+  const clean = smallSafe(text);
+  if (measure(clean, SMALL) <= maxW) return clean;
+  const dots = '...';
+  const dotsW = measure(dots, SMALL);
+  let out = clean;
+  while (out.length > 0 && measure(out.trimEnd(), SMALL) + dotsW > maxW) out = out.slice(0, -1);
+  return out.trimEnd().replace(/[,;:\s]+$/, '') + dots;
+}
+
+function meterTone(key: string, muted: boolean): { fill: Colour; hi: Colour } {
+  if (muted) return { fill: 'clay.dk', hi: 'clay.sh' };
+  if (key === 'master') return { fill: 'growth', hi: 'growth.lt' };
+  if (key === 'ost') return { fill: 'ember', hi: 'ember.lt' };
+  return { fill: 'arm', hi: 'arm.lt' };
+}
 
 function valueText(s: Setting): string {
   if (s.kind !== 'measure') return '';
@@ -71,7 +117,7 @@ function rowNodes(v: SettingsView, i: number, s: Setting, y: number, ui: Ui): No
     Object.assign(label, { takes: true, tip: () => ({ lines: [{ text: s.label, c: 'salt' }, { text: tip, c: 'root.4' }], delay: 0.4 }) });
   }
   if (s.kind === 'switch') {
-    return [label, checkbox({ id, x: 213, y: y + 2, on: s.on, host: 'clay', onToggle: (on) => { change({ ...s, on }); ui.invalidate(); } })];
+    return [label, checkbox({ id, x: 212, y: y + 2, on: s.on, host: 'clay', onToggle: (on) => { change({ ...s, on }); ui.invalidate(); } })];
   }
   if (s.kind === 'measure') {
     const t = valueText(s);
@@ -99,12 +145,18 @@ export const settingsScreen: Screen<SettingsView> = (v, ui) => {
   const tab = v.tabs[v.tab];
   const rows = tab.rows;
   const scrollId = 'set.' + tab.key + '.top';
-  const maxTop = Math.max(0, rows.length - VISIBLE);
+  const showGfxSummary = tab.key === 'picture' && !!v.summary?.gfxLine;
+  const showAudioMixer = tab.key === 'sound' && !!(v.summary?.audioBars && v.summary.audioBars.length > 0);
+  const visible = showGfxSummary ? 8 : VISIBLE;
+  const maxTop = Math.max(0, rows.length - visible);
   const top = Math.min(maxTop, Math.max(0, ui.scroll(scrollId)));
   // The slab is as tall as the open tab's rows (ten at most, which scroll), Done 4 under the last; its top stands
   // where the tallest slab's would, so that the tabs never move. Held at ten rows' height, Play left a third of the
   // slab empty above Done, and Sound and Interface most of it.
-  const shown = Math.min(VISIBLE, Math.max(1, rows.length)), h = ROWS_Y + shown * ROW + 32;
+  const shown = Math.min(visible, Math.max(1, rows.length));
+  const areaBottom = ROWS_Y + shown * ROW;
+  const mixerY = areaBottom + 5;
+  const h = showGfxSummary ? 204 : showAudioMixer ? mixerY + 54 + 6 + 24 : areaBottom + 32;
   const setTop = (t: number) => ui.setScroll(scrollId, Math.min(maxTop, Math.max(0, t)));
   firstFocus(ui, 'settings.' + tab.key, rows.length ? 'set.' + tab.key + '.0' : 'btn:done');
   const kids: Node[] = [];
@@ -121,7 +173,7 @@ export const settingsScreen: Screen<SettingsView> = (v, ui) => {
         const j = Number(at[1]) + d;
         if (j < 0) return true;
         if (j >= rows.length) { ui.focusOn('btn:done', true); return true; }
-        if (j < top) setTop(j); else if (j >= top + VISIBLE) setTop(j - VISIBLE + 1);
+        if (j < top) setTop(j); else if (j >= top + visible) setTop(j - visible + 1);
         ui.focusOn('set.' + tab.key + '.' + j, true);
         return true;
       },
@@ -129,7 +181,51 @@ export const settingsScreen: Screen<SettingsView> = (v, ui) => {
   };
   const slabKids: Node[] = [area];
   // the track 4 clear of the controls' right edge at 232: at 234 it crowded the checkboxes
-  if (maxTop > 0) slabKids.push(slabTrack({ id: `${scrollId}.track`, x: 236, y: ROWS_Y, h: VISIBLE * ROW, ramp: 'clay', top, visible: VISIBLE, total: rows.length, onScroll: setTop }));
+  if (maxTop > 0) slabKids.push(slabTrack({ id: `${scrollId}.track`, x: 236, y: ROWS_Y, h: visible * ROW, ramp: 'clay', top, visible, total: rows.length, onScroll: setTop }));
+
+  if (showGfxSummary) {
+    const line1 = cutSmall(v.summary!.gfxLine!, 222);
+    const line2 = cutSmall(v.summary!.gfxDetail ?? '', 222);
+    slabKids.push({
+      id: 'set.gfx.summary',
+      x: 8, y: 152, w: W - 16, h: 24,
+      read: { text: v.summary!.gfxDetail ? `${v.summary!.gfxLine} ${v.summary!.gfxDetail}` : v.summary!.gfxLine! },
+      paint: (s) => {
+        sunk(s, 0, 0, W - 16, 24, 'clay', 'clay.lt');
+        s.text(line1, 5, 4, 'ink', false, SMALL);
+        if (line2) s.text(line2, 5, 13, 'ink.faded', false, SMALL);
+      },
+    });
+  } else if (showAudioMixer) {
+    const bars = v.summary!.audioBars!.slice(0, 3);
+    const title = cutSmall(v.summary!.audioTitle ?? '', 220);
+    slabKids.push({
+      id: 'set.audio.mixer',
+      x: 8, y: mixerY, w: W - 16, h: 54,
+      read: { text: [v.summary!.audioTitle, ...bars.map((b) => `${b.label} ${b.readout}`)].filter(Boolean).join(' ') },
+      paint: (s) => {
+        sunk(s, 0, 0, W - 16, 54, 'clay', 'clay.lt');
+        if (title) s.text(title, 6, 4, 'ink.faded', false, SMALL);
+        bars.forEach((bar, idx) => {
+          const my = 15 + idx * 12;
+          const lbl = cutSmall(bar.label, 44);
+          const rd = cutSmall(bar.readout, 32);
+          s.text(lbl, 6, my + 2, 'ink', false, SMALL);
+          s.fill(54, my + 1, 136, 7, 'clay.sh');
+          ring(s, 54, my + 1, 136, 7, 'root.0');
+          const frac = Math.max(0, Math.min(1, bar.fraction));
+          const fillW = Math.round(frac * 134);
+          if (fillW > 0) {
+            const tone = meterTone(bar.key, bar.muted);
+            s.fill(55, my + 2, fillW, 5, tone.fill);
+            if (!bar.muted) s.fill(55, my + 2, fillW, 1, tone.hi);
+          }
+          s.text(rd, rightX(rd, 226, SMALL), my + 2, bar.muted ? 'blood.dk' : 'ink', false, SMALL);
+        });
+      },
+    });
+  }
+
   // Done is a clay button as the pause's doors: the dressed stone of the title's menus stood on the clay as a grey
   // slab from another game.
   slabKids.push(button({ id: 'btn:done', x: Math.floor((W - 200) / 2), y: h - 24, w: 200, h: 16, ramp: 'clay', label: v.done, onPress: v.onDone }));
