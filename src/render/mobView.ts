@@ -10,17 +10,32 @@ import type { World } from '../world/world';
 import { type BoxBatch, type Particles, ShadowBatch } from './batches';
 import { easeInBack, easeOutBack, easeOutExpo } from './bossRig';
 
+/** The Eight Story Bosses ("The Eight") featured in the main PeoplsCraft progression. */
+export const STORY_BOSS_KEYS = [
+  'b_colossus',
+  'b_maw',
+  'b_warden',
+  'b_sporemother',
+  'b_regent',
+  'b_luminarch',
+  'b_hart',
+  'b_sovereign',
+] as const;
+
 /** A boss's body language, now and one tick ago (and `segs` in psegs): drawing blends between the two, as it does for position. */
 export interface BossView {
   phase: number; kind: string; wind: number; strike: number; pose: number; aim: number; rage: number; pitch: number; roll: number; spin: number;
   ax: number; ay: number; az: number; fxm: number; segs: Float32Array | null;
   ppose: number; pwind: number; pstrike: number; paim: number; ppitch: number; proll: number; pspin: number; psegs: Float32Array | null;
+  stagger?: number;
 }
 export class MobView {
   active = false; def!: MobDef; id = 0;
   x = 0; y = 0; z = 0; vy = 0; px = 0; py = 0; pz = 0;
   hw = 0.3; h = 1; onGround = false; yaw = 0; hp = 1; maxHp = 1; hurt = 0; anim = 0; atk = 0; moving = 0;
   age = 0; flee = 0; noclip = false; scale = 1; open = 0; sq = 0; tpn = 0;
+  /** Optional boss posture-break / stagger (0..1) and stun remaining (s), default 0 for full backward compatibility. */
+  stagger = 0; stun = 0;
   /** How far an idle Kaddam on mud has drawn itself down, 0 to 1 (plan D.3). */
   sunk = 0;
   boss: BossView | null = null;
@@ -37,7 +52,7 @@ export class MobView {
 export interface MobHost { world: World; particles: Particles; audio: GameAudio; player: { x: number; y: number; z: number; shake(a: number): void }; gfx: { dayAmt: number }; paused: boolean; time: number }
 
 const mBase = new THREE.Matrix4(), mPart = new THREE.Matrix4(), mRot = new THREE.Matrix4(), mTmp = new THREE.Matrix4(), mBox = new THREE.Matrix4(), eul = new THREE.Euler(), eulB = new THREE.Euler(0, 0, 0, 'YXZ'), vS = new THREE.Vector3();
-const vPos = new THREE.Vector3(), vScale = new THREE.Vector3(), qTmp = new THREE.Quaternion(), qStep = new THREE.Quaternion();
+const vPos = new THREE.Vector3(), vScale = new THREE.Vector3(), vDir = new THREE.Vector3(), vZAxis = new THREE.Vector3(0, 0, 1), qTmp = new THREE.Quaternion(), qStep = new THREE.Quaternion();
 /** Boss body language per attack kind: [0] armA rx, [1] armB rx, [2] arm spread, [3] elbow bend, [4] arm rx added at the strike,
  *  waist lean [5] in the wind-up, [6] at the strike and [7] while a charge is under way, [8] head and [9] neck rx while the pose is held,
  *  [10] kinetic torso twist ry (coils opposite on wind-up, whips through on strike), [11] vertical anticipation crouch (<0) or rise (>0). */
@@ -208,21 +223,28 @@ const BOSS_FX: Record<string, readonly [number, number, number, number]> = {
   b_arbiter: [0xffc83c, 0xfffbe0, -1.55, 1.35],
 };
 const POSE0: readonly number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-/** Non-linear anticipation curve: brief pullback tension (easeInBack) accelerating into full windup coil. */
-function windCurve(w: number): number {
+/** Non-linear anticipation curve: brief pullback tension (easeInBack) accelerating into full windup coil; Phase-2 fury tightens pullback. */
+function windCurve(w: number, fury = 0): number {
   if (w <= 0) return 0;
   if (w >= 1) return 1;
-  return easeInBack(w, 0.85) * 0.45 + w * w * (3 - 2 * w) * 0.55;
+  const f = fury > 0 ? (fury < 1 ? fury : 1) : 0;
+  const backW = 0.45 + f * 0.16;
+  const backAmt = 0.85 + f * 0.55;
+  return easeInBack(w, backAmt) * backW + w * w * (3 - 2 * w) * (1 - backW);
 }
-/** Explosive snap -> overshoot (~1.20) -> weighted impact hold -> damped settle for boss strike decay (s: 1 -> 0). */
-function strikeCurve(s: number): number {
+/** Explosive snap -> overshoot (1.12..1.24 with Phase-2 fury) -> weighted impact hold -> damped settle for boss strike decay (s: 1 -> 0). */
+function strikeCurve(s: number, fury = 0): number {
   if (s <= 0) return 0;
-  if (s >= 1) return 1.12;
-  if (s > 0.56) {
-    const u = (s - 0.56) / 0.44;
-    return 0.96 + 0.16 * u + Math.sin(u * Math.PI) * 0.16;
+  const f = fury > 0 ? (fury < 1 ? fury : 1) : 0;
+  const peak = 1.12 + f * 0.12;
+  if (s >= 1) return peak;
+  const snapPt = 0.56 - f * 0.06;
+  const hold = 0.96 + f * 0.04;
+  if (s > snapPt) {
+    const u = (s - snapPt) / (1 - snapPt);
+    return hold + (peak - hold) * u + Math.sin(u * Math.PI) * (0.16 + f * 0.07);
   }
-  return (1 - easeOutBack(1 - s / 0.56, 1.15)) * 0.96;
+  return (1 - easeOutBack(1 - s / snapPt, 1.15 + f * 0.35)) * hold;
 }
 /** Snappy melee curve: coiled anticipation wind-back -> explosive easeOutExpo snap + overshoot -> damped settle. */
 function atkCurve(rem: number): number {
@@ -235,6 +257,7 @@ function atkCurve(rem: number): number {
 // pose of the creature being drawn, set once by draw() and read by boxes() for every box list of that creature
 let cAmp = 0, cMv = 0, cAtk = 0, cPose = 0, cLook = 0, cWind = 0, cRawWind = 0, cStrike = 0, cStrikeP = 0, cRage = 0, cAim = 0, cJaw = 0, cOpen = 0, cSpin = 0, cGal = 0, cGalFreq = 0.6, cFlinch = 0, cFlinchX = 0, cFlinchZ = 0, cFlTier = 1, cTurn = 0, cFq = 16, cFa = 0.75, cBob = 0, cSky = 1, cBlk = 0, cFlash = 0, cEmul = 1, cGlow = 0, cPhz = 0;
 let cKey = '', cKind = '', cRaptor = false, cSeraphic = false, cWingedFlyer = false, cGlide = 0, cElder = false, cElderThreat = 0, cFocus = 0, cRear = 0, cRearStrike = 0, cTwist = 0, cCrouch = 0, cWingSpread = 0;
+let cStagger = 0, cStaggerTremor = 0, cFury = 0, cFuryActive = 0;
 let cNpc = false, cNpcNear = 0, cWarband = false;
 // Zero-allocation scratch offsets computed once per draw for townsfolk idle/talk & warband combat guard
 let cArmARx = 0, cArmARy = 0, cArmARz = 0, cArmBRx = 0, cArmBRy = 0, cArmBRz = 0, cForeARx = 0, cForeBRx = 0;
@@ -618,18 +641,63 @@ function newArmorShard(): ArmorShard {
     age: 0, maxAge: SHARD_LIFE, bounces: 0, sparkAcc: 0,
   };
 }
+/** Pre-allocated live world-space active combat motion-trail pool (zero per-frame allocations). */
+const MAX_TRAIL_BOSSES = 8;
+const TRAIL_TIPS = 2;
+const TRAIL_SAMPLES = 8;
+const TRAIL_LIFE = 0.26;
+interface TrailTip {
+  xs: Float32Array;
+  ys: Float32Array;
+  zs: Float32Array;
+  ages: Float32Array;
+  count: number;
+}
+interface BossTrailSlot {
+  bossId: number;
+  col0: number;
+  col1: number;
+  sky: number;
+  blk: number;
+  width: number;
+  tips: [TrailTip, TrailTip];
+}
+function newTrailTip(): TrailTip {
+  return {
+    xs: new Float32Array(TRAIL_SAMPLES),
+    ys: new Float32Array(TRAIL_SAMPLES),
+    zs: new Float32Array(TRAIL_SAMPLES),
+    ages: new Float32Array(TRAIL_SAMPLES),
+    count: 0,
+  };
+}
+function newBossTrailSlot(): BossTrailSlot {
+  return {
+    bossId: -1,
+    col0: 0xffd27a,
+    col1: 0xffffff,
+    sky: 1,
+    blk: 0,
+    width: 0.16,
+    tips: [newTrailTip(), newTrailTip()],
+  };
+}
 /** Dying creatures stay visible for a moment in a small pool of frozen copies. */
 const CORPSES = 12;
 
 export class MobRender {
   private corpses: MobView[] = []; private corpseT = new Float32Array(CORPSES); private corpseDur = new Float32Array(CORPSES); private corpseTime = new Float32Array(CORPSES);
   private shards: ArmorShard[] = [];
+  private trails: BossTrailSlot[] = [];
+  private _activeTrailSegments = 0;
+  private disposed = false;
   /** Pixelated contact shadows under creatures, drawn after the terrain. */
   readonly shadows = new ShadowBatch();
 
   constructor(private g: MobHost) {
     for (let i = 0; i < CORPSES; i++) this.corpses.push(new MobView());
     for (let i = 0; i < MAX_SHARDS; i++) this.shards.push(newArmorShard());
+    for (let i = 0; i < MAX_TRAIL_BOSSES; i++) this.trails.push(newBossTrailSlot());
   }
 
   /** Number of currently active spinning boss armor debris shards in the pool. */
@@ -639,9 +707,46 @@ export class MobRender {
     return n;
   }
 
+  /** Number of live world-space active combat motion-trail segments emitted in the most recent render pass. */
+  get activeTrailSegments(): number {
+    return this._activeTrailSegments;
+  }
+
+  private clearTrails(): void {
+    this._activeTrailSegments = 0;
+    for (let i = 0; i < MAX_TRAIL_BOSSES; i++) {
+      const slot = this.trails[i];
+      slot.bossId = -1;
+      slot.tips[0].count = 0;
+      slot.tips[1].count = 0;
+    }
+  }
+
+  private clearBossTrail(bossId: number): void {
+    for (let i = 0; i < MAX_TRAIL_BOSSES; i++) {
+      const slot = this.trails[i];
+      if (slot.bossId === bossId) {
+        slot.bossId = -1;
+        slot.tips[0].count = 0;
+        slot.tips[1].count = 0;
+        return;
+      }
+    }
+  }
+
   clearCorpses(): void {
     this.corpseT.fill(0); this.corpseDur.fill(0); this.spinAcc.clear(); this.lastTime = -1;
     for (let i = 0; i < MAX_SHARDS; i++) this.shards[i].active = false;
+    this.clearTrails();
+  }
+
+  /** Idempotently release corpses, active boss motion trails, and contact shadow GPU resources. */
+  dispose(): void {
+    this.clearCorpses();
+    if (this.disposed) return;
+    this.disposed = true;
+    this.shadows.mesh.geometry.dispose();
+    (this.shadows.mesh.material as THREE.Material).dispose();
   }
 
   /** Leave a frozen copy of `m` (already inactive) to play its death: topple or fall for creatures, shudder and shatter for bosses. */
@@ -727,10 +832,12 @@ export class MobRender {
     if (this.spinAcc.size > 16) this.spinAcc.clear();
     this.emitFx = !this.g.paused && (time - this.fxClock >= 0.055 || time < this.fxClock);
     if (this.emitFx) this.fxClock = time;
+    this.ageTrails(this.frameDt);
     this.shadows.begin();
     for (const m of list) if (m.active && (!hiddenIds || !hiddenIds.has(m.id))) this.draw(batch, m, alpha, time, -1);
     for (let i = 0; i < CORPSES; i++) if (this.corpseT[i] < this.corpseDur[i]) this.draw(batch, this.corpses[i], alpha, this.corpseTime[i], i);
     this.stepAndRenderShards(batch, this.frameDt);
+    this.renderTrails(batch);
     this.shadows.end();
   }
   // explosion of a shattering boss, read by put(): progress (0 = intact) and the centre the pieces fly from
@@ -835,8 +942,33 @@ export class MobRender {
     cRaptor = !!(b && spec && !cSeraphic && (spec.move === 'fly' || d.key === 'b_regent' || d.key === 'b_harrier'));
     cWingedFlyer = ci < 0 && !spec && cMeta.hasWings && (d.ai === 'flyer' || (!m.onGround && d.ai !== 'passive'));
     cRear = 0; cRearStrike = 0; cTwist = 0; cCrouch = 0; cWingSpread = 0;
-    const windC = b ? windCurve(bWind) : 0;
-    const strikeC = b ? strikeCurve(bStrike) : 0;
+    if (b && spec && ci < 0) {
+      cStagger = Math.max(
+        0,
+        Math.min(
+          1,
+          Math.max(
+            m.stagger,
+            m.stun > 0 ? Math.min(1, m.stun) : 0,
+            b.stagger ?? 0,
+            b.kind === 'stagger' ? 1 : 0,
+            m.hurt >= 0.42 ? (m.hurt - 0.32) / 0.25 : 0,
+          ),
+        ),
+      );
+      cStaggerTremor = cStagger > 0
+        ? (Math.sin(time * 38 + m.id) * 0.62 + Math.sin(time * 63 + m.id * 1.7) * 0.38) * cStagger
+        : 0;
+      const hpRatio = m.maxHp > 0 ? Math.max(0, Math.min(1, m.hp / m.maxHp)) : 1;
+      const hpFury = hpRatio <= 0.60 ? Math.min(1, (0.60 - hpRatio) / 0.20) : 0;
+      const phaseFury = b.phase >= 1 ? Math.min(1, 0.72 + (b.phase - 1) * 0.28) : 0;
+      cFury = Math.max(phaseFury, hpFury, Math.min(1, b.rage));
+      cFuryActive = cFury * (1 - cStagger * 0.85);
+    } else {
+      cStagger = 0; cStaggerTremor = 0; cFury = 0; cFuryActive = 0;
+    }
+    const windC = b ? windCurve(bWind, cFuryActive) : 0;
+    const strikeC = b ? strikeCurve(bStrike, cFuryActive) : 0;
     const strikeP = strikeC > 0 ? strikeC : 0;
     const hasBody = d.key === 'b_colossus' || d.key === 'b_warden' || d.key === 'b_seraph' || d.key === 'b_abyssal';
     const pDist = Math.hypot(g.player.x - x, g.player.z - z);
@@ -848,7 +980,7 @@ export class MobRender {
         || ((d.key === 'b_seraph' || d.key === 'b_warden' || d.key === 'b_luminarch') && b.kind === 'lanceWall')
         ? ((b.ax * Math.cos(yaw) - b.az * Math.sin(yaw)) >= 0 ? 1 : -1)
         : 1;
-      cTwist = (cP[10] ?? 0) * slashSide;
+      cTwist = (cP[10] ?? 0) * slashSide * (1 + 0.28 * cFuryActive) * (1 - cStagger * 0.8);
       cCrouch = cP[11] ?? 0;
       // wide majestic wing-spread choreography for 6-winged seraphs & sky raptors during signature casts
       if (cSeraphic) {
@@ -878,22 +1010,22 @@ export class MobRender {
       } else {
         q *= 1 + windC * 0.055 - strikeP * 0.115 + (spec.move === 'hover' ? Math.min(0.12, Math.abs(m.vy) * 0.005) : 0);
       }
-      // living idle breathing & hover undulation
+      // living idle breathing, Phase-2 enrage elevation & hover undulation
       if (ci < 0) {
-        const breath = Math.sin(time * (2.0 + b.rage * 1.5) + m.id);
-        q *= 1 + breath * (0.016 + b.rage * 0.01);
+        const breath = Math.sin(time * (2.0 + b.rage * 1.5 + cFuryActive * 1.4) + m.id);
+        q *= 1 + breath * (0.016 + b.rage * 0.01) * (1 + 0.45 * cFuryActive);
         if (spec.move === 'hover') {
           const stately = cSeraphic || d.key === 'b_warden' || d.key === 'b_sovereign';
-          lift += b.rage * 0.16 + Math.sin(time * (stately ? 1.65 + b.rage * 1.1 : 1.9 + b.rage * 1.6) + m.id) * (stately ? 0.12 + b.rage * 0.06 : 0.06 + b.rage * 0.05);
+          lift += b.rage * 0.16 + 0.26 * cFuryActive + Math.sin(time * (stately ? 1.65 + b.rage * 1.1 + cFuryActive * 0.85 : 1.9 + b.rage * 1.6 + cFuryActive * 0.95) + m.id) * (stately ? 0.12 + b.rage * 0.06 + cFuryActive * 0.05 : 0.06 + b.rage * 0.05 + cFuryActive * 0.04);
           mRoll += -cTurn * (stately ? 0.18 : 0.24) + Math.sin(time * 1.15 + m.id) * 0.032;
         }
       }
       // majestic raptor body heave synchronized with power downstroke (damped during falcon stoop dive)
       if (cRaptor && ci < 0) {
         const har = d.key === 'b_harrier';
-        const rFreq = (har || d.key === 'b_regent') && b.kind === 'vortex' ? (har ? 7.2 : 6.8) : 5.2;
+        const rFreq = ((har || d.key === 'b_regent') && b.kind === 'vortex' ? (har ? 7.2 : 6.8) : 5.2) + cFuryActive * 0.95;
         const rp = time * rFreq + m.id - 0.45;
-        lift += (Math.sin(rp) - 0.2 * Math.sin(2 * rp)) * (0.24 + b.rage * 0.07) * (1 - 0.82 * cOpen);
+        lift += 0.26 * cFuryActive + (Math.sin(rp) - 0.2 * Math.sin(2 * rp)) * (0.24 + b.rage * 0.07 + cFuryActive * 0.08) * (1 - 0.82 * cOpen);
         mRoll += -cTurn * (har ? 0.42 : 0.36);
         if ((har || d.key === 'b_regent') && b.kind === 'vortex') {
           mRoll += ((har ? 0.44 : 0.4) * windC + Math.sin(time * (har ? 4.8 : 4.5) + m.id) * 0.12) * (1 - cOpen * 0.5);
@@ -904,8 +1036,12 @@ export class MobRender {
           mPitch += -0.18 * cOpen + 0.16 * windC;
         }
       }
-      // Maruhar serpentine coil pitch & swirling cyclone bank during vortex/ring/burrow
+      // Maruhar serpentine coil pitch, Phase-2 cresting & swirling cyclone bank during vortex/ring/burrow
       if (d.key === 'b_maw' && ci < 0) {
+        if (cFuryActive > 0) {
+          lift += 0.16 * cFuryActive * (1 - cOpen * 0.5);
+          mPitch += 0.10 * cFuryActive;
+        }
         if (b.kind === 'vortex') {
           mRoll += (0.36 * windC + Math.sin(time * 5.2 + m.id) * 0.16) * (1 - cOpen * 0.4);
           mPitch += 0.24 * windC - 0.18 * strikeC;
@@ -939,6 +1075,29 @@ export class MobRender {
         if (!lockYaw && cTwist !== 0) yaw += (-cTwist * windC + cTwist * 1.25 * strikeC) * 0.72;
         if (!(d.key === 'b_hart' && cRear > 0) && !(spec.move === 'burrow' && b.kind === 'burrow')) {
           mPitch += -(cP[5] * windC + cP[6] * strikeC + cP[7] * cOpen) * 0.54;
+        }
+      }
+      // Dramatic Boss Stagger / Posture-Broken Recoil Pose (root & whole-body articulation)
+      if (cStagger > 0.01 && ci < 0) {
+        const groundedLegged = d.key === 'b_colossus' || d.key === 'b_hart';
+        cRear *= 1 - cStagger;
+        cRearStrike *= 1 - cStagger;
+        cGal *= 1 - cStagger;
+        cWingSpread *= 1 - cStagger;
+        shake += cStaggerTremor * 0.055;
+        q *= 1 - 0.06 * cStagger;
+        if (groundedLegged) {
+          // Grounded legged bosses stay planted on the ground while legs/body articulate a deep asymmetric kneel
+          const colPad = d.key === 'b_colossus' ? 0.10 * cStagger : 0;
+          lift = Math.max(-0.04, lift * (1 - cStagger)) + colPad;
+          mRoll += 0.04 * cStagger + cStaggerTremor * 0.02;
+        } else {
+          // Hovering / serpentine / avian bosses slump heavily with forward vulnerability hunch & erratic list
+          const slumpDrop = d.key === 'b_maw' ? 0.22 : 0.48;
+          const minLift = d.key === 'b_maw' ? -0.24 : -0.52;
+          lift = Math.max(minLift, lift * (1 - cStagger * 0.7) - slumpDrop * cStagger);
+          mPitch -= 0.36 * cStagger;
+          mRoll += 0.14 * cStagger + cStaggerTremor * 0.045;
         }
       }
     } else if (ci < 0) {
@@ -1082,16 +1241,16 @@ export class MobRender {
     cAmp = amp; cMv = Math.min(0.35, m.moving * 0.05);
     cSky = sky; cBlk = blk; cFlash = flash; cGlow = glowAdd;
     cFq = cSeraphic
-      ? 3.2 + (b ? b.rage * 1.05 + bWind * 1.35 : 0)
+      ? 3.2 + (b ? b.rage * 1.05 + bWind * 1.35 + cFuryActive * 0.85 : 0)
       : cRaptor
-        ? ((d.key === 'b_harrier' || d.key === 'b_regent') && b && b.kind === 'vortex'
+        ? (((d.key === 'b_harrier' || d.key === 'b_regent') && b && b.kind === 'vortex'
             ? (d.key === 'b_harrier' ? 7.2 : 6.8)
-            : 5.2 + (b ? b.rage * 0.65 + bWind * 1.1 : 0))
+            : 5.2 + (b ? b.rage * 0.65 + bWind * 1.1 : 0)) + cFuryActive * 0.95)
         : 16 / (1 + m.hw);
     cFa = cSeraphic
-      ? 0.42 + (b ? b.rage * 0.1 + bWind * 0.15 : 0)
+      ? 0.42 + (b ? b.rage * 0.1 + bWind * 0.15 + cFuryActive * 0.09 : 0)
       : cRaptor
-        ? 0.48 + (b ? b.rage * 0.08 + bWind * 0.12 : 0)
+        ? 0.48 + (b ? b.rage * 0.08 + bWind * 0.12 + cFuryActive * 0.1 : 0)
         : 0.75 / (1 + m.hw * 0.4);
     if (b) {
       cPose = bPoseSmooth;
@@ -1111,20 +1270,21 @@ export class MobRender {
           cPrevShatter = m.shatteredPhase;
           cNewShatter = m.shatteredPhase;
         }
-        // integrate smooth visual angular acceleration for seals & orbital rings during windup/strike/rage
+        // integrate smooth visual angular acceleration for seals & orbital rings during windup/strike/rage/fury (damped on stagger)
         let acc = this.spinAcc.get(m.id) ?? 0;
+        const spinDamp = 1 - 0.72 * cStagger;
         if (ci < 0 && this.frameDt > 0) {
           const sigCast = (d.key === 'b_warden' && (b.kind === 'crossGrid' || b.kind === 'lanceWall'))
             || (d.key === 'b_sovereign' && (b.kind === 'judgementPillars' || b.kind === 'solarOrbital' || b.kind === 'beam'))
             || (d.key === 'b_luminarch' && (b.kind === 'crossGrid' || b.kind === 'lanceWall' || b.kind === 'beam'));
           const highSpin = d.key === 'b_warden' || d.key === 'b_sovereign' || d.key === 'b_luminarch' || d.key === 'b_abyssal' || d.key === 'b_arbiter';
-          const boost = (highSpin
+          const boost = ((highSpin
             ? (bWind * 5.2 + bStrike * 8.6 + b.rage * 2.4)
-            : (bWind * 3.6 + bStrike * 6.0 + b.rage * 1.5)) + (sigCast ? bWind * 2.8 + bStrike * 3.6 : 0);
+            : (bWind * 3.6 + bStrike * 6.0 + b.rage * 1.5)) + (sigCast ? bWind * 2.8 + bStrike * 3.6 : 0) + cFuryActive * 2.4) * spinDamp;
           acc += this.frameDt * boost;
           this.spinAcc.set(m.id, acc);
         }
-        cSpin = b.pspin + (b.spin - b.pspin) * al + acc;
+        cSpin = (b.pspin + (b.spin - b.pspin) * al + acc + time * cFuryActive * 1.15) * spinDamp;
         cFocus = d.key === 'b_luminarch' || d.key === 'b_seraph'
           || ((d.key === 'b_sporemother' || d.key === 'b_abyssal') && b.kind === 'gravityWell')
           || ((d.key === 'b_arbiter' || d.key === 'b_sovereign') && (b.kind === 'beam' || b.kind === 'solarOrbital'))
@@ -1212,6 +1372,16 @@ export class MobRender {
         }
         m.shatteredPhase = cNewShatter;
       }
+      // Glowing golden fracture-ring pulse when posture-broken / staggered
+      if (cStagger > 0.05) {
+        this.emitStaggerFractureRing(batch, m, x, y, z, yaw, s, sky, blk, time);
+      }
+      // Live world-space active combat motion trails tracked to primary strike tips (cleared immediately on stagger)
+      if (cStagger >= 0.25) {
+        this.clearBossTrail(m.id);
+      } else if ((bStrike > 0.08 || (b.kind === 'charge' && cOpen > 0.35)) && limbAnchorCount > 0) {
+        this.recordBossTrail(m, sky, blk, s);
+      }
       // frame-delta-throttled inward suction sparks converging toward the boss's core & live striking limbs during windup
       if (cRawWind > 0.04) {
         if (!g.paused && this.frameDt > 0) {
@@ -1231,8 +1401,8 @@ export class MobRender {
       // body segments: each is the `seg` box list, tapering, turned toward the link ahead of it, with serpentine slither undulation
       const n = sg.length / 3, cyo = m.h * 0.5, ss = s < 1 ? s : 1;
       const mawWhip = d.key === 'b_maw' && b && (b.kind === 'vortex' || b.kind === 'ring' || b.kind === 'charge') ? 0.52 * (bWind + bStrike + cOpen * 0.6) : 0;
-      const slBase = 1 + cRage * 0.65 + bWind * 0.58 + bStrike * 0.48 + mawWhip;
-      const wFreq = d.key === 'b_maw' && b && b.kind === 'vortex' ? 6.8 : 5.0;
+      const slBase = (1 + cRage * 0.65 + cFuryActive * 0.48 + bWind * 0.58 + bStrike * 0.48 + mawWhip) * (1 - 0.72 * cStagger);
+      const wFreq = (d.key === 'b_maw' && b && b.kind === 'vortex' ? 6.8 : 5.0) + cFuryActive * 1.1;
       let lx = x, ly = y, lz = z;
       for (let i = 0; i < n; i++) {
         const o = i * 3, k = segK(i, n) * ss;
@@ -1241,7 +1411,7 @@ export class MobRender {
         const ex = lx - gx, ey = ly - gy, ez = lz - gz;
         const segYaw = Math.atan2(ex, ez), wph = time * wFreq - i * 0.46 + m.id;
         const slAmp = slBase * Math.min(1, 0.32 + i * 0.15);
-        const sRoll = Math.sin(wph) * 0.25 * slAmp, sYaw = Math.cos(wph) * 0.16 * slAmp, lat = Math.sin(wph) * 0.23 * slAmp * k;
+        const sRoll = Math.sin(wph) * 0.25 * slAmp + cStaggerTremor * 0.08, sYaw = Math.cos(wph) * 0.16 * slAmp, lat = Math.sin(wph) * 0.23 * slAmp * k;
         eulB.set(-Math.atan2(ey, Math.hypot(ex, ez)), segYaw + sYaw, sRoll); mBase.makeRotationFromEuler(eulB);
         mBase.setPosition(gx + Math.cos(segYaw) * lat + shake, gy + cyo * ss - fall, gz - Math.sin(segYaw) * lat); mBase.scale(vS.set(k, k, k));
         this.boxes(batch, m, sp, time, i * 0.7, parts.length + i * sp.length);
@@ -1261,14 +1431,15 @@ export class MobRender {
     const rig = rigOf(parts), b = m.boss, spec = m.def.boss, id = m.id, amp = cAmp, P = cP, open = cOpen;
     const isMainBoss = !!(b && spec && i0 === 0);
     const meta = b && spec ? bossMetaOf(parts) : null;
-    const suct = isMainBoss && cLiveBoss && cRawWind > 0.04 && meta ? meta.suctionIdx : null;
-    // non-linear boss/elder pose drive: coils through curved wind-up, snaps with overshoot on strike, locks on charge
-    const poseK = cPose * (0.34 + 0.66 * Math.min(1.06, Math.max(cWind, cStrikeP, open)));
-    // grounded knee-flex coil during anticipation windup, melee pullback, elder predatory stance, or hit stagger
+    const suct = isMainBoss && cLiveBoss && (cRawWind > 0.04 || cStrikeP > 0.05 || (cKind === 'charge' && open > 0.30)) && meta ? meta.suctionIdx : null;
+    // non-linear boss/elder pose drive: coils through curved wind-up, snaps with overshoot on strike, locks on charge (damped on stagger)
+    const poseK = cPose * (0.34 + 0.66 * Math.min(1.06, Math.max(cWind, cStrikeP, open))) * (1 - cStagger * 0.85);
+    // grounded knee-flex coil during anticipation windup, melee pullback, elder predatory stance, Phase-2 fury, or hit stagger
     const elderCrouch = cElder && m.def.ai !== 'flyer' ? cElderThreat * 0.22 * (1 - amp * 0.7) * (1 - cGal) : 0;
-    const crouchFlex = Math.min(1, (cCrouch < 0 ? cWind * -cCrouch * 1.4 : 0) + Math.max(0, -cAtk) * 1.1 + elderCrouch + Math.max(0, cFlinch * cFlTier) * 0.36);
-    // coiled athletic idle stance factor for bosses (fades out cleanly into stride, gallop, or attack poses)
-    const idleStance = b && spec ? Math.max(0, 1 - amp * 1.6 - cPose * 1.15 - cGal) : 0;
+    const furyCrouch = isMainBoss && cKey !== 'b_colossus' ? cFuryActive * 0.14 * (1 - amp * 0.5) : 0;
+    const crouchFlex = Math.min(1, (cCrouch < 0 ? cWind * -cCrouch * 1.4 : 0) + Math.max(0, -cAtk) * 1.1 + elderCrouch + furyCrouch + Math.max(0, cFlinch * cFlTier) * 0.36);
+    // coiled athletic idle stance factor for bosses (fades out cleanly into stride, gallop, attack poses, or stagger)
+    const idleStance = b && spec ? Math.max(0, 1 - amp * 1.6 - cPose * 1.15 - cGal - cStagger) : 0;
     // living townsfolk idle/craft/talk & sand-country warband combat guard weights
     const npcIdle = cNpc && !b ? Math.max(0, 1 - amp * 2.2) : 0;
     const npcTalk = npcIdle * cNpcNear;
@@ -1295,148 +1466,192 @@ export class MobRender {
         case 'legA':
           rx = Math.sin(m.anim + ap) * amp - crouchFlex * 0.22;
           if (idleStance > 0) {
-            if (cKey === 'b_colossus') rx += (-0.09 + Math.sin(time * 1.2 + id) * 0.015) * idleStance;
-            else if (cKey === 'b_hart') rx += ((pp[2] > 0 ? -0.05 : 0.04) + Math.sin(time * 1.35 + id) * 0.014) * idleStance;
+            if (cKey === 'b_colossus') rx += (-0.09 - 0.05 * cFuryActive + Math.sin(time * (1.2 + cFuryActive) + id) * 0.015) * idleStance;
+            else if (cKey === 'b_hart') rx += ((pp[2] > 0 ? -0.05 - 0.08 * cFuryActive : 0.04 + 0.06 * cFuryActive) + Math.sin(time * (1.35 + cFuryActive) + id) * 0.014) * idleStance;
           }
+          if (isMainBoss && cFuryActive > 0) rz += (pp[0] >= 0 ? 0.06 : -0.06) * cFuryActive;
           if (npcIdle > 0) rx += (-0.08 - npcShift * 0.04) * npcIdle - scoutKnee * 0.04;
           else if (wbIdle > 0) rx += (-0.14 - wbBob * 0.02) * wbIdle;
           else if (elderIdle > 0) rx += ((pp[2] > 0.05 ? -0.06 : pp[2] < -0.05 ? 0.05 : -0.09) + Math.sin(time * 1.5 + id) * 0.015) * elderIdle;
           if (cGal) rx += (Math.sin(m.anim * cGalFreq + (pp[2] > 0 ? 0.3 : 2.5) + ap) * 0.98 - rx) * cGal;
           else if (m.onGround && fl !== 0) rx += -flX * 0.16 - Math.max(0, fl) * 0.08;
           if (cRear || cRearStrike) rx += pp[2] > 0 ? -cRear * (0.95 + Math.sin(time * 9 + id) * 0.36) + cRearStrike * 0.46 : cRear * 0.52;
+          if (isMainBoss && cStagger > 0) {
+            rx = rx * (1 - cStagger) + (-0.54 + cStaggerTremor * 0.04) * cStagger;
+            rz += (pp[0] >= 0 ? 0.08 : -0.08) * cStagger;
+          }
           oy = 0; break;
         case 'legB':
           rx = -Math.sin(m.anim + ap) * amp - crouchFlex * 0.22;
           if (idleStance > 0) {
-            if (cKey === 'b_colossus') rx += (0.04 - Math.sin(time * 1.2 + id) * 0.015) * idleStance;
-            else if (cKey === 'b_hart') rx += ((pp[2] > 0 ? 0.03 : -0.04) - Math.sin(time * 1.35 + id) * 0.014) * idleStance;
+            if (cKey === 'b_colossus') rx += (0.04 + 0.05 * cFuryActive - Math.sin(time * (1.2 + cFuryActive) + id) * 0.015) * idleStance;
+            else if (cKey === 'b_hart') rx += ((pp[2] > 0 ? 0.03 - 0.06 * cFuryActive : -0.04 + 0.08 * cFuryActive) - Math.sin(time * (1.35 + cFuryActive) + id) * 0.014) * idleStance;
           }
+          if (isMainBoss && cFuryActive > 0) rz += (pp[0] >= 0 ? 0.06 : -0.06) * cFuryActive;
           if (npcIdle > 0) rx += (0.04 + (1 - npcShift) * 0.03) * npcIdle;
           else if (wbIdle > 0) rx += (0.08 + wbBob * 0.015) * wbIdle;
           else if (elderIdle > 0) rx += ((pp[2] > 0.05 ? 0.04 : pp[2] < -0.05 ? -0.05 : 0.06) - Math.sin(time * 1.5 + id) * 0.015) * elderIdle;
           if (cGal) rx += (Math.sin(m.anim * cGalFreq + (pp[2] > 0 ? 0 : 2.2) + ap) * 0.98 - rx) * cGal;
           else if (m.onGround && fl !== 0) rx += flX * 0.14 + Math.max(0, fl) * 0.06;
           if (cRear || cRearStrike) rx += pp[2] > 0 ? -cRear * (0.95 + Math.sin(time * 9 + id + 2.6) * 0.36) + cRearStrike * 0.46 : cRear * 0.52;
+          if (isMainBoss && cStagger > 0) {
+            rx = rx * (1 - cStagger) + (0.16 - cStaggerTremor * 0.04) * cStagger;
+            rz += (pp[0] >= 0 ? 0.08 : -0.08) * cStagger;
+          }
           oy = 0; break;
         // the knee folds while its leg swings forward or coils into anticipation crouch
         case 'shinA': {
           const fore = par >= 0 && parts[par].p[2] > 0;
           rx = Math.max(0, -Math.cos(m.anim + ap)) * amp * 1.3 + crouchFlex * 0.44;
           if (idleStance > 0) {
-            if (cKey === 'b_colossus') rx += 0.17 * idleStance;
-            else if (cKey === 'b_hart') rx += (fore ? 0.08 : 0.06) * idleStance;
+            if (cKey === 'b_colossus') rx += (0.17 + 0.08 * cFuryActive) * idleStance;
+            else if (cKey === 'b_hart') rx += ((fore ? 0.08 : 0.06) + 0.12 * cFuryActive) * idleStance;
           }
           if (npcIdle > 0) rx += (0.14 + npcShift * 0.05) * npcIdle + scoutKnee * 0.06;
           else if (wbIdle > 0) rx += (0.24 + wbBob * 0.03) * wbIdle;
           else if (elderIdle > 0) rx += (fore ? 0.10 : 0.08) * elderIdle;
           if (cGal) rx += (Math.max(0, -Math.cos(m.anim * cGalFreq + (fore ? 0.3 : 2.5) + ap)) * 1.25 - rx) * cGal;
           if (cRear) rx += fore ? cRear * (0.92 + Math.max(0, Math.cos(time * 9 + id)) * 0.45) : cRear * 0.24;
+          if (isMainBoss && cStagger > 0) rx = rx * (1 - cStagger) + 0.90 * cStagger;
           break;
         }
         case 'shinB': {
           const fore = par >= 0 && parts[par].p[2] > 0;
           rx = Math.max(0, Math.cos(m.anim + ap)) * amp * 1.3 + crouchFlex * 0.44;
           if (idleStance > 0) {
-            if (cKey === 'b_colossus') rx += 0.09 * idleStance;
-            else if (cKey === 'b_hart') rx += (fore ? 0.06 : 0.08) * idleStance;
+            if (cKey === 'b_colossus') rx += (0.09 + 0.07 * cFuryActive) * idleStance;
+            else if (cKey === 'b_hart') rx += ((fore ? 0.06 : 0.08) + 0.12 * cFuryActive) * idleStance;
           }
           if (npcIdle > 0) rx += (0.07 + (1 - npcShift) * 0.04) * npcIdle + scoutKnee * 0.05;
           else if (wbIdle > 0) rx += (0.12 + wbBob * 0.02) * wbIdle;
           else if (elderIdle > 0) rx += (fore ? 0.08 : 0.10) * elderIdle;
           if (cGal) rx += (Math.max(0, -Math.cos(m.anim * cGalFreq + (fore ? 0 : 2.2) + ap)) * 1.25 - rx) * cGal;
           if (cRear) rx += fore ? cRear * (0.92 + Math.max(0, Math.cos(time * 9 + id + 2.6)) * 0.45) : cRear * 0.24;
+          if (isMainBoss && cStagger > 0) rx = rx * (1 - cStagger) + 0.78 * cStagger;
           break;
         }
         // floating bosses drift organically; grounded mobs swing & coil with curved anticipation -> explosive strike overshoot
         case 'armA': {
           const heavySnap = cKey === 'b_colossus' || cKey === 'b_warden' || cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
-          const idleRx = idleStance > 0 ? (cKey === 'b_colossus' ? -0.16 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.12 : 0) * idleStance : 0;
-          const idleRz = idleStance > 0 ? (cKey === 'b_colossus' ? -0.12 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.16 : 0) * idleStance : 0;
+          const idleRx = idleStance > 0 ? (cKey === 'b_colossus' ? -0.16 - 0.22 * cFuryActive : cKey === 'b_warden' ? -0.14 - 0.18 * cFuryActive : cKey === 'b_sovereign' ? -0.12 - 0.20 * cFuryActive : -0.14 * cFuryActive) * idleStance : 0;
+          const idleRz = idleStance > 0 ? (cKey === 'b_colossus' ? -0.12 - 0.22 * cFuryActive : cKey === 'b_warden' ? -0.14 - 0.20 * cFuryActive : cKey === 'b_sovereign' ? -0.16 - 0.24 * cFuryActive : -0.18 * cFuryActive) * idleStance : 0;
           const eRx = cElder ? -0.14 * cElderThreat * (1 - poseK * 0.5) : 0;
           const eRz = cElder ? -0.18 * cElderThreat * (1 - poseK * 0.5) : 0;
           const wardenSpread = cKey === 'b_warden' && cKind === 'crossGrid' ? -0.16 * (cWind + cStrikeP * 0.5) : 0;
-          rx = (m.noclip ? Math.sin(ph * 1.35) * 0.09 + cMv : -Math.sin(m.anim + ap) * amp * 0.8 + Math.sin(ph * 1.45) * 0.05 * (1 - liveBlend * 0.7)) + idleRx + eRx + cArmARx - cAtk * 1.75 + P[0] * poseK + P[4] * cStrike * cPose - flX * 0.32;
-          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + cArmARy + flZ * 0.26;
-          rz = -P[2] * poseK + idleRz + eRz + cArmARz + wardenSpread + (heavySnap ? cStrike * 0.32 : 0) - Math.max(0, fl) * 0.38;
+          const furyFollow = isMainBoss ? cFuryActive * (cStrike * 0.26 - cWind * 0.14) : 0;
+          rx = (m.noclip ? Math.sin(ph * 1.35) * 0.09 + cMv : -Math.sin(m.anim + ap) * amp * 0.8 + Math.sin(ph * 1.45) * 0.05 * (1 - liveBlend * 0.7)) + idleRx + eRx + cArmARx - cAtk * 1.75 + P[0] * poseK + (P[4] * cStrike * cPose + furyFollow) * (1 - cStagger * 0.85) - flX * 0.32;
+          ry = cTwist * (-0.38 * cWind + 0.54 * cStrike) + cArmARy + flZ * 0.26;
+          rz = -P[2] * poseK + idleRz + eRz + cArmARz + wardenSpread + (heavySnap ? cStrike * (0.32 + 0.14 * cFuryActive) : 0) - Math.max(0, fl) * 0.38;
+          if (isMainBoss && cStagger > 0) {
+            rx = rx * (1 - cStagger) + (0.52 + cStaggerTremor * 0.09) * cStagger;
+            rz = rz * (1 - cStagger) + (-0.28 + cStaggerTremor * 0.06) * cStagger;
+          }
           break;
         }
         case 'armB': {
           const heavySnap = cKey === 'b_colossus' || cKey === 'b_warden' || cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
-          const idleRx = idleStance > 0 ? (cKey === 'b_colossus' ? 0.08 : cKey === 'b_warden' ? -0.14 : cKey === 'b_sovereign' ? -0.12 : 0) * idleStance : 0;
-          const idleRz = idleStance > 0 ? (cKey === 'b_colossus' ? 0.14 : cKey === 'b_warden' ? 0.14 : cKey === 'b_sovereign' ? 0.16 : 0) * idleStance : 0;
+          const idleRx = idleStance > 0 ? (cKey === 'b_colossus' ? 0.08 - 0.18 * cFuryActive : cKey === 'b_warden' ? -0.14 - 0.18 * cFuryActive : cKey === 'b_sovereign' ? -0.12 - 0.20 * cFuryActive : -0.14 * cFuryActive) * idleStance : 0;
+          const idleRz = idleStance > 0 ? (cKey === 'b_colossus' ? 0.14 + 0.22 * cFuryActive : cKey === 'b_warden' ? 0.14 + 0.20 * cFuryActive : cKey === 'b_sovereign' ? 0.16 + 0.24 * cFuryActive : 0.18 * cFuryActive) * idleStance : 0;
           const eRx = cElder ? -0.09 * cElderThreat * (1 - poseK * 0.5) : 0;
           const eRz = cElder ? 0.18 * cElderThreat * (1 - poseK * 0.5) : 0;
           const wardenSpread = cKey === 'b_warden' && cKind === 'crossGrid' ? 0.16 * (cWind + cStrikeP * 0.5) : 0;
-          rx = (m.noclip ? -Math.sin(ph * 1.35) * 0.09 + cMv : Math.sin(m.anim + ap) * amp * 0.8 - Math.sin(ph * 1.45) * 0.05 * (1 - liveBlend * 0.7)) + idleRx + eRx + cArmBRx + P[1] * poseK + P[4] * cStrike * cPose - flX * 0.32;
-          ry = cTwist * (-0.34 * cWind + 0.48 * cStrike) + cArmBRy + flZ * 0.26;
-          rz = P[2] * poseK + idleRz + eRz + cArmBRz + wardenSpread - (heavySnap ? cStrike * 0.32 : 0) + Math.max(0, fl) * 0.38;
+          const furyFollow = isMainBoss ? cFuryActive * (cStrike * 0.26 - cWind * 0.14) : 0;
+          rx = (m.noclip ? -Math.sin(ph * 1.35) * 0.09 + cMv : Math.sin(m.anim + ap) * amp * 0.8 - Math.sin(ph * 1.45) * 0.05 * (1 - liveBlend * 0.7)) + idleRx + eRx + cArmBRx + P[1] * poseK + (P[4] * cStrike * cPose + furyFollow) * (1 - cStagger * 0.85) - flX * 0.32;
+          ry = cTwist * (-0.38 * cWind + 0.54 * cStrike) + cArmBRy + flZ * 0.26;
+          rz = P[2] * poseK + idleRz + eRz + cArmBRz + wardenSpread - (heavySnap ? cStrike * (0.32 + 0.14 * cFuryActive) : 0) + Math.max(0, fl) * 0.38;
+          if (isMainBoss && cStagger > 0) {
+            rx = rx * (1 - cStagger) + (0.56 - cStaggerTremor * 0.09) * cStagger;
+            rz = rz * (1 - cStagger) + (0.28 - cStaggerTremor * 0.06) * cStagger;
+          }
           break;
         }
         case 'foreA': case 'foreB': {
           const heavySnap = cKey === 'b_colossus' || cKey === 'b_warden' || cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter';
-          const idleBend = idleStance > 0 ? (cKey === 'b_colossus' ? 0.26 : cKey === 'b_warden' ? 0.28 : cKey === 'b_sovereign' ? 0.24 : 0) * idleStance : 0;
+          const idleBend = idleStance > 0 ? (cKey === 'b_colossus' ? 0.26 + 0.16 * cFuryActive : cKey === 'b_warden' ? 0.28 + 0.14 * cFuryActive : cKey === 'b_sovereign' ? 0.24 + 0.14 * cFuryActive : 0.12 * cFuryActive) * idleStance : 0;
           rx = -(0.18 * (1 - liveBlend) + idleBend + P[3] * poseK * (1 - (heavySnap ? 0.88 : 0.72) * cStrikeP) + cAtk * 0.56 + Math.max(0, fl) * 0.22) + (part.a === 'foreA' ? cForeARx : cForeBRx);
+          if (isMainBoss && cStagger > 0) rx = rx * (1 - cStagger) + (-0.38 + cStaggerTremor * 0.05) * cStagger;
           break;
         }
         case 'body': {
-          const bFreq = 1.7 + cRage * 1.3;
-          const colIdleRx = cKey === 'b_colossus' ? 0.06 * idleStance : 0;
-          const colIdleRy = cKey === 'b_colossus' ? (0.09 + Math.sin(time * 1.1 + id) * 0.04) * idleStance : 0;
+          const bFreq = 1.7 + cRage * 1.3 + cFuryActive * 1.4;
+          const colIdleRx = cKey === 'b_colossus' ? (0.06 + 0.12 * cFuryActive) * idleStance : (isMainBoss ? -0.06 * cFuryActive * idleStance : 0);
+          const colIdleRy = cKey === 'b_colossus' ? (0.09 + 0.08 * cFuryActive + Math.sin(time * (1.1 + cFuryActive) + id) * 0.04) * idleStance : 0;
           const quadFlexRx = !spec && cGal > 0 ? Math.sin(m.anim * 0.65 + 0.4) * 0.15 * cGal : 0;
           const elderRx = cElder ? 0.05 * cElderThreat * (1 - poseK * 0.6) : 0;
           const elderRy = cElder ? Math.sin(time * 1.4 + id) * 0.06 * cElderThreat : 0;
-          rx = P[5] * cWind + P[6] * cStrike + P[7] * open + colIdleRx + elderRx + quadFlexRx + cTorsoRx + Math.sin(time * bFreq + id) * (0.028 + cRage * 0.018) + cAtk * 0.22 - flX * 0.28;
+          rx = (P[5] * cWind + P[6] * cStrike + P[7] * open) * (1 - cStagger * 0.85) + colIdleRx + elderRx + quadFlexRx + cTorsoRx + Math.sin(time * bFreq + id) * (0.028 + cRage * 0.018 + cFuryActive * 0.016) + cAtk * 0.22 - flX * 0.28;
           rz = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.12 : 0.065) + Math.cos(time * (bFreq * 0.55) + id) * (cKey === 'b_warden' ? 0.032 : 0.024) + cTorsoRz + flZ * 0.18;
           ry = Math.sin(m.anim) * amp * (cKey === 'b_colossus' ? 0.15 : 0.06) + colIdleRy + elderRy + cTorsoRy + cTwist * (-cWind + 1.25 * cStrike) + cAtk * 0.44 + flZ * 0.26;
           if (cKey === 'b_colossus') {
-            oy += Math.sin(time * bFreq + id) * 0.03 * idleStance + cWind * 0.14 - cStrikeP * cStrikeP * 0.36;
+            oy += Math.sin(time * bFreq + id) * (0.03 + 0.025 * cFuryActive) * idleStance + 0.08 * cFuryActive * idleStance + cWind * 0.14 - cStrikeP * cStrikeP * 0.36;
           } else if (cKey === 'b_warden') {
             const crossRise = cKind === 'crossGrid' ? cWind * 0.26 - cStrike * 0.14 : 0;
-            oy += Math.sin(time * (bFreq * 0.85) + id) * 0.045 + cCrouch * (cWind * 0.16 - cStrike * 0.16) + crossRise;
+            oy += Math.sin(time * (bFreq * 0.85) + id) * (0.045 + 0.03 * cFuryActive) + 0.12 * cFuryActive + cCrouch * (cWind * 0.16 - cStrike * 0.16) + crossRise;
           } else if (b && spec) {
-            oy += Math.sin(time * bFreq + id) * 0.025 + cCrouch * (cWind * 0.16 - cStrike * 0.18);
+            oy += Math.sin(time * bFreq + id) * (0.025 + 0.02 * cFuryActive) + cCrouch * (cWind * 0.16 - cStrike * 0.18);
           } else {
             oy += Math.min(0, cAtk) * 0.1 + cTorsoOy + (cGal > 0 ? Math.sin(m.anim * 0.65 + 0.9) * 0.045 * cGal : 0) + (cElder && b ? cCrouch * (cWind * 0.14 - cStrike * 0.14) : 0);
+          }
+          if (isMainBoss && cStagger > 0) {
+            rx += 0.44 * cStagger + cStaggerTremor * 0.05;
+            rz += cStaggerTremor * 0.075;
+            oy -= (cKey === 'b_colossus' ? 0.34 : 0.40) * cStagger;
           }
           break;
         }
         case 'head': {
-          const idleHeadRx = idleStance > 0 ? (cKey === 'b_colossus' ? 0.05 : cKey === 'b_hart' ? 0.08 : 0) * idleStance : 0;
+          const idleHeadRx = idleStance > 0 ? (cKey === 'b_colossus' ? 0.05 - 0.14 * cFuryActive : cKey === 'b_hart' ? 0.08 - 0.16 * cFuryActive : -0.10 * cFuryActive) * idleStance : 0;
           const idleHeadRy = idleStance > 0 ? (cKey === 'b_colossus' ? Math.sin(time * 0.85 + id) * 0.08 : cKey === 'b_hart' ? Math.sin(time * 0.9 + id) * 0.07 : 0) * idleStance : 0;
           const elderHeadRx = cElder ? 0.065 * cElderThreat * (1 - poseK * 0.6) : 0;
           const elderHeadRy = cElder ? Math.sin(time * 1.1 + id) * 0.06 * cElderThreat : 0;
           const antlerSweep = cKey === 'b_hart' && cKind === 'voidRifts' ? cTwist * (-0.36 * cWind + 0.54 * cStrike) : 0;
           const galHeadRx = cGal ? Math.sin(m.anim * cGalFreq + (spec ? 0.5 : 0.65)) * (spec ? 0.12 : 0.16) * cGal : 0;
-          rx = Math.sin(time * (1.45 + cRage * 0.9) + id + ap) * 0.065 + idleHeadRx + elderHeadRx + cHeadRx - cAtk * 0.34 + P[8] * poseK - cStrike * 0.22 - flX * 0.40 - galHeadRx;
+          rx = Math.sin(time * (1.45 + cRage * 0.9 + cFuryActive * 0.8) + id + ap) * 0.065 + idleHeadRx + elderHeadRx + cHeadRx - cAtk * 0.34 + P[8] * poseK - cStrike * 0.22 * (1 - cStagger) - flX * 0.40 - galHeadRx;
           ry = cLook + idleHeadRy + elderHeadRy + cHeadRy + cTurn * 0.22 + cTwist * (-0.2 * cWind + 0.28 * cStrike) + antlerSweep;
           rz = flZ * 0.30 + cHeadRz - cTurn * 0.08;
           if (!spec && cGal > 0) oy += Math.cos(m.anim * 0.65 + 0.5) * 0.025 * cGal;
+          if (isMainBoss && cStagger > 0) {
+            rx += 0.56 * cStagger + cStaggerTremor * 0.06;
+            ry += cStaggerTremor * 0.11;
+            rz += cStaggerTremor * 0.085;
+          }
           break;
         }
         case 'neck': {
-          const hartIdle = cKey === 'b_hart' ? -0.06 * idleStance : 0;
+          const hartIdle = cKey === 'b_hart' ? (-0.06 - 0.18 * cFuryActive) * idleStance : (isMainBoss ? -0.14 * cFuryActive * idleStance : 0);
           const elderNeckRx = cElder ? 0.05 * cElderThreat * (1 - poseK * 0.6) : 0;
           const antlerSweep = cKey === 'b_hart' && cKind === 'voidRifts' ? cTwist * (-0.22 * cWind + 0.34 * cStrike) : 0;
-          rx = Math.sin(time * (1.25 + cRage * 0.8) + id + ap) * 0.05 + hartIdle + elderNeckRx + cHeadRx * 0.4 + P[9] * poseK - flX * 0.26 + (cGal ? Math.sin(m.anim * cGalFreq + 0.5) * 0.22 * cGal : 0) + (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.36 : 0);
+          rx = Math.sin(time * (1.25 + cRage * 0.8 + cFuryActive * 0.7) + id + ap) * 0.05 + hartIdle + elderNeckRx + cHeadRx * 0.4 + P[9] * poseK - flX * 0.26 + (cGal ? Math.sin(m.anim * cGalFreq + 0.5) * 0.22 * cGal : 0) + (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.36 : 0);
           ry = cLook * 0.52 + cHeadRy * 0.45 + cTurn * 0.18 + antlerSweep + (cKey === 'b_hart' ? Math.sin(time * 0.9 + id) * 0.04 * idleStance : 0);
           rz = flZ * 0.20 + cHeadRz * 0.4;
+          if (isMainBoss && cStagger > 0) {
+            rx += 0.42 * cStagger + cStaggerTremor * 0.05;
+            ry += cStaggerTremor * 0.07;
+            rz += cStaggerTremor * 0.06;
+          }
           break;
         }
         case 'neck2': {
           const antlerSweep = cKey === 'b_hart' && cKind === 'voidRifts' ? cTwist * (-0.26 * cWind + 0.42 * cStrike) : 0;
-          rx = Math.sin(time * (1.4 + cRage * 0.8) + id + ap - 0.6) * 0.065 + P[9] * 0.68 * poseK - cWind * 0.32 + cStrike * 0.48 + open * 0.28 - cAtk * 0.26 - flX * 0.30 + (cGal ? Math.sin(m.anim * cGalFreq + 0.1) * 0.16 * cGal : 0);
+          const furyLift = isMainBoss ? -0.14 * cFuryActive * idleStance : 0;
+          rx = Math.sin(time * (1.4 + cRage * 0.8 + cFuryActive * 0.7) + id + ap - 0.6) * 0.065 + furyLift + P[9] * 0.68 * poseK + (-cWind * 0.32 + cStrike * 0.48) * (1 - cStagger) + open * 0.28 - cAtk * 0.26 - flX * 0.30 + (cGal ? Math.sin(m.anim * cGalFreq + 0.1) * 0.16 * cGal : 0);
           ry = cLook * 0.48 + cTurn * 0.22 + antlerSweep;
           rz = flZ * 0.22;
+          if (isMainBoss && cStagger > 0) {
+            rx += 0.44 * cStagger + cStaggerTremor * 0.06;
+            ry += cStaggerTremor * 0.08;
+            rz += cStaggerTremor * 0.065;
+          }
           break;
         }
         case 'breath': {
-          const mv = Math.min(1, m.moving * 0.25), bf = 2.2 + cRage * 2.4 + mv * 1.4, ba = (1 + cRage * 0.8 + mv * 0.45) * (1 + cElderThreat * 0.45);
+          const mv = Math.min(1, m.moving * 0.25), bf = 2.2 + cRage * 2.4 + cFuryActive * 1.4 + mv * 1.4, ba = (1 + cRage * 0.8 + cFuryActive * 0.45 + mv * 0.45) * (1 + cElderThreat * 0.45);
           const bw = Math.sin(time * bf + id + ap), kk = part.k ?? 1;
           if (cKey === 'b_sporemother') {
             const gWell = cKind === 'gravityWell';
-            const sp = Math.sin(time * 2.2 + id) * (0.065 + cRage * 0.045) - cWind * (gWell ? 0.28 : 0.14) + cStrike * (gWell ? 0.38 : 0.22);
-            oy += -sp * (gWell ? 0.52 : 0.36); rx = bw * 0.028 * ba - flX * 0.18;
-            ps = Math.max(0.68, 1 + sp); sy = Math.max(0.7, 1 - sp * (gWell ? 0.92 : 0.85));
+            const sp = Math.sin(time * (2.2 + cFuryActive * 1.2) + id) * (0.065 + cRage * 0.045 + cFuryActive * 0.035) - cWind * (gWell ? 0.28 : 0.14) + cStrike * (gWell ? 0.38 : 0.22);
+            oy += -sp * (gWell ? 0.52 : 0.36) + 0.14 * cFuryActive; rx = bw * 0.028 * ba - flX * 0.18;
+            ps = Math.max(0.68, 1 + sp + 0.06 * cFuryActive); sy = Math.max(0.7, 1 - sp * (gWell ? 0.92 : 0.85));
           } else {
             oy += bw * 0.028 * ba; rx = bw * 0.025 * ba - flX * 0.18;
             if (!spec && cGal > 0) {
@@ -1450,25 +1665,38 @@ export class MobRender {
               rx += (0.03 + wbBob * 0.015) * wbIdle;
               ry += 0.08 * wbIdle;
             }
-            ps = 1 + bw * 0.026 * ba * kk; sy = 1 + bw * 0.02 * ba * kk;
+            ps = 1 + bw * 0.026 * ba * kk + (isMainBoss ? 0.04 * cFuryActive : 0); sy = 1 + bw * 0.02 * ba * kk;
+          }
+          if (isMainBoss && cStagger > 0) {
+            oy -= (cKey === 'b_hart' ? 0.24 : 0.32) * cStagger;
+            rx += 0.30 * cStagger + cStaggerTremor * 0.045;
+            sy *= 1 - 0.12 * cStagger;
           }
           break;
         }
         case 'tail': {
-          const tf = 3.8 + Math.min(2.2, m.moving * 0.3) + cRage * 1.4;
-          ry = Math.sin(time * tf + id + ap) * (0.45 + cMv * 0.35) - cTurn * 0.45 + cTwist * (-0.28 * cWind + 0.42 * cStrike);
+          const tf = 3.8 + Math.min(2.2, m.moving * 0.3) + cRage * 1.4 + cFuryActive * 1.2;
+          ry = Math.sin(time * tf + id + ap) * (0.45 + cMv * 0.35 + cFuryActive * 0.16) - cTurn * 0.45 + cTwist * (-0.34 * cWind + 0.52 * cStrike);
           rx = Math.sin(time * (tf * 0.5) + id + ap) * 0.09 + cAtk * 0.18 + (cGal > 0 ? Math.sin(m.anim * cGalFreq - 0.35 + ap) * 0.34 * cGal : 0);
           if (cKey === 'b_regent' || cKey === 'b_harrier') {
             const har = cKey === 'b_harrier';
-            rx = -(har ? 0.88 : 0.84) * open - (har ? 0.76 : 0.72) * cStrike + 0.38 * cWind;
-            ps = 1 + open * 0.15 + cStrikeP * 0.22;
+            rx = -(har ? 0.88 : 0.84) * open - (har ? 0.76 : 0.72) * cStrike + 0.38 * cWind - 0.18 * cFuryActive;
+            ps = 1 + open * 0.15 + cStrikeP * 0.22 + cFuryActive * 0.12;
+          }
+          if (isMainBoss && cStagger > 0) {
+            rx += 0.42 * cStagger;
+            ry = ry * (1 - cStagger * 0.7) + cStaggerTremor * 0.14;
           }
           break;
         }
         case 'tail2': {
-          const tf = 4 + Math.min(2.5, m.moving * 0.35) + cRage * 1.5;
-          ry = Math.sin(time * tf + id + ap - 1.15) * (0.68 + cMv * 0.6 + cStrikeP * 0.38) - cTurn * 0.62 + cTwist * (-0.35 * cWind + 0.55 * cStrike);
+          const tf = 4 + Math.min(2.5, m.moving * 0.35) + cRage * 1.5 + cFuryActive * 1.2;
+          ry = Math.sin(time * tf + id + ap - 1.15) * (0.68 + cMv * 0.6 + cStrikeP * 0.38 + cFuryActive * 0.2) - cTurn * 0.62 + cTwist * (-0.42 * cWind + 0.66 * cStrike);
           rx = Math.sin(time * (tf * 0.5) + id + ap - 0.7) * 0.18 - cWind * 0.14 + cStrike * 0.24 + (cGal > 0 ? Math.sin(m.anim * cGalFreq - 1.15 + ap) * 0.44 * cGal : 0) - (cKey === 'b_regent' || cKey === 'b_harrier' ? open * 0.65 + cStrike * 0.52 : 0);
+          if (isMainBoss && cStagger > 0) {
+            rx += 0.48 * cStagger;
+            ry = ry * (1 - cStagger * 0.7) + cStaggerTremor * 0.18;
+          }
           break;
         }
         case 'earA': {
@@ -1499,6 +1727,7 @@ export class MobRender {
             rx += (-Math.max(0, -Math.cos(gp)) * 0.6 + Math.max(0, Math.sin(gp - 0.5)) * 0.35 - rx) * cGal;
           }
           if (cRear && fz > 0) rx += cRear * 0.45;
+          if (isMainBoss && cStagger > 0) rx = rx * (1 - cStagger) - 0.34 * cStagger;
           break;
         }
         case 'footB': {
@@ -1515,6 +1744,7 @@ export class MobRender {
             rx += (-Math.max(0, -Math.cos(gp)) * 0.6 + Math.max(0, Math.sin(gp - 0.5)) * 0.35 - rx) * cGal;
           }
           if (cRear && fz > 0) rx += cRear * 0.45;
+          if (isMainBoss && cStagger > 0) rx = rx * (1 - cStagger) - 0.52 * cStagger;
           break;
         }
         case 'crawlerA': {
@@ -1557,44 +1787,44 @@ export class MobRender {
         }
         case 'tendril': {
           const tp = b ? cSpin * 2.1 + id + ap : time * 2.4 + id + ap;
-          const ta = 0.22 + cWind * 0.35 + cStrikeP * 0.55 + cRage * 0.25;
+          const ta = (0.22 + cWind * 0.35 + cStrikeP * 0.55 + cRage * 0.25 + cFuryActive * 0.16) * (1 - cStagger * 0.65);
           if (cKey === 'b_sporemother') {
             const gWell = cKind === 'gravityWell';
             const rl = Math.hypot(pp[0], pp[2]);
-            const flR = Math.sin(time * 2.2 + id - 0.5) * 0.16 - cWind * (gWell ? 0.62 : 0.32) + cStrike * (gWell ? 1.32 : 0.92) + cRage * 0.2;
-            rx = Math.sin(tp) * (ta * 0.85) + (rl > 0.05 ? -(pp[2] / rl) * flR : flR);
-            rz = Math.cos(tp * 0.83 + 0.7) * (ta * 0.85) + (rl > 0.05 ? (pp[0] / rl) * flR : 0);
+            const flR = Math.sin(time * (2.2 + cFuryActive) + id - 0.5) * 0.16 - cWind * (gWell ? 0.62 : 0.32) + cStrike * (gWell ? 1.32 : 0.92) + cRage * 0.2 + cFuryActive * 0.24 - cStagger * 0.45;
+            rx = Math.sin(tp) * (ta * 0.85) + (rl > 0.05 ? -(pp[2] / rl) * flR : flR) + cStaggerTremor * 0.08;
+            rz = Math.cos(tp * 0.83 + 0.7) * (ta * 0.85) + (rl > 0.05 ? (pp[0] / rl) * flR : 0) - cStaggerTremor * 0.06;
           } else {
-            rx = Math.sin(tp) * ta + cStrike * 0.36 - cWind * 0.22;
-            rz = Math.cos(tp * 0.83 + 0.7) * ta * 0.85 - cTurn * 0.25;
+            rx = Math.sin(tp) * ta + cStrike * 0.36 - cWind * 0.22 + cStagger * 0.34 + cStaggerTremor * 0.08;
+            rz = Math.cos(tp * 0.83 + 0.7) * ta * 0.85 - cTurn * 0.25 + cTwist * (-0.24 * cWind + 0.34 * cStrike);
           }
           break;
         }
         case 'tendril2': {
           const tp = b ? cSpin * 2.1 + id + ap : time * 2.4 + id + ap;
-          const ta = 0.22 + cWind * 0.35 + cStrikeP * 0.55 + cRage * 0.25;
+          const ta = (0.22 + cWind * 0.35 + cStrikeP * 0.55 + cRage * 0.25 + cFuryActive * 0.18) * (1 - cStagger * 0.65);
           if (cKey === 'b_sporemother') {
             const gWell = cKind === 'gravityWell';
             const pr = par >= 0 ? parts[par].p : pp, rl = Math.hypot(pr[0], pr[2]);
-            const flR = Math.sin(time * 2.2 + id - 1.2) * 0.22 - cWind * (gWell ? 0.5 : 0.26) + cStrike * (gWell ? 1.15 : 0.76) + cRage * 0.18;
-            rx = Math.sin(tp - 1.1) * (ta * 1.2) + (rl > 0.05 ? -(pr[2] / rl) * flR : flR);
-            rz = Math.cos(tp * 0.83 - 0.4) * (ta * 1.1) + (rl > 0.05 ? (pr[0] / rl) * flR : 0);
+            const flR = Math.sin(time * (2.2 + cFuryActive) + id - 1.2) * 0.22 - cWind * (gWell ? 0.5 : 0.26) + cStrike * (gWell ? 1.15 : 0.76) + cRage * 0.18 + cFuryActive * 0.22 - cStagger * 0.42;
+            rx = Math.sin(tp - 1.1) * (ta * 1.2) + (rl > 0.05 ? -(pr[2] / rl) * flR : flR) + cStaggerTremor * 0.10;
+            rz = Math.cos(tp * 0.83 - 0.4) * (ta * 1.1) + (rl > 0.05 ? (pr[0] / rl) * flR : 0) - cStaggerTremor * 0.08;
           } else {
-            rx = Math.sin(tp - 1.1) * (ta * 1.45) + cStrike * 0.5 - cWind * 0.25;
-            rz = Math.cos(tp * 0.83 - 0.4) * (ta * 1.25) - cTurn * 0.35;
+            rx = Math.sin(tp - 1.1) * (ta * 1.45) + cStrike * 0.5 - cWind * 0.25 + cStagger * 0.38 + cStaggerTremor * 0.10;
+            rz = Math.cos(tp * 0.83 - 0.4) * (ta * 1.25) - cTurn * 0.35 + cTwist * (-0.30 * cWind + 0.42 * cStrike);
           }
           break;
         }
         case 'cape':
-          rx = 0.14 + Math.min(1, m.moving / 3) * 0.58 + Math.sin(time * 2.6 + id + ap) * 0.06 + Math.max(0, cAtk) * 0.22;
-          rz = -cTurn * 0.38 + Math.sin(time * 1.8 + id + ap) * 0.05; break;
+          rx = 0.14 + Math.min(1, m.moving / 3) * 0.58 + Math.sin(time * (2.6 + cFuryActive) + id + ap) * 0.06 + Math.max(0, cAtk) * 0.22 + cFuryActive * 0.18 - cStagger * 0.16;
+          rz = -cTurn * 0.38 - cTwist * (cStrike - cWind) * 0.28 + Math.sin(time * 1.8 + id + ap) * 0.05 + cStaggerTremor * 0.07; break;
         // wings: 6-winged seraphic gods unfurl in grand cathedral waves, sky raptors drive asymmetric power strokes & stoop dives, wild/realm/elder flyers alternate power-flaps & soaring V-dihedral glides
         case 'wingA': {
-          const p = time * cFq + id + ap, wfl = Math.max(0, fl) * 0.38;
+          const p = time * cFq + id + ap, wfl = Math.max(0, fl) * 0.38, stDamp = 1 - 0.85 * cStagger;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = w * cFa * (1 - 0.65 * open) - 0.34 * cWingSpread + 0.26 * cStrike * (1 - open) - 0.28 * open - wfl;
-            ry = -0.1 * Math.cos(p) * (1 - open) - 0.42 * cWingSpread - 0.72 * open + cTurn * 0.14;
+            rz = (w * cFa * (1 - 0.65 * open) - 0.34 * cWingSpread + 0.26 * cStrike * (1 - open) - 0.28 * open - wfl) * stDamp - 0.18 * cFuryActive + 0.52 * cStagger + cStaggerTremor * 0.06;
+            ry = (-0.1 * Math.cos(p) * (1 - open) - 0.42 * cWingSpread - 0.72 * open) * stDamp - 0.16 * cFuryActive + cTurn * 0.14;
           } else if (cWingedFlyer) {
             const w = Math.sin(p) + 0.24 * Math.sin(2 * p);
             const flapMul = 1 - cGlide * 0.92;
@@ -1605,17 +1835,17 @@ export class MobRender {
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
             const tuck = cKey === 'b_harrier' ? 0.96 : cKey === 'b_regent' ? 0.92 : 0.82;
-            rz = w * cFa * (1 - 0.88 * open) + (cRaptor ? -0.08 * (1 - open) - 0.14 * cWingSpread + 0.24 * cStrike * (1 - open) - 0.38 * open : -0.5 * open) - cTurn * 0.14 - wfl;
-            ry = (cRaptor ? -0.1 * Math.cos(p) * (1 - open) - 0.24 * cWingSpread - tuck * open : -0.55 * open);
+            rz = (w * cFa * (1 - 0.88 * open) + (cRaptor ? -0.08 * (1 - open) - 0.14 * cWingSpread + 0.24 * cStrike * (1 - open) - 0.38 * open : -0.5 * open) - wfl) * stDamp - 0.22 * cFuryActive + 0.56 * cStagger + cStaggerTremor * 0.06 - cTurn * 0.14;
+            ry = (cRaptor ? (-0.1 * Math.cos(p) * (1 - open) - 0.24 * cWingSpread - tuck * open) * stDamp - 0.18 * cFuryActive + 0.28 * cStagger : -0.55 * open);
           }
           break;
         }
         case 'wingB': {
-          const p = time * cFq + id + ap, wfl = Math.max(0, fl) * 0.38;
+          const p = time * cFq + id + ap, wfl = Math.max(0, fl) * 0.38, stDamp = 1 - 0.85 * cStagger;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = -(w * cFa * (1 - 0.65 * open) - 0.34 * cWingSpread + 0.26 * cStrike * (1 - open) - 0.28 * open - wfl);
-            ry = -(-0.1 * Math.cos(p) * (1 - open) - 0.42 * cWingSpread - 0.72 * open) + cTurn * 0.14;
+            rz = -((w * cFa * (1 - 0.65 * open) - 0.34 * cWingSpread + 0.26 * cStrike * (1 - open) - 0.28 * open - wfl) * stDamp - 0.18 * cFuryActive + 0.52 * cStagger) - cStaggerTremor * 0.06;
+            ry = -((-0.1 * Math.cos(p) * (1 - open) - 0.42 * cWingSpread - 0.72 * open) * stDamp - 0.16 * cFuryActive) + cTurn * 0.14;
           } else if (cWingedFlyer) {
             const w = Math.sin(p) + 0.24 * Math.sin(2 * p);
             const flapMul = 1 - cGlide * 0.92;
@@ -1626,17 +1856,17 @@ export class MobRender {
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
             const tuck = cKey === 'b_harrier' ? 0.96 : cKey === 'b_regent' ? 0.92 : 0.82;
-            rz = -(w * cFa * (1 - 0.88 * open) + (cRaptor ? -0.08 * (1 - open) - 0.14 * cWingSpread + 0.24 * cStrike * (1 - open) - 0.38 * open : -0.5 * open) - wfl) - cTurn * 0.14;
-            ry = -(cRaptor ? -0.1 * Math.cos(p) * (1 - open) - 0.24 * cWingSpread - tuck * open : -0.55 * open);
+            rz = -((w * cFa * (1 - 0.88 * open) + (cRaptor ? -0.08 * (1 - open) - 0.14 * cWingSpread + 0.24 * cStrike * (1 - open) - 0.38 * open : -0.5 * open) - wfl) * stDamp - 0.22 * cFuryActive + 0.56 * cStagger) - cStaggerTremor * 0.06 - cTurn * 0.14;
+            ry = -(cRaptor ? (-0.1 * Math.cos(p) * (1 - open) - 0.24 * cWingSpread - tuck * open) * stDamp - 0.18 * cFuryActive + 0.28 * cStagger : -0.55 * open);
           }
           break;
         }
         case 'wingA2': {
-          const p = time * cFq + id + ap - (cSeraphic ? 0.65 : cRaptor ? 0.75 : cWingedFlyer ? 0.85 : 1), wfl = Math.max(0, fl) * 0.24;
+          const p = time * cFq + id + ap - (cSeraphic ? 0.65 : cRaptor ? 0.75 : cWingedFlyer ? 0.85 : 1), wfl = Math.max(0, fl) * 0.24, stDamp = 1 - 0.85 * cStagger;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = w * cFa * 0.75 * (1 - 0.65 * open) - 0.22 * cWingSpread + 0.18 * cStrike + 0.22 * open - wfl;
-            ry = -0.26 * cWingSpread - 0.56 * open;
+            rz = (w * cFa * 0.75 * (1 - 0.65 * open) - 0.22 * cWingSpread + 0.18 * cStrike + 0.22 * open - wfl) * stDamp - 0.12 * cFuryActive + 0.42 * cStagger;
+            ry = (-0.26 * cWingSpread - 0.56 * open) * stDamp - 0.12 * cFuryActive;
           } else if (cWingedFlyer) {
             const w = Math.sin(p) + 0.24 * Math.sin(2 * p);
             const flapMul = 1 - cGlide * 0.92;
@@ -1646,17 +1876,17 @@ export class MobRender {
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
             const tuck = cKey === 'b_harrier' ? 0.74 : cKey === 'b_regent' ? 0.7 : 0.62;
-            rz = w * cFa * (cRaptor ? 0.55 : 0.8) * (1 - 0.88 * open) + (cRaptor ? 0.12 * (1 - open) + 0.08 * cWingSpread + 0.28 * open : 0.12 + 0.28 * open) - wfl;
-            ry = cRaptor ? -0.14 * cWingSpread - tuck * open : -0.45 * open;
+            rz = (w * cFa * (cRaptor ? 0.55 : 0.8) * (1 - 0.88 * open) + (cRaptor ? 0.12 * (1 - open) + 0.08 * cWingSpread + 0.28 * open : 0.12 + 0.28 * open) - wfl) * stDamp - 0.12 * cFuryActive + 0.44 * cStagger;
+            ry = cRaptor ? (-0.14 * cWingSpread - tuck * open) * stDamp - 0.12 * cFuryActive + 0.22 * cStagger : -0.45 * open;
           }
           break;
         }
         case 'wingB2': {
-          const p = time * cFq + id + ap - (cSeraphic ? 0.65 : cRaptor ? 0.75 : cWingedFlyer ? 0.85 : 1), wfl = Math.max(0, fl) * 0.24;
+          const p = time * cFq + id + ap - (cSeraphic ? 0.65 : cRaptor ? 0.75 : cWingedFlyer ? 0.85 : 1), wfl = Math.max(0, fl) * 0.24, stDamp = 1 - 0.85 * cStagger;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = -(w * cFa * 0.75 * (1 - 0.65 * open) - 0.22 * cWingSpread + 0.18 * cStrike + 0.22 * open - wfl);
-            ry = 0.26 * cWingSpread + 0.56 * open;
+            rz = -((w * cFa * 0.75 * (1 - 0.65 * open) - 0.22 * cWingSpread + 0.18 * cStrike + 0.22 * open - wfl) * stDamp - 0.12 * cFuryActive + 0.42 * cStagger);
+            ry = (0.26 * cWingSpread + 0.56 * open) * stDamp + 0.12 * cFuryActive;
           } else if (cWingedFlyer) {
             const w = Math.sin(p) + 0.24 * Math.sin(2 * p);
             const flapMul = 1 - cGlide * 0.92;
@@ -1666,17 +1896,17 @@ export class MobRender {
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
             const tuck = cKey === 'b_harrier' ? 0.74 : cKey === 'b_regent' ? 0.7 : 0.62;
-            rz = -(w * cFa * (cRaptor ? 0.55 : 0.8) * (1 - 0.88 * open) + (cRaptor ? 0.12 * (1 - open) + 0.08 * cWingSpread + 0.28 * open : 0.12 + 0.28 * open) - wfl);
-            ry = cRaptor ? 0.14 * cWingSpread + tuck * open : 0.45 * open;
+            rz = -((w * cFa * (cRaptor ? 0.55 : 0.8) * (1 - 0.88 * open) + (cRaptor ? 0.12 * (1 - open) + 0.08 * cWingSpread + 0.28 * open : 0.12 + 0.28 * open) - wfl) * stDamp - 0.12 * cFuryActive + 0.44 * cStagger);
+            ry = cRaptor ? (0.14 * cWingSpread + tuck * open) * stDamp + 0.12 * cFuryActive - 0.22 * cStagger : 0.45 * open;
           }
           break;
         }
         case 'wingA3': {
-          const p = time * cFq + id + ap - (cSeraphic ? 1.3 : cRaptor ? 1.45 : cWingedFlyer ? 1.65 : 2.0), wfl = Math.max(0, fl) * 0.14;
+          const p = time * cFq + id + ap - (cSeraphic ? 1.3 : cRaptor ? 1.45 : cWingedFlyer ? 1.65 : 2.0), wfl = Math.max(0, fl) * 0.14, stDamp = 1 - 0.85 * cStagger;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = w * cFa * 0.62 * (1 - 0.7 * open) - 0.16 * cWingSpread + 0.15 * cStrike + 0.14 * open;
-            ry = -0.18 * cWingSpread - 0.34 * open;
+            rz = (w * cFa * 0.62 * (1 - 0.7 * open) - 0.16 * cWingSpread + 0.15 * cStrike + 0.14 * open) * stDamp + 0.34 * cStagger;
+            ry = (-0.18 * cWingSpread - 0.34 * open) * stDamp;
           } else if (cWingedFlyer) {
             const w = Math.sin(p) + 0.24 * Math.sin(2 * p);
             const flapMul = 1 - cGlide * 0.92;
@@ -1685,17 +1915,17 @@ export class MobRender {
             ry = -0.20 * cGlide - 0.36 * swoopTuck - 0.10 * cWingSpread;
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
-            rz = w * cFa * (cRaptor ? 0.42 : 0.65) * (1 - 0.88 * open) + (cRaptor ? 0.04 * (1 - open) + 0.06 * cWingSpread + 0.18 * open : 0.08 + 0.18 * open);
-            ry = cRaptor ? -0.1 * cWingSpread - (cKey === 'b_harrier' ? 0.32 : cKey === 'b_regent' ? 0.28 : 0.22) * open : -0.35 * open;
+            rz = (w * cFa * (cRaptor ? 0.42 : 0.65) * (1 - 0.88 * open) + (cRaptor ? 0.04 * (1 - open) + 0.06 * cWingSpread + 0.18 * open : 0.08 + 0.18 * open)) * stDamp + 0.36 * cStagger;
+            ry = cRaptor ? (-0.1 * cWingSpread - (cKey === 'b_harrier' ? 0.32 : cKey === 'b_regent' ? 0.28 : 0.22) * open) * stDamp : -0.35 * open;
           }
           break;
         }
         case 'wingB3': {
-          const p = time * cFq + id + ap - (cSeraphic ? 1.3 : cRaptor ? 1.45 : cWingedFlyer ? 1.65 : 2.0), wfl = Math.max(0, fl) * 0.14;
+          const p = time * cFq + id + ap - (cSeraphic ? 1.3 : cRaptor ? 1.45 : cWingedFlyer ? 1.65 : 2.0), wfl = Math.max(0, fl) * 0.14, stDamp = 1 - 0.85 * cStagger;
           if (cSeraphic) {
             const w = Math.sin(p) + 0.14 * Math.sin(2 * p);
-            rz = -(w * cFa * 0.62 * (1 - 0.7 * open) - 0.16 * cWingSpread + 0.15 * cStrike + 0.14 * open);
-            ry = 0.18 * cWingSpread + 0.34 * open;
+            rz = -((w * cFa * 0.62 * (1 - 0.7 * open) - 0.16 * cWingSpread + 0.15 * cStrike + 0.14 * open) * stDamp + 0.34 * cStagger);
+            ry = (0.18 * cWingSpread + 0.34 * open) * stDamp;
           } else if (cWingedFlyer) {
             const w = Math.sin(p) + 0.24 * Math.sin(2 * p);
             const flapMul = 1 - cGlide * 0.92;
@@ -1704,29 +1934,30 @@ export class MobRender {
             ry = 0.20 * cGlide + 0.36 * swoopTuck + 0.10 * cWingSpread;
           } else {
             const w = cRaptor ? Math.sin(p) + 0.28 * Math.sin(2 * p) : Math.sin(p) + 0.18 * Math.sin(2 * p);
-            rz = -(w * cFa * (cRaptor ? 0.42 : 0.65) * (1 - 0.88 * open) + (cRaptor ? 0.04 * (1 - open) + 0.06 * cWingSpread + 0.18 * open : 0.08 + 0.18 * open));
-            ry = cRaptor ? 0.1 * cWingSpread + (cKey === 'b_harrier' ? 0.32 : cKey === 'b_regent' ? 0.28 : 0.22) * open : 0.35 * open;
+            rz = -((w * cFa * (cRaptor ? 0.42 : 0.65) * (1 - 0.88 * open) + (cRaptor ? 0.04 * (1 - open) + 0.06 * cWingSpread + 0.18 * open : 0.08 + 0.18 * open)) * stDamp + 0.36 * cStagger);
+            ry = cRaptor ? (0.1 * cWingSpread + (cKey === 'b_harrier' ? 0.32 : cKey === 'b_regent' ? 0.28 : 0.22) * open) * stDamp : 0.35 * open;
           }
           break;
         }
         case 'orbitX': {
           const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter' || cKey === 'b_sovereign';
-          const rs = foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.4 : 1 - 0.42 * cAim;
-          rx = cSpin + ap; rz = Math.sin(cSpin * 0.5 + ap) * 0.25 * (1 - cFocus);
+          const rs = (foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.4 : 1 - 0.42 * cAim) + 0.18 * cFuryActive - 0.16 * cStagger;
+          rx = cSpin + ap + cStaggerTremor * 0.08; rz = Math.sin(cSpin * 0.5 + ap) * 0.25 * (1 - cFocus) + 0.24 * cStagger;
           if (part.n) js = jsy = rs; else os = rs;
           break;
         }
         case 'orbitY': {
           const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter' || cKey === 'b_sovereign' || (cKey === 'b_sporemother' && cKind === 'gravityWell');
-          const rs = foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.44 : 1 - 0.42 * cAim;
-          ry = cSpin + ap; rx = Math.sin(cSpin * 0.4 + ap) * 0.2 * (1 - cFocus);
+          const rs = (foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.44 : 1 - 0.42 * cAim) + 0.18 * cFuryActive - 0.16 * cStagger;
+          ry = cSpin + ap; rx = Math.sin(cSpin * 0.4 + ap) * 0.2 * (1 - cFocus) + 0.24 * cStagger + cStaggerTremor * 0.08;
           if (part.n) js = jsy = rs; else os = rs;
           break;
         }
         case 'orbitZ': {
           const foc = cKey === 'b_luminarch' || cKey === 'b_seraph' || cKey === 'b_abyssal' || cKey === 'b_arbiter' || cKey === 'b_sovereign';
-          const rs = foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.4 : 1 - 0.42 * cAim;
-          rz = cSpin + ap; ry = Math.cos(cSpin * 0.5 + ap) * 0.25 * (1 - cFocus);
+          const rs = (foc ? 1 - 0.36 * cFocus + cStrikeP * cStrikeP * 0.4 : 1 - 0.42 * cAim) + 0.18 * cFuryActive - 0.16 * cStagger;
+          rz = cSpin + ap; ry = Math.cos(cSpin * 0.5 + ap) * 0.25 * (1 - cFocus) + cStaggerTremor * 0.08;
+          rx += 0.22 * cStagger;
           if (part.n) js = jsy = rs; else os = rs;
           break;
         }
@@ -1736,7 +1967,7 @@ export class MobRender {
           const contractBloom = !isLumCross && (cKey === 'b_luminarch' || cKey === 'b_seraph' || ((cKey === 'b_sporemother' || cKey === 'b_abyssal') && cKind === 'gravityWell'));
           if (contractBloom) {
             const rec = cStrikeP * cStrikeP, spWell = cKey === 'b_sporemother' && cKind === 'gravityWell';
-            const bl = -cFocus * (spWell ? 0.68 : 0.55) + rec * (spWell ? 1.48 : 1.2) + cRage * 0.26 + Math.sin(ph * 2.2) * 0.04;
+            const bl = -cFocus * (spWell ? 0.68 : 0.55) + rec * (spWell ? 1.48 : 1.2) + cRage * 0.26 + cFuryActive * 0.36 - cStagger * 0.34 + Math.sin(ph * 2.2) * 0.04;
             os = Math.max(0.52, 1 + bl * 0.55 * (part.k ?? 1));
             if (o) {
               const ol = Math.hypot(o[0], o[2]);
@@ -1744,8 +1975,8 @@ export class MobRender {
             } else rx = bl * 0.45;
           } else {
             const mul = cKey === 'b_sporemother' ? 1.55 : isLumCross ? 1.42 : (cKey === 'b_sovereign' || cKey === 'b_abyssal' || cKey === 'b_arbiter') ? 1.28 : 1;
-            const bl = (cWind * 0.42 + cStrikeP * 0.72 + cRage * 0.28) * mul + Math.sin(ph * 2.2) * 0.05;
-            os = 1 + bl * 0.55 * (part.k ?? 1);
+            const bl = (cWind * 0.42 + cStrikeP * 0.72 + cRage * 0.28 + cFuryActive * 0.38 - cStagger * 0.36) * mul + Math.sin(ph * 2.2) * 0.05;
+            os = Math.max(0.58, 1 + bl * 0.55 * (part.k ?? 1));
             if (o) {
               const ol = Math.hypot(o[0], o[2]);
               if (ol > 0.01) { rx = (o[2] / ol) * bl * 0.55; rz = -(o[0] / ol) * bl * 0.55; } else rx = bl * 0.45;
@@ -1759,29 +1990,30 @@ export class MobRender {
           break;
         }
         case 'shudder': {
-          const sh = 0.008 + cWind * 0.088 + cRage * 0.032 + Math.max(0, fl) * 0.065;
+          const sh = 0.008 + cWind * 0.088 + cRage * 0.032 + cFuryActive * 0.036 + cStagger * 0.085 + Math.max(0, fl) * 0.065;
           ox = Math.sin(time * 47 + id * 3.1 + ap) * sh;
           oy += Math.cos(time * 53 + id * 2.3 + ap) * sh * 0.75;
           oz = Math.sin(time * 41 + id * 4.7 + ap) * sh;
           rz = Math.sin(time * 37 + id + ap) * sh * 1.4;
           break;
         }
-        case 'claw': rx = 1.25 - open * (cKey === 'b_harrier' ? 2.45 : cKey === 'b_regent' ? 2.32 : 2.15) - cStrike * 0.62 + cWind * 0.28; break;
+        case 'claw': rx = 1.25 - open * (cKey === 'b_harrier' ? 2.45 : cKey === 'b_regent' ? 2.32 : 2.15) - cStrike * 0.62 + cWind * 0.28 - cFuryActive * 0.22 + cStagger * 0.46; break;
         case 'bob':
           if (cKey === 'b_sporemother') {
             const gWell = cKind === 'gravityWell';
-            const jPump = Math.sin(time * 2.2 + id) * (0.065 + cRage * 0.045) - cWind * (gWell ? 0.3 : 0.16) + cStrike * (gWell ? 0.42 : 0.26);
-            js = Math.max(0.68, 1 + jPump); jsy = Math.max(0.7, 1 - jPump * (gWell ? 0.92 : 0.85));
-            oy += Math.sin(time * 2.2 + id - 0.6) * (0.18 + cRage * 0.08) + (gWell ? -cWind * 0.54 + cStrike * 0.58 : cWind * 0.46 - cStrike * 0.42);
+            const jPump = Math.sin(time * (2.2 + cFuryActive * 1.1) + id) * (0.065 + cRage * 0.045 + cFuryActive * 0.035) - cWind * (gWell ? 0.3 : 0.16) + cStrike * (gWell ? 0.42 : 0.26);
+            js = Math.max(0.68, 1 + jPump + 0.06 * cFuryActive); jsy = Math.max(0.7, 1 - jPump * (gWell ? 0.92 : 0.85) - 0.12 * cStagger);
+            oy += Math.sin(time * 2.2 + id - 0.6) * (0.18 + cRage * 0.08) + 0.16 * cFuryActive - 0.34 * cStagger + (gWell ? -cWind * 0.54 + cStrike * 0.58 : cWind * 0.46 - cStrike * 0.42);
           } else {
-            oy += Math.sin(time * 2.2 + id + ap) * 0.12;
+            oy += Math.sin(time * (2.2 + cFuryActive) + id + ap) * (0.12 + 0.05 * cFuryActive) + 0.14 * cFuryActive - 0.32 * cStagger;
           }
+          if (isMainBoss && cStagger > 0) rx += 0.28 * cStagger + cStaggerTremor * 0.05;
           break;
-        case 'drift': oy += Math.sin(ph * 1.1) * 0.18; ox = Math.sin(ph * 0.7 + 1.3) * 0.12; oz = Math.cos(ph * 0.6) * 0.12; break;
+        case 'drift': oy += Math.sin(ph * 1.1) * 0.18 + 0.12 * cFuryActive - 0.26 * cStagger; ox = Math.sin(ph * 0.7 + 1.3) * 0.12; oz = Math.cos(ph * 0.6) * 0.12; break;
         case 'spin': ry = time * 2.2 + id + ap; oy += Math.sin(time * 3 + id) * 0.06; break;
         case 'spin2':
           if (cKey === 'b_luminarch' || cKey === 'b_seraph') {
-            const rs = 1 - 0.34 * cFocus + cStrikeP * cStrikeP * 0.38;
+            const rs = 1 - 0.34 * cFocus + cStrikeP * cStrikeP * 0.38 + 0.16 * cFuryActive - 0.16 * cStagger;
             ry = -cSpin * 1.15 + ap;
             if (part.n) js = jsy = rs; else os = rs;
           } else ry = -time * 1.3 + ap;
@@ -1795,21 +2027,21 @@ export class MobRender {
             const lumCross = cKey === 'b_luminarch' && cKind === 'crossGrid';
             const mon = cKey === 'b_arbiter' || cKey === 'b_sovereign';
             ry = cSpin + ap;
-            rx = lumCross
+            rx = (lumCross
               ? cWind * 0.25 - cStrikeP * 0.2
-              : Math.max(cAim, cWind * (lumBarrel ? 0.88 : mon ? 0.48 : 0.72)) * (mon ? 1.15 : 1.5708);
-            os = lumCross
+              : Math.max(cAim, cWind * (lumBarrel ? 0.88 : mon ? 0.48 : 0.72)) * (mon ? 1.15 : 1.5708)) + 0.28 * cStagger + cStaggerTremor * 0.09;
+            os = (lumCross
               ? 1 + cWind * 0.22 + rec * 0.34
-              : Math.max(0.36, 1 - (lumBarrel ? 0.64 : 0.56) * cFocus + rec * 0.44);
+              : Math.max(0.36, 1 - (lumBarrel ? 0.64 : 0.56) * cFocus + rec * 0.44)) + 0.18 * cFuryActive - 0.16 * cStagger;
             oz = lumCross ? 0 : cFocus * (lumBarrel ? 0.36 : 0.24) - rec * 0.44;
-            oy += Math.sin(time * 3 + id + ap) * 0.06;
+            oy += Math.sin(time * 3 + id + ap) * 0.06 + 0.10 * cFuryActive - 0.26 * cStagger;
           } else if (cKey === 'b_sporemother' && cKind === 'gravityWell') {
             const rec = cStrikeP * cStrikeP;
             ry = cSpin + ap;
-            os = Math.max(0.45, 1 - 0.52 * cFocus + rec * 0.52);
-            oy += Math.sin(time * 3 + id + ap) * 0.06 - cWind * 0.22 + rec * 0.32;
+            os = Math.max(0.45, 1 - 0.52 * cFocus + rec * 0.52) + 0.14 * cFuryActive - 0.14 * cStagger;
+            oy += Math.sin(time * 3 + id + ap) * 0.06 - cWind * 0.22 + rec * 0.32 - 0.24 * cStagger;
           } else {
-            ry = cSpin + ap; rx = cAim * 1.5708; os = 1 - 0.55 * cAim + (cElder ? 0.08 * cElderThreat + cWind * 0.14 : 0); oy += Math.sin(time * 3 + id + ap) * 0.06;
+            ry = cSpin + ap; rx = cAim * 1.5708 + 0.24 * cStagger + cStaggerTremor * 0.08; os = 1 - 0.55 * cAim + 0.16 * cFuryActive - 0.14 * cStagger + (cElder ? 0.08 * cElderThreat + cWind * 0.14 : 0); oy += Math.sin(time * 3 + id + ap) * 0.06 - 0.20 * cStagger;
           }
           break;
         case 'float': {
@@ -1817,65 +2049,73 @@ export class MobRender {
           const invK = part.k ? 1 / part.k : 1;
           const isMon = cKey === 'b_arbiter' || cKey === 'b_sovereign';
           const isDecree = cKind === 'judgementPillars' || cKind === 'solarOrbital';
-          const tierBoost = isMon ? 1 + cPhz * 0.16 + (isDecree ? cWind * 0.28 : 0) : 1;
+          const tierBoost = isMon ? 1 + cPhz * 0.16 + cFuryActive * 0.24 + (isDecree ? cWind * 0.28 : 0) : 1;
           const slamComp = isMon && (cKind === 'slam' || cKind === 'judgementPillars') ? cStrikeP * (cKind === 'slam' ? 0.2 : 0.15) : 0;
-          const sep = (cRage * 0.13 + cWind * (isMon && isDecree ? 0.34 : 0.26) - cStrikeP * cStrikeP * 0.09 - slamComp) * tierBoost;
-          oy += Math.sin(time * 1.35 + pp[1] * 1.6 + id) * 0.09 + pp[1] * sep * invK;
-          ry = dir * (Math.sin(time * 0.7 + pp[1] * 1.4 + id) * (0.14 + 0.22 * cRage) + cWind * ((isMon && isDecree ? 0.74 : 0.52) + 0.26 * cRage) - cStrike * 0.3) * tierBoost + cTwist * (-0.42 * cWind + 0.55 * cStrike);
+          const sep = (cRage * 0.13 + cFuryActive * 0.18 + cWind * (isMon && isDecree ? 0.34 : 0.26) - cStrikeP * cStrikeP * 0.09 - slamComp) * tierBoost * (1 - cStagger * 0.8);
+          oy += Math.sin(time * (1.35 + cFuryActive * 0.8) + pp[1] * 1.6 + id) * 0.09 + pp[1] * sep * invK - 0.34 * cStagger;
+          ry = dir * (Math.sin(time * 0.7 + pp[1] * 1.4 + id) * (0.14 + 0.22 * cRage + 0.16 * cFuryActive) + cWind * ((isMon && isDecree ? 0.74 : 0.52) + 0.26 * cRage) - cStrike * 0.3) * tierBoost * (1 - cStagger * 0.7) + cTwist * (-0.42 * cWind + 0.55 * cStrike);
+          if (isMainBoss && cStagger > 0) {
+            rx += 0.22 * cStagger * dir + cStaggerTremor * 0.07;
+            rz += 0.16 * cStagger * dir;
+          }
           pe = 1 + cStrikeP * (isMon ? 0.92 : 0.68);
           break;
         }
         case 'arch': {
           const lumCross = cKey === 'b_luminarch' && cKind === 'crossGrid';
           const lumBarrel = cKey === 'b_luminarch' && (cKind === 'beam' || cKind === 'lanceWall');
-          oy += Math.sin(time * 1.2 + id) * 0.08 + cWind * (lumCross ? 0.36 : 0.24) - cStrikeP * cStrikeP * 0.18;
-          ry = Math.sin(time * 0.55 + id) * (0.2 + cRage * 0.14) + cTwist * (-0.25 * cWind + 0.35 * cStrike);
-          os = lumCross
+          oy += Math.sin(time * (1.2 + cFuryActive * 0.8) + id) * 0.08 + 0.16 * cFuryActive - 0.32 * cStagger + cWind * (lumCross ? 0.36 : 0.24) - cStrikeP * cStrikeP * 0.18;
+          ry = Math.sin(time * 0.55 + id) * (0.2 + cRage * 0.14 + cFuryActive * 0.16) * (1 - cStagger * 0.7) + cTwist * (-0.25 * cWind + 0.35 * cStrike);
+          os = (lumCross
             ? 1 + 0.3 * cRage * cRage + cWind * 0.26 + cStrikeP * cStrikeP * 0.32
-            : 1 + 0.3 * cRage * cRage - (cKey === 'b_luminarch' || cKey === 'b_seraph' ? cFocus * (lumBarrel ? 0.2 : 0.14) - cStrikeP * cStrikeP * 0.28 : 0);
+            : 1 + 0.3 * cRage * cRage - (cKey === 'b_luminarch' || cKey === 'b_seraph' ? cFocus * (lumBarrel ? 0.2 : 0.14) - cStrikeP * cStrikeP * 0.28 : 0)) + 0.22 * cFuryActive - 0.24 * cStagger;
+          if (isMainBoss && cStagger > 0) {
+            rx += 0.24 * cStagger + cStaggerTremor * 0.06;
+            rz += cStaggerTremor * 0.06;
+          }
           break;
         }
         case 'robe': {
           const wCast = cKey === 'b_warden' && (cKind === 'crossGrid' || cKind === 'lanceWall');
-          rx = -Math.min(0.32, m.moving * 0.055) + Math.sin(time * 1.5 + id) * 0.05 - cWind * (wCast ? 0.36 : 0.28) + cStrike * (wCast ? 0.46 : 0.38) + flX * 0.16;
-          rz = Math.sin(time * 1.35 + id) * (0.065 + cRage * 0.05) + cWind * (wCast ? 0.28 : 0.22) + (cKind === 'lanceWall' ? -cTwist * (cWind * 0.22 - cStrike * 0.28) : 0) + Math.sin(cStrikeP * 10.5 + id) * (wCast ? 0.42 : 0.34) * cStrikeP - cTurn * 0.32 - flZ * 0.16;
+          rx = -Math.min(0.32, m.moving * 0.055) + Math.sin(time * (1.5 + cFuryActive) + id) * 0.05 - cWind * (wCast ? 0.36 : 0.28) + cStrike * (wCast ? 0.46 : 0.38) + flX * 0.16 + 0.24 * cStagger;
+          rz = Math.sin(time * 1.35 + id) * (0.065 + cRage * 0.05 + cFuryActive * 0.06) + cWind * (wCast ? 0.28 : 0.22) - cTwist * (cStrike - cWind) * 0.24 + Math.sin(cStrikeP * 10.5 + id) * (wCast ? 0.42 : 0.34) * cStrikeP - cTurn * 0.32 - flZ * 0.16 + cStaggerTremor * 0.07;
           break;
         }
         case 'clap': {
           const wCast = cKey === 'b_warden' && (cKind === 'crossGrid' || cKind === 'lanceWall' || cKind === 'ring' || cKind === 'rain');
-          rx = Math.sin(time * 2.4 + id) * (0.18 + cRage * 0.12) - cWind * (wCast ? 0.48 : 0.34) + Math.cos(cStrikeP * 11.5) * (wCast ? 0.84 : 0.66) * cStrikeP + flX * 0.24;
-          rz = Math.sin(time * 1.9 + id) * (0.14 + cRage * 0.1) - cWind * (wCast ? 0.56 : 0.4) - Math.sin(cStrikeP * 13.0 + id) * (wCast ? 0.92 : 0.72) * cStrikeP - cTurn * 0.28 - flZ * 0.24;
+          rx = Math.sin(time * (2.4 + cFuryActive) + id) * (0.18 + cRage * 0.12 + cFuryActive * 0.12) - cWind * (wCast ? 0.48 : 0.34) + Math.cos(cStrikeP * 11.5) * (wCast ? 0.84 : 0.66) * cStrikeP + flX * 0.24 + 0.28 * cStagger;
+          rz = Math.sin(time * 1.9 + id) * (0.14 + cRage * 0.1 + cFuryActive * 0.1) - cWind * (wCast ? 0.56 : 0.4) - cTwist * (cStrike - cWind) * 0.28 - Math.sin(cStrikeP * 13.0 + id) * (wCast ? 0.92 : 0.72) * cStrikeP - cTurn * 0.28 - flZ * 0.24 + cStaggerTremor * 0.08;
           break;
         }
-        case 'seal': rz = cSpin + ap; break;
+        case 'seal': rz = cSpin + ap; rx += 0.22 * cStagger + cStaggerTremor * 0.07; break;
         case 'sway': {
           const col = cKey === 'b_colossus';
           const whip = col ? -cWind * 0.92 + Math.sin(cStrikeP * 4.7) * cStrikeP * 1.7 + cStrike * 0.98 : -cWind * 0.38 + cStrike * 0.7;
-          rx = Math.sin(ph * 1.7) * (0.2 + cRage * 0.12) + whip + Math.cos(m.anim - 0.5) * amp * (col ? 0.52 : 0.18);
-          rz = Math.sin(ph * 1.3 + 0.9) * (0.16 + cRage * 0.1) + Math.sin(m.anim - 0.65) * amp * (col ? 0.68 : 0.22) + Math.sin(cStrikeP * 11 + ap) * cStrikeP * (col ? 0.48 : 0.22) - cTurn * 0.24;
+          rx = Math.sin(ph * (1.7 + cFuryActive * 0.6)) * (0.2 + cRage * 0.12 + cFuryActive * 0.12) + whip * (1 - cStagger * 0.75) + Math.cos(m.anim - 0.5) * amp * (col ? 0.52 : 0.18) + 0.32 * cStagger;
+          rz = Math.sin(ph * 1.3 + 0.9) * (0.16 + cRage * 0.1 + cFuryActive * 0.1) + Math.sin(m.anim - 0.65) * amp * (col ? 0.68 : 0.22) + Math.sin(cStrikeP * 11 + ap) * cStrikeP * (col ? 0.48 : 0.22) - cTurn * 0.24 - cTwist * (cStrike - cWind) * 0.25 + cStaggerTremor * 0.09;
           break;
         }
         case 'squash': sy = Math.max(0.6, 1 + Math.max(-0.25, Math.min(0.35, m.vy * 0.03)) + Math.sin(time * 3 + id + ap) * 0.035 - 0.3 * m.sq); break;
         case 'pulse': { const q = Math.sin(ph * 4) * 0.5 + 0.5; ps = 0.94 + q * 0.12; pe = 0.75 + q * 0.5; break; }
         case 'jawA': {
           const mawFlare = cKey === 'b_maw' && (cKind === 'vortex' || cKind === 'ring' || cKind === 'burrow') ? 0.22 : 0;
-          const j = cKey === 'b_maw' || cKey === 'b_abyssal' || cKey === 'b_harrier' ? Math.min(1.75, cJaw * 1.18 + cWind * (0.5 + mawFlare) + cStrikeP * 0.62 + cRage * 0.15) : cJaw + (cElder ? 0.14 * cElderThreat : 0);
-          rx = -(0.15 + j * 0.64 + cAtk * 0.52); break;
+          const j = cKey === 'b_maw' || cKey === 'b_abyssal' || cKey === 'b_harrier' ? Math.min(1.75, cJaw * 1.18 + cWind * (0.5 + mawFlare) + cStrikeP * 0.62 + cRage * 0.15 + cFuryActive * 0.32) : cJaw + (cElder ? 0.14 * cElderThreat : 0);
+          rx = -(0.15 + j * 0.64 + cAtk * 0.52 + cStagger * 0.36) + cStaggerTremor * 0.09; break;
         }
         case 'jawB': {
           const mawFlare = cKey === 'b_maw' && (cKind === 'vortex' || cKind === 'ring' || cKind === 'burrow') ? 0.22 : 0;
-          const j = cKey === 'b_maw' || cKey === 'b_abyssal' || cKey === 'b_harrier' ? Math.min(1.75, cJaw * 1.18 + cWind * (0.5 + mawFlare) + cStrikeP * 0.62 + cRage * 0.15) : cJaw + (cElder ? 0.14 * cElderThreat : 0);
-          rx = 0.15 + j * 0.64 + cAtk * 0.52; break;
+          const j = cKey === 'b_maw' || cKey === 'b_abyssal' || cKey === 'b_harrier' ? Math.min(1.75, cJaw * 1.18 + cWind * (0.5 + mawFlare) + cStrikeP * 0.62 + cRage * 0.15 + cFuryActive * 0.32) : cJaw + (cElder ? 0.14 * cElderThreat : 0);
+          rx = 0.15 + j * 0.64 + cAtk * 0.52 + cStagger * 0.36 - cStaggerTremor * 0.09; break;
         }
         case 'mandA': {
           const mawFlare = cKey === 'b_maw' && (cKind === 'vortex' || cKind === 'ring' || cKind === 'burrow') ? 0.24 : 0;
-          const j = cKey === 'b_maw' || cKey === 'b_abyssal' ? Math.min(1.8, cJaw * 1.18 + cWind * (0.52 + mawFlare) + cStrikeP * 0.66 + cRage * 0.16) : cJaw + (cElder ? 0.18 * cElderThreat : 0);
-          ry = -(0.12 + j * 0.78); if (cKey === 'b_maw' || cKey === 'b_abyssal') rz = (cWind + cStrikeP) * (0.2 + mawFlare * 0.35); break;
+          const j = cKey === 'b_maw' || cKey === 'b_abyssal' ? Math.min(1.8, cJaw * 1.18 + cWind * (0.52 + mawFlare) + cStrikeP * 0.66 + cRage * 0.16 + cFuryActive * 0.34) : cJaw + (cElder ? 0.18 * cElderThreat : 0);
+          ry = -(0.12 + j * 0.78 + cStagger * 0.28) + cStaggerTremor * 0.10; if (cKey === 'b_maw' || cKey === 'b_abyssal') rz = (cWind + cStrikeP + cFuryActive * 0.4) * (0.2 + mawFlare * 0.35); break;
         }
         case 'mandB': {
           const mawFlare = cKey === 'b_maw' && (cKind === 'vortex' || cKind === 'ring' || cKind === 'burrow') ? 0.24 : 0;
-          const j = cKey === 'b_maw' || cKey === 'b_abyssal' ? Math.min(1.8, cJaw * 1.18 + cWind * (0.52 + mawFlare) + cStrikeP * 0.66 + cRage * 0.16) : cJaw + (cElder ? 0.18 * cElderThreat : 0);
-          ry = 0.12 + j * 0.78; if (cKey === 'b_maw' || cKey === 'b_abyssal') rz = -(cWind + cStrikeP) * (0.2 + mawFlare * 0.35); break;
+          const j = cKey === 'b_maw' || cKey === 'b_abyssal' ? Math.min(1.8, cJaw * 1.18 + cWind * (0.52 + mawFlare) + cStrikeP * 0.66 + cRage * 0.16 + cFuryActive * 0.34) : cJaw + (cElder ? 0.18 * cElderThreat : 0);
+          ry = 0.12 + j * 0.78 + cStagger * 0.28 - cStaggerTremor * 0.10; if (cKey === 'b_maw' || cKey === 'b_abyssal') rz = -(cWind + cStrikeP + cFuryActive * 0.4) * (0.2 + mawFlare * 0.35); break;
         }
       }
       const k = part.k;
@@ -1934,12 +2174,227 @@ export class MobRender {
           em += Math.min(0.48, pulse);
         }
       }
-      // keep live boss & elder HDR emissive tightly clamped so silhouettes stay crisp and never wash out
-      if (cLiveBoss && em > 1.12) em = 1.12;
+      // keep live boss emissive strictly clamped <= 0.95 and elder <= 1.15 so silhouettes stay crisp and never wash out
+      if (cLiveBoss && em > 0.95) em = 0.95;
       else if (cElder && em > 1.15) em = 1.15;
       else if (!cLiveBoss && !cElder && cGlow > 0 && em > 1.35) em = 1.35;
       this.put(batch, i0 + i, part.c, cSky, cBlk, cFlash, em, part.t ?? 0, sz[0], sz[1], sz[2]);
     }
+  }
+  /** Emit a counter-tilted dark-core + molten-gold 24-piece vulnerability fracture ring around a staggered Story/World boss. */
+  private emitStaggerFractureRing(
+    batch: BoxBatch,
+    m: MobView,
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    s: number,
+    sky: number,
+    blk: number,
+    time: number,
+  ): void {
+    const st = cStagger;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 13.5 + m.id);
+    const scale = (0.72 + 0.34 * st) * (0.94 + 0.08 * pulse);
+    const rad = Math.max(1.05, Math.min(2.35, m.hw * 0.86 * s + 0.44)) * scale;
+    const fwd = Math.max(0.62, m.hw * 0.64 * s + 0.28);
+    const cy = y + Math.max(1.15, m.h * 0.56 * s);
+    const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+    const cx = x + sinY * fwd, cz = z + cosY * fwd;
+
+    // Counter-tilted plane facing forward-upward cleanly in front of the hunched torso (no chest clipping)
+    eulB.set(-0.22 + cStaggerTremor * 0.05, yaw, cStaggerTremor * 0.06);
+    mBase.makeRotationFromEuler(eulB);
+    mBase.setPosition(cx, cy, cz);
+
+    const spinOuter = time * 1.45 + m.id;
+    const spinInner = -time * 2.65 + m.id * 0.7;
+    const emGold = Math.min(0.95, 0.82 + 0.12 * pulse);
+    const emShard = Math.min(0.95, 0.86 + 0.08 * pulse);
+    const segLen = rad * 0.76;
+
+    // 8 dark-obsidian core fracture ring segments
+    for (let i = 0; i < 8; i++) {
+      const ang = spinOuter + (i / 8) * Math.PI * 2;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      eul.set(0, 0, ang);
+      mTmp.makeRotationFromEuler(eul);
+      mTmp.scale(vS.set(0.135 * scale, segLen, 0.135 * scale));
+      mTmp.setPosition(ca * rad, sa * rad, -0.025);
+      mBox.multiplyMatrices(mBase, mTmp);
+      batch.add(mBox, 0x161220, sky, blk, 0, 0.12, 6, 0.135, segLen, 0.135);
+    }
+
+    // 8 glowing golden inner vulnerability fracture arcs
+    const rIn = rad * 0.88;
+    const arcLen = rIn * 0.68;
+    for (let i = 0; i < 8; i++) {
+      const ang = spinInner + (i / 8) * Math.PI * 2;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      eul.set(0, 0, ang + 0.08);
+      mTmp.makeRotationFromEuler(eul);
+      mTmp.scale(vS.set(0.092 * scale, arcLen, 0.092 * scale));
+      mTmp.setPosition(ca * rIn, sa * rIn, 0.04);
+      mBox.multiplyMatrices(mBase, mTmp);
+      batch.add(mBox, 0xffcf3c, sky, blk, 0, emGold, 8, 0.092, arcLen, 0.092);
+    }
+
+    // 8 radiating jagged golden vulnerability fracture shards
+    const rShard = rad * 1.15;
+    for (let i = 0; i < 8; i++) {
+      const ang = spinInner * 1.15 + ((i + 0.5) / 8) * Math.PI * 2;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const sLen = (i % 2 === 0 ? 0.48 : 0.33) * scale;
+      eul.set(0, 0, ang - Math.PI * 0.5);
+      mTmp.makeRotationFromEuler(eul);
+      mTmp.scale(vS.set(0.088 * scale, sLen, 0.075 * scale));
+      mTmp.setPosition(ca * rShard, sa * rShard, (i % 2 === 0 ? 0.055 : 0.015));
+      mBox.multiplyMatrices(mBase, mTmp);
+      batch.add(mBox, 0xffe680, sky, blk, 0, emShard, 8, 0.088, sLen, 0.075);
+    }
+
+    // Throttled golden vulnerability sparks
+    if (this.emitFx && !this.g.paused && (this.g.particles.alive ?? 0) < 2400) {
+      for (let k = 0; k < 2; k++) {
+        const a = time * 5.2 + m.id + k * 3.14;
+        const r = rad * (0.75 + Math.random() * 0.45);
+        this.g.particles.spawn(
+          cx + Math.cos(a) * r * cosY,
+          cy + Math.sin(a) * r,
+          cz - Math.cos(a) * r * sinY,
+          (Math.random() - 0.5) * 1.4,
+          0.9 + Math.random() * 1.1,
+          (Math.random() - 0.5) * 1.4,
+          0.34,
+          0.11,
+          k === 0 ? 0xffcf3c : 0xffe680,
+          0.92,
+          -1.2,
+        );
+      }
+    }
+  }
+  /** Age all live boss combat motion-trail samples and trim expired tail nodes. */
+  private ageTrails(dt: number): void {
+    if (dt <= 0) return;
+    for (let i = 0; i < MAX_TRAIL_BOSSES; i++) {
+      const slot = this.trails[i];
+      if (slot.bossId < 0) continue;
+      let anyAlive = false;
+      for (let ti = 0; ti < TRAIL_TIPS; ti++) {
+        const tip = slot.tips[ti];
+        let keep = 0;
+        for (let k = 0; k < tip.count; k++) {
+          const na = tip.ages[k] + dt;
+          if (na < TRAIL_LIFE) {
+            if (keep !== k) {
+              tip.xs[keep] = tip.xs[k];
+              tip.ys[keep] = tip.ys[k];
+              tip.zs[keep] = tip.zs[k];
+            }
+            tip.ages[keep] = na;
+            keep++;
+          }
+        }
+        tip.count = keep;
+        if (keep > 0) anyAlive = true;
+      }
+      if (!anyAlive) slot.bossId = -1;
+    }
+  }
+  /** Record live world-space primary striking-limb tip positions into the zero-GC boss trail pool. */
+  private recordBossTrail(m: MobView, sky: number, blk: number, s: number): void {
+    let slot: BossTrailSlot | null = null;
+    let freeSlot: BossTrailSlot | null = null;
+    for (let i = 0; i < MAX_TRAIL_BOSSES; i++) {
+      const sl = this.trails[i];
+      if (sl.bossId === m.id) { slot = sl; break; }
+      if (!freeSlot && sl.bossId < 0) freeSlot = sl;
+    }
+    if (!slot) {
+      slot = freeSlot ?? this.trails[0];
+      slot.bossId = m.id;
+      slot.tips[0].count = 0;
+      slot.tips[1].count = 0;
+    }
+    const fx = BOSS_FX[m.def.key];
+    slot.col0 = fx ? fx[0] : 0xffd27a;
+    slot.col1 = fx ? fx[1] : 0xffffff;
+    slot.sky = sky;
+    slot.blk = blk;
+    slot.width = Math.max(0.11, Math.min(0.28, m.hw * 0.14 * s));
+
+    const nTips = Math.min(TRAIL_TIPS, limbAnchorCount);
+    for (let ti = 0; ti < nTips; ti++) {
+      const ao = ti * 3;
+      const px = limbAnchors[ao], py = limbAnchors[ao + 1], pz = limbAnchors[ao + 2];
+      if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz)) continue;
+      const tip = slot.tips[ti];
+      if (tip.count > 0) {
+        const last = tip.count - 1;
+        const dist = Math.hypot(px - tip.xs[last], py - tip.ys[last], pz - tip.zs[last]);
+        if (dist < 0.03) continue;
+      }
+      if (tip.count >= TRAIL_SAMPLES) {
+        for (let k = 1; k < TRAIL_SAMPLES; k++) {
+          tip.xs[k - 1] = tip.xs[k];
+          tip.ys[k - 1] = tip.ys[k];
+          tip.zs[k - 1] = tip.zs[k];
+          tip.ages[k - 1] = tip.ages[k];
+        }
+        tip.count = TRAIL_SAMPLES - 1;
+      }
+      const idx = tip.count++;
+      tip.xs[idx] = px;
+      tip.ys[idx] = py;
+      tip.zs[idx] = pz;
+      tip.ages[idx] = 0;
+    }
+  }
+  /** Emit sleek tapered dark-core + HDR-rimmed active combat motion-trail segments into the shared BoxBatch. */
+  private renderTrails(batch: BoxBatch): void {
+    let segCount = 0;
+    for (let i = 0; i < MAX_TRAIL_BOSSES; i++) {
+      const slot = this.trails[i];
+      if (slot.bossId < 0) continue;
+      for (let ti = 0; ti < TRAIL_TIPS; ti++) {
+        const tip = slot.tips[ti];
+        if (tip.count < 2) continue;
+        for (let k = 1; k < tip.count; k++) {
+          const ax = tip.xs[k - 1], ay = tip.ys[k - 1], az = tip.zs[k - 1];
+          const bx = tip.xs[k], by = tip.ys[k], bz = tip.zs[k];
+          const dx = bx - ax, dy = by - ay, dz = bz - az;
+          const len = Math.hypot(dx, dy, dz);
+          if (len < 0.025 || len > 3.6) continue;
+          const life = Math.max(0, 1 - tip.ages[k] / TRAIL_LIFE);
+          const taper = (k / (tip.count - 1)) * life;
+          if (taper < 0.08) continue;
+
+          vDir.set(dx / len, dy / len, dz / len);
+          qTmp.setFromUnitVectors(vZAxis, vDir);
+          const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5, mz = (az + bz) * 0.5;
+          const wCore = slot.width * (0.45 + 0.65 * taper);
+          const hCore = wCore * 0.34;
+          const segL = len * 1.12;
+
+          // Dark obsidian inner motion-trail core
+          vPos.set(mx, my, mz);
+          vS.set(wCore * 1.25, hCore, segL);
+          mBox.compose(vPos, qTmp, vS);
+          batch.add(mBox, 0x110d1b, slot.sky, slot.blk, 0, 0.08, 6, wCore, hCore, segL);
+
+          // Glowing boss-accent HDR outer cutting rim (strictly clamped <= 0.95)
+          const em = Math.min(0.95, 0.55 + 0.38 * taper);
+          vPos.set(mx, my + hCore * 0.55, mz);
+          vS.set(wCore * 0.72, hCore * 0.58, segL * 1.04);
+          mBox.compose(vPos, qTmp, vS);
+          batch.add(mBox, ti === 0 ? slot.col0 : slot.col1, slot.sky, slot.blk, 0, em, 8, wCore * 0.72, hCore * 0.58, segL);
+          segCount++;
+        }
+      }
+    }
+    this._activeTrailSegments = segCount;
   }
   /** Emit crisp inward suction sparks converging toward the boss's core and live striking limbs during windup. */
   private emitWindupSuction(m: MobView, w: number, time: number, s: number): void {
@@ -2075,7 +2530,7 @@ export class MobRender {
       const sc = fade * fade * (3 - 2 * fade);
       if (sc <= 0.005) continue;
       const heat = Math.max(0, 1 - sh.age / 0.75);
-      const em = Math.min(2.2, sh.e + heat * heat * 0.85);
+      const em = Math.min(0.95, sh.e + heat * heat * 0.45);
       vPos.set(sh.x, sh.y, sh.z);
       qTmp.set(sh.qx, sh.qy, sh.qz, sh.qw);
       vS.set(sh.sx * sc, sh.sy * sc, sh.sz * sc);
