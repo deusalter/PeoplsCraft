@@ -56,6 +56,7 @@ import {
 import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
 import type { ArmorySpreadView } from '../kit/screens/books/armory';
 import type { AtelierSpreadView } from '../kit/screens/books/atelier';
+import type { HorizonSpreadView } from '../kit/screens/books/horizon';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -208,6 +209,16 @@ import {
   setTrophyFilter,
   spiritArsenalModel,
 } from '../models/trophiesArsenalGuide';
+import {
+  domainNovasModel,
+  getBeaconsDomainsRev,
+  getBeaconsDomainsState,
+  selectDomainNova,
+  selectWaybeacon,
+  setNovaElementFilter,
+  setWaybeaconFilter,
+  waybeaconsModel,
+} from '../models/beaconsDomainsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1612,6 +1623,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       sanctumTab: tx('ui.books:sn_tab'),
       atelierTab: tx('ui.books:at_tab'),
       armoryTab: tx('ui.books:ar_tab'),
+      horizonTab: tx('ui.books:hz_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1672,6 +1684,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onArmoryMode: () => {
       kept.standingMode = 'armory';
+      bump();
+    },
+    onHorizonMode: () => {
+      kept.standingMode = 'horizon';
       bump();
     },
     onGroup: (grp) => {
@@ -2785,6 +2801,121 @@ function buildArmoryView(g: PlayGame, bump: () => void): ArmorySpreadView {
   };
 }
 
+function buildHorizonView(g: PlayGame, bump: () => void): HorizonSpreadView {
+  const st = getBeaconsDomainsState();
+  const filter = st.beaconFilter;
+  const bm = waybeaconsModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedBeaconId: st.selectedBeaconId,
+    onFilter: (f) => {
+      setWaybeaconFilter(f);
+      bump();
+    },
+    onSelectBeacon: (id) => {
+      selectWaybeacon(id);
+      bump();
+    },
+  });
+  const nm = domainNovasModel({
+    flags: g.flags,
+    elementFilter: st.novaFilter,
+    selectedNovaId: st.selectedNovaId,
+    onElementFilter: (el) => {
+      setNovaElementFilter(el);
+      bump();
+    },
+    onSelectNova: (id) => {
+      selectDomainNova(id);
+      bump();
+    },
+  });
+
+  return {
+    beaconFilter: bm.filter,
+    beacons: bm.entries.map((bc) => ({
+      id: bc.id,
+      name: bc.name,
+      zoneLabel: bc.zoneLabel,
+      sightRadiusM: bc.sightRadiusM,
+      radiusText: bc.radiusText,
+      perkSummary: bc.perkSummary,
+      lit: bc.lit,
+      statusLabel: bc.statusLabel,
+      selected: bc.selected,
+      actionLabel: bc.actionLabel,
+      accent: bc.accent,
+    })),
+    beaconShortTally: bm.shortTally,
+    beaconTally: bm.tallyText,
+    selectedBeaconId: bm.selectedBeaconId,
+    novaFilter: nm.elementFilter,
+    novas: nm.entries.map((nv) => ({
+      id: nv.id,
+      element: nv.element,
+      name: nv.name,
+      chargeSec: nv.chargeSec,
+      chargeText: nv.chargeText,
+      radiusM: nv.radiusM,
+      radiusText: nv.radiusText,
+      phaseSummary: nv.phaseSummary,
+      counterCue: nv.counterCue,
+      mastered: nv.mastered,
+      selected: nv.selected,
+      accent: nv.accent,
+    })),
+    novaTally: nm.tallyText,
+    selectedNovaId: nm.selectedNovaId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      atelierTab: tx('ui.books:at_tab'),
+      armoryTab: tx('ui.books:ar_tab'),
+      horizonTab: tx('ui.books:hz_tab'),
+      leftTitle: tx('ui.books:hz_left_title'),
+      rightTitle: tx('ui.books:hz_right_title'),
+      beaconFilters: {
+        all: tx('ui.books:hz_bf_all'),
+        lit: tx('ui.books:hz_bf_lit'),
+        unlit: tx('ui.books:hz_bf_unlit'),
+      },
+      novaFilters: {
+        all: tx('ui.books:hz_nf_all'),
+        solar: tx('ui.books:hz_nf_solar'),
+        frost: tx('ui.books:hz_nf_frost'),
+        storm: tx('ui.books:hz_nf_storm'),
+        void: tx('ui.books:hz_nf_void'),
+      },
+      emptyBeacon: tx('ui.books:hz_bc_empty'),
+      emptyNova: tx('ui.books:hz_nv_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onAtelierMode: () => {
+      kept.standingMode = 'atelier';
+      bump();
+    },
+    onArmoryMode: () => {
+      kept.standingMode = 'armory';
+      bump();
+    },
+    onBeaconFilter: (f) => {
+      bm.onFilter(f);
+    },
+    onSelectBeacon: (id) => {
+      bm.onSelectBeacon(id);
+    },
+    onNovaFilter: (el) => {
+      nm.onElementFilter(el);
+    },
+    onSelectNova: (id) => {
+      nm.onSelectNova(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -2848,6 +2979,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const sanctum = buildSanctumView(g, bump);
   const atelier = buildAtelierView(g, bump);
   const armory = buildArmoryView(g, bump);
+  const horizon = buildHorizonView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -2959,6 +3091,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     sanctum,
     atelier,
     armory,
+    horizon,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -3008,7 +3141,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
