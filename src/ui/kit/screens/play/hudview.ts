@@ -8,9 +8,11 @@ import type { Node, Ui } from '../../node';
 import type { Colour } from '../../palette';
 import type { Surface } from '../../surface';
 import { CARRIED_MARKS } from '../../art/hud';
+import { PLATE } from '../../art/slab';
 import { type HitLook, crosshair, hotbar, paintStrip, pips, strip } from '../../parts/hud';
 import { type BossOpts, STATUS_H, TOAST_GAP, TOAST_W, banner, bannerHeight, bannerWidth, bossBar, bossPhaseLabel, heldChip, statusFrame, toast, toastHeight } from '../../parts/notices';
-import { CHAT_WRAP, CREW_ROW, type ChatLine, type CompassMark, type Member, READOUT_H, READOUT_W, type ReadoutOpts, chat, compass, crew, readout } from '../../parts/plates';
+import { CHAT_WRAP, CREW_ROW, type ChatLine, type CompassMark, type Member, READOUT_H, READOUT_W, type ReadoutOpts, chat, compass, crew, nightW, readout } from '../../parts/plates';
+import type { WeatherKind } from '../../../../data/weather';
 
 export { bossPhaseLabel };
 
@@ -39,6 +41,14 @@ export interface WorldEventHud {
   remainingSec?: number;
   /** Optional short bonus tag (e.g. "+16% Crit"). */
   tag?: string;
+}
+
+export interface WeatherHud {
+  kind: Exclude<WeatherKind, 'clear'>;
+  label: string;
+  shortLabel?: string;
+  intensity?: number;
+  severe?: boolean;
 }
 
 export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number; accent?: Colour; tag?: string }
@@ -74,6 +84,8 @@ export interface HudView {
   bars: HudBar[];
   /** Active dynamic world event strip (Blood-Eclipse Surge, Solar-Flare Tempest, Astral Convergence). */
   worldEvent?: WorldEventHud | null;
+  /** Active non-clear biome weather indicator chip seated beside the compass. */
+  weather?: WeatherHud | null;
   look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
   /** A line in the readout's place when nothing is looked at: "Click to take control". */
   prompt: string | null;
@@ -206,6 +218,125 @@ function paintKeyCap(s: Surface, x: number, y: number, border: Colour, bg: Colou
   s.fill(x + 8, y + 1, 1, 7, 'root.0');
   s.fill(x + 1, y + 1, 7, 7, border);
   s.fill(x + 2, y + 2, 5, 5, bg);
+}
+
+/** 7 by 7 bespoke pixel glyphs for the seven active non-clear weather kinds: `#` primary, `+` accent. */
+const WEATHER_MARKS: Readonly<Record<WeatherHud['kind'], readonly string[]>> = {
+  rain: [
+    '..#..+.',
+    '.#..+..',
+    '#..+..#',
+    '..+..#.',
+    '.+..#..',
+    '...#..+',
+    '..#..+.',
+  ],
+  storm: [
+    '+..##..',
+    '..##..+',
+    '.###...',
+    '.#####.',
+    '...##..',
+    '+.##...',
+    '..#...+',
+  ],
+  blizzard: [
+    '...#...',
+    '+.#+#.+',
+    '..###..',
+    '##+#+##',
+    '..###..',
+    '+.#+#.+',
+    '...#...',
+  ],
+  ashfall: [
+    '.#...++',
+    '.....+.',
+    '...##..',
+    '.+.###.',
+    '....#..',
+    '.##...+',
+    '..#....',
+  ],
+  rift_squall: [
+    '..###..',
+    '.#...+.',
+    '#..##.#',
+    '#.#++.#',
+    '#.+##..',
+    '.+...#.',
+    '..###..',
+  ],
+  dust_squall: [
+    '.++++..',
+    '####.#.',
+    '.....+#',
+    '..####.',
+    '+++....',
+    '.#####.',
+    '...+++.',
+  ],
+  petal_drift: [
+    '.##....',
+    '#+##...',
+    '.##...+',
+    '....##.',
+    '.+.#+##',
+    '....##.',
+    '..##...',
+  ],
+};
+
+const WEATHER_THEMES: Readonly<Record<WeatherHud['kind'], { primary: Colour; accent: Colour; label: Colour }>> = {
+  rain: { primary: 'cyan.lt', accent: 'arm.lt', label: 'salt' },
+  storm: { primary: 'ember.hi', accent: 'cyan.lt', label: 'ember.hi' },
+  blizzard: { primary: 'salt', accent: 'cyan.lt', label: 'cyan.lt' },
+  ashfall: { primary: 'ember.lt', accent: 'rose.lt', label: 'ember.lt' },
+  rift_squall: { primary: 'violet.lt', accent: 'cyan.lt', label: 'violet.lt' },
+  dust_squall: { primary: 'ember.lt', accent: 'clay.lt', label: 'ember.lt' },
+  petal_drift: { primary: 'rose.lt', accent: 'salt', label: 'rose.lt' },
+};
+
+/**
+ * Compact 12px dark-plate weather chip seated beside the compass strip: 7x7 weather glyph + optional SMALL label
+ * (`full`, `short`, or `icon`-only) with a subtle themed accent glint during severe weather.
+ */
+export function weatherChip(
+  x: number,
+  y: number,
+  w: WeatherHud,
+  mode: 'full' | 'short' | 'icon' = 'full',
+  attach?: 'left' | 'right',
+): Node {
+  const theme = WEATHER_THEMES[w.kind];
+  const mark = WEATHER_MARKS[w.kind];
+  const text = mode === 'icon' ? '' : mode === 'short' ? (w.shortLabel ?? w.label) : w.label;
+  const width = mode === 'icon' ? 13 : 3 + 7 + 2 + measure(text, SMALL) + 3;
+  return {
+    id: 'weather',
+    x,
+    y,
+    w: width,
+    h: 12,
+    read: { text: w.label },
+    paint: (s) => {
+      s.nine(PLATE, 0, 0, width, 12);
+      if (attach === 'left') s.fill(0, 0, 1, 12, 'root.0');
+      else if (attach === 'right') s.fill(width - 1, 0, 1, 12, 'root.0');
+      if (w.severe) {
+        s.fill(1, 1, 1, 10, theme.primary);
+        s.fill(1, 1, Math.min(width - 2, 6), 1, theme.primary);
+      }
+      mark.forEach((row, j) => {
+        for (let i = 0; i < row.length; i++) {
+          const ch = row[i];
+          if (ch === '#') s.fill(3 + i, 2 + j, 1, 1, theme.primary);
+          else if (ch === '+') s.fill(3 + i, 2 + j, 1, 1, theme.accent);
+        }
+      });
+      if (text) s.text(text, 12, 3, w.severe ? theme.label : 'salt', false, SMALL);
+    },
+  };
 }
 
 /** 5 by 5 celestial micro-emblems for dynamic world events: `#` bright core, `+` accent rim. */
@@ -691,22 +822,61 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // (3 at 320, 4 at 400, 5 at 427/480/573).
   const availStatusR = R(4) - (L(cx + 91) + 2);
   const statusPerRow = Math.min(STATUS_MOST, Math.max(1, Math.floor((availStatusR - 18) / STATUS_PITCH) + 1));
+  const maxStatusRows = statusPerRow <= 3 ? 3 : 2;
+  const statusRoom = maxStatusRows * statusPerRow;
+  const topStatusCount = Math.min(statusPerRow, Math.min(v.states.length, statusRoom));
+  const topStatusRect: Rect | null = topStatusCount ? { x: R(4 + 18 + (topStatusCount - 1) * STATUS_PITCH), y: lowY, w: 18 + (topStatusCount - 1) * STATUS_PITCH, h: STATUS_H } : null;
+  const showCrew = !!v.crew?.length && !v.entry;
+  const crewNode = showCrew ? { ...crew({ x: L(4), y: lowY, members: v.crew! }), id: 'crew' } : null;
   const chips: Node[] = [];
   let colBars = v.bars;
   if (v.bars.some((b) => !b.event)) {
     const held = v.bars.filter((b) => b.event === 'arm' && b.roads);
-    const nStates = Math.min(statusPerRow, v.states.length);
-    const statusRect: Rect | null = nStates ? { x: R(4 + 18 + (nStates - 1) * STATUS_PITCH), y: lowY, w: 18 + (nStates - 1) * STATUS_PITCH, h: STATUS_H } : null;
     let x = L(cx + 91) - 1;
     for (const b of held) {
       const c = { ...heldChip({ x, y: 2, f: b.f, roads: b.roads! }), id: `held.${chips.length}`, read: { text: b.name } };
       chips.push(c);
       x += c.w - 1;
     }
-    if (held.length && x + 1 <= R(4) && !(statusRect && chips.some((c) => meets(c, statusRect, 2)))) {
+    if (held.length && x + 1 <= R(4) && !(topStatusRect && chips.some((c) => meets(c, topStatusRect, 2)))) {
       out.push(...chips);
       colBars = v.bars.filter((b) => !held.includes(b));
     } else chips.length = 0;
+  }
+  // Compact active weather chip seated beside the compass (Slot A right of compass/held chips, Slot B fallback left).
+  let weatherNode: Node | null = null;
+  if (v.weather) {
+    const nw = v.compass.night ? nightW(v.compass.night) : 0;
+    const compassLeft = L(cx - 91) - nw;
+    const rightAnchor = chips.length ? chips[chips.length - 1].x + chips[chips.length - 1].w : L(cx + 91);
+    const trySlotA = (mode: 'full' | 'short' | 'icon'): Node | null => {
+      const cand = weatherChip(rightAnchor + 1, 2, v.weather!, mode);
+      const gap = mode === 'icon' ? 1 : 2;
+      return cand.x + cand.w <= R(4) && !(topStatusRect && meets(cand, topStatusRect, gap)) ? cand : null;
+    };
+    const trySlotB = (mode: 'full' | 'short' | 'icon'): Node | null => {
+      const probe = weatherChip(0, 2, v.weather!, mode);
+      const cand = { ...probe, x: compassLeft - probe.w - 1 };
+      const gap = mode === 'icon' ? 1 : 2;
+      return cand.x >= L(4) && !(crewNode && meets(cand, crewNode, gap)) ? cand : null;
+    };
+    const trySlotC = (mode: 'full' | 'short' | 'icon'): Node | null => {
+      const cy = crewNode ? crewNode.y + crewNode.h + 2 : lowY;
+      const cand = weatherChip(L(4), cy, v.weather!, mode);
+      const maxX = L(cx - 91) - 2;
+      return cand.x + cand.w <= maxX && cand.y + cand.h <= H - 52 ? cand : null;
+    };
+    weatherNode =
+      trySlotA('full') ??
+      trySlotA('short') ??
+      trySlotB('full') ??
+      trySlotB('short') ??
+      trySlotA('icon') ??
+      trySlotB('icon') ??
+      trySlotC('full') ??
+      trySlotC('short') ??
+      trySlotC('icon');
+    if (weatherNode) out.push(weatherNode);
   }
   // What stands in the centre column under the compass's line, which the toast must keep 4 clear of.
   let centre: Rect | null = null;
@@ -727,8 +897,6 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     centre = { x: L(cx - 91), y: BOSS_Y, w: 182, h: lastBottom - BOSS_Y };
     lookY = centre.y + centre.h + 4;
   }
-  const showCrew = !!v.crew?.length && !v.entry;
-  const crewNode = showCrew ? { ...crew({ x: L(4), y: lowY, members: v.crew! }), id: 'crew' } : null;
 
   // On narrow stages (< 400), seat the dynamic world event strip cleanly in the centre column under boss bars (or compass),
   // shrinking horizontally if needed so it never touches the left crew list or right status frames.
@@ -763,7 +931,8 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // Chat is laid out before the band under the readout, which keeps clear of its column.
   let chatNode: Node | null = null;
   if (v.chat?.length) {
-    const top = showCrew ? lowY + v.crew!.length * CREW_ROW + 1 : 4;
+    const wxBottom = weatherNode && weatherNode.x === L(4) ? weatherNode.y + weatherNode.h + 2 : 0;
+    const top = Math.max(showCrew ? lowY + v.crew!.length * CREW_ROW + 1 : 4, wxBottom);
     chatNode = { ...chat({ x: L(4), bottom: chatBottom(W, H), lines: v.chat, wrap: chatWrap(W), most: Math.floor((chatBottom(W, H) - top) / 10) }), id: 'chat' };
   }
 
@@ -773,8 +942,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const statusY = lowY;
   // Past one row of status frames, wrap into additional rows (up to 2 rows at 400+, 3 rows at 320 so 6 flasks + 2
   // buffs fit cleanly without colliding with the compass, boss bars, or pickups).
-  const maxStatusRows = statusPerRow <= 3 ? 3 : 2;
-  const room = maxStatusRows * statusPerRow;
+  const room = statusRoom;
   const shownStates = v.states.length > room ? v.states.slice(0, room - 1) : v.states;
   const frames = shownStates.map((s): Parameters<typeof statusFrame>[0] => ({ ...s, x: 0, y: statusY }));
   // the fold takes the harm outline while any state it holds is bad, so that a harm is never hidden under a good frame
@@ -789,8 +957,8 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const statusBottom = statusY + statusRows * rowDy;
   const stepY = statusBottom;
   let step: Node | null = v.tracker ? tracker(R(4), stepY, v.tracker.step, v.tracker.have, v.tracker.progress) : null;
-  // a held stone's chip in the step's row: the step stands 2 under the chips
-  if (step && chips.some((c) => meets(step!, c, 2))) step = tracker(R(4), 2 + 12 + 2, v.tracker!.step, v.tracker!.have, v.tracker!.progress);
+  // a held stone's chip or weather chip in the step's row: the step stands 2 under them
+  if (step && (chips.some((c) => meets(step!, c, 2)) || (weatherNode && meets(step, weatherNode, 2)))) step = tracker(R(4), 2 + 12 + 2, v.tracker!.step, v.tracker!.have, v.tracker!.progress);
   // On a narrow stage the step's row is the bars' row: while bars stand there the step waits, as the bar is the fight's.
   if (step && centre && meets(step, centre, 2)) step = null;
   if (step) out.push(step);
@@ -803,7 +971,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     const evW = Math.min(maxEvW, Math.max(96, Math.min(140, maxEvW)));
     const evX = R(4) - evW;
     let evNode = worldEventStrip(evX, evY, evW, v.worldEvent, 19);
-    if (chips.some((c) => meets(evNode, c, 2))) {
+    if (chips.some((c) => meets(evNode, c, 2)) || (weatherNode && meets(evNode, weatherNode, 2))) {
       evY = Math.max(evY, 2 + 12 + 2);
       evNode = worldEventStrip(evX, evY, evW, v.worldEvent, 19);
     }

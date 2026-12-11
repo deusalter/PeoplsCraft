@@ -610,7 +610,9 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'flask_does.flask_resonance', 'flask_does.flask_gale', 'flask_does.flask_aegis',
   'flask_does.flask_crit', 'flask_does.flask_starlight', 'flask_does.flask_voidward',
   'wev.blood_eclipse', 'wev.solar_flare', 'wev.astral_convergence',
-  'wev.tag.blood_eclipse', 'wev.tag.solar_flare', 'wev.tag.astral_convergence', 'boss_stagger'];
+  'wev.tag.blood_eclipse', 'wev.tag.solar_flare', 'wev.tag.astral_convergence', 'boss_stagger',
+  'wx.rain', 'wx.storm', 'wx.blizzard', 'wx.ashfall', 'wx.rift_squall', 'wx.dust_squall', 'wx.petal_drift',
+  'wx_s.rain', 'wx_s.storm', 'wx_s.blizzard', 'wx_s.ashfall', 'wx_s.rift_squall', 'wx_s.dust_squall', 'wx_s.petal_drift'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], buff_crit: ['{n}'], buff_hp: ['{n}'], buff_arm: ['{n}'], buff_dmg: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
   lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
   lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],
@@ -704,6 +706,13 @@ const UI_BOOKS = {
   'trp_stat.ranged_damage': ['{n}'], 'trp_stat.spell_damage': ['{n}'], 'trp_stat.stamina_regen': ['{n}'],
   'trp_stat.move_speed': ['{n}'], 'trp_stat.posture_break': ['{n}'], 'trp_stat.life_leech': ['{n}'],
   'trp_stat.all_damage': ['{n}'],
+  rcp_title: [], rcp_tab_tasks: [], rcp_tab_recipes: [], rcp_ready_filter: [],
+  rcp_station: [], rcp_ready: [], rcp_missing: [], rcp_ingredients: [], rcp_pack: [],
+  rcp_source: ['{item}'], rcp_source_none: [], rcp_empty_ready: [],
+  'rcp_cat.weapons': [], 'rcp_cat.hero_armor': [], 'rcp_cat.wings_mobility': [],
+  'rcp_cat.flasks_alchemy': [], 'rcp_cat.relics_stations': [],
+  'rcp_short.weapons': [], 'rcp_short.hero_armor': [], 'rcp_short.wings_mobility': [],
+  'rcp_short.flasks_alchemy': [], 'rcp_short.relics_stations': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

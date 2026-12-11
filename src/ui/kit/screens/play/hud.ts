@@ -6,7 +6,8 @@ import { type Colour, GRADES } from '../../palette';
 import { TOAST_MOST } from '../../parts/notices';
 import { type ChatLine, type CompassMark, type Member, nameTag, ping } from '../../parts/plates';
 import { BODY_STATES } from '../../sample/states';
-import { type HudView, type StateFrame, type WorldEventHud, chatBottom, chatWrap, hudParts, TRACKER_H, tracker } from './hudview';
+import { type HudView, type StateFrame, type WeatherHud, type WorldEventHud, chatBottom, chatWrap, hudParts, TRACKER_H, tracker } from './hudview';
+import type { WeatherKind } from '../../../../data/weather';
 import { CREW, SERVER, seat, strides } from '../../sample/crew';
 import { type Stack, stackGrade, stackName, thing } from '../../sample/play-items';
 
@@ -79,9 +80,21 @@ export interface HudOpts {
   flasks?: boolean;
   /** Active dynamic world event HUD strip preset (`blood_eclipse`, `solar_flare`, `astral_convergence`), or false. */
   worldEvent?: WorldEventHud['id'] | false;
+  /** Active biome weather chip preset, or false. */
+  weather?: Exclude<WeatherKind, 'clear'> | false;
   /** Showcase boss posture / stagger break sub-bar and phase pill on the boss health bar. */
   bossPosture?: { posture: number; staggered?: boolean; phase?: number; phases?: number; domain?: boolean };
 }
+
+const MOCK_WEATHERS: Record<Exclude<WeatherKind, 'clear'>, WeatherHud> = {
+  rain: { kind: 'rain', label: 'Rain', shortLabel: 'Rain', intensity: 0.72, severe: false },
+  storm: { kind: 'storm', label: 'Storm', shortLabel: 'Storm', intensity: 0.96, severe: true },
+  blizzard: { kind: 'blizzard', label: 'Blizzard', shortLabel: 'Blizz', intensity: 0.92, severe: true },
+  ashfall: { kind: 'ashfall', label: 'Ashfall', shortLabel: 'Ash', intensity: 0.85, severe: false },
+  rift_squall: { kind: 'rift_squall', label: 'Rift Squall', shortLabel: 'Rift', intensity: 0.88, severe: true },
+  dust_squall: { kind: 'dust_squall', label: 'Dust Squall', shortLabel: 'Dust', intensity: 0.86, severe: false },
+  petal_drift: { kind: 'petal_drift', label: 'Petal Drift', shortLabel: 'Petal', intensity: 0.76, severe: false },
+};
 
 const MOCK_WORLD_EVENTS: Record<WorldEventHud['id'], WorldEventHud> = {
   blood_eclipse: { id: 'blood_eclipse', name: 'Blood-Eclipse Surge', progress: 0.35, remainingSec: 78, tag: '+16% Crit' },
@@ -157,6 +170,7 @@ export function hud(ui: Ui, o: HudOpts): Node[] {
     compass: { heading: 20, marks, night: { n: first ? 1 : 3, of: 8 } },
     bars,
     worldEvent: o.worldEvent ? MOCK_WORLD_EVENTS[o.worldEvent] : null,
+    weather: o.weather ? MOCK_WEATHERS[o.weather] : null,
     look: lk && said ? { icon: lk.icon, name: lk.name, life: lk.life, hostile: lk.hostile, use: o.prompt !== false ? lk.use : undefined, ...said } : null,
     prompt: null, sight: null,
     crew: o.crew !== false && !first ? FRIENDS : null,

@@ -8,8 +8,10 @@ import {
   type AwakeningCompendiumView,
   type BountyRowView,
   type GuideChapterView,
+  type GuideMode,
   type JournalSection,
   type PeopleSpreadView,
+  type RecipeCodexView,
   type TownBoardView,
   journalScreen,
 } from './books/journal';
@@ -21,6 +23,13 @@ import {
   type CompendiumTrophyView,
   awakeningRowCount,
 } from './books/awakening';
+import {
+  RECIPE_GUIDE_CATEGORIES,
+  RECIPE_LIST_VISIBLE,
+  type RecipeGuideCategory,
+  type RecipeGuideEntryView,
+  type RecipeGuideWords,
+} from './books/recipes';
 import { go } from './books-common';
 import type { NamedScreen } from './index';
 import { BARE, type Tones } from './play/figure';
@@ -334,6 +343,99 @@ const SAMPLE_AWAKENING: AwakeningCompendiumView = {
   },
 };
 
+const SAMPLE_RECIPE_ENTRIES: RecipeGuideEntryView[] = [
+  {
+    recipeIndex: 1, outKey: 'blade', outName: 'Ember-Fang Katana', outCount: 1, rarity: 3,
+    category: 'weapons', station: 'anvil', stationName: 'Anvil', canCraft: false,
+    ingredients: [
+      { key: 'cinder_bar', name: 'Jalit Bar', need: 6, have: 4, enough: false, source: 'Smelt Jalit Ore at a Maruhar Furnace.' },
+      { key: 'ember_dust', name: 'Ember Dust', need: 8, have: 12, enough: true, source: 'Dropped by Angar and Dahaga in the Sand Country.' },
+      { key: 'iron_bar', name: 'Iron Bar', need: 4, have: 9, enough: true, source: 'Smelt Iron Ore in any furnace.' },
+    ],
+  },
+  {
+    recipeIndex: 2, outKey: 'blade', outName: 'Iron Broadsword', outCount: 1, rarity: 1,
+    category: 'weapons', station: 'anvil', stationName: 'Anvil', canCraft: true,
+    ingredients: [
+      { key: 'iron_bar', name: 'Iron Bar', need: 6, have: 9, enough: true, source: 'Smelt Iron Ore in any furnace.' },
+      { key: 'stick', name: 'Stick', need: 2, have: 14, enough: true, source: 'Craft by hand from any planks.' },
+    ],
+  },
+  {
+    recipeIndex: 3, outKey: 'bow', outName: 'Gale-String Longbow', outCount: 1, rarity: 2,
+    category: 'weapons', station: 'workbench', stationName: 'Workbench', canCraft: false,
+    ingredients: [
+      { key: 'lumenite', name: 'Hīrak', need: 4, have: 2, enough: false, source: 'Mine Hīrak Ore deep underground with an iron pick.' },
+      { key: 'feather', name: 'Storm Plume', need: 6, have: 3, enough: false, source: 'Dropped by Vihanga on the Islands and tempest flyers.' },
+      { key: 'weave', name: 'Crystal Fiber', need: 4, have: 7, enough: true, source: 'Craft at the Workbench from Plant Fiber and Crystal.' },
+    ],
+  },
+  {
+    recipeIndex: 4, outKey: 'ingot', outName: 'Skydancer Plume-Helm', outCount: 1, rarity: 3,
+    category: 'hero_armor', station: 'anvil', stationName: 'Anvil', canCraft: false,
+    ingredients: [
+      { key: 'aether_bar', name: 'Ākās Bar', need: 5, have: 2, enough: false, source: 'Smelt Ākās Ore found across the floating Islands.' },
+      { key: 'feather', name: 'Storm Plume', need: 4, have: 3, enough: false, source: 'Dropped by Vihanga on the Islands and tempest flyers.' },
+    ],
+  },
+  {
+    recipeIndex: 5, outKey: 'feather', outName: 'Tempest Glide-Wings', outCount: 1, rarity: 3,
+    category: 'wings_mobility', station: 'tinker', stationName: 'Tinker Bench', canCraft: false,
+    ingredients: [
+      { key: 'feather', name: 'Storm Plume', need: 8, have: 3, enough: false, source: 'Dropped by Vihanga on the Islands and tempest flyers.' },
+      { key: 'mana_crystal', name: 'Crystal', need: 6, have: 8, enough: true, source: 'Mine crystal veins or claim from sealed stores.' },
+      { key: 'iron_bar', name: 'Iron Bar', need: 4, have: 9, enough: true, source: 'Smelt Iron Ore in any furnace.' },
+    ],
+  },
+  {
+    recipeIndex: 6, outKey: 'flask_crit', outName: 'Flask of Precision', outCount: 2, rarity: 2,
+    category: 'flasks_alchemy', station: 'alchemy', stationName: 'Alchemy Stand', canCraft: true,
+    ingredients: [
+      { key: 'mana_crystal', name: 'Crystal', need: 2, have: 8, enough: true, source: 'Mine crystal veins or claim from sealed stores.' },
+      { key: 'ember_dust', name: 'Ember Dust', need: 3, have: 12, enough: true, source: 'Dropped by Angar and Dahaga in the Sand Country.' },
+    ],
+  },
+  {
+    recipeIndex: 7, outKey: 'warden_bell', outName: 'Hollow Gate Frame', outCount: 4, rarity: 3,
+    category: 'relics_stations', station: 'workbench', stationName: 'Workbench', canCraft: false,
+    ingredients: [
+      { key: 'umbrite_bar', name: 'Antar Bar', need: 6, have: 2, enough: false, source: 'Smelt Antar Ore dug from Seam veins after The Turn.' },
+      { key: 'heartroot', name: 'Vanahar Remains', need: 1, have: 1, enough: true, source: 'Dropped by the Vanahar at its woodland altar.' },
+    ],
+  },
+];
+
+const SAMPLE_RECIPE_WORDS: RecipeGuideWords = {
+  title: 'Recipes',
+  tasksTab: 'Tasks',
+  recipesTab: 'Recipes',
+  readyFilter: 'Ready',
+  stationLabel: 'Station',
+  readyTag: 'Ready',
+  missingTag: 'Missing',
+  ingredientsHead: 'Ingredients',
+  packHead: 'Pack',
+  sourceHead: 'Source: {item}',
+  sourceFallback: 'Gathered or forged in the world.',
+  emptyReady: 'No craftable recipes in this group yet.',
+  moreAbove: 'More above',
+  moreBelow: 'More below',
+  cats: {
+    weapons: 'Weapons',
+    hero_armor: 'Hero Armor',
+    wings_mobility: 'Wings & Mobility',
+    flasks_alchemy: 'Flasks & Alchemy',
+    relics_stations: 'Relics & Stations',
+  },
+  catShort: {
+    weapons: 'Weapons',
+    hero_armor: 'Armor',
+    wings_mobility: 'Wings',
+    flasks_alchemy: 'Flasks',
+    relics_stations: 'Relics',
+  },
+};
+
 function sample(
   name: string,
   title: string,
@@ -341,10 +443,12 @@ function sample(
   present = PRESENT,
   awkSpread = 0,
   awkBossTab: CompendiumBossTab = 'bosses',
+  guideMode: GuideMode = 'tasks',
 ): NamedScreen {
   let sec = section;
   const st = {
     chapter: present.chapter, step: present.step, ask: 0, bounty: 0, people: 0, member: 0,
+    guideMode, rcpCat: 'weapons' as RecipeGuideCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
     awkSpread, awkRow: 0, awkScroll: 0, awkEl: 'all' as CompendiumElementFilter, awkEq: 'root_snare',
     awkBossTab, awkTrophyCat: 'all' as CompendiumTrophyFilter,
   };
@@ -352,6 +456,48 @@ function sample(
   return {
     name, title, world: true,
     build: (ui) => {
+      const rcpCounts = {} as Record<RecipeGuideCategory, { total: number; craftable: number }>;
+      for (const c of RECIPE_GUIDE_CATEGORIES) {
+        const all = SAMPLE_RECIPE_ENTRIES.filter((e) => e.category === c);
+        rcpCounts[c] = { total: all.length, craftable: all.filter((e) => e.canCraft).length };
+      }
+      const rcpItems = SAMPLE_RECIPE_ENTRIES.filter((e) => e.category === st.rcpCat && (!st.rcpOnlyReady || e.canCraft));
+      const rcpLen = rcpItems.length;
+      const rcpRow = rcpLen ? Math.max(0, Math.min(rcpLen - 1, st.rcpRow)) : 0;
+      const rcpMaxScroll = Math.max(0, rcpLen - RECIPE_LIST_VISIBLE);
+      const rcpScroll = Math.max(0, Math.min(rcpMaxScroll, st.rcpScroll));
+      const rcpSel = rcpItems[rcpRow];
+      const rcpIngLen = rcpSel ? Math.min(5, rcpSel.ingredients.length) : 0;
+      let rcpIngIdx = 0;
+      if (rcpSel && rcpIngLen > 0) {
+        if (st.rcpIng >= 0 && st.rcpIng < rcpIngLen) rcpIngIdx = st.rcpIng;
+        else {
+          const miss = rcpSel.ingredients.slice(0, rcpIngLen).findIndex((i) => !i.enough);
+          rcpIngIdx = miss >= 0 ? miss : 0;
+        }
+      }
+      const recipes: RecipeCodexView = {
+        category: st.rcpCat,
+        onlyReady: st.rcpOnlyReady,
+        row: rcpRow,
+        scroll: rcpScroll,
+        ingIdx: rcpIngIdx,
+        counts: rcpCounts,
+        items: rcpItems,
+        words: SAMPLE_RECIPE_WORDS,
+        onCategory: (cat) => { st.rcpCat = cat; st.rcpRow = 0; st.rcpScroll = 0; st.rcpIng = -1; ui.invalidate(); },
+        onToggleReady: () => { st.rcpOnlyReady = !st.rcpOnlyReady; st.rcpRow = 0; st.rcpScroll = 0; st.rcpIng = -1; ui.invalidate(); },
+        onRow: (i) => {
+          st.rcpRow = rcpLen ? Math.max(0, Math.min(rcpLen - 1, i)) : 0;
+          if (st.rcpRow < st.rcpScroll) st.rcpScroll = st.rcpRow;
+          else if (st.rcpRow >= st.rcpScroll + RECIPE_LIST_VISIBLE) st.rcpScroll = st.rcpRow - RECIPE_LIST_VISIBLE + 1;
+          st.rcpIng = -1;
+          ui.invalidate();
+        },
+        onScroll: (d) => { st.rcpScroll = Math.max(0, Math.min(rcpMaxScroll, st.rcpScroll + d)); ui.invalidate(); },
+        onIngredient: (i) => { st.rcpIng = i; ui.invalidate(); },
+        onTasksMode: () => { st.guideMode = 'tasks'; ui.invalidate(); },
+      };
       const allSk = SAMPLE_AWAKENING.skills.items.map((sk) => ({
         ...sk,
         status: (sk.status === 'equipped' || sk.status === 'learned')
@@ -389,6 +535,9 @@ function sample(
       };
       return journalScreen({
         section: sec, chapters: ch, chapter: st.chapter, step: st.step,
+        guideMode: st.guideMode,
+        onGuideMode: (mode) => { st.guideMode = mode; ui.invalidate(); },
+        recipes,
         awakening,
         awakeningSpread: st.awkSpread,
         awakeningRow: st.awkRow,
@@ -443,6 +592,7 @@ function sample(
 
 export const SCREENS: NamedScreen[] = [
   sample('journal', 'Journal: the Guide', 'guide'),
+  sample('journal-recipes', 'Journal: recipe codex', 'guide', PRESENT, 0, 'bosses', 'recipes'),
   sample('journal-later', 'Journal: the Guide further on, steps done, present, next and later', 'guide', { chapter: 1, step: 3, have: 0 }),
   sample('journal-awakening', 'Journal: awakening', 'awakening'),
   sample('journal-awakening-skills', 'Journal: awakening active skills', 'awakening', PRESENT, 4),

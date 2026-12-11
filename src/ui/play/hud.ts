@@ -11,6 +11,7 @@ import { ITEMS, item, itemName, itemRarity } from '../../data/items';
 import { activeSkillOf } from '../../data/activeSkills';
 import { SUBJECT } from '../../data/codex';
 import { H_NOTCH, S_NOTCH } from '../../data/standing';
+import type { WeatherKind } from '../../data/weather';
 import { isWorldEventId } from '../../data/worldEvents';
 import { eventLabel, eventProgress } from '../../client/invclient';
 import { Social, bearing } from '../../client/social';
@@ -50,6 +51,7 @@ export interface HudGame extends PlayGame {
   readonly activeSkillCd?: number; readonly activeSkillCount?: number;
   readonly awakening?: { readonly act: number; readonly done: number; readonly total: number; readonly next: string } | null;
   readonly eventSkyView?: { readonly active: boolean; readonly eventId: string; readonly progress: number };
+  readonly weatherView?: { readonly state: { readonly kind: WeatherKind; readonly intensity: number } };
   readonly moonswordView?: { readonly active: boolean; readonly phase: number; readonly atkState?: number };
   readonly tempestView?: { readonly active: boolean; readonly phase: number; readonly atkState?: number };
   readonly solarView?: { readonly active: boolean; readonly phase: number; readonly atkState?: number };
@@ -353,6 +355,7 @@ export class PlayHud {
     const g = this.g, p = g.player, now = performance.now(), held = g.inv.held(), boss = g.ents.boss();
     return hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, dim: g.dim, boss: boss ? boss.def.key : null,
       worldEvent: g.eventSkyView,
+      weather: g.weatherView?.state ?? null,
       listen: { now, mobs: g.ents.mobs, world: g.world as never, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
   }
 
@@ -378,9 +381,11 @@ export class PlayHud {
     const evSkySig = es?.active && isWorldEventId(es.eventId)
       ? `${es.eventId}:${Math.round(Math.max(0, Math.min(1, es.progress)) * 180)}`
       : '';
+    const wx = g.weatherView?.state;
+    const wxSig = wx ? `${wx.kind}:${Math.round(wx.intensity * 10)}` : '';
     return [
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
-      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig,
+      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.total}:${g.awakening.next}` : '',
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
@@ -407,6 +412,7 @@ export class PlayHud {
       compass: { heading: deg(-p.yaw), marks: this.compassMarks(m.askPips), night: this.night(), place: this.place(), winds: [0, 2, 4, 6].map((i) => WINDS[i]()) },
       bars: this.bars(m),
       worldEvent: this.worldEvent(m),
+      weather: m.weather ? { kind: m.weather.kind, label: m.weather.label, shortLabel: m.weather.shortLabel, intensity: m.weather.intensity, severe: m.weather.severe } : null,
       look: st.dead ? null : this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
       // the roster held with Tab covers the band under the readout too
