@@ -139,5 +139,13 @@
  "ui.core:wx_s.ashfall": "Ash",
  "ui.core:wx_s.rift_squall": "Rift",
  "ui.core:wx_s.dust_squall": "Dust",
- "ui.core:wx_s.petal_drift": "Petal"
+ "ui.core:wx_s.petal_drift": "Petal",
+ "ui.core:cb.parry": "PARRY CLASH",
+ "ui.core:cb.dodge": "PERFECT DODGE",
+ "ui.core:cb.stagger": "STAGGER BREAK",
+ "ui.core:cb.resonance": "RESONANCE BURST",
+ "ui.core:cb_s.parry": "PARRY",
+ "ui.core:cb_s.dodge": "DODGE",
+ "ui.core:cb_s.stagger": "BREAK",
+ "ui.core:cb_s.resonance": "RESONANCE"
 }

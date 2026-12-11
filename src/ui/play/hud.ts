@@ -25,7 +25,7 @@ import { wrap } from '../kit/font/wrap';
 import { type Colour, GRADES } from '../kit/palette';
 import type { HitLook } from '../kit/parts/hud';
 import type { CompassMark, Member, ReadoutOpts } from '../kit/parts/plates';
-import { type HudView, type StateFrame, type ToastView, type WorldEventHud, hudScreen } from '../kit/screens/play/hudview';
+import { type CombatCalloutKind, type HudView, type StateFrame, type ToastView, type WorldEventHud, hudScreen } from '../kit/screens/play/hudview';
 import { hudModel } from '../models/hud';
 import { statesModel } from '../models/states';
 import { type Floater, chatEntry, chatLines, floatTone, rosterMount, worldMarks } from './crew';
@@ -177,12 +177,25 @@ export class PlayHud {
   private mobLook: Target = null; private lookT = 0;
   private view: HudView | null = null;
   private pq = [0, 0, 0]; private bossKey = ''; private bossWas = 0; private bossLastF = 1; private bossHoldT = 0;
-  private bossPosture = 0; private bossPostureHoldT = 0; private bossStaggerT = 0;
+  private bossPosture = 0; private bossPostureHoldT = 0; private bossStaggerT = 0; private wasBossStaggered = false;
+  private callout: { kind: CombatCalloutKind; t: number; max: number; combo: number; chainT: number } | null = null;
 
   constructor(private g: HudGame, private host: PlayHost) {
     const so = this.social;
     so.cmd = (t) => g.cmd(t);
     so.connect(g.session);
+    if (typeof g.session?.on === 'function') {
+      g.session.on('fx', (m) => {
+        if (g.session.stale) return;
+        for (const ev of m.l) {
+          if (ev[0] === 's' && ev[1] === 'parry_clang') this.combatCallout('parry');
+          else if (ev[0] === 'ult') this.combatCallout('resonance');
+        }
+      });
+      g.session.on('hurt', (m) => {
+        if (m.dodged) this.combatCallout('dodge');
+      });
+    }
     g.ents.info = (slot) => so.member(slot);
     // chat opened over a window gives the keys back to the window when it closes, and the pointer stays free
     this.chat = chatEntry(host, so, () => { g.input.uiMode = true; g.input.unlock(); }, () => { if (host.modal) return; g.input.uiMode = false; void g.input.lock(); });
@@ -287,6 +300,12 @@ export class PlayHud {
   setPortal(a: number, gold: boolean): void { this.gate = { a, gold }; }
   /** A site's line, or an older animal's first: under the readout for a while. */
   sight(text: string): void { this.sightText = text; this.sightT = SIGHT_S; }
+  /** Flash a combat feedback callout chip (`parry`, `dodge`, `stagger`, `resonance`) and advance the combo chain. */
+  combatCallout(kind: CombatCalloutKind): void {
+    const max = 1.6;
+    const combo = this.callout && this.callout.chainT > 0 ? Math.min(99, this.callout.combo + 1) : 1;
+    this.callout = { kind, t: max, max, combo, chainT: 4.5 };
+  }
 
   // ---- every frame
 
@@ -316,6 +335,11 @@ export class PlayHud {
     for (const f of this.floats) { f.life -= dt; f.y += f.vy * dt; f.vy *= 1 - dt * 2.2; }
     this.floats = this.floats.filter((f) => f.life > 0);
     this.savedT = Math.max(0, this.savedT - dt); this.hitT = Math.max(0, this.hitT - dt); this.blowT = Math.max(0, this.blowT - dt);
+    if (this.callout) {
+      this.callout.t = Math.max(0, this.callout.t - dt);
+      this.callout.chainT = Math.max(0, this.callout.chainT - dt);
+      if (this.callout.t <= 0 && this.callout.chainT <= 0) this.callout = null;
+    }
     // the site's line waits out a banner: the two stand in one band, one at a time
     if (this.sightT > 0 && !this.banners.length) { this.sightT -= bandDt; if (this.sightT <= 0) this.sightText = null; }
     const inv = g.inv, h = inv.held(), sig = h ? `${h.k}:${h.m ?? ''}` : '';
@@ -356,6 +380,9 @@ export class PlayHud {
     return hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, dim: g.dim, boss: boss ? boss.def.key : null,
       worldEvent: g.eventSkyView,
       weather: g.weatherView?.state ?? null,
+      combatCallout: this.callout && this.callout.t > 0
+        ? { kind: this.callout.kind, remaining: this.callout.t / Math.max(0.01, this.callout.max), combo: this.callout.combo }
+        : null,
       listen: { now, mobs: g.ents.mobs, world: g.world as never, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
   }
 
@@ -383,9 +410,12 @@ export class PlayHud {
       : '';
     const wx = g.weatherView?.state;
     const wxSig = wx ? `${wx.kind}:${Math.round(wx.intensity * 10)}` : '';
+    const cbSig = this.callout && this.callout.t > 0
+      ? `${this.callout.kind}:${this.callout.combo}:${Math.round((this.callout.t / Math.max(0.01, this.callout.max)) * 20)}`
+      : '';
     return [
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
-      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig,
+      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig, cbSig,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.total}:${g.awakening.next}` : '',
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
@@ -413,6 +443,9 @@ export class PlayHud {
       bars: this.bars(m),
       worldEvent: this.worldEvent(m),
       weather: m.weather ? { kind: m.weather.kind, label: m.weather.label, shortLabel: m.weather.shortLabel, intensity: m.weather.intensity, severe: m.weather.severe } : null,
+      combatCallout: m.combatCallout
+        ? { kind: m.combatCallout.kind, label: m.combatCallout.label, shortLabel: m.combatCallout.shortLabel, remaining: m.combatCallout.remaining, combo: m.combatCallout.combo }
+        : null,
       look: st.dead ? null : this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
       // the roster held with Tab covers the band under the readout too
@@ -658,6 +691,10 @@ export class PlayHud {
       this.bossKey = ''; this.bossWas = 0; this.bossLastF = 1; this.bossHoldT = 0;
       this.bossPosture = 0; this.bossPostureHoldT = 0; this.bossStaggerT = 0;
     }
+    const rawBoss = boss?.boss as { staggered?: boolean } | null | undefined;
+    const nowStaggered = !!(boss && boss.def.boss && (rawBoss?.staggered !== undefined ? rawBoss.staggered : this.bossStaggerT > 0));
+    if (nowStaggered && !this.wasBossStaggered) this.combatCallout('stagger');
+    this.wasBossStaggered = nowStaggered;
   }
 
   private bossEntry(b: NonNullable<ReturnType<HudGame['ents']['boss']>>, m: ReturnType<typeof hudModel>): HudView['bars'][number] {

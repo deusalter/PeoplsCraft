@@ -1,5 +1,5 @@
 // The journal and Known (lane B, docs/ui/WIRING.md 2.1, 3.1 to 3.3), drawn by the kit from the game's mirrors.
-import { tx } from '../../core/text';
+import { hasText, tx } from '../../core/text';
 import { realmName } from '../../client/social';
 import { bountyOf } from '../../data/bounties';
 import { SUBJECT, SUBJECTS, type Subject, cxFlag } from '../../data/codex';
@@ -21,6 +21,7 @@ import {
 } from '../kit/screens/books/awakening';
 import {
   type AskedRowView,
+  type BestiaryView,
   type BountyRowView,
   type CrewPageView,
   type GuideChapterView,
@@ -31,11 +32,13 @@ import {
   type TownBoardView,
   journalScreen,
 } from '../kit/screens/books/journal';
+import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
 import { RECIPE_LIST_VISIBLE } from '../kit/screens/books/recipes';
 import { type KnownEntry, type KnownSection, type KnownView, knownScreen } from '../kit/screens/books/codex';
 import { NONE_YET, carryLine } from '../models/asks';
 import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import { awakeningModel } from '../models/awakening';
+import { type BestiaryFilter, bossBestiaryModel } from '../models/bossBestiary';
 import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
 import { RECIPE_CATEGORIES, type RecipeCategory, recipeCodexModel } from '../models/recipeCodex';
@@ -378,6 +381,7 @@ function buildRecipesView(g: PlayGame, bump: () => void): RecipeCodexView {
       title: tx('ui.books:rcp_title'),
       tasksTab: tx('ui.books:rcp_tab_tasks'),
       recipesTab: tx('ui.books:rcp_tab_recipes'),
+      bestiaryTab: tx('ui.books:bst_tab'),
       readyFilter: tx('ui.books:rcp_ready_filter'),
       stationLabel: tx('ui.books:rcp_station'),
       readyTag: tx('ui.books:rcp_ready'),
@@ -437,6 +441,140 @@ function buildRecipesView(g: PlayGame, bump: () => void): RecipeCodexView {
       kept.guideMode = 'tasks';
       bump();
     },
+    onBestiaryMode: () => {
+      kept.guideMode = 'bestiary';
+      bump();
+    },
+  };
+}
+
+function buildBestiaryView(g: PlayGame, bump: () => void): BestiaryView {
+  const m = bossBestiaryModel(g.flags, g.rpg, g.inv, kept.bstFilter);
+  const len = m.entries.length;
+  kept.bstRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.bstRow)) : 0;
+  const maxScroll = Math.max(0, len - BESTIARY_LIST_VISIBLE);
+  kept.bstScroll = Math.max(0, Math.min(maxScroll, kept.bstScroll));
+
+  const sel = m.entries[kept.bstRow];
+  const dropLen = sel ? sel.drops.length : 0;
+  kept.bstDrop = dropLen > 0 ? Math.max(0, Math.min(dropLen - 1, kept.bstDrop)) : 0;
+  const maxDropScroll = Math.max(0, dropLen - BESTIARY_DROPS_VISIBLE);
+  kept.bstDropScroll = Math.max(0, Math.min(maxDropScroll, kept.bstDropScroll));
+
+  const defeatedTally = kept.bstFilter === 'story'
+    ? `${m.counts.storyDefeated}/${m.counts.storyTotal}`
+    : kept.bstFilter === 'domain'
+      ? `${m.counts.domainDefeated}/${m.counts.domainTotal}`
+      : kept.bstFilter === 'elders'
+        ? `${m.counts.eldersDefeated}/${m.counts.eldersTotal}`
+        : kept.bstFilter === 'undefeated'
+          ? String(m.counts.undefeated)
+          : `${m.counts.bossesDefeated + m.counts.eldersDefeated}/${m.counts.all}`;
+
+  const filter = kept.bstFilter;
+  return {
+    filter,
+    row: kept.bstRow,
+    scroll: kept.bstScroll,
+    dropIdx: kept.bstDrop,
+    dropScroll: kept.bstDropScroll,
+    items: m.entries.map((e) => {
+      const realmKey = 'ui.books:bst_realm.' + e.realmKey;
+      const sumKey = 'ui.books:bst_sum.' + e.id;
+      return {
+        id: e.id,
+        name: e.name,
+        category: e.category,
+        tier: e.tier,
+        tierTag: tx('ui.books:bst_tier', { n: e.tier }),
+        realmLabel: hasText(realmKey) ? tx(realmKey) : e.realmLabel,
+        summonHint: hasText(e.summonKey) ? tx(e.summonKey) : hasText(sumKey) ? tx(sumKey) : e.summonHint,
+        traitLine: e.weaknessLabels.length
+          ? tx('ui.books:bst_trait', { matter: e.matterLabel, weak: e.weaknessLabels.join(', ') })
+          : tx('ui.books:bst_trait_plain', { matter: e.matterLabel }),
+        auraLine: e.auraLabel,
+        seen: e.seen,
+        defeated: e.defeated,
+        kills: e.kills,
+        killsTag: e.kills > 0 ? tx('ui.books:bst_kills', { n: e.kills }) : '',
+        iconKey: e.iconKey,
+        drops: e.drops.map((d) => ({
+          itemKey: d.itemKey,
+          name: d.name,
+          rarity: d.rarity,
+          rateText: d.isTrophy ? tx('ui.books:bst_rate_trophy') : tx('ui.books:bst_rate_pct', { n: Math.round(d.chance * 100) }),
+          isTrophy: d.isTrophy,
+          owned: d.owned,
+          ownedText: d.owned > 0 ? tx('ui.books:bst_owned', { n: d.owned }) : '0',
+        })),
+      };
+    }),
+    words: {
+      title: tx('ui.books:bst_title'),
+      tasksTab: tx('ui.books:rcp_tab_tasks'),
+      recipesTab: tx('ui.books:rcp_tab_recipes'),
+      bestiaryTab: tx('ui.books:bst_tab'),
+      filters: {
+        all: tx('ui.books:bst_f.all'),
+        story: tx('ui.books:bst_f.story'),
+        domain: tx('ui.books:bst_f.domain'),
+        elders: tx('ui.books:bst_f.elders'),
+        undefeated: tx('ui.books:bst_f.undefeated'),
+      },
+      filterHead: {
+        all: tx('ui.books:bst_head.all'),
+        story: tx('ui.books:bst_head.story'),
+        domain: tx('ui.books:bst_head.domain'),
+        elders: tx('ui.books:bst_head.elders'),
+        undefeated: tx('ui.books:bst_head.undefeated'),
+      },
+      defeatedTally,
+      dropsHead: tx('ui.books:bst_drops'),
+      ratePackHead: tx('ui.books:bst_rate_pack'),
+      emptyFilter: tx('ui.books:bst_empty'),
+      moreAbove: tx('ui.books:more_above'),
+      moreBelow: tx('ui.books:more_below'),
+      slainTag: tx('ui.books:bst_slain'),
+      activeTag: tx('ui.books:bst_active'),
+    },
+    onFilter: (f) => {
+      kept.bstFilter = f;
+      kept.bstRow = 0;
+      kept.bstScroll = 0;
+      kept.bstDrop = 0;
+      kept.bstDropScroll = 0;
+      bump();
+    },
+    onRow: (i) => {
+      kept.bstRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.bstRow < kept.bstScroll) kept.bstScroll = kept.bstRow;
+      else if (kept.bstRow >= kept.bstScroll + BESTIARY_LIST_VISIBLE) kept.bstScroll = kept.bstRow - BESTIARY_LIST_VISIBLE + 1;
+      kept.bstDrop = 0;
+      kept.bstDropScroll = 0;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.bstScroll = Math.max(0, Math.min(maxScroll, kept.bstScroll + d));
+      bump();
+    },
+    onDrop: (i) => {
+      kept.bstDrop = dropLen > 0 ? Math.max(0, Math.min(dropLen - 1, i)) : 0;
+      if (kept.bstDrop < kept.bstDropScroll) kept.bstDropScroll = kept.bstDrop;
+      else if (kept.bstDrop >= kept.bstDropScroll + BESTIARY_DROPS_VISIBLE) kept.bstDropScroll = kept.bstDrop - BESTIARY_DROPS_VISIBLE + 1;
+      bump();
+    },
+    onDropScroll: (d) => {
+      kept.bstDropScroll = Math.max(0, Math.min(maxDropScroll, kept.bstDropScroll + d));
+      bump();
+    },
+    onTasksMode: () => {
+      kept.guideMode = 'tasks';
+      bump();
+    },
+    onRecipesMode: () => {
+      kept.guideMode = 'recipes';
+      bump();
+    },
   };
 }
 
@@ -445,6 +583,7 @@ const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
   guideMode: 'tasks' as GuideMode,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
+  bstFilter: 'all' as BestiaryFilter, bstRow: 0, bstScroll: 0, bstDrop: 0, bstDropScroll: 0,
   ask: 0, bountyIdx: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1,
   awkSpread: -1, awkRow: 0, awkScroll: 0, awkSkillEl: 'all' as CompendiumElementFilter,
   awkBossTab: 'bosses' as CompendiumBossTab, awkTrophyCat: 'all' as TrophyFilter,
@@ -477,6 +616,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const awk = buildAwakeningView(g, bump);
   const town = buildTownView(g);
   const recipes = buildRecipesView(g, bump);
+  const bestiary = buildBestiaryView(g, bump);
 
   const asked: AskedRowView[] = m.asked.map((a) => {
     const told = a.line === tx('ask.ui:told');
@@ -549,6 +689,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     guideMode: kept.guideMode,
     onGuideMode: (mode) => { kept.guideMode = mode; bump(); },
     recipes,
+    bestiary,
     awakening: awk.view, awakeningSpread: kept.awkSpread, awakeningRow: kept.awkRow, awakeningScroll: kept.awkScroll,
     onAwakeningRow: (i) => {
       const len = awakeningRowCount(awk.view, kept.awkSpread);
@@ -608,7 +749,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.progress}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.elders}|${r.progress}|${g.inv.rev}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

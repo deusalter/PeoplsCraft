@@ -33,10 +33,17 @@ import {
   recipeCodexPages,
   smallPill,
 } from './recipes';
+import {
+  BESTIARY_FILTER_KEYS,
+  BESTIARY_LIST_VISIBLE,
+  type BestiaryView,
+  bestiaryPages,
+} from './bestiary';
 
 export type { AwakeningCompendiumView } from './awakening';
+export type { BestiaryView } from './bestiary';
 export type { RecipeCodexView } from './recipes';
-export type GuideMode = 'tasks' | 'recipes';
+export type GuideMode = 'tasks' | 'recipes' | 'bestiary';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
 export const SECTIONS: JournalSection[] = ['guide', 'awakening', 'asked', 'standing', 'crew'];
@@ -137,10 +144,11 @@ export interface JournalView {
   chapters: GuideChapterView[];
   /** The Guide's page open and the step chosen on it. */
   chapter: number; step: number;
-  /** Guide sub-mode: quest tasks or interactive recipe & material source codex. */
+  /** Guide sub-mode: quest tasks, interactive recipe codex, or boss & elder bestiary. */
   guideMode?: GuideMode;
   onGuideMode?(mode: GuideMode): void;
   recipes?: RecipeCodexView;
+  bestiary?: BestiaryView;
   /** Awakening Compendium 7-spread data & selection state. */
   awakening?: AwakeningCompendiumView;
   awakeningSpread?: number;
@@ -220,14 +228,27 @@ function wholeSentences(text: string, w: number, lines: number): string {
 
 function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.guideMode === 'recipes' && v.recipes) return recipeCodexPages(v.recipes);
+  if (v.guideMode === 'bestiary' && v.bestiary) return bestiaryPages(v.bestiary);
   const ch = v.chapters[v.chapter];
   const hasRecipes = Boolean(v.recipes && v.onGuideMode);
-  const left: Node[] = hasRecipes
+  const hasBestiary = Boolean(v.bestiary && v.onGuideMode);
+  const left: Node[] = hasRecipes && hasBestiary
     ? [
-      pageHeading({ x: 0, y: 0, w: PW - 38, text: cut(ch.title, PW - 38) }),
-      smallPill('jr.guide.recipes', 90, 0, 36, v.recipes!.words.recipesTab, false, () => v.onGuideMode?.('recipes')),
+      pageHeading({ x: 0, y: 0, w: 54, text: cut(ch.title, 54) }),
+      smallPill('jr.guide.recipes', 56, 0, 34, v.recipes!.words.recipesTab, false, () => v.onGuideMode?.('recipes')),
+      smallPill('jr.guide.bestiary', 92, 0, 34, v.bestiary!.words.bestiaryTab, false, () => v.onGuideMode?.('bestiary')),
     ]
-    : [pageHeading({ x: 0, y: 0, w: PW, text: cut(ch.title, PW) })];
+    : hasRecipes
+      ? [
+        pageHeading({ x: 0, y: 0, w: PW - 38, text: cut(ch.title, PW - 38) }),
+        smallPill('jr.guide.recipes', 90, 0, 36, v.recipes!.words.recipesTab, false, () => v.onGuideMode?.('recipes')),
+      ]
+      : hasBestiary
+        ? [
+          pageHeading({ x: 0, y: 0, w: PW - 38, text: cut(ch.title, PW - 38) }),
+          smallPill('jr.guide.bestiary', 90, 0, 36, v.bestiary!.words.bestiaryTab, false, () => v.onGuideMode?.('bestiary')),
+        ]
+        : [pageHeading({ x: 0, y: 0, w: PW, text: cut(ch.title, PW) })];
   let rowY = 14;
   ch.steps.forEach((st, i) => {
     const lines = wrap(st.title, PW - STEP_X - 1).slice(0, 2).map((l) => l.text);
@@ -733,13 +754,16 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const selU = sec === 'asked' ? askedSelectedUnified(v) : 0;
 
   const inRecipes = sec === 'guide' && v.guideMode === 'recipes' && !!v.recipes;
+  const inBestiary = sec === 'guide' && v.guideMode === 'bestiary' && !!v.bestiary;
 
   const rows = inRecipes ? v.recipes!.items.length
+    : inBestiary ? v.bestiary!.items.length
     : sec === 'guide' ? v.chapters[v.chapter].steps.length
     : sec === 'awakening' ? (v.awakening ? awakeningRowCount(v.awakening, awkSpread) : 0)
     : sec === 'asked' ? entries.length
     : sec === 'crew' ? v.crew.length : 0;
   const chosen = inRecipes ? v.recipes!.row
+    : inBestiary ? v.bestiary!.row
     : sec === 'guide' ? v.step
     : sec === 'awakening' ? awkRow
     : sec === 'asked' ? Math.max(0, selU)
@@ -758,12 +782,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes ? 1
+  const spreads = inRecipes || inBestiary ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes ? 0
+  const at = inRecipes || inBestiary ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -811,6 +835,14 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           v.recipes!.onCategory(next);
           return true;
         }
+        if (inBestiary && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const idx = Math.max(0, BESTIARY_FILTER_KEYS.indexOf(v.bestiary!.filter));
+          const next = BESTIARY_FILTER_KEYS[(idx + dir + BESTIARY_FILTER_KEYS.length) % BESTIARY_FILTER_KEYS.length];
+          ui.cue('page');
+          v.bestiary!.onFilter(next);
+          return true;
+        }
         if ((e.key === 'ArrowLeft' || e.key === 'PageUp') && at > 0) { turn(at - 1); return true; }
         if ((e.key === 'ArrowRight' || e.key === 'PageDown') && at < spreads - 1) { turn(at + 1); return true; }
         const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -822,6 +854,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             v.recipes!.onRow(j);
             const focusIdx = Math.max(0, Math.min(RECIPE_LIST_VISIBLE - 1, j - nextScroll));
             ui.focusOn(`rcp.row.${focusIdx}`, true);
+          } else if (inBestiary) {
+            const curScroll = v.bestiary!.scroll;
+            const nextScroll = j < curScroll ? j : j >= curScroll + BESTIARY_LIST_VISIBLE ? j - BESTIARY_LIST_VISIBLE + 1 : curScroll;
+            v.bestiary!.onRow(j);
+            const focusIdx = Math.max(0, Math.min(BESTIARY_LIST_VISIBLE - 1, j - nextScroll));
+            ui.focusOn(`bst.row.${focusIdx}`, true);
           } else if (sec === 'awakening') {
             v.onAwakeningRow?.(j);
             const focusIdx = awakeningIsScrolled(awkSpread) ? Math.max(0, Math.min(AWAKENING_LIST_VISIBLE - 1, j - awkScroll)) : j;
