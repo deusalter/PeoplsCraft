@@ -19,10 +19,8 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/noise';
 import {
-  type LoftRing,
   type RGB,
   buildCurvedHornGeo,
-  buildLoftedArmorGeo,
   setClampedRGB,
 } from './bossRig';
 
@@ -234,44 +232,13 @@ function bakeInfusionSculptedGeo(
       Math.max(0, ny) * 0.10;
 
     const lit = (diffuse + hemi) * ao;
-    col[i * 3] = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.34 + base[0]), 0, 1.32);
-    col[i * 3 + 1] = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.34 + base[1]), 0, 1.32);
-    col[i * 3 + 2] = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.34 + base[2]), 0, 1.32);
+    const softCap = (v: number): number => clamp(v / (1 + Math.max(0, v - 0.72) * 0.65), 0, 0.95);
+    col[i * 3] = softCap(base[0] * lit + rim[0] * rimAmt + spec * (0.34 + base[0]));
+    col[i * 3 + 1] = softCap(base[1] * lit + rim[1] * rimAmt + spec * (0.34 + base[1]));
+    col[i * 3 + 2] = softCap(base[2] * lit + rim[2] * rimAmt + spec * (0.34 + base[2]));
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return geo;
-}
-
-/** Builds a vertical lofted sculpted geometry with linear sRGB-decoded vertex shading. */
-function buildInfusionLoftGeo(
-  rings: readonly LoftRing[],
-  sides: number,
-  baseHex: number,
-  rimHex: number,
-  opts: {
-    capTop?: boolean;
-    capBottom?: boolean;
-    aoStrength?: number;
-    metallicSpec?: number;
-    bakeColor?: boolean;
-  } = {},
-): THREE.BufferGeometry {
-  const base = srgbHexToLinear(baseHex);
-  const rim = srgbHexToLinear(rimHex);
-  const geo = buildLoftedArmorGeo(rings, sides, base, rim, {
-    capTop: opts.capTop ?? true,
-    capBottom: opts.capBottom ?? true,
-    aoStrength: opts.aoStrength ?? 0.22,
-    metallicSpec: opts.metallicSpec ?? 0.48,
-  });
-  if (opts.bakeColor === false) {
-    geo.deleteAttribute('color');
-    return geo;
-  }
-  return bakeInfusionSculptedGeo(geo, baseHex, rimHex, {
-    aoStrength: opts.aoStrength ?? 0.22,
-    metallicSpec: opts.metallicSpec ?? 0.48,
-  });
 }
 
 /**
@@ -349,11 +316,15 @@ function buildBladeEdgeRidgeGeo(
   opts: {
     tipSweepY?: number;
     taperAtTip?: number;
+    taperPower?: number;
+    asymmetrySeed?: number;
     shade?: { baseHex: number; rimHex: number; metallicSpec?: number };
   } = {},
 ): THREE.BufferGeometry {
   const tipSweepY = opts.tipSweepY ?? 0.05;
   const taperAtTip = opts.taperAtTip ?? 0.35;
+  const taperPower = opts.taperPower ?? 1.0;
+  const asymSeed = opts.asymmetrySeed;
   const pos: number[] = [];
   const idx: number[] = [];
 
@@ -363,22 +334,28 @@ function buildBladeEdgeRidgeGeo(
     const uMid = (u0 + u1) * 0.5;
     const y0 = lerp(yStart, yEnd, u0);
     const y1 = lerp(yStart, yEnd, u1);
-    const yPeak = lerp(y0, y1, 0.62) + tipSweepY;
 
-    // Blade narrows toward tip (u -> 1)
-    const bladeTaper = 1 - uMid * taperAtTip;
-    const baseX = sideSign * xOffset * bladeTaper;
-    const alt = i % 2 === 0 ? 1.12 : 0.78;
+    const h1 = asymSeed !== undefined ? Math.sin(i * 2.37 + asymSeed) : 0;
+    const h2 = asymSeed !== undefined ? Math.cos(i * 3.11 - asymSeed * 1.3) : 0;
+    const h3 = asymSeed !== undefined ? Math.sin(i * 1.91 + asymSeed * 0.7) : 0;
+    const yPeak = lerp(y0, y1, 0.62 + 0.08 * h2) + tipSweepY * (1 + 0.20 * h3);
+
+    // Blade narrows continuously toward tip (u -> 1) so roots track the tapered steel edge
+    const baseX0 = sideSign * xOffset * (1 - Math.pow(u0, taperPower) * taperAtTip);
+    const baseX1 = sideSign * xOffset * (1 - Math.pow(u1, taperPower) * taperAtTip);
+    const baseXMid = (baseX0 + baseX1) * 0.5;
+    const alt = (i % 2 === 0 ? 1.12 : 0.78) * (1 + 0.14 * h1);
     const belly = 0.55 + 0.55 * Math.sin(uMid * Math.PI);
-    const outX = baseX + sideSign * spikeOut * alt * belly;
-    const ridgeX = lerp(baseX, outX, 0.42);
+    const outX = baseXMid + sideSign * spikeOut * alt * belly;
+    const ridgeX = lerp(baseXMid, outX, 0.42);
     const hz = halfThick * (0.55 + 0.45 * belly);
+    const tipZ = asymSeed !== undefined ? halfThick * 0.18 * h2 : 0;
 
     const b = i * 5;
     pos.push(
-      baseX, y0, 0,         // 0: lower root
-      outX, yPeak, 0,       // 1: jagged outer tip
-      baseX, y1, 0,         // 2: upper root
+      baseX0, y0, 0,         // 0: lower root
+      outX, yPeak, tipZ,     // 1: jagged outer tip
+      baseX1, y1, 0,         // 2: upper root
       ridgeX, lerp(y0, y1, 0.52), hz,  // 3: front bevel peak
       ridgeX, lerp(y0, y1, 0.52), -hz, // 4: back bevel peak
     );
@@ -655,65 +632,79 @@ const EF_FLAME_SPECS: readonly EfFlameTongueSpec[] = [
     length: 0.44,
     halfW: 0.032,
     halfD: 0.020,
-    x: 0.066,
-    z: 0.024,
-    curlX: 0.056,
-    curlZ: 0.030,
-    baseRotY: 0.16,
+    x: 0.056,
+    z: 0.020,
+    curlX: 0.046,
+    curlZ: 0.024,
+    baseRotY: 0.14,
     phase: 0.0,
-    swayAmp: 0.11,
+    swayAmp: 0.095,
   },
   {
     yBase: 0.24,
     length: 0.46,
     halfW: 0.034,
     halfD: 0.021,
-    x: -0.064,
-    z: -0.025,
-    curlX: -0.058,
-    curlZ: -0.030,
-    baseRotY: -0.18,
+    x: -0.050,
+    z: -0.019,
+    curlX: -0.048,
+    curlZ: -0.024,
+    baseRotY: -0.16,
     phase: 1.08,
-    swayAmp: 0.12,
+    swayAmp: 0.100,
   },
   {
     yBase: 0.44,
     length: 0.44,
     halfW: 0.031,
     halfD: 0.020,
-    x: 0.062,
-    z: -0.024,
-    curlX: 0.052,
-    curlZ: -0.032,
-    baseRotY: -0.14,
+    x: 0.043,
+    z: -0.018,
+    curlX: 0.042,
+    curlZ: -0.024,
+    baseRotY: -0.12,
     phase: 2.16,
-    swayAmp: 0.11,
+    swayAmp: 0.095,
   },
   {
     yBase: 0.68,
-    length: 0.40,
+    length: 0.42,
     halfW: 0.027,
     halfD: 0.018,
-    x: -0.058,
-    z: 0.023,
-    curlX: -0.046,
-    curlZ: 0.028,
-    baseRotY: 0.16,
+    x: -0.035,
+    z: 0.016,
+    curlX: -0.036,
+    curlZ: 0.020,
+    baseRotY: 0.14,
     phase: 3.24,
-    swayAmp: 0.10,
+    swayAmp: 0.085,
   },
   {
     yBase: 0.88,
-    length: 0.36,
-    halfW: 0.024,
+    length: 0.39,
+    halfW: 0.025,
     halfD: 0.016,
-    x: 0.054,
-    z: 0.022,
-    curlX: 0.034,
-    curlZ: -0.022,
-    baseRotY: 0.12,
+    x: 0.026,
+    z: 0.013,
+    curlX: 0.018,
+    curlZ: -0.014,
+    baseRotY: 0.10,
     phase: 4.32,
-    swayAmp: 0.09,
+    swayAmp: 0.075,
+  },
+  // Sleek sculpted apex crown flame lick wrapping the tapered blade tip (y = 1.05..1.32)
+  {
+    yBase: 1.05,
+    length: 0.25,
+    halfW: 0.023,
+    halfD: 0.016,
+    x: 0.0,
+    z: 0.004,
+    curlX: -0.014,
+    curlZ: 0.010,
+    baseRotY: -0.08,
+    phase: 5.40,
+    swayAmp: 0.065,
   },
 ];
 
@@ -1313,26 +1304,35 @@ function animateEmberEdge(slot: WeaponInfusionSlot, t: number): void {
       const waveB = Math.sin(t * (waveSpeed * 1.63) - i * 1.85 + f.phase * 1.7 + phase0);
       const waveC = Math.cos(t * (waveSpeed * 0.82) + i * 0.95 + phase0);
 
-      // Keep top-most tongue (i === 4, yBase 0.88, len 0.36) strictly <= 1.31 maxY
-      const maxStretch = i === 4 ? 1.14 : 1.18;
+      const isTipCrown = i === EF_FLAME_SPECS.length - 1;
+      // Keep upper tongues & apex crown cleanly wrapping the 1.20m tip (maxY in [1.25..1.34])
+      const minStretch = isTipCrown ? 0.82 : 0.58;
+      const maxStretch = isTipCrown ? 1.12 : (i === 4 ? 1.10 : 1.16);
       const lenScale = clamp(
-        (0.90 + 0.12 * waveA + 0.05 * waveB + 0.10 * swing) * (0.72 + 0.28 * intensity),
-        0.58,
+        (isTipCrown
+          ? (0.95 + 0.09 * waveA + 0.04 * waveB + 0.08 * swing) * (0.78 + 0.22 * intensity)
+          : (0.90 + 0.12 * waveA + 0.05 * waveB + 0.10 * swing) * (0.72 + 0.28 * intensity)),
+        minStretch,
         maxStretch,
       );
       const widScale = (0.88 + 0.12 * waveC + 0.10 * swing) * (0.76 + 0.24 * intensity);
       const depScale = (0.90 + 0.10 * waveB + 0.08 * swing) * (0.78 + 0.22 * intensity);
 
       pivot.scale.set(widScale, lenScale, depScale);
+      const hasEdgeSide = Math.abs(f.x) > 0.005;
       const edgeSign = f.x >= 0 ? 1 : -1;
-      // Bias flame curl cleanly outward away from the steel blade core
-      const swayZ = (waveA * 0.68 + waveB * 0.32) * f.swayAmp * (1 + 0.45 * swing) - edgeSign * (0.045 + 0.055 * swing);
-      const swayX = (waveC * 0.65 + waveB * 0.35) * (f.swayAmp * 0.78) * (1 + 0.40 * swing);
-      pivot.rotation.set(swayX, f.baseRotY + waveC * 0.12, swayZ);
+      // Anchor flame roots tightly to the tapered steel blade edge with minimal outward drift
+      const swayZ = hasEdgeSide
+        ? (waveA * 0.68 + waveB * 0.32) * f.swayAmp * (1 + 0.38 * swing) - edgeSign * (0.022 + 0.032 * swing)
+        : (waveA * 0.65 + waveB * 0.35) * f.swayAmp * (1 + 0.35 * swing);
+      const swayX = (waveC * 0.65 + waveB * 0.35) * (f.swayAmp * 0.72) * (1 + 0.35 * swing);
+      pivot.rotation.set(swayX, f.baseRotY + waveC * 0.11, swayZ);
       pivot.position.set(
-        f.x + edgeSign * (0.005 * (0.5 + 0.5 * waveA) + 0.006 * swing),
-        f.yBase + 0.006 * waveB,
-        f.z + Math.sign(f.z) * (0.003 * (0.5 + 0.5 * waveC)),
+        f.x + (hasEdgeSide
+          ? edgeSign * (0.0018 * (0.5 + 0.5 * waveA) + 0.0022 * swing)
+          : 0.0015 * waveA),
+        f.yBase + (isTipCrown ? 0.003 : 0.005) * waveB,
+        f.z + (Math.abs(f.z) > 0.002 ? Math.sign(f.z) * (0.0016 * (0.5 + 0.5 * waveC)) : 0),
       );
 
       if (flameCores && i < flameCores.length) {
@@ -1366,7 +1366,7 @@ function animateEmberEdge(slot: WeaponInfusionSlot, t: number): void {
       );
 
       const env = smoothstep(0.0, 0.14, u) * (1 - smoothstep(0.78, 1.0, u));
-      const moteScale = (0.35 + 0.75 * env) * (0.70 + 0.30 * intensity) * (1.0 + 0.16 * swing);
+      const moteScale = 1.35 * (0.35 + 0.75 * env) * (0.70 + 0.30 * intensity) * (1.0 + 0.16 * swing);
       mote.scale.setScalar(moteScale);
       mote.rotation.set(
         t * m.spinRate * 0.7 + i * 1.1,
@@ -1468,22 +1468,25 @@ function buildFrostRimeSlot(ctx: WeaponInfusionBuildCtx): void {
 
   for (let sIdx = 0; sIdx < 2; sIdx++) {
     const sideSign: 1 | -1 = sIdx === 0 ? 1 : -1;
+    const asymSeed = sideSign > 0 ? 0.45 : 2.35;
     const edgeGroup = new THREE.Group();
     edgeGroup.name = sideSign > 0 ? 'ef_frost_ridge_posX' : 'ef_frost_ridge_negX';
 
-    // 1) Outer sculpted translucent glacial-ice beveled shards (8 jagged spikes along y = 0.04..1.18)
+    // 1) Outer sculpted translucent glacial-ice beveled shards (8 jagged spikes hugging the tapered blade edge)
     const iceBodyGeo = trackGeo(buildBladeEdgeRidgeGeo(
       0.04,
       1.18,
-      0.058,
+      0.054,
       sideSign,
       8,
-      0.074,
-      0.022,
+      0.072,
+      0.021,
       {
-        tipSweepY: 0.052,
-        taperAtTip: 0.16,
-        shade: { baseHex: 0x2d6ea8, rimHex: 0xeafaff, metallicSpec: 0.76 },
+        tipSweepY: 0.050,
+        taperAtTip: 0.54,
+        taperPower: 1.35,
+        asymmetrySeed: asymSeed,
+        shade: { baseHex: 0x2d6ea8, rimHex: 0xeafaff, metallicSpec: 0.72 },
       },
     ));
     const iceBody = new THREE.Mesh(iceBodyGeo, shadedMat);
@@ -1493,14 +1496,16 @@ function buildFrostRimeSlot(ctx: WeaponInfusionBuildCtx): void {
     const darkBevelGeo = trackGeo(buildBladeEdgeRidgeGeo(
       0.05,
       1.16,
-      0.054,
+      0.050,
       sideSign,
       8,
-      0.044,
-      0.015,
+      0.042,
+      0.014,
       {
-        tipSweepY: 0.040,
-        taperAtTip: 0.16,
+        tipSweepY: 0.038,
+        taperAtTip: 0.54,
+        taperPower: 1.35,
+        asymmetrySeed: asymSeed,
       },
     ));
     const darkBevel = new THREE.Mesh(darkBevelGeo, darkCoreMat);
@@ -1510,14 +1515,16 @@ function buildFrostRimeSlot(ctx: WeaponInfusionBuildCtx): void {
     const sapphireFinGeo = trackGeo(buildBladeEdgeRidgeGeo(
       0.04,
       1.18,
-      0.061,
+      0.057,
       sideSign,
       8,
-      0.084,
+      0.082,
       0.008,
       {
-        tipSweepY: 0.058,
-        taperAtTip: 0.16,
+        tipSweepY: 0.056,
+        taperAtTip: 0.54,
+        taperPower: 1.35,
+        asymmetrySeed: asymSeed,
       },
     ));
     const sapphireFin = new THREE.Mesh(sapphireFinGeo, primaryMat);
@@ -1527,14 +1534,16 @@ function buildFrostRimeSlot(ctx: WeaponInfusionBuildCtx): void {
     const whiteGlintGeo = trackGeo(buildBladeEdgeRidgeGeo(
       0.09,
       1.15,
-      0.064,
+      0.060,
       sideSign,
       8,
-      0.062,
+      0.060,
       0.005,
       {
-        tipSweepY: 0.064,
-        taperAtTip: 0.16,
+        tipSweepY: 0.062,
+        taperAtTip: 0.54,
+        taperPower: 1.35,
+        asymmetrySeed: asymSeed,
       },
     ));
     const whiteGlint = new THREE.Mesh(whiteGlintGeo, secondaryMat);
@@ -1568,11 +1577,11 @@ function buildFrostRimeSlot(ctx: WeaponInfusionBuildCtx): void {
       1.04,
       1.11,
       1.278,
-      0.052,
-      0.072,
+      0.036,
+      0.058,
       0.000,
-      0.022,
-      { baseHex: 0x357ec0, rimHex: 0xf0fcff, metallicSpec: 0.80 },
+      0.021,
+      { baseHex: 0x357ec0, rimHex: 0xf0fcff, metallicSpec: 0.74 },
     ));
     const cheek = new THREE.Mesh(cheekGeo, shadedMat);
     tipGroup.add(cheek);
@@ -1582,10 +1591,10 @@ function buildFrostRimeSlot(ctx: WeaponInfusionBuildCtx): void {
       1.05,
       1.11,
       1.235,
-      0.049,
-      0.056,
+      0.033,
+      0.046,
       0.002,
-      0.014,
+      0.013,
     ));
     const cheekDark = new THREE.Mesh(cheekDarkGeo, darkCoreMat);
     tipGroup.add(cheekDark);
@@ -1595,8 +1604,8 @@ function buildFrostRimeSlot(ctx: WeaponInfusionBuildCtx): void {
       1.05,
       1.115,
       1.286,
-      0.054,
-      0.078,
+      0.038,
+      0.064,
       0.000,
       0.007,
     ));
@@ -1683,21 +1692,23 @@ function animateFrostRime(slot: WeaponInfusionSlot, t: number): void {
   slot.secondaryMat.opacity = clamp(0.40 + 0.46 * intensity + 0.06 * glint * swing, 0.25, 0.94);
   slot.darkCoreMat.opacity = clamp(0.72 + 0.22 * intensity, 0.54, 0.94);
 
-  // Subtle crystalline breath on the dual-edge rime ridges
+  // Subtle crystalline breath on the dual-edge rime ridges (roots stay pinned to the tapered blade edge)
   const sideRidges = slot.partLists.efFrostSideRidges;
   if (sideRidges) {
     for (let i = 0; i < sideRidges.length; i++) {
+      const sideSign = i === 0 ? 1 : -1;
       const wave = Math.sin(t * (4.2 + swing * 3.6) + i * Math.PI + phase0);
-      const flareX = (0.96 + 0.05 * wave + 0.08 * swing) * (0.82 + 0.18 * intensity);
-      const flareZ = 0.96 + 0.04 * wave + 0.05 * swing;
+      const flareX = (0.98 + 0.022 * wave + 0.034 * swing) * (0.90 + 0.10 * intensity);
+      const flareZ = 0.96 + 0.035 * wave + 0.045 * swing;
       sideRidges[i].scale.set(flareX, 1.0, flareZ);
+      sideRidges[i].position.x = -sideSign * (flareX - 1.0) * 0.044;
     }
   }
 
   // Subtle crystalline gleam on the tip spear sheath (keep yScale === 1 so maxY stays <= 1.29)
   const tip = slot.parts.efFrostTip;
   if (tip) {
-    const tipFlare = (0.96 + 0.05 * glint + 0.07 * swing) * (0.84 + 0.16 * intensity);
+    const tipFlare = (0.98 + 0.025 * glint + 0.04 * swing) * (0.90 + 0.10 * intensity);
     tip.scale.set(tipFlare, 1.0, tipFlare);
   }
 
@@ -1769,8 +1780,8 @@ interface SvVoidSliverDef {
 }
 
 const SV_STORM_NODES: readonly SvStormNodeDef[] = [
-  { x: -0.115, y: 0.07, z: 0.0, scale: 1.04, outDirX: -1, tiltZ: 0.42, phase: 0.15, grounded: true },
-  { x: 0.115, y: 0.07, z: 0.0, scale: 1.04, outDirX: 1, tiltZ: -0.42, phase: 1.72, grounded: true },
+  { x: -0.106, y: 0.062, z: 0.0, scale: 1.04, outDirX: -1, tiltZ: 0.42, phase: 0.15, grounded: true },
+  { x: 0.106, y: 0.062, z: 0.0, scale: 1.04, outDirX: 1, tiltZ: -0.42, phase: 1.72, grounded: true },
   { x: 0.075, y: 1.04, z: 0.012, scale: 0.86, outDirX: 1, tiltZ: -0.28, phase: 3.38, grounded: false },
   { x: -0.055, y: 1.21, z: -0.01, scale: 0.78, outDirX: -1, tiltZ: 0.24, phase: 4.95, grounded: false },
 ];
@@ -1783,11 +1794,11 @@ const SV_STORM_SPIKE_DIRS: readonly (readonly [number, number, number, number])[
 ];
 
 const SV_VOID_SLIVERS: readonly SvVoidSliverDef[] = [
-  { baseY: 0.20, rX: 0.168, rZ: 0.126, dir: 1, angle0: 0.20, orbitSpeed: 1.85, bobAmp: 0.022, bobFreq: 2.35, len: 0.146, tiltX: 0.20, isGold: false, phase: 0.10 },
-  { baseY: 0.42, rX: 0.158, rZ: 0.118, dir: -1, angle0: 1.52, orbitSpeed: 2.15, bobAmp: 0.024, bobFreq: 2.65, len: 0.136, tiltX: -0.18, isGold: true, phase: 1.38 },
-  { baseY: 0.65, rX: 0.150, rZ: 0.110, dir: 1, angle0: 2.86, orbitSpeed: 2.40, bobAmp: 0.024, bobFreq: 2.90, len: 0.130, tiltX: 0.22, isGold: false, phase: 2.66 },
-  { baseY: 0.88, rX: 0.140, rZ: 0.102, dir: -1, angle0: 4.18, orbitSpeed: 2.70, bobAmp: 0.022, bobFreq: 3.15, len: 0.122, tiltX: -0.20, isGold: true, phase: 3.94 },
-  { baseY: 1.08, rX: 0.132, rZ: 0.092, dir: 1, angle0: 5.42, orbitSpeed: 3.05, bobAmp: 0.018, bobFreq: 3.45, len: 0.112, tiltX: 0.16, isGold: false, phase: 5.22 },
+  { baseY: 0.20, rX: 0.224, rZ: 0.168, dir: 1, angle0: 0.20, orbitSpeed: 1.85, bobAmp: 0.022, bobFreq: 2.35, len: 0.146, tiltX: 0.20, isGold: false, phase: 0.10 },
+  { baseY: 0.42, rX: 0.226, rZ: 0.170, dir: -1, angle0: 1.52, orbitSpeed: 2.15, bobAmp: 0.024, bobFreq: 2.65, len: 0.136, tiltX: -0.18, isGold: true, phase: 1.38 },
+  { baseY: 0.65, rX: 0.222, rZ: 0.164, dir: 1, angle0: 2.86, orbitSpeed: 2.40, bobAmp: 0.024, bobFreq: 2.90, len: 0.130, tiltX: 0.22, isGold: false, phase: 2.66 },
+  { baseY: 0.88, rX: 0.206, rZ: 0.152, dir: -1, angle0: 4.18, orbitSpeed: 2.70, bobAmp: 0.022, bobFreq: 3.15, len: 0.122, tiltX: -0.20, isGold: true, phase: 3.94 },
+  { baseY: 1.08, rX: 0.192, rZ: 0.142, dir: 1, angle0: 5.42, orbitSpeed: 3.05, bobAmp: 0.018, bobFreq: 3.45, len: 0.112, tiltX: 0.16, isGold: false, phase: 5.22 },
 ];
 
 /** Builds a faceted 6-sided octahedral emitter housing with sharp upper/lower apices. */
@@ -1945,48 +1956,69 @@ function svCracklePulse(t: number, freq: number, phase: number): number {
 function buildStormArcSlot(ctx: WeaponInfusionBuildCtx): void {
   const { bladeRig, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo, parts, partLists } = ctx;
 
-  // 1. Electrostatic bronze-cobalt conductor guard ringlet around ricasso (y = 0.01..0.06)
+  // 1. Electrostatic bronze-cobalt conductor guard collar hugging ricasso solidly (y = 0.002..0.082)
   const guardGroup = new THREE.Group();
   guardGroup.name = 'sv_storm_guardRing';
   bladeRig.add(guardGroup);
 
-  const collarRings: LoftRing[] = [
-    { y: 0.010, rx: 0.094, rz: 0.050, sideFlare: 0.14, frontCrest: 0.008, backCrest: 0.008 },
-    { y: 0.022, rx: 0.114, rz: 0.062, sideFlare: 0.22, frontCrest: 0.014, backCrest: 0.014 },
-    { y: 0.036, rx: 0.102, rz: 0.054, sideFlare: 0.16, frontCrest: 0.010, backCrest: 0.010 },
-    { y: 0.050, rx: 0.110, rz: 0.058, sideFlare: 0.20, frontCrest: 0.012, backCrest: 0.012 },
-    { y: 0.062, rx: 0.088, rz: 0.046, sideFlare: 0.10, frontCrest: 0.006, backCrest: 0.006 },
-  ];
-  const collarGeo = trackGeo(buildInfusionLoftGeo(collarRings, 8, 0x5c4c3f, 0x5cb8ff, {
-    capTop: false,
-    capBottom: false,
-    aoStrength: 0.22,
-    metallicSpec: 0.72,
+  const collarGeo = trackGeo(efBuildHollowGuardCollarGeo({
+    yBot: 0.004,
+    yMid: 0.036,
+    yTop: 0.070,
+    outerRxBot: 0.080,
+    outerRzBot: 0.037,
+    outerRxMid: 0.092,
+    outerRzMid: 0.044,
+    outerRxTop: 0.076,
+    outerRzTop: 0.036,
+    innerRx: 0.054,
+    innerRz: 0.022,
+    sides: 12,
+    sideFlare: 0.14,
+    crestLift: 0.014,
+    fluteDepth: 0.08,
+    shade: { baseHex: 0x4e4238, rimHex: 0x5cb8ff, metallicSpec: 0.70 },
   }));
   const collarMesh = new THREE.Mesh(collarGeo, shadedMat);
   guardGroup.add(collarMesh);
 
-  // Dark-cobalt recessed insulator band tucked around the collar waist
-  const insulRings: LoftRing[] = [
-    { y: 0.028, rx: 0.105, rz: 0.056, sideFlare: 0.14 },
-    { y: 0.044, rx: 0.105, rz: 0.056, sideFlare: 0.14 },
-  ];
-  const insulGeo = trackGeo(buildInfusionLoftGeo(insulRings, 8, 0x101828, 0x305890, {
-    capTop: false,
-    capBottom: false,
-    bakeColor: false,
+  // Dark-cobalt recessed inner insulator cuff hugging ricasso bore
+  const insulGeo = trackGeo(efBuildHollowGuardCollarGeo({
+    yBot: 0.002,
+    yMid: 0.026,
+    yTop: 0.050,
+    outerRxBot: 0.074,
+    outerRzBot: 0.034,
+    outerRxMid: 0.078,
+    outerRzMid: 0.037,
+    outerRxTop: 0.070,
+    outerRzTop: 0.032,
+    innerRx: 0.054,
+    innerRz: 0.022,
+    sides: 10,
+    sideFlare: 0.08,
+    crestLift: 0.006,
+    fluteDepth: 0.0,
   }));
   guardGroup.add(new THREE.Mesh(insulGeo, darkCoreMat));
 
-  // Sleek electric-cobalt induction trim ring crowning the collar
-  const trimRings: LoftRing[] = [
-    { y: 0.047, rx: 0.113, rz: 0.060, sideFlare: 0.20 },
-    { y: 0.054, rx: 0.111, rz: 0.059, sideFlare: 0.18 },
-  ];
-  const trimGeo = trackGeo(buildInfusionLoftGeo(trimRings, 8, 0x3898ff, 0x90e4ff, {
-    capTop: false,
-    capBottom: false,
-    bakeColor: false,
+  // Solid beveled electric-cobalt induction trim band crowning the collar waist
+  const trimGeo = trackGeo(efBuildHollowGuardCollarGeo({
+    yBot: 0.044,
+    yMid: 0.052,
+    yTop: 0.060,
+    outerRxBot: 0.087,
+    outerRzBot: 0.041,
+    outerRxMid: 0.094,
+    outerRzMid: 0.045,
+    outerRxTop: 0.082,
+    outerRzTop: 0.039,
+    innerRx: 0.068,
+    innerRz: 0.031,
+    sides: 12,
+    sideFlare: 0.14,
+    crestLift: 0.010,
+    fluteDepth: 0.04,
   }));
   const trimMesh = new THREE.Mesh(trimGeo, primaryMat);
   guardGroup.add(trimMesh);
@@ -2218,47 +2250,90 @@ function animateStormArc(slot: WeaponInfusionSlot, t: number): void {
 function buildVoidEclipseSlot(ctx: WeaponInfusionBuildCtx): void {
   const { bladeRig, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo, parts, partLists } = ctx;
 
-  // 1. Sculpted dark-obsidian cracked eclipse guard ringlet (y = 0.00..0.09)
+  // 1. Sculpted dark-obsidian cracked eclipse guard collar hugging ricasso solidly (y = 0.00..0.10)
   const guardGroup = new THREE.Group();
   guardGroup.name = 'sv_void_guardRing';
   bladeRig.add(guardGroup);
 
-  const eclipseRings: LoftRing[] = [
-    { y: 0.004, rx: 0.096, rz: 0.052, sideFlare: 0.18, frontCrest: 0.014, backCrest: 0.014 },
-    { y: 0.024, rx: 0.122, rz: 0.068, sideFlare: 0.26, frontCrest: 0.020, backCrest: 0.020 },
-    { y: 0.048, rx: 0.106, rz: 0.058, sideFlare: 0.18, frontCrest: 0.014, backCrest: 0.014 },
-    { y: 0.072, rx: 0.114, rz: 0.060, sideFlare: 0.24, frontCrest: 0.016, backCrest: 0.016 },
-    { y: 0.088, rx: 0.084, rz: 0.044, sideFlare: 0.12, frontCrest: 0.008, backCrest: 0.008 },
-  ];
-  const eclipseCollarGeo = trackGeo(buildInfusionLoftGeo(eclipseRings, 8, 0x1a1126, 0x9b52e8, {
-    capTop: false,
-    capBottom: false,
-    aoStrength: 0.26,
-    metallicSpec: 0.64,
+  const eclipseCollarGeo = trackGeo(efBuildHollowGuardCollarGeo({
+    yBot: 0.002,
+    yMid: 0.042,
+    yTop: 0.084,
+    outerRxBot: 0.082,
+    outerRzBot: 0.038,
+    outerRxMid: 0.096,
+    outerRzMid: 0.045,
+    outerRxTop: 0.078,
+    outerRzTop: 0.036,
+    innerRx: 0.054,
+    innerRz: 0.022,
+    sides: 12,
+    sideFlare: 0.16,
+    crestLift: 0.018,
+    fluteDepth: 0.085,
+    shade: { baseHex: 0x1a1126, rimHex: 0x9b52e8, metallicSpec: 0.64 },
   }));
   guardGroup.add(new THREE.Mesh(eclipseCollarGeo, shadedMat));
 
-  // Cracked eclipse-gold fracture inlay ring recessed along the collar waist
-  const goldCrackRings: LoftRing[] = [
-    { y: 0.042, rx: 0.111, rz: 0.061, sideFlare: 0.20, frontCrest: 0.016, backCrest: 0.016 },
-    { y: 0.054, rx: 0.112, rz: 0.061, sideFlare: 0.20, frontCrest: 0.016, backCrest: 0.016 },
-  ];
-  const goldCrackGeo = trackGeo(buildInfusionLoftGeo(goldCrackRings, 8, 0xe8b448, 0xffdf80, {
-    capTop: false,
-    capBottom: false,
-    bakeColor: false,
+  // Pitch-ink inner core lining hugging the ricasso bore
+  const eclipseCoreGeo = trackGeo(efBuildHollowGuardCollarGeo({
+    yBot: 0.000,
+    yMid: 0.028,
+    yTop: 0.056,
+    outerRxBot: 0.076,
+    outerRzBot: 0.035,
+    outerRxMid: 0.080,
+    outerRzMid: 0.038,
+    outerRxTop: 0.072,
+    outerRzTop: 0.033,
+    innerRx: 0.054,
+    innerRz: 0.022,
+    sides: 10,
+    sideFlare: 0.08,
+    crestLift: 0.008,
+    fluteDepth: 0.0,
+  }));
+  guardGroup.add(new THREE.Mesh(eclipseCoreGeo, darkCoreMat));
+
+  // Solid beveled eclipse-gold fracture inlay band recessed along the collar waist
+  const goldCrackGeo = trackGeo(efBuildHollowGuardCollarGeo({
+    yBot: 0.042,
+    yMid: 0.050,
+    yTop: 0.058,
+    outerRxBot: 0.092,
+    outerRzBot: 0.043,
+    outerRxMid: 0.098,
+    outerRzMid: 0.046,
+    outerRxTop: 0.088,
+    outerRzTop: 0.041,
+    innerRx: 0.070,
+    innerRz: 0.032,
+    sides: 12,
+    sideFlare: 0.16,
+    crestLift: 0.014,
+    fluteDepth: 0.04,
   }));
   guardGroup.add(new THREE.Mesh(goldCrackGeo, secondaryMat));
 
-  // Twin swept obsidian eclipse horn-spurs framing the ricasso (y = 0.02..0.09)
+  // Twin swept obsidian eclipse horn-spurs seated cleanly on the collar flanks (y = 0.024..0.092)
   const hornBase = srgbHexToLinear(0x1a1026);
   const hornRim = srgbHexToLinear(0xa85cf2);
-  const hornGeoR = trackGeo(buildCurvedHornGeo(0.068, 0.012, 0.036, 0.004, 0.008, 6, 5, hornBase, hornRim));
-  const hornGeoL = trackGeo(buildCurvedHornGeo(0.068, 0.012, -0.036, 0.004, -0.008, 6, 5, hornBase, hornRim));
+  const hornGeoR = trackGeo(bakeInfusionSculptedGeo(
+    buildCurvedHornGeo(0.068, 0.012, 0.036, 0.004, 0.008, 6, 5, hornBase, hornRim),
+    0x1a1026,
+    0xa85cf2,
+    { aoStrength: 0.24, metallicSpec: 0.60 },
+  ));
+  const hornGeoL = trackGeo(bakeInfusionSculptedGeo(
+    buildCurvedHornGeo(0.068, 0.012, -0.036, 0.004, -0.008, 6, 5, hornBase, hornRim),
+    0x1a1026,
+    0xa85cf2,
+    { aoStrength: 0.24, metallicSpec: 0.60 },
+  ));
   const hornR = new THREE.Mesh(hornGeoR, shadedMat);
-  hornR.position.set(0.088, 0.020, 0);
+  hornR.position.set(0.082, 0.024, 0);
   const hornL = new THREE.Mesh(hornGeoL, shadedMat);
-  hornL.position.set(-0.088, 0.020, 0);
+  hornL.position.set(-0.082, 0.024, 0);
   guardGroup.add(hornR, hornL);
   parts.svVoidGuardRing = guardGroup;
 
@@ -2269,15 +2344,15 @@ function buildVoidEclipseSlot(ctx: WeaponInfusionBuildCtx): void {
 
   // Bold jagged pitch-ink serrated spatial-tear fins (darkCoreMat)
   const darkFinGeoR = trackGeo(
-    buildBladeEdgeRidgeGeo(0.03, 1.20, 0.056, 1, 9, 0.075, 0.015, {
+    buildBladeEdgeRidgeGeo(0.03, 1.20, 0.054, 1, 9, 0.068, 0.015, {
       tipSweepY: 0.055,
-      taperAtTip: 0.36,
+      taperAtTip: 0.38,
     }),
   );
   const darkFinGeoL = trackGeo(
-    buildBladeEdgeRidgeGeo(0.03, 1.20, 0.056, -1, 9, 0.075, 0.015, {
+    buildBladeEdgeRidgeGeo(0.03, 1.20, 0.054, -1, 9, 0.068, 0.015, {
       tipSweepY: 0.055,
-      taperAtTip: 0.36,
+      taperAtTip: 0.38,
     }),
   );
   const darkFinR = new THREE.Mesh(darkFinGeoR, darkCoreMat);
@@ -2285,15 +2360,15 @@ function buildVoidEclipseSlot(ctx: WeaponInfusionBuildCtx): void {
 
   // Razor amethyst-violet outer fracture highlight rims tucked cleanly along the teeth (primaryMat)
   const amethystRimGeoR = trackGeo(
-    buildBladeEdgeRidgeGeo(0.035, 1.202, 0.063, 1, 9, 0.084, 0.0075, {
+    buildBladeEdgeRidgeGeo(0.035, 1.202, 0.059, 1, 9, 0.074, 0.0075, {
       tipSweepY: 0.060,
-      taperAtTip: 0.36,
+      taperAtTip: 0.38,
     }),
   );
   const amethystRimGeoL = trackGeo(
-    buildBladeEdgeRidgeGeo(0.035, 1.202, 0.063, -1, 9, 0.084, 0.0075, {
+    buildBladeEdgeRidgeGeo(0.035, 1.202, 0.059, -1, 9, 0.074, 0.0075, {
       tipSweepY: 0.060,
-      taperAtTip: 0.36,
+      taperAtTip: 0.38,
     }),
   );
   const amethystRimR = new THREE.Mesh(amethystRimGeoR, primaryMat);
@@ -2301,15 +2376,15 @@ function buildVoidEclipseSlot(ctx: WeaponInfusionBuildCtx): void {
 
   // Tarnished eclipse-gold outer fracture glint accents tucked along alternate serrations (secondaryMat)
   const goldRimGeoR = trackGeo(
-    buildBladeEdgeRidgeGeo(0.065, 1.155, 0.062, 1, 5, 0.072, 0.0055, {
+    buildBladeEdgeRidgeGeo(0.065, 1.155, 0.058, 1, 5, 0.066, 0.0055, {
       tipSweepY: 0.052,
-      taperAtTip: 0.38,
+      taperAtTip: 0.40,
     }),
   );
   const goldRimGeoL = trackGeo(
-    buildBladeEdgeRidgeGeo(0.065, 1.155, 0.062, -1, 5, 0.072, 0.0055, {
+    buildBladeEdgeRidgeGeo(0.065, 1.155, 0.058, -1, 5, 0.066, 0.0055, {
       tipSweepY: 0.052,
-      taperAtTip: 0.38,
+      taperAtTip: 0.40,
     }),
   );
   const goldRimR = new THREE.Mesh(goldRimGeoR, secondaryMat);
@@ -2437,16 +2512,16 @@ function animateVoidEclipse(slot: WeaponInfusionSlot, t: number): void {
 
   // Serrated spatial-tear aura breathes outward cleanly & flares under combat swings
   if (tearSheath) {
-    const shearX = 1.0 + 0.045 * Math.sin(t * 3.6 + phase) + 0.11 * swing;
-    const shearZ = 1.0 + 0.06 * Math.cos(t * 4.4 + phase);
+    const shearX = 1.0 + 0.035 * Math.sin(t * 3.6 + phase) + 0.075 * swing;
+    const shearZ = 1.0 + 0.055 * Math.cos(t * 4.4 + phase);
     tearSheath.scale.set(shearX, 1.0, shearZ);
   }
-  const rimJitterR = 1.0 + 0.055 * Math.sin(t * 6.8 + phase) + 0.06 * swing;
-  const rimJitterL = 1.0 + 0.055 * Math.sin(t * 6.8 + phase + Math.PI) + 0.06 * swing;
+  const rimJitterR = 1.0 + 0.04 * Math.sin(t * 6.8 + phase) + 0.04 * swing;
+  const rimJitterL = 1.0 + 0.04 * Math.sin(t * 6.8 + phase + Math.PI) + 0.04 * swing;
   if (amethystRimR) amethystRimR.scale.set(rimJitterR, 1.0, 1.0);
   if (amethystRimL) amethystRimL.scale.set(rimJitterL, 1.0, 1.0);
-  if (goldRimR) goldRimR.scale.set(0.96 + 0.08 * coronaGlint + 0.05 * swing, 1.0, 1.0);
-  if (goldRimL) goldRimL.scale.set(0.96 + 0.08 * (1 - coronaGlint) + 0.05 * swing, 1.0, 1.0);
+  if (goldRimR) goldRimR.scale.set(0.96 + 0.06 * coronaGlint + 0.04 * swing, 1.0, 1.0);
+  if (goldRimL) goldRimL.scale.set(0.96 + 0.06 * (1 - coronaGlint) + 0.04 * swing, 1.0, 1.0);
 
   if (guardRing) {
     const gPulse = 1.0 + 0.022 * breath + 0.03 * swing;
@@ -2461,16 +2536,16 @@ function animateVoidEclipse(slot: WeaponInfusionSlot, t: number): void {
     tipFang.rotation.y = Math.sin(t * 2.4 + phase) * 0.14;
   }
 
-  // 5 Counter-Orbiting Amethyst-Gold Eclipse Rune Slivers
+  // 5 Counter-Orbiting Amethyst-Gold Eclipse Rune Slivers (strictly outside sawtooth sheath across swing [0..1])
   if (slivers) {
     const speedMult = 1.0 + swing * 1.45;
-    const tighten = lerp(1.0, 0.80, swing);
+    const tighten = clamp(lerp(1.0, 0.93, swing), 0.90, 1.0);
     for (let i = 0; i < slivers.length && i < SV_VOID_SLIVERS.length; i++) {
       const def = SV_VOID_SLIVERS[i];
       const sliver = slivers[i];
 
       const angle = def.angle0 + def.dir * (t * def.orbitSpeed * speedMult + phase * 0.45);
-      const rBreath = 1.0 + 0.045 * Math.sin(t * 2.9 + def.phase);
+      const rBreath = 1.0 + 0.04 * Math.sin(t * 2.9 + def.phase);
       const rx = def.rX * tighten * rBreath;
       const rz = def.rZ * tighten * rBreath;
       const bobY = Math.sin(t * def.bobFreq + def.phase) * def.bobAmp * (1.0 - 0.35 * swing);

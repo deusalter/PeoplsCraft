@@ -932,3 +932,170 @@ test('WeaponInfusionVfxView: Zero-Allocation 16-Slot Pooling, setInfusion() + sy
   assert.equal(view.activeCount(), 0, 'activeCount() stays 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children stays empty after post-dispose calls');
 });
+
+// ============================================================================
+// Suite 4 — AX3/AY3 Fit, Clearance & Vertex-Color Regression Audit
+// ============================================================================
+
+test('WeaponInfusionVfxView: Regression Audit (maxVertColor <= 0.96, void_eclipse sliver clearance @ swingSpeed 0.45 & 1.0, ember_edge tip maxY >= 1.24, solid ricasso collars)', () => {
+  const scene = new THREE.Scene();
+  const view = new WeaponInfusionVfxView(scene);
+
+  // 4A. maxVertColor <= 0.96 across all 4 infusions (eliminating frost_rime 1.184 overshoot)
+  for (let i = 0; i < WEAPON_INFUSION_KINDS.length; i++) {
+    const kind = WEAPON_INFUSION_KINDS[i];
+    view.setInfusion(`vcol-${kind}`, kind, i * 2.5, 0, 0, {
+      bladeLen: DEFAULT_BLADE_LEN,
+      swingSpeed: 0.45,
+    });
+  }
+  view.update(0.016, 1.2);
+
+  for (const kind of WEAPON_INFUSION_KINDS) {
+    const slotRoot = findSingleActiveSlot(view, kind);
+    let maxVertColor = 0;
+    slotRoot.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const colAttr = obj.geometry.attributes.color as THREE.BufferAttribute | undefined;
+      if (!colAttr) return;
+      for (let i = 0; i < colAttr.count; i++) {
+        maxVertColor = Math.max(maxVertColor, colAttr.getX(i), colAttr.getY(i), colAttr.getZ(i));
+      }
+    });
+    assert.ok(
+      maxVertColor > 0.05 && maxVertColor <= 0.96,
+      `${kind}: maxVertColor=${maxVertColor.toFixed(4)} must stay strictly in (0.05..0.96]`,
+    );
+  }
+
+  // 4B. Solid ricasso-hugging guard collars on storm_arc & void_eclipse (no wide-gap open tube)
+  for (const [kind, collarName] of [
+    ['storm_arc', 'sv_storm_guardRing'],
+    ['void_eclipse', 'sv_void_guardRing'],
+  ] as const) {
+    const slotRoot = findSingleActiveSlot(view, kind);
+    const collar = slotRoot.getObjectByName(collarName);
+    assert.ok(collar, `${kind}: missing guard collar group "${collarName}"`);
+    let minInnerAbsX = Infinity;
+    let minInnerAbsZ = Infinity;
+    collar.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const pos = obj.geometry.attributes.position as THREE.BufferAttribute | undefined;
+      if (!pos) return;
+      for (let i = 0; i < pos.count; i++) {
+        const ax = Math.abs(pos.getX(i));
+        const az = Math.abs(pos.getZ(i));
+        if (ax > 0.04 && az < 0.01) minInnerAbsX = Math.min(minInnerAbsX, ax);
+        if (az > 0.015 && ax < 0.01) minInnerAbsZ = Math.min(minInnerAbsZ, az);
+      }
+    });
+    assert.ok(
+      minInnerAbsX <= 0.060 && minInnerAbsZ <= 0.026,
+      `${kind}: guard collar must hug ricasso solidly (innerAbsX=${minInnerAbsX.toFixed(4)}, innerAbsZ=${minInnerAbsZ.toFixed(4)})`,
+    );
+  }
+
+  // 4C. void_eclipse orbiting rune slivers maintain strictly positive radial clearance outside
+  //     the spatial-tear sawtooth sheath at swingSpeed = 0.45 and 1.0 across a full orbit sweep
+  const vTmp = new THREE.Vector3();
+  for (const swingSpeed of [0.45, 1.0]) {
+    view.clear();
+    view.setInfusion('void-clearance', 'void_eclipse', 0, 0, 0, {
+      bladeLen: DEFAULT_BLADE_LEN,
+      swingSpeed,
+    });
+    const slotRoot = findSingleActiveSlot(view, 'void_eclipse');
+    const tearSheath = slotRoot.getObjectByName('sv_void_tearSheath');
+    assert.ok(tearSheath, 'void_eclipse: missing sv_void_tearSheath');
+
+    const slivers: THREE.Object3D[] = [];
+    for (let i = 0; i < 5; i++) {
+      const sliver = slotRoot.getObjectByName(`sv_void_sliver_${i}`);
+      assert.ok(sliver, `void_eclipse: missing sv_void_sliver_${i}`);
+      slivers.push(sliver);
+    }
+
+    const sheathMeshes = collectMeshes(tearSheath);
+    let worstClearance = Infinity;
+
+    for (let step = 0; step <= 80; step++) {
+      const t = +(step * 0.05).toFixed(4);
+      view.update(0.05, t);
+      slotRoot.updateMatrixWorld(true);
+
+      // Collect all world-space sheath vertices for exact per-Y-slice tooth envelope
+      const sheathPts: Array<[number, number, number]> = [];
+      for (const mesh of sheathMeshes) {
+        const pos = mesh.geometry.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < pos.count; i++) {
+          vTmp.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+          sheathPts.push([vTmp.x, vTmp.y, vTmp.z]);
+        }
+      }
+
+      for (let s = 0; s < slivers.length; s++) {
+        const sliver = slivers[s];
+        const sliverBox = computeVisibleWorldBox3(sliver);
+        const yLo = sliverBox.min.y - 0.02;
+        const yHi = sliverBox.max.y + 0.02;
+
+        let sliceMaxAbsX = 0;
+        let sliceMaxAbsZ = 0;
+        for (let p = 0; p < sheathPts.length; p++) {
+          const [px, py, pz] = sheathPts[p];
+          if (py >= yLo && py <= yHi) {
+            const ax = Math.abs(px);
+            const az = Math.abs(pz);
+            if (ax > sliceMaxAbsX) sliceMaxAbsX = ax;
+            if (az > sliceMaxAbsZ) sliceMaxAbsZ = az;
+          }
+        }
+
+        // Exact Euclidean XZ clearance from every sliver vertex to the sheath slice's XZ AABB
+        const sliverMeshes = collectMeshes(sliver);
+        for (const mesh of sliverMeshes) {
+          const pos = mesh.geometry.attributes.position as THREE.BufferAttribute;
+          for (let i = 0; i < pos.count; i++) {
+            vTmp.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+            const dx = Math.max(0, Math.abs(vTmp.x) - sliceMaxAbsX);
+            const dz = Math.max(0, Math.abs(vTmp.z) - sliceMaxAbsZ);
+            const clearance = Math.hypot(dx, dz);
+            if (clearance < worstClearance) worstClearance = clearance;
+            assert.ok(
+              clearance > 0,
+              `void_eclipse (swingSpeed=${swingSpeed}, t=${t}): sliver_${s} collided with spatial-tear sheath `
+              + `(vert=(${vTmp.x.toFixed(4)}, ${vTmp.y.toFixed(4)}, ${vTmp.z.toFixed(4)}), `
+              + `sheathSliceMax=(${sliceMaxAbsX.toFixed(4)}, ${sliceMaxAbsZ.toFixed(4)}), clearance=${clearance.toFixed(4)})`,
+            );
+          }
+        }
+      }
+    }
+
+    assert.ok(
+      worstClearance > 0.004,
+      `void_eclipse (swingSpeed=${swingSpeed}): minimum sliver-to-sheath radial clearance (${worstClearance.toFixed(4)}m) must be > 0.004m`,
+    );
+  }
+
+  // 4D. ember_edge cleanly crowns the 1.2m blade tip with maxY >= 1.24 across idle & combat surge
+  for (const swingSpeed of [0.0, 0.45, 1.0]) {
+    view.clear();
+    view.setInfusion('ember-tip', 'ember_edge', 0, 0, 0, {
+      bladeLen: DEFAULT_BLADE_LEN,
+      swingSpeed,
+    });
+    const slotRoot = findSingleActiveSlot(view, 'ember_edge');
+    for (const t of [0.0, 0.35, 0.8, 1.2, 1.65, 2.0]) {
+      view.update(0.05, t);
+      const box = computeVisibleWorldBox3(slotRoot);
+      assert.ok(
+        box.max.y >= 1.24 && box.max.y <= 1.48,
+        `ember_edge (swingSpeed=${swingSpeed}, t=${t}): maxY=${box.max.y.toFixed(4)}m must cleanly crown the 1.2m blade tip ([1.24..1.48]m)`,
+      );
+    }
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});

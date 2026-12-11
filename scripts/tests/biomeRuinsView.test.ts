@@ -1428,3 +1428,347 @@ test('BiomeRuinsView meets 120-frame budget across 8 active ruins (< 300ms), res
   assert.deepEqual([...view.getActiveIds()], [], 'post-dispose calls must keep getActiveIds() empty');
   assert.equal(view.group.parent, null, 'post-dispose calls must not re-attach group to scene');
 });
+
+// ----------------------------------------------------------------------------
+// 9. P1/P2 Geometry & Mechanical Alignment Regressions (AX2 Visual Audit Fixes)
+// ----------------------------------------------------------------------------
+
+test('sunstone_aqueduct_arch keystone sun-disc medallion has zero cornice or gold-trim obstruction in |x| <= 0.30, y = 3.65..3.93, z >= 0.49', () => {
+  const groundY = 64.0;
+  const view = new BiomeRuinsView();
+  view.setRuin(makeRuin('sunstone-medallion-clear', 'sunstone_aqueduct_arch', 0, groundY, 0));
+  view.update(1 / 60, 0.5);
+  view.group.updateMatrixWorld(true);
+
+  let staticMesh: THREE.Mesh | null = null;
+  let inlayMesh: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'sunstoneArchStatic') staticMesh = obj;
+    if (obj.name === 'sunstoneKeystoneSunInlay') inlayMesh = obj;
+  });
+
+  assert.ok(staticMesh, 'sunstoneArchStatic mesh must be visible');
+  assert.ok(inlayMesh, 'sunstoneKeystoneSunInlay mesh must be visible');
+
+  // 1. Verify no horizontal cornice or gold-trim bar triangle spans into |x| <= 0.30, y = 3.65..3.93, z >= 0.49
+  const pos = (staticMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i += 3) {
+    const x0 = pos.getX(i), y0 = pos.getY(i), z0 = pos.getZ(i);
+    const x1 = pos.getX(i + 1), y1 = pos.getY(i + 1), z1 = pos.getZ(i + 1);
+    const x2 = pos.getX(i + 2), y2 = pos.getY(i + 2), z2 = pos.getZ(i + 2);
+    const minX = Math.min(x0, x1, x2);
+    const maxX = Math.max(x0, x1, x2);
+    const minY = Math.min(y0, y1, y2);
+    const maxY = Math.max(y0, y1, y2);
+    const maxZ = Math.max(z0, z1, z2);
+    const minZ = Math.min(z0, z1, z2);
+
+    const overlapsX = maxX >= -0.3 && minX <= 0.3;
+    const overlapsY = maxY >= 3.65 && minY <= 3.93;
+    const isProudFrontOrBack = maxZ >= 0.49 || minZ <= -0.49;
+    if (overlapsX && overlapsY && isProudFrontOrBack) {
+      const spanX = maxX - minX;
+      assert.ok(
+        spanX <= 0.35,
+        `sunstoneArchStatic has wide horizontal cornice/trim triangle (spanX=${spanX.toFixed(3)}, x=[${minX.toFixed(3)},${maxX.toFixed(3)}], y=[${minY.toFixed(3)},${maxY.toFixed(3)}], z=[${minZ.toFixed(3)},${maxZ.toFixed(3)}]) obstructing keystone medallion`,
+      );
+      assert.ok(
+        maxZ <= 0.525 && minZ >= -0.525,
+        `sunstoneArchStatic has proud bar protruding past medallion bezel (z=[${minZ.toFixed(3)},${maxZ.toFixed(3)}]) inside keystone medallion zone`,
+      );
+    }
+  }
+
+  // 2. Raycast front (+Z -> -Z) and rear (-Z -> +Z) across the glowing sun-disc face:
+  //    every ray must hit `sunstoneKeystoneSunInlay` first with zero obstruction from `sunstoneArchStatic`
+  const raycaster = new THREE.Raycaster();
+  const origin = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const targets: THREE.Object3D[] = [staticMesh, inlayMesh];
+  let raysTested = 0;
+
+  for (const zSign of [1, -1]) {
+    dir.set(0, 0, -zSign);
+    for (let ix = -2; ix <= 2; ix++) {
+      for (let iy = -2; iy <= 2; iy++) {
+        const rx = ix * 0.045;
+        const ry = 3.79 + iy * 0.045;
+        if (Math.hypot(rx, ry - 3.79) > 0.115) continue;
+        origin.set(rx, groundY + ry, zSign * 2.0);
+        raycaster.set(origin, dir);
+        const hits = raycaster.intersectObjects(targets, false);
+        assert.ok(hits.length > 0, `ray at (${rx.toFixed(3)}, ${ry.toFixed(3)}, zSign=${zSign}) must hit sun-disc`);
+        assert.equal(
+          hits[0].object.name,
+          'sunstoneKeystoneSunInlay',
+          `keystone sun-disc ray at (${rx.toFixed(3)}, ${ry.toFixed(3)}, zSign=${zSign}) was obstructed by ${hits[0].object.name} at z=${hits[0].point.z.toFixed(3)}`,
+        );
+        raysTested++;
+      }
+    }
+  }
+  assert.ok(raysTested >= 20, `expected >= 20 medallion clearance rays tested (got ${raysTested})`);
+
+  view.dispose();
+});
+
+test('glacial_observatory_dome rib straps align perpendicular (-pitch) and outer meridian ring stays mechanically coupled to x = ±0.97 gimbal bearings during animation', () => {
+  const groundY = 64.0;
+  const view = new BiomeRuinsView();
+  view.setRuin(makeRuin('glacial-gimbal-audit', 'glacial_observatory_dome', 0, groundY, 0, { resonance: 1 }));
+  view.update(1 / 60, 0.2);
+  view.group.updateMatrixWorld(true);
+
+  let staticMesh: THREE.Mesh | null = null;
+  let meridianPivot: THREE.Object3D | null = null;
+  let eclipticPivot: THREE.Object3D | null = null;
+  let lensPivot: THREE.Object3D | null = null;
+  view.group.traverse((obj) => {
+    if (!isEffectivelyVisible(obj, view.group)) return;
+    if (obj instanceof THREE.Mesh && obj.name === 'glacialObservatoryStatic') staticMesh = obj;
+    if (obj.name === 'meridianRingPivot') meridianPivot = obj;
+    if (obj.name === 'eclipticRingPivot') eclipticPivot = obj;
+    if (obj.name === 'astralLensPivot') lensPivot = obj;
+  });
+
+  assert.ok(staticMesh, 'glacialObservatoryStatic mesh must be visible');
+  assert.ok(meridianPivot, 'meridianRingPivot must exist and be visible');
+  assert.ok(eclipticPivot, 'eclipticRingPivot must exist and be visible');
+  assert.ok(lensPivot, 'astralLensPivot must exist and be visible');
+  assert.equal(
+    (eclipticPivot as THREE.Object3D).parent,
+    meridianPivot,
+    'eclipticRingPivot must be nested inside meridianRingPivot for true two-axis gimbal coupling',
+  );
+
+  // 1. Verify all 10 brass dome-rib straps are oriented perpendicular (-pitch) to their inward-curving ribs
+  const pos = (staticMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  const nrm = (staticMesh as THREE.Mesh).geometry.attributes.normal as THREE.BufferAttribute;
+  const ribCfgs = [
+    { az: Math.PI * 0.24, maxT: 0.62, tall: false },
+    { az: Math.PI * 0.74, maxT: 0.96, tall: true },
+    { az: Math.PI * 1.26, maxT: 0.96, tall: true },
+    { az: Math.PI * 1.76, maxT: 0.56, tall: false },
+  ];
+  let strapsVerified = 0;
+
+  for (const cfg of ribCfgs) {
+    const sa = Math.sin(cfg.az);
+    const ca = Math.cos(cfg.az);
+    const segs = cfg.tall ? 12 : 8;
+    const ribPts: [number, number, number][] = [];
+    for (let i = 0; i <= segs; i++) {
+      const u = (i / segs) * cfg.maxT;
+      const theta = u * (Math.PI * 0.44);
+      const rad = 1.46 + (0.42 - 1.46) * Math.pow(Math.sin(theta), 1.08);
+      const y = 1.38 + Math.sin(theta) * 2.94;
+      ribPts.push([sa * rad, y, ca * rad]);
+    }
+    const strapFracs = cfg.tall ? [0.22, 0.52, 0.8] : [0.35, 0.78];
+    for (const sf of strapFracs) {
+      const idxF = Math.min(segs - 1, Math.floor(sf * segs));
+      const pA = ribPts[idxF];
+      const pB = ribPts[Math.min(segs, idxF + 1)];
+      const mx = (pA[0] + pB[0]) * 0.5;
+      const my = (pA[1] + pB[1]) * 0.5;
+      const mz = (pA[2] + pB[2]) * 0.5;
+      const tLen = Math.hypot(pB[0] - pA[0], pB[1] - pA[1], pB[2] - pA[2]);
+      const tx = (pB[0] - pA[0]) / tLen;
+      const ty = (pB[1] - pA[1]) / tLen;
+      const tz = (pB[2] - pA[2]) / tLen;
+      // Inverted (+pitch) tangent would point outward instead of inward
+      const invTx = -tx;
+      const invTy = ty;
+      const invTz = -tz;
+
+      let alignedCapVerts = 0;
+      let invertedCapVerts = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const dx = pos.getX(i) - mx;
+        const dy = pos.getY(i) - my;
+        const dz = pos.getZ(i) - mz;
+        if (dx * dx + dy * dy + dz * dz > 0.24 * 0.24) continue;
+        const nx = nrm.getX(i);
+        const ny = nrm.getY(i);
+        const nz = nrm.getZ(i);
+        if (ny <= 0.5) continue;
+        const dotCorrect = nx * tx + ny * ty + nz * tz;
+        const dotWrong = nx * invTx + ny * invTy + nz * invTz;
+        if (dotCorrect > 0.992) alignedCapVerts++;
+        if (dotWrong > 0.992 && dotCorrect < 0.96) invertedCapVerts++;
+      }
+
+      assert.ok(
+        alignedCapVerts >= 6,
+        `glacial dome strap at az=${cfg.az.toFixed(2)}, frac=${sf} must have >= 6 cap vertices aligned perpendicular (-pitch) with rib tangent (got ${alignedCapVerts})`,
+      );
+      assert.equal(
+        invertedCapVerts,
+        0,
+        `glacial dome strap at az=${cfg.az.toFixed(2)}, frac=${sf} must have ZERO inverted (+pitch) cap vertices (got ${invertedCapVerts})`,
+      );
+      strapsVerified++;
+    }
+  }
+  assert.equal(strapsVerified, 10, 'all 10 glacial observatory dome-rib brass straps must be audited');
+
+  // 2. Verify outer meridian ring stays mechanically coupled to fixed horizontal bearings at x = ±0.97, y = 2.25
+  //    while inner ecliptic ring & cryo-lens spin freely on Y inside it
+  const leftAnchor = new THREE.Vector3();
+  const rightAnchor = new THREE.Vector3();
+  const meridianObj = meridianPivot as THREE.Object3D;
+  const eclipticObj = eclipticPivot as THREE.Object3D;
+  const lensObj = lensPivot as THREE.Object3D;
+
+  let minMeridianX = Infinity;
+  let maxMeridianX = -Infinity;
+  const initialEclipticY = eclipticObj.rotation.y;
+  const initialLensY = lensObj.rotation.y;
+
+  for (let step = 1; step <= 24; step++) {
+    view.update(0.15, 0.2 + step * 0.15, 0, groundY, 0);
+    view.group.updateMatrixWorld(true);
+
+    assert.ok(
+      Math.abs(meridianObj.rotation.y) < 1e-6 && Math.abs(meridianObj.rotation.z) < 1e-6,
+      `meridianRingPivot must rock strictly on horizontal gimbal X-axis (got rotY=${meridianObj.rotation.y}, rotZ=${meridianObj.rotation.z})`,
+    );
+    minMeridianX = Math.min(minMeridianX, meridianObj.rotation.x);
+    maxMeridianX = Math.max(maxMeridianX, meridianObj.rotation.x);
+
+    leftAnchor.set(-0.97, 0, 0).applyMatrix4(meridianObj.matrixWorld);
+    rightAnchor.set(0.97, 0, 0).applyMatrix4(meridianObj.matrixWorld);
+
+    assert.ok(
+      Math.hypot(leftAnchor.x + 0.97, leftAnchor.y - (groundY + 2.25), leftAnchor.z) < 1e-5,
+      `left gimbal trunnion drifted from fixed bearing (-0.97, ${groundY + 2.25}, 0): got (${leftAnchor.x.toFixed(4)}, ${leftAnchor.y.toFixed(4)}, ${leftAnchor.z.toFixed(4)})`,
+    );
+    assert.ok(
+      Math.hypot(rightAnchor.x - 0.97, rightAnchor.y - (groundY + 2.25), rightAnchor.z) < 1e-5,
+      `right gimbal trunnion drifted from fixed bearing (+0.97, ${groundY + 2.25}, 0): got (${rightAnchor.x.toFixed(4)}, ${rightAnchor.y.toFixed(4)}, ${rightAnchor.z.toFixed(4)})`,
+    );
+  }
+
+  assert.ok(
+    maxMeridianX - minMeridianX > 0.08,
+    `outer meridian ring must rock visibly on its X gimbal axis (span=${(maxMeridianX - minMeridianX).toFixed(4)})`,
+  );
+  assert.ok(
+    Math.abs(eclipticObj.rotation.y - initialEclipticY) > 1.0,
+    `inner ecliptic ring must spin freely on Y inside outer meridian ring (deltaY=${Math.abs(eclipticObj.rotation.y - initialEclipticY).toFixed(4)})`,
+  );
+  assert.ok(
+    Math.abs(lensObj.rotation.y - initialLensY) > 1.0,
+    `cryo astral lens must spin freely on Y inside the armillary rings (deltaY=${Math.abs(lensObj.rotation.y - initialLensY).toFixed(4)})`,
+  );
+
+  view.dispose();
+});
+
+test('basalt_forge_monolith brow magma crack is seated flush on basalt lintel face (z <= 0.725, embedded into z = 0.70 face) with branching hairline forks', () => {
+  const view = new BiomeRuinsView();
+  view.setRuin(makeRuin('basalt-brow-flush', 'basalt_forge_monolith', 0, 64.0, 0));
+  view.update(1 / 60, 0.5);
+  view.group.updateMatrixWorld(true);
+
+  let veinsMesh: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && isEffectivelyVisible(obj, view.group) && obj.name === 'basaltForgeMagmaVeins') {
+      veinsMesh = obj;
+    }
+  });
+  assert.ok(veinsMesh, 'basaltForgeMagmaVeins mesh must be visible');
+
+  const pos = (veinsMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  let browVertCount = 0;
+  let minBrowZ = Infinity;
+  let maxBrowZ = -Infinity;
+  let minBrowY = Infinity;
+  let maxBrowY = -Infinity;
+
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i);
+    if (z <= 0.55) continue; // flank veins have z <= 0.52, rear spine z <= -0.66
+    const y = pos.getY(i);
+    browVertCount++;
+    if (z < minBrowZ) minBrowZ = z;
+    if (z > maxBrowZ) maxBrowZ = z;
+    if (y < minBrowY) minBrowY = y;
+    if (y > maxBrowY) maxBrowY = y;
+
+    assert.ok(
+      z <= 0.725,
+      `basalt_forge_monolith brow magma crack vertex #${i} floats too far off lintel face z=0.70 (z=${z.toFixed(4)} > 0.725)`,
+    );
+  }
+
+  assert.ok(
+    browVertCount >= 120,
+    `basalt_forge_monolith brow magma crack + branching hairline forks must have rich sculpted vertex count (got ${browVertCount})`,
+  );
+  assert.ok(
+    minBrowZ < 0.7,
+    `basalt_forge_monolith brow magma crack must embed solidly into basalt lintel face z=0.70 (minBrowZ=${minBrowZ.toFixed(4)})`,
+  );
+  assert.ok(
+    maxBrowZ >= 0.708 && maxBrowZ <= 0.725,
+    `basalt_forge_monolith brow magma crack must sit flush/slightly proud in [0.708, 0.725] (maxBrowZ=${maxBrowZ.toFixed(4)})`,
+  );
+  assert.ok(
+    minBrowY >= 2.72 && maxBrowY <= 3.18,
+    `basalt_forge_monolith brow magma crack & forks must sit across lintel face y=[2.72, 3.18] (got [${minBrowY.toFixed(3)}, ${maxBrowY.toFixed(3)}])`,
+  );
+
+  view.dispose();
+});
+
+test('void_spire_obelisk circular golden eclipse bands clear chamfered obsidian corners on all 3 tiers', () => {
+  const view = new BiomeRuinsView();
+  view.setRuin(makeRuin('void-band-clearance', 'void_spire_obelisk', 0, 64.0, 0));
+  view.update(1 / 60, 0.5);
+  view.group.updateMatrixWorld(true);
+
+  const tierMeshes = new Map<string, THREE.Mesh>();
+  view.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && isEffectivelyVisible(obj, view.group)) {
+      if (
+        obj.name === 'voidTier1Body' ||
+        obj.name === 'voidTier2Body' ||
+        obj.name === 'voidTier3Apex'
+      ) {
+        tierMeshes.set(obj.name, obj);
+      }
+    }
+  });
+
+  // Verify each golden eclipse band's outer radial span clears the chamfered obsidian corner radius
+  // at that band's local Y elevation (flat-facet outer R > corner R + 0.03m)
+  const checks: readonly { meshName: string; bandY: number; cornerR: number }[] = [
+    { meshName: 'voidTier1Body', bandY: -0.34, cornerR: 0.567 },
+    { meshName: 'voidTier1Body', bandY: 0.38, cornerR: 0.498 },
+    { meshName: 'voidTier2Body', bandY: -0.3, cornerR: 0.438 },
+    { meshName: 'voidTier2Body', bandY: 0.34, cornerR: 0.362 },
+    { meshName: 'voidTier3Apex', bandY: -0.42, cornerR: 0.323 },
+    { meshName: 'voidTier3Apex', bandY: 0.18, cornerR: 0.227 },
+  ];
+
+  for (const ck of checks) {
+    const mesh = tierMeshes.get(ck.meshName);
+    assert.ok(mesh, `expected ${ck.meshName} to be visible`);
+    const pos = mesh.geometry.attributes.position as THREE.BufferAttribute;
+    let maxBandR = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getY(i) - ck.bandY) > 0.03) continue;
+      const r = Math.hypot(pos.getX(i), pos.getZ(i));
+      if (r > maxBandR) maxBandR = r;
+    }
+    const flatFacetOuterR = maxBandR * Math.cos(Math.PI / 16);
+    assert.ok(
+      flatFacetOuterR > ck.cornerR + 0.03,
+      `${ck.meshName} eclipse band at y=${ck.bandY} must clear chamfered corner R=${ck.cornerR.toFixed(3)} (flatFacetOuterR=${flatFacetOuterR.toFixed(4)})`,
+    );
+  }
+
+  view.dispose();
+});

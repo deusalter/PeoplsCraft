@@ -96,7 +96,7 @@ export const BIOME_RUIN_SPECS: Readonly<Record<BiomeRuinKind, BiomeRuinSpec>> = 
     biomeTheme: 'Sunlit Travertine & Terraced Valley',
     footprintRadius: 2.25,
     approxWidth: 4.1,
-    approxHeight: 4.35,
+    approxHeight: 4.57,
     maxHdr: 1.72,
   },
   glacial_observatory_dome: {
@@ -1992,30 +1992,36 @@ function buildSunstoneArchGeos(): SunstoneArchGeos {
     inlayParts.push(bakeLuminousGeo(sunDisc, [1.0, 0.84, 0.36], [0.76, 0.48, 0.14]));
   }
 
-  // 4. Weathered Broken Aqueduct Entablature & Open Shallow Water-Channel Trough (y = 3.65..4.35m)
-  // Left & right spandrel ashlar masonry fills supporting the aqueduct deck
-  placeTonePart(parts, buildRawChamferedBeam(0.96, 1.32, 0.82, 0.045), TONE.travertine, -1.46, 2.48, 0);
-  placeTonePart(parts, buildRawChamferedBeam(0.76, 0.72, 0.8, 0.04), TONE.travertineWarm, -0.82, 3.12, 0);
-  placeTonePart(parts, buildRawChamferedBeam(0.96, 1.24, 0.82, 0.045), TONE.travertine, 1.46, 2.48, 0);
-  placeTonePart(parts, buildRawChamferedBeam(0.7, 0.64, 0.8, 0.04), TONE.travertineShadow, 0.84, 3.12, 0);
+  // 4. Weathered Broken Aqueduct Entablature & Open Shallow Water-Channel Trough (y = 3.96..4.57m)
+  // Left & right spandrel ashlar masonry fills supporting the raised aqueduct deck (|x| >= 0.44, |z| <= 0.41)
+  placeTonePart(parts, buildRawChamferedBeam(0.96, 1.52, 0.82, 0.045), TONE.travertine, -1.46, 2.48, 0);
+  placeTonePart(parts, buildRawChamferedBeam(0.76, 0.88, 0.8, 0.04), TONE.travertineWarm, -0.82, 3.12, 0);
+  placeTonePart(parts, buildRawChamferedBeam(0.96, 1.5, 0.82, 0.045), TONE.travertine, 1.46, 2.48, 0);
+  placeTonePart(parts, buildRawChamferedBeam(0.7, 0.86, 0.8, 0.04), TONE.travertineShadow, 0.84, 3.12, 0);
 
-  // Horizontal aqueduct cornice deck slab (broken asymmetrically on right)
-  placeTonePart(parts, buildRawChamferedBeam(3.68, 0.18, 1.04, 0.042), TONE.travertineWarm, -0.14, 3.74, 0);
-  // Proud gold solar trim strip along entablature front & rear
-  placeTonePart(parts, buildRawChamferedBeam(3.52, 0.065, 1.08, 0.016), TONE.sunGoldDark, -0.14, 3.79, 0);
+  // Raised aqueduct cornice deck (y = 3.96..4.14m, +0.22m above keystone sun-disc medallion at y = 3.79m).
+  // Recessed core bridge spans behind the projecting keystone (z = ±0.43), while the proud cornice
+  // overhang (z = ±0.52) and gold solar trim bar (z = ±0.54) split cleanly on either side (|x| >= 0.37)
+  // so the keystone and glowing sun-disc medallion + rays sit 100% unobstructed and proud.
+  placeTonePart(parts, buildRawChamferedBeam(0.88, 0.18, 0.86, 0.036), TONE.travertineWarm, 0, 3.96, 0);
+  placeTonePart(parts, buildRawChamferedBeam(1.61, 0.18, 1.04, 0.042), TONE.travertineWarm, -1.175, 3.96, 0);
+  placeTonePart(parts, buildRawChamferedBeam(1.33, 0.18, 1.04, 0.042), TONE.travertineWarm, 1.035, 3.96, 0);
+  // Split proud gold solar trim strips flanking the keystone (|x| >= 0.38)
+  placeTonePart(parts, buildRawChamferedBeam(1.52, 0.065, 1.08, 0.016), TONE.sunGoldDark, -1.14, 4.01, 0);
+  placeTonePart(parts, buildRawChamferedBeam(1.24, 0.065, 1.08, 0.016), TONE.sunGoldDark, 1.0, 4.01, 0);
 
-  // Open shallow water-channel trough floor (y = 3.90..3.98m) with aqueduct patina
-  placeTonePart(parts, buildRawChamferedBeam(3.38, 0.06, 0.52, 0.014), TONE.aqueductPatina, -0.18, 3.91, 0);
+  // Open shallow water-channel trough floor (y = 4.13..4.19m) with aqueduct patina
+  placeTonePart(parts, buildRawChamferedBeam(3.38, 0.06, 0.52, 0.014), TONE.aqueductPatina, -0.18, 4.13, 0);
 
   // Front & rear aqueduct channel parapet curb walls (leaving open trough down the center!)
-  // Left intact high parapet (reaches y = 4.35m)
+  // Left intact high parapet (reaches y = 4.57m)
   for (let zSign = -1; zSign <= 1; zSign += 2) {
     placeTonePart(
       parts,
       buildRawChamferedBeam(1.88, 0.43, 0.18, 0.032),
       TONE.travertine,
       -1.02,
-      3.92,
+      4.14,
       zSign * 0.35,
     );
     // Center weathered mid-parapet tooth
@@ -2024,7 +2030,7 @@ function buildSunstoneArchGeos(): SunstoneArchGeos {
       buildRawChamferedBeam(0.86, 0.32, 0.18, 0.03),
       TONE.travertineWarm,
       0.34,
-      3.92,
+      4.14,
       zSign * 0.35,
     );
     // Right broken stepped parapet end (dramatic asymmetric ruin profile)
@@ -2033,7 +2039,7 @@ function buildSunstoneArchGeos(): SunstoneArchGeos {
       buildRawChamferedBeam(0.72, 0.21, 0.18, 0.028),
       TONE.travertineShadow,
       1.18,
-      3.92,
+      4.14,
       zSign * 0.35,
     );
   }
@@ -2041,9 +2047,9 @@ function buildSunstoneArchGeos(): SunstoneArchGeos {
   // Static mossy ivy crown roots clinging cleanly across left & right haunches (anchoring hanging pivots)
   for (let side = -1; side <= 1; side += 2) {
     const anchorPts: [number, number, number][] = [
-      [side * 1.48, 3.78, 0.44],
-      [side * 1.32, 3.56, 0.48],
-      [side * 1.12, 3.32, 0.48],
+      [side * 1.48, 3.96, 0.44],
+      [side * 1.32, 3.64, 0.48],
+      [side * 1.12, 3.34, 0.48],
       [side * 1.06, 3.16, 0.46],
     ];
     placeTonePart(
@@ -2097,6 +2103,7 @@ function buildSunstoneArchGeos(): SunstoneArchGeos {
 interface GlacialObservatoryGeos {
   staticMesh: THREE.BufferGeometry;
   meridianRing: THREE.BufferGeometry;
+  eclipticRing: THREE.BufferGeometry;
   astralLensCore: THREE.BufferGeometry;
   astralLensShell: THREE.BufferGeometry;
 }
@@ -2252,6 +2259,8 @@ function buildGlacialObservatoryGeos(): GlacialObservatoryGeos {
       const my = (pA[1] + pB[1]) * 0.5;
       const mz = (pA[2] + pB[2]) * 0.5;
       const pitch = Math.atan2(Math.hypot(pB[0] - pA[0], pB[2] - pA[2]), pB[1] - pA[1]);
+      // Negative X pitch tilts local +Y inward (-Z before Y-azimuth rotation) to align
+      // perpendicular around the inward-curving dome rib tangent under 'YXZ' Euler order.
       placeTonePart(
         parts,
         buildRawChamferedBeam(0.36, 0.1, 0.38, 0.02),
@@ -2259,7 +2268,7 @@ function buildGlacialObservatoryGeos(): GlacialObservatoryGeos {
         mx,
         my,
         mz,
-        pitch,
+        -pitch,
         cfg.az,
         0,
       );
@@ -2399,11 +2408,12 @@ function buildGlacialObservatoryGeos(): GlacialObservatoryGeos {
     );
   }
 
-  // 4. Tilted Gilded-Brass & Cryo-Glass Meridian Armillary Ring (`meridianRingPivot`, centered at 0,0,0)
-  const ringParts: THREE.BufferGeometry[] = [];
+  // 4. Outer Gilded-Brass Meridian Gimbal Ring (`meridianRingPivot`, centered at 0,0,0)
+  //    Pinned to the fixed horizontal cradle bearings at x = ±0.97, y = 2.25; rocks on X-axis only.
+  const meridianParts: THREE.BufferGeometry[] = [];
   // Primary outer beveled gilded-brass meridian ring (r = 0.88m, vertical XY plane)
   placeTonePart(
-    ringParts,
+    meridianParts,
     buildRawFacetedRing(0.88, 0.048, 6, 32, 1.25),
     TONE.gildedBrass,
     0,
@@ -2413,9 +2423,66 @@ function buildGlacialObservatoryGeos(): GlacialObservatoryGeos {
     0,
     0,
   );
-  // Secondary tilted cryo-glass / brass ecliptic band (r = 0.74m)
+  // Twin horizontal gimbal trunnion axles seating into the fixed bearings at x = ±0.97
+  for (let side = -1; side <= 1; side += 2) {
+    placeTonePart(
+      meridianParts,
+      buildRawTurnedLoft(
+        [
+          { y: -0.055, rx: 0.038 },
+          { y: 0.055, rx: 0.038 },
+        ],
+        8,
+      ),
+      TONE.antiqueBrass,
+      side * 0.935,
+      0,
+      0,
+      0,
+      0,
+      Math.PI * 0.5,
+    );
+  }
+  // Twin polar inner-gimbal journal collars at y = ±0.805 cradling the spinning inner ecliptic ring
+  for (let ySign = -1; ySign <= 1; ySign += 2) {
+    placeTonePart(
+      meridianParts,
+      buildRawTurnedLoft(
+        [
+          { y: -0.045, rx: 0.046 },
+          { y: 0.045, rx: 0.046 },
+        ],
+        8,
+      ),
+      TONE.gildedBrass,
+      0,
+      ySign * 0.805,
+      0,
+    );
+  }
+  // 6 outward gilded-brass astrolabe finials around the outer meridian rim (leaving x = ±0.97 clear for bearings)
+  for (let p = 0; p < 8; p++) {
+    if (p === 0 || p === 4) continue;
+    const a = (p / 8) * TAU;
+    const isMajor = p % 2 === 0;
+    placeTonePart(
+      meridianParts,
+      buildRawCrystalSpire(isMajor ? 0.032 : 0.022, isMajor ? 0.055 : 0.035, isMajor ? 0.075 : 0.048, 4),
+      isMajor ? TONE.gildedBrass : TONE.antiqueBrass,
+      Math.cos(a) * 0.91,
+      Math.sin(a) * 0.91,
+      0,
+      0,
+      0,
+      a - Math.PI * 0.5,
+    );
+  }
+
+  // 4b. Inner Spinning Cryo-Glass & Brass Ecliptic Ring (`eclipticRingPivot`, child of meridianRingPivot)
+  const eclipticParts: THREE.BufferGeometry[] = [];
+  // Secondary tilted cryo-glass / brass ecliptic band (r = 0.74m, clears outer ring innerR = 0.832m)
   placeTonePart(
-    ringParts,
+    eclipticParts,
     buildRawFacetedRing(0.74, 0.032, 6, 28, 1.3),
     TONE.glacialIce,
     0,
@@ -2427,7 +2494,7 @@ function buildGlacialObservatoryGeos(): GlacialObservatoryGeos {
   );
   // Inner antique-brass equatorial calibration ring (r = 0.68m)
   placeTonePart(
-    ringParts,
+    eclipticParts,
     buildRawFacetedRing(0.68, 0.024, 6, 24, 1.0),
     TONE.antiqueBrass,
     0,
@@ -2437,20 +2504,21 @@ function buildGlacialObservatoryGeos(): GlacialObservatoryGeos {
     0,
     -0.28,
   );
-  // 8 astrolabe pointer studs & polar mounting finials around the outer meridian ring
-  for (let p = 0; p < 8; p++) {
-    const a = (p / 8) * TAU;
-    const isMajor = p % 2 === 0;
+  // Twin vertical polar gimbal spindles engaging into the meridian ring's polar bearings at y = ±0.805
+  for (let ySign = -1; ySign <= 1; ySign += 2) {
     placeTonePart(
-      ringParts,
-      buildRawCrystalSpire(isMajor ? 0.034 : 0.022, isMajor ? 0.07 : 0.04, isMajor ? 0.09 : 0.05, 4),
-      isMajor ? TONE.gildedBrass : TONE.antiqueBrass,
-      Math.cos(a) * 0.84,
-      Math.sin(a) * 0.84,
+      eclipticParts,
+      buildRawTurnedLoft(
+        [
+          { y: -0.05, rx: 0.024 },
+          { y: 0.05, rx: 0.024 },
+        ],
+        8,
+      ),
+      TONE.antiqueBrass,
       0,
+      ySign * 0.76,
       0,
-      0,
-      a + Math.PI * 0.5,
     );
   }
 
@@ -2465,7 +2533,8 @@ function buildGlacialObservatoryGeos(): GlacialObservatoryGeos {
 
   return {
     staticMesh: mergeSculptedGeos(parts, true),
-    meridianRing: mergeSculptedGeos(ringParts, true),
+    meridianRing: mergeSculptedGeos(meridianParts, true),
+    eclipticRing: mergeSculptedGeos(eclipticParts, true),
     astralLensCore: lensCore,
     astralLensShell: lensShell,
   };
@@ -2782,13 +2851,6 @@ function buildBasaltForgeGeos(): BasaltForgeGeos {
       [0.97, 1.72, 0.36],
       [0.95, 2.04, 0.48],
     ],
-    // Front brow magma crack above lintel (cleanly proud of front basalt face)
-    [
-      [-0.48, 2.86, 0.755],
-      [-0.14, 3.02, 0.755],
-      [0.24, 2.94, 0.755],
-      [0.52, 3.09, 0.755],
-    ],
     // Rear spine vertical magma fissure
     [
       [-0.16, 0.74, -0.71],
@@ -2806,6 +2868,87 @@ function buildBasaltForgeGeos(): BasaltForgeGeos {
     veinParts.push(
       bakeLuminousGeo(
         buildRawCurvedTube(pts, rads, 5),
+        [1.0, 0.72, 0.2],
+        [0.92, 0.34, 0.06],
+      ),
+    );
+  }
+
+  // 5b. Flush-seated Front Brow Magma Fracture embedded directly in the basalt lintel face (z = 0.700):
+  //     Main tapered glowing vein + 3 organic hairline fork cracks framed in dark recessed char-basalt
+  //     notches (all vertices strictly z <= 0.722 <= 0.725, embedded into the rock with zero floating!).
+  const browCracks: readonly {
+    pts: readonly (readonly [number, number, number])[];
+    veinRads: readonly number[];
+    veinEllip: number;
+    notchRads: readonly number[];
+    notchEllip: number;
+  }[] = [
+    // Primary jagged volcanic brow fracture across lintel face (rock-face half-width 0.022 -> 0.010)
+    {
+      pts: [
+        [-0.54, 2.86, 0.705],
+        [-0.22, 2.97, 0.706],
+        [0.02, 2.92, 0.706],
+        [0.28, 3.01, 0.706],
+        [0.54, 3.08, 0.705],
+      ],
+      veinRads: [0.007, 0.013, 0.015, 0.013, 0.007],
+      veinEllip: 1.45,
+      notchRads: [0.005, 0.008, 0.0085, 0.008, 0.005],
+      notchEllip: 3.4,
+    },
+    // Branching hairline fork 1: upper-left volcanic splinter
+    {
+      pts: [
+        [-0.22, 2.97, 0.705],
+        [-0.32, 3.07, 0.705],
+        [-0.42, 3.13, 0.704],
+      ],
+      veinRads: [0.01, 0.008, 0.006],
+      veinEllip: 1.35,
+      notchRads: [0.007, 0.006, 0.0045],
+      notchEllip: 3.1,
+    },
+    // Branching hairline fork 2: lower-center drip crack toward furnace grate
+    {
+      pts: [
+        [0.02, 2.92, 0.705],
+        [0.08, 2.83, 0.705],
+        [0.15, 2.78, 0.704],
+      ],
+      veinRads: [0.01, 0.008, 0.006],
+      veinEllip: 1.35,
+      notchRads: [0.007, 0.006, 0.0045],
+      notchEllip: 3.1,
+    },
+    // Branching hairline fork 3: lower-right volcanic splinter
+    {
+      pts: [
+        [0.28, 3.01, 0.705],
+        [0.38, 2.93, 0.705],
+        [0.49, 2.88, 0.704],
+      ],
+      veinRads: [0.009, 0.007, 0.006],
+      veinEllip: 1.35,
+      notchRads: [0.0065, 0.0055, 0.0045],
+      notchEllip: 3.1,
+    },
+  ];
+
+  for (let b = 0; b < browCracks.length; b++) {
+    const crack = browCracks[b];
+    // Dark charred basalt fracture notch framing the glowing fissure on the lintel face (z = 0.701..0.7095)
+    const notchPts = crack.pts.map((p) => [p[0], p[1], 0.701] as const);
+    placeTonePart(
+      parts,
+      buildRawCurvedTube(notchPts, crack.notchRads, 5, { ellipticalRatio: crack.notchEllip }),
+      TONE.basaltChar,
+    );
+    // Glowing tapered molten-amber lava vein seated flush inside the fracture notch (z <= 0.721)
+    veinParts.push(
+      bakeLuminousGeo(
+        buildRawCurvedTube(crack.pts, crack.veinRads, 5, { ellipticalRatio: crack.veinEllip }),
         [1.0, 0.72, 0.2],
         [0.92, 0.34, 0.06],
       ),
@@ -3058,11 +3201,12 @@ function buildVoidSpireGeos(): VoidSpireGeos {
   ensureNonIndexedValid(daisRuneDisk);
 
   // 2. Three Levitating Rune-Carved Obsidian Spire Tiers (clear ~0.23-0.24m levitation air-gaps!)
+  // Band radii are expanded +0.038..0.042m beyond chamfered corner radius so zero dark obsidian corners clip through!
   // Tier 1 (`voidTier1Pivot` at y = 1.42m): spans y = 0.85..1.98m (height 1.04m + 0.08m point)
-  const t1 = buildObeliskTierBandAndRunes(1.04, 0.9, 0.76, -0.34, 0.56, 0.38, 0.49);
+  const t1 = buildObeliskTierBandAndRunes(1.04, 0.9, 0.76, -0.34, 0.6, 0.38, 0.532);
 
   // Tier 2 (`voidTier2Pivot` at y = 2.74m): spans y = 2.22..3.25m (clear 0.24m gap above Tier 1!)
-  const t2 = buildObeliskTierBandAndRunes(0.96, 0.72, 0.56, -0.3, 0.45, 0.34, 0.38);
+  const t2 = buildObeliskTierBandAndRunes(0.96, 0.72, 0.56, -0.3, 0.488, 0.34, 0.418);
 
   // Tier 3 (`voidTier3Pivot` at y = 4.10m): spans y = 3.48..4.74m (clear 0.23m gap above Tier 2!)
   const t3BodyParts: THREE.BufferGeometry[] = [];
@@ -3089,10 +3233,10 @@ function buildVoidSpireGeos(): VoidSpireGeos {
     ),
     TONE.obsidianFacet,
   );
-  // Crisp golden eclipse crown band wrapping Tier 3 base
+  // Crisp golden eclipse crown band wrapping Tier 3 base (clears chamfered corner R = 0.323m)
   placeTonePart(
     t3BodyParts,
-    buildRawFacetedRing(0.35, 0.032, 6, 16, 1.3),
+    buildRawFacetedRing(0.388, 0.032, 6, 16, 1.3),
     TONE.eclipseGold,
     0,
     -0.42,
@@ -3129,10 +3273,10 @@ function buildVoidSpireGeos(): VoidSpireGeos {
     ),
     TONE.obsidianDark,
   );
-  // Crisp golden eclipse halo collar below apex tip
+  // Crisp golden eclipse halo collar below apex tip (clears pyramidion corner R = 0.227m)
   placeTonePart(
     t3BodyParts,
-    buildRawFacetedRing(0.24, 0.024, 6, 16, 1.1),
+    buildRawFacetedRing(0.268, 0.024, 6, 16, 1.1),
     TONE.eclipseGold,
     0,
     0.18,
@@ -3231,6 +3375,7 @@ interface RuinSlot {
 
   // Kind 1: Glacial Observatory Dome
   meridianRingPivot: THREE.Group;
+  eclipticRingPivot: THREE.Group;
   astralLensPivot: THREE.Group;
   astralLensCoreMat: THREE.MeshBasicMaterial;
   cryoLensShellMat: THREE.ShaderMaterial;
@@ -3343,6 +3488,7 @@ export class BiomeRuinsView {
 
     this.trackGeo(g.staticMesh);
     this.trackGeo(g.meridianRing);
+    this.trackGeo(g.eclipticRing);
     this.trackGeo(g.astralLensCore);
     this.trackGeo(g.astralLensShell);
 
@@ -3478,6 +3624,14 @@ export class BiomeRuinsView {
     meridianMesh.name = 'glacialMeridianRing';
     meridianMesh.frustumCulled = false;
     meridianRingPivot.add(meridianMesh);
+
+    const eclipticRingPivot = new THREE.Group();
+    eclipticRingPivot.name = 'eclipticRingPivot';
+    const eclipticMesh = new THREE.Mesh(gg.eclipticRing, this.sharedStaticMat);
+    eclipticMesh.name = 'glacialEclipticRing';
+    eclipticMesh.frustumCulled = false;
+    eclipticRingPivot.add(eclipticMesh);
+    meridianRingPivot.add(eclipticRingPivot);
     glacialRoot.add(meridianRingPivot);
 
     const astralLensPivot = new THREE.Group();
@@ -3751,6 +3905,7 @@ export class BiomeRuinsView {
       sunMoteMat,
       sunArchAuraMat,
       meridianRingPivot,
+      eclipticRingPivot,
       astralLensPivot,
       astralLensCoreMat,
       cryoLensShellMat,
@@ -4126,15 +4281,19 @@ export class BiomeRuinsView {
     if (slot.phaseA > 1e6) slot.phaseA -= 1e6;
     if (slot.phaseB > 1e6) slot.phaseB -= 1e6;
 
+    // Outer meridian ring stays mechanically coupled to twin fixed horizontal gimbal bearings
+    // at x = ±0.97, y = 2.25 (rocking strictly on its horizontal X-axis: rotY = 0, rotZ = 0),
+    // while the inner ecliptic ring and cryo-lens spin freely on Y inside it.
     slot.meridianRingPivot.rotation.set(
-      0.28 + 0.06 * Math.sin(slot.phaseA * 0.7 + basePhase),
-      slot.phaseA,
-      0.22 * Math.cos(slot.phaseA * 0.5 + basePhase),
+      0.28 + 0.14 * Math.sin(slot.phaseA * 0.85 + basePhase),
+      0,
+      0,
     );
+    slot.eclipticRingPivot.rotation.set(0, slot.phaseA, 0);
     slot.astralLensPivot.rotation.set(
-      0.16 * Math.sin(slot.phaseB * 0.65 + basePhase),
+      0.14 * Math.sin(slot.phaseB * 0.65 + basePhase),
       -slot.phaseB,
-      0.14 * Math.cos(slot.phaseB * 0.55 + basePhase),
+      0.12 * Math.cos(slot.phaseB * 0.55 + basePhase),
     );
 
     // Cryo-azure astral lens glow strictly clamped <= 1.76 HDR

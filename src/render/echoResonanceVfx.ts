@@ -807,12 +807,12 @@ const SF_SOLAR_CRIMSON_RIM = 0xb45222;
 
 const SF_FROST_SLATE_BASE = 0x1a293c;
 const SF_FROST_SLATE_RIM = 0x4b8bb8;
-const SF_FROST_STEEL_BASE = 0x29415a;
-const SF_FROST_STEEL_RIM = 0x5ea6d8;
+const SF_FROST_STEEL_BASE = 0x587d9c;
+const SF_FROST_STEEL_RIM = 0xa8d8f6;
 const SF_FROST_OBSIDIAN_BASE = 0x142134;
 const SF_FROST_OBSIDIAN_RIM = 0x4388c4;
-const SF_FROST_CRYSTAL_BASE = 0x1c4b76;
-const SF_FROST_CRYSTAL_RIM = 0x58a8df;
+const SF_FROST_CRYSTAL_BASE = 0x2a6696;
+const SF_FROST_CRYSTAL_RIM = 0x82c4ee;
 
 interface SfBladeStation {
   readonly y: number;
@@ -1903,9 +1903,9 @@ function buildFrostValkyrieEchoSlot(ctx: EchoResonanceBuildCtx): void {
           { y: 1.28, rx: 0.004, rz: 0.004 },
         ],
         6,
-        SF_FROST_CRYSTAL_BASE,
-        SF_FROST_CRYSTAL_RIM,
-        { metallicSpec: 0.60 },
+        SF_FROST_STEEL_BASE,
+        SF_FROST_STEEL_RIM,
+        { metallicSpec: 0.68 },
       ),
     ),
     shadedMat,
@@ -1958,7 +1958,7 @@ function buildFrostValkyrieEchoSlot(ctx: EchoResonanceBuildCtx): void {
     trackGeo(
       buildEchoCrescentBladeGeo(0.14, 0.48, -0.94, 0.98, 0.028, 22, {
         ridgeBias: 0.58,
-        shade: { baseHex: SF_FROST_STEEL_BASE, rimHex: SF_FROST_STEEL_RIM, metallicSpec: 0.58 },
+        shade: { baseHex: SF_FROST_STEEL_BASE, rimHex: SF_FROST_STEEL_RIM, metallicSpec: 0.66 },
       }),
     ),
     shadedMat,
@@ -1995,7 +1995,7 @@ function buildFrostValkyrieEchoSlot(ctx: EchoResonanceBuildCtx): void {
         sweepY: -0.10,
         camberZ: 0.0,
         notchU: 0.34,
-        shade: { baseHex: SF_FROST_OBSIDIAN_BASE, rimHex: SF_FROST_STEEL_RIM, metallicSpec: 0.56 },
+        shade: { baseHex: SF_FROST_STEEL_BASE, rimHex: SF_FROST_STEEL_RIM, metallicSpec: 0.66 },
       }),
     ),
     shadedMat,
@@ -2144,7 +2144,7 @@ function buildFrostValkyrieEchoSlot(ctx: EchoResonanceBuildCtx): void {
 
   const frostRibbonSlateA = new THREE.Mesh(
     trackGeo(
-      buildEchoHelixRibbonGeo(0.76, 0.24, 0.14, 2.34, 1.55, 0.082, 0.028, 36, 0.20, {
+      buildEchoHelixRibbonGeo(0.76, 0.44, 0.14, 2.34, 1.55, 0.082, 0.028, 36, 0.20, {
         shade: { baseHex: SF_FROST_SLATE_BASE, rimHex: SF_FROST_SLATE_RIM, metallicSpec: 0.52 },
       }),
     ),
@@ -2154,21 +2154,21 @@ function buildFrostValkyrieEchoSlot(ctx: EchoResonanceBuildCtx): void {
   frostHelixPivot.add(frostRibbonSlateA);
 
   const frostRibbonSapphireA = new THREE.Mesh(
-    trackGeo(buildEchoHelixRibbonGeo(0.79, 0.27, 0.16, 2.38, 1.55, 0.048, 0.016, 36, 0.27)),
+    trackGeo(buildEchoHelixRibbonGeo(0.79, 0.47, 0.16, 2.38, 1.55, 0.048, 0.016, 36, 0.27)),
     primaryMat,
   );
   frostRibbonSapphireA.name = 'sf_frost_ribbon_sapphire_a';
   frostHelixPivot.add(frostRibbonSapphireA);
 
   const frostRibbonCoreB = new THREE.Mesh(
-    trackGeo(buildEchoHelixRibbonGeo(0.72, 0.22, 0.14, 2.30, 1.45, 0.076, 0.025, 36, Math.PI + 0.20)),
+    trackGeo(buildEchoHelixRibbonGeo(0.72, 0.40, 0.14, 2.30, 1.45, 0.076, 0.025, 36, Math.PI + 0.20)),
     darkCoreMat,
   );
   frostRibbonCoreB.name = 'sf_frost_ribbon_core_b';
   frostHelixPivot.add(frostRibbonCoreB);
 
   const frostRibbonCyanB = new THREE.Mesh(
-    trackGeo(buildEchoHelixRibbonGeo(0.75, 0.25, 0.16, 2.35, 1.45, 0.044, 0.015, 36, Math.PI + 0.27)),
+    trackGeo(buildEchoHelixRibbonGeo(0.75, 0.43, 0.16, 2.35, 1.45, 0.044, 0.015, 36, Math.PI + 0.27)),
     secondaryMat,
   );
   frostRibbonCyanB.name = 'sf_frost_ribbon_cyan_b';
@@ -2351,11 +2351,13 @@ const TN_PALETTE = {
   drakeBrassRim: 0xd8a642,
   drakeHornBase: 0x384258,
   drakeHornRim: 0xb89652,
-  // Nightlord Reaper sculpted obsidian iron, royal void-amethyst & tarnished gold
+  // Nightlord Reaper sculpted obsidian iron, royal void-amethyst, silver-amethyst steel & tarnished gold
   reaperObsidianBase: 0x262038,
   reaperObsidianRim: 0x9e52de,
   reaperVoidPlateBase: 0x382858,
   reaperVoidPlateRim: 0xb262ee,
+  reaperBladeSilverBase: 0x7c7498,
+  reaperBladeSilverRim: 0xc8b4ee,
   reaperGoldBase: 0x74582a,
   reaperGoldRim: 0xd8a23c,
 } as const;
@@ -2579,18 +2581,19 @@ function tnBuildGroundWedgeGeo(
 }
 
 /**
- * Builds a multi-ring beveled angular Sky-Drake upper skull & tapered snout extending along +Z
- * (`z = -0.14..0.52`, `y = 0.02..0.34`), sculpted from an 8-ring loft rotated into snout orientation.
+ * Builds a multi-ring beveled angular Sky-Drake upper skull & elongated tapered snout extending along +Z
+ * (`z = -0.16..0.68`, `y = 0.02..0.36`), sculpted from an 8-ring loft rotated into snout orientation.
  */
 function tnBuildDrakeSkullGeo(baseHex: number, rimHex: number): THREE.BufferGeometry {
   const rings: readonly LoftRing[] = [
-    { y: -0.14, rx: 0.12, rz: 0.11, zOff: -0.02, frontCrest: 0.02, backCrest: 0.02 },
-    { y: -0.04, rx: 0.20, rz: 0.16, zOff: -0.04, frontCrest: 0.03, backCrest: 0.05, sideFlare: 0.14 },
-    { y: 0.08, rx: 0.22, rz: 0.17, zOff: -0.05, frontCrest: 0.03, backCrest: 0.06, sideFlare: 0.18 },
-    { y: 0.20, rx: 0.16, rz: 0.13, zOff: -0.03, frontCrest: 0.02, backCrest: 0.05, sideFlare: 0.10 },
-    { y: 0.34, rx: 0.115, rz: 0.095, zOff: -0.01, frontCrest: 0.015, backCrest: 0.045 },
-    { y: 0.45, rx: 0.075, rz: 0.068, zOff: 0.01, frontCrest: 0.01, backCrest: 0.04 },
-    { y: 0.53, rx: 0.032, rz: 0.036, zOff: 0.025, backCrest: 0.02 },
+    { y: -0.16, rx: 0.125, rz: 0.115, zOff: -0.02, frontCrest: 0.02, backCrest: 0.03 },
+    { y: -0.04, rx: 0.195, rz: 0.165, zOff: -0.045, frontCrest: 0.025, backCrest: 0.065, sideFlare: 0.18 },
+    { y: 0.09, rx: 0.205, rz: 0.17, zOff: -0.055, frontCrest: 0.025, backCrest: 0.08, sideFlare: 0.24 },
+    { y: 0.23, rx: 0.145, rz: 0.125, zOff: -0.035, frontCrest: 0.02, backCrest: 0.06, sideFlare: 0.14 },
+    { y: 0.39, rx: 0.102, rz: 0.090, zOff: -0.02, frontCrest: 0.015, backCrest: 0.055, sideFlare: 0.08 },
+    { y: 0.54, rx: 0.066, rz: 0.064, zOff: -0.01, frontCrest: 0.012, backCrest: 0.05 },
+    { y: 0.63, rx: 0.038, rz: 0.044, zOff: -0.025, backCrest: 0.036 },
+    { y: 0.68, rx: 0.018, rz: 0.024, zOff: -0.03, backCrest: 0.018 },
   ];
   const geo = buildEchoLoftGeo(rings, 8, baseHex, rimHex, {
     capTop: true,
@@ -2603,21 +2606,22 @@ function tnBuildDrakeSkullGeo(baseHex: number, rimHex: number): THREE.BufferGeom
   geo.computeVertexNormals();
   return bakeEchoSculptedGeo(geo, baseHex, rimHex, {
     aoStrength: 0.24,
-    metallicSpec: 0.46,
+    metallicSpec: 0.48,
   });
 }
 
 /**
  * Builds a separate articulated V-tapered armored Sky-Drake lower mandible extending along +Z
- * (`z = -0.02..0.42`) with a chiseled chin barb.
+ * (`z = -0.02..0.58`) with a razor-chiseled chin prow.
  */
 function tnBuildDrakeJawGeo(baseHex: number, rimHex: number): THREE.BufferGeometry {
   const rings: readonly LoftRing[] = [
-    { y: -0.02, rx: 0.14, rz: 0.055, zOff: 0.02, frontCrest: 0.02 },
-    { y: 0.10, rx: 0.125, rz: 0.052, zOff: 0.025, frontCrest: 0.035, sideFlare: 0.10 },
-    { y: 0.24, rx: 0.090, rz: 0.044, zOff: 0.02, frontCrest: 0.03 },
-    { y: 0.36, rx: 0.052, rz: 0.034, zOff: 0.01, frontCrest: 0.025 },
-    { y: 0.44, rx: 0.020, rz: 0.020, zOff: 0.0, frontCrest: 0.015 },
+    { y: -0.02, rx: 0.135, rz: 0.056, zOff: 0.02, frontCrest: 0.022 },
+    { y: 0.12, rx: 0.118, rz: 0.052, zOff: 0.026, frontCrest: 0.040, sideFlare: 0.12 },
+    { y: 0.28, rx: 0.086, rz: 0.044, zOff: 0.024, frontCrest: 0.038 },
+    { y: 0.44, rx: 0.050, rz: 0.034, zOff: 0.016, frontCrest: 0.034 },
+    { y: 0.54, rx: 0.026, rz: 0.024, zOff: 0.008, frontCrest: 0.026 },
+    { y: 0.58, rx: 0.012, rz: 0.016, zOff: -0.004, frontCrest: 0.014 },
   ];
   const geo = buildEchoLoftGeo(rings, 6, baseHex, rimHex, {
     capTop: true,
@@ -2629,8 +2633,104 @@ function tnBuildDrakeJawGeo(baseHex: number, rimHex: number): THREE.BufferGeomet
   geo.computeVertexNormals();
   return bakeEchoSculptedGeo(geo, baseHex, rimHex, {
     aoStrength: 0.26,
-    metallicSpec: 0.40,
+    metallicSpec: 0.44,
   });
+}
+
+/**
+ * Evaluates a point along a 2D cubic Bezier curve for the sweeping Grim-Reaper scythe profile.
+ */
+function tnEvalCubic2D(
+  p0x: number, p0y: number,
+  p1x: number, p1y: number,
+  p2x: number, p2y: number,
+  p3x: number, p3y: number,
+  u: number,
+): [number, number] {
+  const inv = 1 - u;
+  const b0 = inv * inv * inv;
+  const b1 = 3 * inv * inv * u;
+  const b2 = 3 * inv * u * u;
+  const b3 = u * u * u;
+  return [
+    b0 * p0x + b1 * p1x + b2 * p2x + b3 * p3x,
+    b0 * p0y + b1 * p1y + b2 * p2y + b3 * p3y,
+  ];
+}
+
+/**
+ * Builds a dramatic, asymmetric, wide-sweeping Grim-Reaper curved crescent scythe blade layer
+ * extending from the gilded staff collar (`x ≈ -0.05..+0.03, y ≈ 0.40..0.72` in `scythePivot` space)
+ * boldly outward to `x ≈ +1.19m` and curving downward into a hooked razor reaper tip (`y ≈ +0.04`).
+ */
+function tnBuildReaperScytheBladeGeo(opts: {
+  readonly tIn: number;
+  readonly tOut: number;
+  readonly uStart?: number;
+  readonly uEnd?: number;
+  readonly halfZ: number;
+  readonly ridgeT?: number;
+  readonly segs?: number;
+  readonly shade?: TnShadeOpts;
+}): THREE.BufferGeometry {
+  const uStart = opts.uStart ?? 0;
+  const uEnd = opts.uEnd ?? 1;
+  const segs = opts.segs ?? 26;
+  const ridgeT = opts.ridgeT ?? 0.54;
+  const pos: number[] = [];
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const frac = i / segs;
+    const u = lerp(uStart, uEnd, frac);
+    // Outer dorsal spine sweeps high & far out (+X) then hooks sharply down into the reaper tip
+    const [dx, dy] = tnEvalCubic2D(-0.05, 0.72, 0.42, 1.12, 1.14, 0.88, 1.19, 0.04, u);
+    // Concave inner cutting edge starts broad at the forged heel collar and converges into the hooked point
+    const [ex, ey] = tnEvalCubic2D(0.03, 0.40, 0.36, 0.74, 0.94, 0.58, 1.19, 0.04, u);
+
+    const ix = lerp(ex, dx, opts.tIn);
+    const iy = lerp(ey, dy, opts.tIn);
+    const ox = lerp(ex, dx, opts.tOut);
+    const oy = lerp(ey, dy, opts.tOut);
+    const mx = lerp(ix, ox, ridgeT);
+    const my = lerp(iy, oy, ridgeT);
+    const taper = Math.pow(Math.max(0.02, 1 - u * 0.92), 0.72);
+    const hz = Math.max(0.0025, opts.halfZ * taper);
+
+    pos.push(
+      ix, iy, 0,
+      mx, my, hz,
+      ox, oy, 0,
+      mx, my, -hz,
+    );
+  }
+
+  for (let i = 0; i < segs; i++) {
+    const a = i * 4;
+    const b = (i + 1) * 4;
+    for (let p = 0; p < 4; p++) {
+      const pn = (p + 1) % 4;
+      idx.push(a + p, b + p, a + pn, a + pn, b + p, b + pn);
+    }
+  }
+  // Cap heel and distal end cleanly
+  idx.push(0, 1, 2, 0, 2, 3);
+  const e = segs * 4;
+  idx.push(e, e + 2, e + 1, e, e + 3, e + 2);
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(idx);
+  const geo = indexed.toNonIndexed();
+  indexed.dispose();
+  geo.computeVertexNormals();
+  if (opts.shade) {
+    return bakeEchoSculptedGeo(geo, opts.shade.baseHex, opts.shade.rimHex, {
+      aoStrength: opts.shade.aoStrength ?? 0.20,
+      metallicSpec: opts.shade.metallicSpec ?? 0.56,
+    });
+  }
+  return geo;
 }
 
 // ============================================================================
@@ -2725,38 +2825,89 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
   spiritRig.add(chestPivot);
   parts.chestPivot = chestPivot;
 
-  // Armored V-tapered cobalt-obsidian drake sternum keel (world y ≈ 0.72..1.18)
+  // Armored V-tapered muscular cobalt-obsidian drake sternum keel & broad shoulder yoke (world y ≈ 0.69..1.43)
   const sternumRings: readonly LoftRing[] = [
-    { y: -0.14, rx: 0.14, rz: 0.12, zOff: -0.02, frontCrest: 0.04, backCrest: 0.03 },
-    { y: -0.02, rx: 0.24, rz: 0.19, zOff: 0.02, frontCrest: 0.08, backCrest: 0.05, sideFlare: 0.14 },
-    { y: 0.12, rx: 0.30, rz: 0.22, zOff: 0.04, frontCrest: 0.10, backCrest: 0.06, sideFlare: 0.18 },
-    { y: 0.24, rx: 0.24, rz: 0.19, zOff: 0.01, frontCrest: 0.06, backCrest: 0.05, sideFlare: 0.10 },
-    { y: 0.33, rx: 0.18, rz: 0.16, zOff: -0.03, frontCrest: 0.04, backCrest: 0.04 },
+    { y: -0.16, rx: 0.14, rz: 0.12, zOff: -0.02, frontCrest: 0.04, backCrest: 0.03 },
+    { y: -0.02, rx: 0.26, rz: 0.21, zOff: 0.04, frontCrest: 0.09, backCrest: 0.06, sideFlare: 0.16 },
+    { y: 0.14, rx: 0.34, rz: 0.25, zOff: 0.09, frontCrest: 0.12, backCrest: 0.08, sideFlare: 0.22 },
+    { y: 0.30, rx: 0.36, rz: 0.25, zOff: 0.06, frontCrest: 0.10, backCrest: 0.09, sideFlare: 0.24 },
+    { y: 0.44, rx: 0.32, rz: 0.22, zOff: -0.01, frontCrest: 0.07, backCrest: 0.08, sideFlare: 0.18 },
+    { y: 0.56, rx: 0.22, rz: 0.18, zOff: -0.06, frontCrest: 0.05, backCrest: 0.06 },
   ];
   const sternumMesh = new THREE.Mesh(
-    trackGeo(buildEchoLoftGeo(sternumRings, 8, TN_PALETTE.drakeDeepBase, TN_PALETTE.drakeArmorRim, { metallicSpec: 0.46 })),
+    trackGeo(buildEchoLoftGeo(sternumRings, 8, TN_PALETTE.drakeDeepBase, TN_PALETTE.drakeArmorRim, { metallicSpec: 0.48 })),
     shadedMat,
   );
+  sternumMesh.name = 'tn_drake_sternum';
   chestPivot.add(sternumMesh);
+
+  // Layered armored chest-collar / gorget plates seamlessly bridging sternum -> neck base -> wing roots
+  const collarPlateRings: readonly LoftRing[] = [
+    { y: 0.20, rx: 0.37, rz: 0.24, zOff: 0.07, frontCrest: 0.09, backCrest: 0.06, sideFlare: 0.24 },
+    { y: 0.34, rx: 0.39, rz: 0.25, zOff: 0.02, frontCrest: 0.10, backCrest: 0.08, sideFlare: 0.26 },
+    { y: 0.48, rx: 0.34, rz: 0.22, zOff: -0.05, frontCrest: 0.06, backCrest: 0.07, sideFlare: 0.20 },
+  ];
+  const chestCollarMesh = new THREE.Mesh(
+    trackGeo(buildEchoLoftGeo(collarPlateRings, 8, TN_PALETTE.drakeBrassBase, TN_PALETTE.drakeBrassRim, { metallicSpec: 0.56 })),
+    shadedMat,
+  );
+  chestCollarMesh.name = 'tn_drake_chest_collar';
+  chestPivot.add(chestCollarMesh);
+
+  // Muscular drake shoulder pauldrons anchoring sternum/collar directly into left & right wing roots
+  const pauldronGeo = trackGeo(
+    buildEchoLoftGeo(
+      [
+        { y: -0.14, rx: 0.11, rz: 0.13, frontCrest: 0.03, backCrest: 0.04, sideFlare: 0.14 },
+        { y: 0.00, rx: 0.17, rz: 0.19, frontCrest: 0.05, backCrest: 0.06, sideFlare: 0.24 },
+        { y: 0.12, rx: 0.15, rz: 0.16, frontCrest: 0.04, backCrest: 0.05, sideFlare: 0.20 },
+        { y: 0.22, rx: 0.08, rz: 0.09, frontCrest: 0.02, backCrest: 0.03 },
+      ],
+      8,
+      TN_PALETTE.drakeArmorBase,
+      TN_PALETTE.drakeBrassRim,
+      { metallicSpec: 0.54 },
+    ),
+  );
+  const pauldronCrestGeo = trackGeo(
+    tnBuildSweptFinGeo(0.24, 0.22, -0.14, 0.028, {
+      baseHex: TN_PALETTE.drakeBrassBase,
+      rimHex: TN_PALETTE.drakeBrassRim,
+      metallicSpec: 0.56,
+    }),
+  );
+  for (let side = -1; side <= 1; side += 2) {
+    const pauldron = new THREE.Mesh(pauldronGeo, shadedMat);
+    pauldron.name = side < 0 ? 'tn_drake_pauldron_l' : 'tn_drake_pauldron_r';
+    pauldron.position.set(side * 0.28, 0.39, -0.06);
+    pauldron.rotation.set(0.18, side * -0.24, side * -0.52);
+    chestPivot.add(pauldron);
+
+    const pCrest = new THREE.Mesh(pauldronCrestGeo, shadedMat);
+    pCrest.name = side < 0 ? 'tn_drake_pauldron_crest_l' : 'tn_drake_pauldron_crest_r';
+    pCrest.position.set(side * 0.31, 0.46, -0.10);
+    pCrest.rotation.set(-0.26, side * 0.22, side * -0.46);
+    chestPivot.add(pCrest);
+  }
 
   // Recessed dark-core vortex chest plate + twin cobalt storm-vent arcs
   const chestCorePlate = new THREE.Mesh(
-    trackGeo(tnBuildFacetedGemGeo(0.11, 0.14, 0.05)),
+    trackGeo(tnBuildFacetedGemGeo(0.12, 0.15, 0.055)),
     darkCoreMat,
   );
-  chestCorePlate.position.set(0, 0.10, 0.25);
+  chestCorePlate.position.set(0, 0.15, 0.34);
   chestPivot.add(chestCorePlate);
 
-  const chestVentGeo = trackGeo(buildEchoCrescentBladeGeo(0.16, 0.22, -0.75, 0.75, 0.014, 10));
+  const chestVentGeo = trackGeo(buildEchoCrescentBladeGeo(0.17, 0.23, -0.75, 0.75, 0.015, 10));
   for (let side = -1; side <= 1; side += 2) {
     const vent = new THREE.Mesh(chestVentGeo, primaryMat);
-    vent.position.set(side * 0.07, 0.11, 0.21);
+    vent.position.set(side * 0.08, 0.16, 0.29);
     vent.rotation.y = side * -0.45;
     vent.scale.x = side;
     chestPivot.add(vent);
   }
 
-  // S-Curved Armored Cobalt-Obsidian Drake Neck (local y = 0.00..1.02 -> world y = 0.85..1.87)
+  // Bolder S-Curved Armored Cobalt-Obsidian Drake Neck (local y = 0.14..1.10 -> world y = 0.99..1.95)
   const neckPivot = new THREE.Group();
   neckPivot.name = 'tn_drake_neck';
   neckPivot.position.set(0, 0.0, 0);
@@ -2764,27 +2915,58 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
   parts.neckPivot = neckPivot;
 
   const neckRings: readonly LoftRing[] = [
-    { y: 0.00, rx: 0.17, rz: 0.16, zOff: -0.02, frontCrest: 0.04, backCrest: 0.04 },
-    { y: 0.16, rx: 0.16, rz: 0.15, zOff: -0.08, frontCrest: 0.04, backCrest: 0.05, sideFlare: 0.08 },
-    { y: 0.34, rx: 0.145, rz: 0.14, zOff: -0.15, frontCrest: 0.045, backCrest: 0.06, sideFlare: 0.10 },
-    { y: 0.52, rx: 0.135, rz: 0.135, zOff: -0.16, frontCrest: 0.04, backCrest: 0.065, sideFlare: 0.10 },
-    { y: 0.70, rx: 0.125, rz: 0.13, zOff: -0.10, frontCrest: 0.035, backCrest: 0.06, sideFlare: 0.08 },
-    { y: 0.86, rx: 0.12, rz: 0.125, zOff: 0.01, frontCrest: 0.03, backCrest: 0.05 },
-    { y: 1.00, rx: 0.115, rz: 0.12, zOff: 0.11, frontCrest: 0.025, backCrest: 0.04 },
+    { y: 0.14, rx: 0.22, rz: 0.20, zOff: 0.06, frontCrest: 0.06, backCrest: 0.05, sideFlare: 0.12 },
+    { y: 0.32, rx: 0.195, rz: 0.18, zOff: -0.04, frontCrest: 0.055, backCrest: 0.065, sideFlare: 0.12 },
+    { y: 0.50, rx: 0.165, rz: 0.16, zOff: -0.18, frontCrest: 0.055, backCrest: 0.075, sideFlare: 0.14 },
+    { y: 0.66, rx: 0.150, rz: 0.15, zOff: -0.24, frontCrest: 0.05, backCrest: 0.08, sideFlare: 0.12 },
+    { y: 0.80, rx: 0.138, rz: 0.142, zOff: -0.16, frontCrest: 0.045, backCrest: 0.075, sideFlare: 0.10 },
+    { y: 0.94, rx: 0.128, rz: 0.135, zOff: 0.02, frontCrest: 0.04, backCrest: 0.06 },
+    { y: 1.04, rx: 0.122, rz: 0.128, zOff: 0.15, frontCrest: 0.035, backCrest: 0.05 },
+    { y: 1.10, rx: 0.115, rz: 0.122, zOff: 0.23, frontCrest: 0.03, backCrest: 0.04 },
   ];
   const neckMesh = new THREE.Mesh(
-    trackGeo(buildEchoLoftGeo(neckRings, 8, TN_PALETTE.drakeArmorBase, TN_PALETTE.drakeArmorRim, { metallicSpec: 0.48 })),
+    trackGeo(buildEchoLoftGeo(neckRings, 8, TN_PALETTE.drakeArmorBase, TN_PALETTE.drakeArmorRim, { metallicSpec: 0.50 })),
     shadedMat,
   );
+  neckMesh.name = 'tn_drake_neck_mesh';
   neckPivot.add(neckMesh);
 
-  // Glowing electric-cobalt throat lightning vein running up the front of the S-curved neck
+  // Overlapping sculpted brass-rimmed armored neck scute collars breaking up the S-curve silhouette
+  const neckScuteGeo = trackGeo(
+    buildEchoLoftGeo(
+      [
+        { y: -0.05, rx: 0.165, rz: 0.16, frontCrest: 0.065, backCrest: 0.04, sideFlare: 0.16 },
+        { y: 0.00, rx: 0.182, rz: 0.175, frontCrest: 0.08, backCrest: 0.05, sideFlare: 0.20 },
+        { y: 0.05, rx: 0.155, rz: 0.15, frontCrest: 0.05, backCrest: 0.04, sideFlare: 0.12 },
+      ],
+      8,
+      TN_PALETTE.drakeBrassBase,
+      TN_PALETTE.drakeBrassRim,
+      { metallicSpec: 0.55 },
+    ),
+  );
+  const neckScuteConfigs: readonly [number, number, number, number][] = [
+    [0.44, -0.14, 0.34, 1.08],
+    [0.64, -0.23, 0.12, 0.96],
+    [0.84, -0.12, -0.34, 0.88],
+  ];
+  for (let i = 0; i < neckScuteConfigs.length; i++) {
+    const [sy, sz, srx, sc] = neckScuteConfigs[i];
+    const scute = new THREE.Mesh(neckScuteGeo, shadedMat);
+    scute.name = `tn_drake_neck_scute_${i}`;
+    scute.position.set(0, sy, sz);
+    scute.rotation.x = srx;
+    scute.scale.setScalar(sc);
+    neckPivot.add(scute);
+  }
+
+  // Glowing electric-cobalt throat lightning vein running up the front crest of the S-curved neck
   const throatVeinRings: readonly LoftRing[] = [
-    { y: 0.08, rx: 0.042, rz: 0.026, zOff: 0.13 },
-    { y: 0.30, rx: 0.036, rz: 0.024, zOff: 0.04 },
-    { y: 0.54, rx: 0.032, rz: 0.022, zOff: 0.01 },
-    { y: 0.76, rx: 0.028, rz: 0.020, zOff: 0.10 },
-    { y: 0.94, rx: 0.022, rz: 0.018, zOff: 0.20 },
+    { y: 0.18, rx: 0.046, rz: 0.028, zOff: 0.24 },
+    { y: 0.42, rx: 0.038, rz: 0.024, zOff: 0.06 },
+    { y: 0.66, rx: 0.034, rz: 0.022, zOff: -0.06 },
+    { y: 0.86, rx: 0.030, rz: 0.020, zOff: 0.08 },
+    { y: 1.04, rx: 0.024, rz: 0.018, zOff: 0.27 },
   ];
   const throatVeinMesh = new THREE.Mesh(
     trackGeo(buildEchoLoftGeo(throatVeinRings, 6, TN_PALETTE.drakeArmorBase, TN_PALETTE.drakeArmorRim, { bakeColor: false })),
@@ -2792,12 +2974,13 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
   );
   neckPivot.add(throatVeinMesh);
 
-  // 4 Sculpted Dorsal Storm-Fin Plates along the back of the S-curved neck + amber lightning spines
+  // 5 Sculpted Dorsal Storm-Fin Plates along the back spine of the S-curved neck + amber lightning spines
   const dorsalConfigs: readonly [number, number, number, number, number][] = [
-    [0.24, -0.22, 0.17, 0.24, -0.45],
-    [0.44, -0.28, 0.18, 0.29, -0.52],
-    [0.64, -0.24, 0.16, 0.26, -0.58],
-    [0.82, -0.13, 0.14, 0.21, -0.50],
+    [0.34, -0.20, 0.17, 0.25, -0.42],
+    [0.52, -0.33, 0.19, 0.31, -0.52],
+    [0.68, -0.38, 0.19, 0.32, -0.58],
+    [0.84, -0.29, 0.16, 0.27, -0.54],
+    [0.98, -0.10, 0.14, 0.22, -0.46],
   ];
   const dorsalFinGeo = trackGeo(
     tnBuildSweptFinGeo(0.16, 0.24, -0.14, 0.024, {
@@ -2815,7 +2998,7 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
     fin.scale.set(1, sy / 0.24, sx / 0.16);
     neckPivot.add(fin);
 
-    if (i === 1 || i === 2) {
+    if (i === 1 || i === 2 || i === 3) {
       const bolt = new THREE.Mesh(dorsalBoltGeo, secondaryMat);
       bolt.position.set(0, fy + 0.01, fz - 0.02);
       bolt.rotation.x = rx - 0.08;
@@ -2824,36 +3007,83 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
     }
   }
 
-  // --- Articulated Horned Sky-Drake Head (world y ≈ 1.85..2.22, horns to ~2.84) ---
+  // --- Articulated Horned Sky-Drake Head (world y ≈ 1.94..2.32, horns to ~2.92) ---
   const headPivot = new THREE.Group();
   headPivot.name = 'tn_drake_head';
-  headPivot.position.set(0, 0.99, 0.11);
+  headPivot.position.set(0, 1.09, 0.23);
   neckPivot.add(headPivot);
   parts.headPivot = headPivot;
 
-  // Beveled angular drake skull & snout
+  // Elongated beveled angular drake skull & sharp predatory snout
   const skullMesh = new THREE.Mesh(
     trackGeo(tnBuildDrakeSkullGeo(TN_PALETTE.drakeArmorBase, TN_PALETTE.drakeArmorRim)),
     shadedMat,
   );
   headPivot.add(skullMesh);
 
-  // Brass nasal ridge crest & brow plates
+  // Elongated brass nasal ridge crest & rostral horn tip
   const nasalCrest = new THREE.Mesh(
     trackGeo(
-      tnBuildSweptFinGeo(0.28, 0.11, -0.10, 0.026, {
+      tnBuildSweptFinGeo(0.38, 0.13, -0.14, 0.024, {
         baseHex: TN_PALETTE.drakeBrassBase,
         rimHex: TN_PALETTE.drakeBrassRim,
-        metallicSpec: 0.55,
+        metallicSpec: 0.56,
       }),
     ),
     shadedMat,
   );
-  nasalCrest.position.set(0, 0.25, 0.22);
-  nasalCrest.rotation.x = -0.22;
+  nasalCrest.position.set(0, 0.245, 0.34);
+  nasalCrest.rotation.x = -0.18;
   headPivot.add(nasalCrest);
 
-  // Hinged lower jaw + inner plasma maw glow
+  // Sculpted predatory brow ridges framing the storm-gold eyes at 3/4 view
+  const browRidgeGeo = trackGeo(
+    buildEchoFeatherWingBladeGeo(0.24, 0.044, 0.020, {
+      sweepY: 0.05,
+      camberZ: 0.02,
+      notchU: 0.36,
+      shade: { baseHex: TN_PALETTE.drakeBrassBase, rimHex: TN_PALETTE.drakeBrassRim, metallicSpec: 0.56 },
+    }),
+  );
+  const eyeSocketGeo = trackGeo(tnBuildFacetedGemGeo(0.036, 0.040, 0.105));
+  // Enlarged, fiercely angled glowing storm-gold eyes (`secondaryMat`)
+  const eyeGeo = trackGeo(tnBuildFacetedGemGeo(0.038, 0.036, 0.095));
+  for (let side = -1; side <= 1; side += 2) {
+    const brow = new THREE.Mesh(browRidgeGeo, shadedMat);
+    brow.name = side < 0 ? 'tn_drake_brow_l' : 'tn_drake_brow_r';
+    brow.position.set(side * 0.115, 0.245, 0.25);
+    brow.rotation.set(0.18, side * -1.18, side * 0.26);
+    if (side < 0) brow.scale.z = -1;
+    headPivot.add(brow);
+
+    const socket = new THREE.Mesh(eyeSocketGeo, darkCoreMat);
+    socket.position.set(side * 0.128, 0.195, 0.21);
+    socket.rotation.set(0.14, side * 0.42, side * -0.28);
+    headPivot.add(socket);
+
+    const eye = new THREE.Mesh(eyeGeo, secondaryMat);
+    eye.name = side < 0 ? 'tn_drake_eye_l' : 'tn_drake_eye_r';
+    eye.position.set(side * 0.144, 0.196, 0.22);
+    eye.rotation.set(0.14, side * 0.42, side * -0.28);
+    headPivot.add(eye);
+  }
+
+  // Sculpted upper fangs framing the roaring maw
+  const fangGeo = trackGeo(
+    tnBuildFacetedGemGeo(0.015, 0.052, 0.016, {
+      baseHex: TN_PALETTE.drakeBrassRim,
+      rimHex: TN_PALETTE.drakeArmorRim,
+      metallicSpec: 0.50,
+    }),
+  );
+  for (let side = -1; side <= 1; side += 2) {
+    const upperFang = new THREE.Mesh(fangGeo, shadedMat);
+    upperFang.position.set(side * 0.062, 0.085, 0.48);
+    upperFang.rotation.x = 0.18;
+    headPivot.add(upperFang);
+  }
+
+  // Hinged elongated lower jaw + sculpted chin-crest spur + inner plasma maw glow
   const jawPivot = new THREE.Group();
   jawPivot.name = 'tn_drake_jaw';
   jawPivot.position.set(0, 0.05, 0.02);
@@ -2866,21 +3096,35 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
   );
   jawPivot.add(jawMesh);
 
+  const jawChinCrest = new THREE.Mesh(
+    trackGeo(
+      tnBuildSweptFinGeo(0.24, 0.12, -0.10, 0.020, {
+        baseHex: TN_PALETTE.drakeBrassBase,
+        rimHex: TN_PALETTE.drakeBrassRim,
+        metallicSpec: 0.56,
+      }),
+    ),
+    shadedMat,
+  );
+  jawChinCrest.name = 'tn_drake_jaw_crest';
+  jawChinCrest.position.set(0, -0.05, 0.36);
+  jawChinCrest.rotation.x = Math.PI + 0.18;
+  jawPivot.add(jawChinCrest);
+
+  for (let side = -1; side <= 1; side += 2) {
+    const lowerFang = new THREE.Mesh(fangGeo, shadedMat);
+    lowerFang.position.set(side * 0.048, 0.025, 0.42);
+    lowerFang.scale.setScalar(0.82);
+    lowerFang.rotation.x = -0.15;
+    jawPivot.add(lowerFang);
+  }
+
   const mawGlow = new THREE.Mesh(
-    trackGeo(tnBuildFacetedGemGeo(0.055, 0.024, 0.14)),
+    trackGeo(tnBuildFacetedGemGeo(0.062, 0.028, 0.19)),
     primaryMat,
   );
-  mawGlow.position.set(0, 0.015, 0.20);
+  mawGlow.position.set(0, 0.015, 0.25);
   jawPivot.add(mawGlow);
-
-  // Glowing amber-gold storm eyes (`secondaryMat`)
-  const eyeGeo = trackGeo(tnBuildFacetedGemGeo(0.026, 0.024, 0.068));
-  for (let side = -1; side <= 1; side += 2) {
-    const eye = new THREE.Mesh(eyeGeo, secondaryMat);
-    eye.position.set(side * 0.145, 0.185, 0.19);
-    eye.rotation.set(0.08, side * 0.36, side * -0.18);
-    headPivot.add(eye);
-  }
 
   // Twin dramatic backward-sweeping curved drake horns (`buildCurvedHornGeo`, rising to world y ≈ 2.82)
   const mainHornGeoL = trackGeo(
@@ -3004,19 +3248,42 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
     ),
   );
 
+  // Sculpted armored wing-root shoulder socket seamlessly bridging pauldron -> wing spar
+  const wingSocketGeo = trackGeo(
+    buildEchoLoftGeo(
+      [
+        { y: -0.10, rx: 0.10, rz: 0.11, frontCrest: 0.02, backCrest: 0.03 },
+        { y: 0.00, rx: 0.135, rz: 0.14, frontCrest: 0.04, backCrest: 0.04, sideFlare: 0.18 },
+        { y: 0.11, rx: 0.09, rz: 0.10, frontCrest: 0.02, backCrest: 0.02 },
+      ],
+      8,
+      TN_PALETTE.drakeBrassBase,
+      TN_PALETTE.drakeBrassRim,
+      { metallicSpec: 0.56 },
+    ),
+  );
+
   const buildWingSide = (isLeft: boolean): THREE.Group => {
     const wingPivot = new THREE.Group();
     wingPivot.name = isLeft ? 'tn_drake_wingL' : 'tn_drake_wingR';
-    wingPivot.position.set(isLeft ? -0.24 : 0.24, 0.60, -0.12);
+    // Rooted directly inside the muscular drake shoulder pauldron (zero exposed floating wing spar)
+    wingPivot.position.set(isLeft ? -0.25 : 0.25, 0.44, -0.09);
     chestPivot.add(wingPivot);
 
     const mirrorGroup = new THREE.Group();
     if (isLeft) mirrorGroup.scale.x = -1;
     wingPivot.add(mirrorGroup);
 
-    // Armored shoulder spar extending diagonally up & out
+    const wingSocket = new THREE.Mesh(wingSocketGeo, shadedMat);
+    wingSocket.name = isLeft ? 'tn_drake_wing_socket_l' : 'tn_drake_wing_socket_r';
+    wingSocket.position.set(0.02, 0.02, 0.0);
+    wingSocket.rotation.z = -0.65;
+    mirrorGroup.add(wingSocket);
+
+    // Armored shoulder spar emerging from inside the muscular shoulder socket diagonally up & out
     const spar = new THREE.Mesh(wingSparGeo, shadedMat);
-    spar.rotation.z = -0.96;
+    spar.position.set(-0.04, -0.02, 0.0);
+    spar.rotation.z = -0.92;
     spar.rotation.y = -0.14;
     mirrorGroup.add(spar);
 
@@ -3047,11 +3314,11 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
     trackGeo(buildEchoRingXYGeo(0.48, 0.54, 0.018, 28, { crestFreq: 8, crestAmp: 0.065 })),
     primaryMat,
   );
-  stormHalo.position.set(0, 0.78, -0.28);
+  stormHalo.position.set(0, 0.78, -0.34);
   chestPivot.add(stormHalo);
   parts.stormHalo = stormHalo;
 
-  // --- C. Crackling Plasma-Arc Ribbons (y = 0.09..2.35, jagAmp = 0.065) ---
+  // --- C. Crackling Plasma-Arc Ribbons (y = 0.09..2.35, wide upper clearance rEnd = 0.58 framing head cleanly) ---
   const ribbonPivot = new THREE.Group();
   ribbonPivot.name = 'tn_drake_ribbons';
   spiritRig.add(ribbonPivot);
@@ -3059,32 +3326,35 @@ function buildTempestDrakeEchoSlot(ctx: EchoResonanceBuildCtx): void {
 
   const plasmaCobalt = new THREE.Mesh(
     trackGeo(
-      buildEchoHelixRibbonGeo(0.78, 0.34, 0.09, 2.35, 1.45, 0.088, 0.025, 36, 0, {
+      buildEchoHelixRibbonGeo(0.86, 0.58, 0.09, 2.35, 1.45, 0.088, 0.025, 36, 0, {
         jagAmp: 0.065,
       }),
     ),
     primaryMat,
   );
+  plasmaCobalt.name = 'tn_drake_plasma_cobalt';
   ribbonPivot.add(plasmaCobalt);
 
   const plasmaAmber = new THREE.Mesh(
     trackGeo(
-      buildEchoHelixRibbonGeo(0.84, 0.40, 0.11, 2.28, 1.35, 0.072, 0.021, 36, Math.PI, {
+      buildEchoHelixRibbonGeo(0.90, 0.62, 0.11, 2.28, 1.35, 0.072, 0.021, 36, Math.PI, {
         jagAmp: 0.065,
       }),
     ),
     secondaryMat,
   );
+  plasmaAmber.name = 'tn_drake_plasma_amber';
   ribbonPivot.add(plasmaAmber);
 
   const plasmaDarkCore = new THREE.Mesh(
     trackGeo(
-      buildEchoHelixRibbonGeo(0.72, 0.30, 0.10, 2.12, 1.25, 0.058, 0.018, 28, Math.PI * 0.5, {
+      buildEchoHelixRibbonGeo(0.80, 0.54, 0.10, 2.12, 1.25, 0.058, 0.018, 28, Math.PI * 0.5, {
         jagAmp: 0.048,
       }),
     ),
     darkCoreMat,
   );
+  plasmaDarkCore.name = 'tn_drake_plasma_dark_core';
   ribbonPivot.add(plasmaDarkCore);
 
   partLists.plasmaRibbons = [plasmaCobalt, plasmaAmber, plasmaDarkCore];
@@ -3402,24 +3672,24 @@ function buildNightlordReaperEchoSlot(ctx: EchoResonanceBuildCtx): void {
   );
   sealVoidSigil.add(innerGoldCrescent);
 
-  // --- B. Floating Dark-Core Eclipse Ring (centered at y = 1.52, z = -0.18) ---
+  // --- B. Recessed Compact Dark-Core Eclipse Ring (r = 0.40..0.60, centered at y = 1.48, z = -0.34) ---
   const eclipseRingPivot = new THREE.Group();
   eclipseRingPivot.name = 'tn_reaper_eclipse_ring';
-  eclipseRingPivot.position.set(0, 1.52, -0.18);
+  eclipseRingPivot.position.set(0, 1.48, -0.34);
   spiritRig.add(eclipseRingPivot);
   parts.eclipseRingPivot = eclipseRingPivot;
 
-  // Bold pitch-ink beveled eclipse ring (`darkCoreMat`, r = 0.56..0.72)
+  // Bold pitch-ink beveled eclipse ring (`darkCoreMat`, r = 0.415..0.525)
   const eclipseDarkCore = new THREE.Mesh(
-    trackGeo(buildEchoRingXYGeo(0.56, 0.72, 0.052, 36)),
+    trackGeo(buildEchoRingXYGeo(0.415, 0.525, 0.046, 36)),
     darkCoreMat,
   );
   eclipseRingPivot.add(eclipseDarkCore);
 
-  // Dark-obsidian sculpted bevel trim (`shadedMat`)
+  // Dark-obsidian sculpted bevel trim (`shadedMat`, r = 0.515..0.568)
   const eclipseObsidianTrim = new THREE.Mesh(
     trackGeo(
-      buildEchoRingXYGeo(0.71, 0.78, 0.036, 36, {
+      buildEchoRingXYGeo(0.515, 0.568, 0.032, 36, {
         crestFreq: 12,
         crestAmp: 0.032,
         shade: {
@@ -3434,9 +3704,9 @@ function buildNightlordReaperEchoSlot(ctx: EchoResonanceBuildCtx): void {
   eclipseRingPivot.add(eclipseObsidianTrim);
   parts.eclipseObsidianTrim = eclipseObsidianTrim;
 
-  // 4 sculpted obsidian-gold cardinal eclipse spikes mounted on the bevel trim
+  // 4 compact sculpted obsidian-gold cardinal eclipse spikes mounted on the recessed bevel trim
   const cardinalSpikeGeo = trackGeo(
-    tnBuildSweptFinGeo(0.11, 0.22, 0.0, 0.022, {
+    tnBuildSweptFinGeo(0.08, 0.11, 0.0, 0.018, {
       baseHex: TN_PALETTE.reaperGoldBase,
       rimHex: TN_PALETTE.reaperGoldRim,
       metallicSpec: 0.55,
@@ -3445,45 +3715,45 @@ function buildNightlordReaperEchoSlot(ctx: EchoResonanceBuildCtx): void {
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) * 0.5;
     const spike = new THREE.Mesh(cardinalSpikeGeo, shadedMat);
-    spike.position.set(Math.cos(a) * 0.74, Math.sin(a) * 0.74, 0);
+    spike.position.set(Math.cos(a) * 0.54, Math.sin(a) * 0.54, 0);
     spike.rotation.z = a - Math.PI * 0.5;
     eclipseObsidianTrim.add(spike);
   }
 
-  // Razor amethyst-violet outer rim (`primaryMat`) counter-rotating independently
+  // Razor amethyst-violet outer rim (`primaryMat`, r = 0.565..0.602) counter-rotating independently
   const eclipseOuterRim = new THREE.Mesh(
-    trackGeo(buildEchoRingXYGeo(0.77, 0.835, 0.018, 36, { crestFreq: 6, crestAmp: 0.04 })),
+    trackGeo(buildEchoRingXYGeo(0.565, 0.602, 0.016, 36, { crestFreq: 6, crestAmp: 0.035 })),
     primaryMat,
   );
   eclipseRingPivot.add(eclipseOuterRim);
   parts.eclipseOuterRim = eclipseOuterRim;
 
-  // Tarnished eclipse-gold inner rim (`secondaryMat`) counter-rotating opposite
+  // Tarnished eclipse-gold inner rim (`secondaryMat`, r = 0.382..0.422) counter-rotating opposite
   const eclipseInnerRim = new THREE.Mesh(
-    trackGeo(buildEchoRingXYGeo(0.505, 0.565, 0.020, 32, { crestFreq: 8, crestAmp: 0.03 })),
+    trackGeo(buildEchoRingXYGeo(0.382, 0.422, 0.018, 32, { crestFreq: 8, crestAmp: 0.03 })),
     secondaryMat,
   );
   eclipseRingPivot.add(eclipseInnerRim);
   parts.eclipseInnerRim = eclipseInnerRim;
 
-  // --- C. Sculpted Crescent-Crowned Eclipse Reaper Scythe (world y ≈ 0.35..2.84) ---
+  // --- C. Sculpted Crescent-Crowned Eclipse Reaper Scythe (world y ≈ 0.35..2.72, wide blade span X ≈ +0.05..+1.19m) ---
   const scythePivot = new THREE.Group();
   scythePivot.name = 'tn_reaper_scythe';
   scythePivot.position.set(0, 1.38, 0.08);
   spiritRig.add(scythePivot);
   parts.scythePivot = scythePivot;
 
-  // Tall curved dark-obsidian war-scythe haft (local y = -1.03..1.12 -> world y = 0.35..2.50)
+  // Tall curved dark-obsidian war-scythe haft (local y = -1.03..0.94 -> world y = 0.35..2.32)
   const haftRings: readonly LoftRing[] = [
-    { y: -1.03, rx: 0.022, rz: 0.022, xOff: -0.07 },
-    { y: -0.86, rx: 0.056, rz: 0.048, xOff: -0.06, frontCrest: 0.016, backCrest: 0.016 },
-    { y: -0.60, rx: 0.036, rz: 0.034, xOff: -0.01 },
-    { y: -0.26, rx: 0.040, rz: 0.038, xOff: 0.06, sideFlare: 0.08 },
-    { y: 0.08, rx: 0.044, rz: 0.042, xOff: 0.09, frontCrest: 0.014, sideFlare: 0.10 },
-    { y: 0.44, rx: 0.048, rz: 0.046, xOff: 0.06, frontCrest: 0.018 },
-    { y: 0.78, rx: 0.058, rz: 0.054, xOff: 0.00, frontCrest: 0.024, backCrest: 0.022, sideFlare: 0.14 },
-    { y: 0.98, rx: 0.082, rz: 0.072, xOff: -0.04, frontCrest: 0.032, backCrest: 0.030, sideFlare: 0.18 },
-    { y: 1.12, rx: 0.054, rz: 0.050, xOff: -0.05, frontCrest: 0.020, backCrest: 0.020 },
+    { y: -1.03, rx: 0.022, rz: 0.022, xOff: -0.08 },
+    { y: -0.86, rx: 0.056, rz: 0.048, xOff: -0.07, frontCrest: 0.016, backCrest: 0.016 },
+    { y: -0.60, rx: 0.036, rz: 0.034, xOff: -0.02 },
+    { y: -0.26, rx: 0.040, rz: 0.038, xOff: 0.04, sideFlare: 0.08 },
+    { y: 0.08, rx: 0.044, rz: 0.042, xOff: 0.06, frontCrest: 0.014, sideFlare: 0.10 },
+    { y: 0.38, rx: 0.056, rz: 0.052, xOff: 0.02, frontCrest: 0.020, backCrest: 0.020, sideFlare: 0.14 },
+    { y: 0.56, rx: 0.074, rz: 0.066, xOff: -0.02, frontCrest: 0.028, backCrest: 0.026, sideFlare: 0.18 },
+    { y: 0.78, rx: 0.082, rz: 0.072, xOff: -0.05, frontCrest: 0.032, backCrest: 0.030, sideFlare: 0.18 },
+    { y: 0.94, rx: 0.054, rz: 0.050, xOff: -0.06, frontCrest: 0.020, backCrest: 0.020 },
   ];
   const haftMesh = new THREE.Mesh(
     trackGeo(buildEchoLoftGeo(haftRings, 8, TN_PALETTE.reaperObsidianBase, TN_PALETTE.reaperObsidianRim, { metallicSpec: 0.50 })),
@@ -3491,22 +3761,63 @@ function buildNightlordReaperEchoSlot(ctx: EchoResonanceBuildCtx): void {
   );
   scythePivot.add(haftMesh);
 
-  // Forged tarnished-gold grip & crown bolster collars
+  // Forged tarnished-gold grip, lower blade socket & crown bolster collars
   const collarRings: readonly LoftRing[] = [
     { y: -0.05, rx: 0.062, rz: 0.058, sideFlare: 0.12 },
-    { y: 0.00, rx: 0.078, rz: 0.072, frontCrest: 0.022, backCrest: 0.022, sideFlare: 0.18 },
-    { y: 0.06, rx: 0.060, rz: 0.056, sideFlare: 0.12 },
+    { y: 0.00, rx: 0.082, rz: 0.074, frontCrest: 0.024, backCrest: 0.024, sideFlare: 0.20 },
+    { y: 0.06, rx: 0.062, rz: 0.058, sideFlare: 0.12 },
   ];
   const collarGeo = trackGeo(
-    buildEchoLoftGeo(collarRings, 8, TN_PALETTE.reaperGoldBase, TN_PALETTE.reaperGoldRim, { metallicSpec: 0.56 }),
+    buildEchoLoftGeo(collarRings, 8, TN_PALETTE.reaperGoldBase, TN_PALETTE.reaperGoldRim, { metallicSpec: 0.58 }),
   );
+  // Sculpted gilded crescent bolster collar high on the staff (world y ≈ 1.72..1.88)
+  const bladeSocketCollar = new THREE.Mesh(collarGeo, shadedMat);
+  bladeSocketCollar.name = 'tn_reaper_blade_collar';
+  bladeSocketCollar.position.set(0.01, 0.42, 0);
+  bladeSocketCollar.scale.set(1.24, 1.48, 1.24);
+  scythePivot.add(bladeSocketCollar);
+
+  // Sculpted gilded crescent socket cradle clasping the blade heel onto the staff
+  const bladeCrescentBracket = new THREE.Mesh(
+    trackGeo(
+      buildEchoCrescentBladeGeo(0.16, 0.27, -1.15, 1.28, 0.034, 16, {
+        ridgeBias: 0.55,
+        shade: {
+          baseHex: TN_PALETTE.reaperGoldBase,
+          rimHex: TN_PALETTE.reaperGoldRim,
+          metallicSpec: 0.60,
+        },
+      }),
+    ),
+    shadedMat,
+  );
+  bladeCrescentBracket.name = 'tn_reaper_crescent_collar';
+  bladeCrescentBracket.position.set(-0.08, 0.56, 0);
+  scythePivot.add(bladeCrescentBracket);
+
+  // Gothic forged obsidian-gold dorsal counterweight back-spur on -X opposite the reaper blade
+  const scytheBackSpur = new THREE.Mesh(
+    trackGeo(
+      tnBuildSculptedHornGeo(0.34, 0.048, -0.26, 0.06, -0.02, 9, 6, {
+        baseHex: TN_PALETTE.reaperGoldBase,
+        rimHex: TN_PALETTE.reaperGoldRim,
+        metallicSpec: 0.58,
+      }),
+    ),
+    shadedMat,
+  );
+  scytheBackSpur.name = 'tn_reaper_back_spur';
+  scytheBackSpur.position.set(-0.06, 0.56, 0);
+  scytheBackSpur.rotation.z = 1.22;
+  scythePivot.add(scytheBackSpur);
+
   const crownCollar = new THREE.Mesh(collarGeo, shadedMat);
-  crownCollar.position.set(-0.04, 0.98, 0);
-  crownCollar.scale.set(1.22, 1.35, 1.22);
+  crownCollar.position.set(-0.05, 0.80, 0);
+  crownCollar.scale.set(1.18, 1.28, 1.18);
   scythePivot.add(crownCollar);
 
   const gripCollar = new THREE.Mesh(collarGeo, shadedMat);
-  gripCollar.position.set(0.085, 0.06, 0);
+  gripCollar.position.set(0.06, 0.06, 0);
   gripCollar.scale.set(0.84, 0.95, 0.84);
   scythePivot.add(gripCollar);
 
@@ -3521,7 +3832,7 @@ function buildNightlordReaperEchoSlot(ctx: EchoResonanceBuildCtx): void {
     ),
     shadedMat,
   );
-  pommelFin.position.set(-0.07, -0.88, 0);
+  pommelFin.position.set(-0.08, -0.88, 0);
   pommelFin.rotation.z = Math.PI;
   scythePivot.add(pommelFin);
 
@@ -3529,56 +3840,121 @@ function buildNightlordReaperEchoSlot(ctx: EchoResonanceBuildCtx): void {
     trackGeo(tnBuildFacetedGemGeo(0.036, 0.064, 0.036)),
     secondaryMat,
   );
-  pommelGem.position.set(-0.07, -0.96, 0);
+  pommelGem.position.set(-0.08, -0.96, 0);
   scythePivot.add(pommelGem);
 
-  // Dramatic Sweeping Pitch-Ink & Amethyst-Gold Crescent Reaper Blade (world y ≈ 1.95..2.58)
+  // Dramatic Wide-Sweeping Grim-Reaper Crescent Blade extending boldly outside the eclipse ring
+  // (span X ≈ -0.05..+1.19m, arcing from world y ≈ 1.78..2.32 and hooking down to a razor tip at y ≈ 1.42)
   const bladeMount = new THREE.Group();
   bladeMount.name = 'tn_reaper_blade';
-  bladeMount.position.set(0.38, 0.42, 0);
+  bladeMount.position.set(0, 0, 0);
   scythePivot.add(bladeMount);
 
-  // Layer 1: Sculpted obsidian-iron armored dorsal blade spine
+  // Layer 1: Crisp bright silver-amethyst beveled main scythe blade (`shadedMat`, vividly separates from dark backdrop)
   const bladeSpine = new THREE.Mesh(
     trackGeo(
-      buildEchoCrescentBladeGeo(0.62, 0.80, 0.18, 2.38, 0.042, 24, {
-        ridgeBias: 0.62,
+      tnBuildReaperScytheBladeGeo({
+        tIn: 0.08,
+        tOut: 0.94,
+        uStart: 0.0,
+        uEnd: 1.0,
+        halfZ: 0.036,
+        ridgeT: 0.56,
+        segs: 28,
         shade: {
-          baseHex: TN_PALETTE.reaperObsidianBase,
-          rimHex: TN_PALETTE.reaperObsidianRim,
-          metallicSpec: 0.54,
+          baseHex: TN_PALETTE.reaperBladeSilverBase,
+          rimHex: TN_PALETTE.reaperBladeSilverRim,
+          aoStrength: 0.18,
+          metallicSpec: 0.56,
         },
       }),
     ),
     shadedMat,
   );
+  bladeSpine.name = 'tn_reaper_blade_spine';
   bladeMount.add(bladeSpine);
 
-  // Layer 2: Pitch-ink dark-core inner blade body
+  // Layer 2: Pitch-ink recessed void fuller channel along the heart of the sweeping blade
   const bladeDarkCore = new THREE.Mesh(
-    trackGeo(buildEchoCrescentBladeGeo(0.50, 0.69, 0.12, 2.32, 0.028, 22, { ridgeBias: 0.52 })),
+    trackGeo(
+      tnBuildReaperScytheBladeGeo({
+        tIn: 0.28,
+        tOut: 0.58,
+        uStart: 0.04,
+        uEnd: 0.84,
+        halfZ: 0.040,
+        ridgeT: 0.50,
+        segs: 22,
+      }),
+    ),
     darkCoreMat,
   );
+  bladeDarkCore.name = 'tn_reaper_blade_fuller';
   bladeMount.add(bladeDarkCore);
 
-  // Layer 3: Blazing amethyst-violet razor inner cutting edge
+  // Layer 3: Glowing violet-amethyst razor inner cutting edge (`primaryMat`, strictly <= 1.64 HDR <= 1.72)
   const bladeAmethystEdge = new THREE.Mesh(
-    trackGeo(buildEchoCrescentBladeGeo(0.45, 0.55, 0.06, 2.24, 0.015, 22, { ridgeBias: 0.44 })),
+    trackGeo(
+      tnBuildReaperScytheBladeGeo({
+        tIn: -0.03,
+        tOut: 0.16,
+        uStart: 0.0,
+        uEnd: 1.0,
+        halfZ: 0.015,
+        ridgeT: 0.42,
+        segs: 28,
+      }),
+    ),
     primaryMat,
   );
+  bladeAmethystEdge.name = 'tn_reaper_blade_edge';
   bladeMount.add(bladeAmethystEdge);
 
-  // Layer 4: Tarnished eclipse-gold outer dorsal fuller rim
+  // Layer 4: Sleek forged gilded dorsal ridge along the outer back spine of the reaper blade
   const bladeGoldCrest = new THREE.Mesh(
-    trackGeo(buildEchoCrescentBladeGeo(0.77, 0.835, 0.36, 2.42, 0.016, 20, { ridgeBias: 0.55 })),
-    secondaryMat,
+    trackGeo(
+      tnBuildReaperScytheBladeGeo({
+        tIn: 0.86,
+        tOut: 1.05,
+        uStart: 0.0,
+        uEnd: 0.94,
+        halfZ: 0.026,
+        ridgeT: 0.56,
+        segs: 24,
+        shade: {
+          baseHex: TN_PALETTE.reaperGoldBase,
+          rimHex: TN_PALETTE.reaperGoldRim,
+          metallicSpec: 0.60,
+        },
+      }),
+    ),
+    shadedMat,
   );
+  bladeGoldCrest.name = 'tn_reaper_blade_gold_ridge';
   bladeMount.add(bladeGoldCrest);
 
-  // Forged Twin Curved Crescent-Moon Iron Crest Horns atop the Scythe Crown (world y ≈ 2.45..2.84)
+  // Layer 5: Luminous tarnished-gold dorsal glint filigree accent (`secondaryMat`)
+  const bladeGoldFiligree = new THREE.Mesh(
+    trackGeo(
+      tnBuildReaperScytheBladeGeo({
+        tIn: 0.96,
+        tOut: 1.04,
+        uStart: 0.04,
+        uEnd: 0.86,
+        halfZ: 0.011,
+        ridgeT: 0.52,
+        segs: 22,
+      }),
+    ),
+    secondaryMat,
+  );
+  bladeGoldFiligree.name = 'tn_reaper_blade_gold_glint';
+  bladeMount.add(bladeGoldFiligree);
+
+  // Forged Twin Curved Crescent-Moon Iron Crest Horns atop the Scythe Finial (world y ≈ 2.26..2.66)
   const crownHornL = new THREE.Mesh(
     trackGeo(
-      tnBuildSculptedHornGeo(0.38, 0.042, -0.17, 0.05, -0.05, 10, 7, {
+      tnBuildSculptedHornGeo(0.36, 0.040, -0.17, 0.05, -0.05, 10, 7, {
         baseHex: TN_PALETTE.reaperVoidPlateBase,
         rimHex: TN_PALETTE.reaperGoldRim,
         metallicSpec: 0.54,
@@ -3586,13 +3962,13 @@ function buildNightlordReaperEchoSlot(ctx: EchoResonanceBuildCtx): void {
     ),
     shadedMat,
   );
-  crownHornL.position.set(-0.08, 1.07, 0);
+  crownHornL.position.set(-0.09, 0.90, 0);
   crownHornL.rotation.z = 0.24;
   scythePivot.add(crownHornL);
 
   const crownHornR = new THREE.Mesh(
     trackGeo(
-      tnBuildSculptedHornGeo(0.38, 0.042, 0.17, 0.05, -0.05, 10, 7, {
+      tnBuildSculptedHornGeo(0.36, 0.040, 0.17, 0.05, -0.05, 10, 7, {
         baseHex: TN_PALETTE.reaperVoidPlateBase,
         rimHex: TN_PALETTE.reaperGoldRim,
         metallicSpec: 0.54,
@@ -3600,24 +3976,24 @@ function buildNightlordReaperEchoSlot(ctx: EchoResonanceBuildCtx): void {
     ),
     shadedMat,
   );
-  crownHornR.position.set(-0.02, 1.07, 0);
+  crownHornR.position.set(-0.03, 0.90, 0);
   crownHornR.rotation.z = -0.24;
   scythePivot.add(crownHornR);
 
   // Floating eclipse-gold crown diamond & amethyst crown ring cradled between the twin lunar horns
   const crownGem = new THREE.Mesh(
-    trackGeo(tnBuildFacetedGemGeo(0.052, 0.095, 0.046)),
+    trackGeo(tnBuildFacetedGemGeo(0.050, 0.090, 0.044)),
     secondaryMat,
   );
-  crownGem.position.set(-0.05, 1.28, 0);
+  crownGem.position.set(-0.06, 1.12, 0);
   scythePivot.add(crownGem);
   parts.crownGem = crownGem;
 
   const crownHalo = new THREE.Mesh(
-    trackGeo(buildEchoRingXYGeo(0.11, 0.145, 0.012, 18)),
+    trackGeo(buildEchoRingXYGeo(0.105, 0.140, 0.012, 18)),
     primaryMat,
   );
-  crownHalo.position.set(-0.05, 1.28, 0);
+  crownHalo.position.set(-0.06, 1.12, 0);
   scythePivot.add(crownHalo);
   parts.crownHalo = crownHalo;
 
@@ -3724,27 +4100,27 @@ function animateNightlordReaperEcho(slot: EchoResonanceSlot, u: number, t: numbe
   const pulse = 0.5 + 0.5 * Math.sin(t * 5.2 + ph);
   const oversh = Math.max(0, phase.arrivalOvershoot - 1.0);
 
-  // Floating dark-core eclipse ring counter-rotating cleanly behind the scythe
+  // Floating dark-core eclipse ring counter-rotating cleanly recessed behind the scythe (z = -0.34)
   if (eclipseRingPivot) {
     let ringScale = 1.0;
-    let ringY = 1.52;
+    let ringY = 1.48;
     let ringTiltX = 0;
 
     if (phase.phaseIndex === 0) {
       ringScale = lerp(0.68, 0.90, phase.anticipation);
-      ringY = lerp(1.42, 1.48, phase.anticipation);
+      ringY = lerp(1.38, 1.44, phase.anticipation);
       ringTiltX = lerp(0.24, 0.12, phase.anticipation);
     } else if (phase.phaseIndex === 1) {
       ringScale = lerp(0.90, 1.0, phase.arrival) + oversh * 0.16;
-      ringY = lerp(1.48, 1.54, phase.arrival) + oversh * 0.06;
+      ringY = lerp(1.44, 1.50, phase.arrival) + oversh * 0.06;
       ringTiltX = lerp(0.12, -0.05, phase.arrival);
     } else {
       ringScale = lerp(1.0, 0.76, phase.fade) + hoverWave * 0.025;
-      ringY = 1.52 + hoverWave * 0.055 + phase.fade * 0.14;
+      ringY = 1.48 + hoverWave * 0.055 + phase.fade * 0.14;
       ringTiltX = driftWave * 0.08;
     }
 
-    eclipseRingPivot.position.set(0, ringY, -0.18);
+    eclipseRingPivot.position.set(0, ringY, -0.34);
     eclipseRingPivot.rotation.set(ringTiltX, driftWave * 0.12 * phase.resonant, 0);
     eclipseRingPivot.scale.setScalar(ringScale);
   }
@@ -3791,7 +4167,7 @@ function animateNightlordReaperEcho(slot: EchoResonanceSlot, u: number, t: numbe
 
   if (crownGem) {
     crownGem.rotation.y = t * 2.2 + ph;
-    crownGem.position.y = 1.28 + Math.sin(t * 3.6 + ph) * 0.02;
+    crownGem.position.y = 1.12 + Math.sin(t * 3.6 + ph) * 0.02;
   }
   if (crownHalo) {
     crownHalo.rotation.z = -t * 1.8 - ph;

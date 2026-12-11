@@ -57,8 +57,9 @@
 //     uniforms & GLSL fragments.
 //   - WebGL2 shader safety: custom vertex shaders reference only `position`, `uv`, and `normal`.
 //   - Dedicated architectural vertex-baker (`bakeArchitecturalGeo` / `reBakeArchAfterTransform`)
-//     attenuating horizontal top-cap rim lighting by `(1 - ny * ny * 0.85)` with explicit sRGB->linear
-//     (`Math.pow(c, 2.2)`) vertex color decoding finite in [0, 1].
+//     attenuating horizontal top-cap rim lighting by `(1 - ny * ny * 0.85)`, explicit sRGB->linear
+//     (`Math.pow(c, 2.2)`) decoding, and `enforceTopCapLuminanceGuard` (`<= 0.65` linear luminance
+//     on `ny > 0.5` vertices, `maxVertColor <= 0.90`).
 //   - Per-part transform & world-space lighting re-bake BEFORE merging so materials remain crisp.
 //   - Zero per-frame heap allocations inside `syncStalls`, `setStall`, `removeStall`, `update`, `clear`.
 import * as THREE from 'three';
@@ -77,6 +78,9 @@ export type TownMarketKind =
 
 export const TOWN_MARKET_MAX_HDR = 1.8;
 export const TOWN_MARKET_PROXIMITY_RADIUS = 8.0;
+export const TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA = 0.65;
+const TOP_CAP_LUMA_SAFE = TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA * 0.995;
+const STATIC_MAX_VERT_COLOR = 0.9;
 
 export const TOWN_MARKET_KINDS: readonly TownMarketKind[] = [
   'blacksmith_stall',
@@ -199,8 +203,8 @@ const TONE = {
   wroughtIron: { base: [0.22, 0.23, 0.26], rim: [0.46, 0.5, 0.56], ao: 0.26, spec: 0.34, rimStr: 0.46 },
   forgedSteel: { base: [0.56, 0.59, 0.64], rim: [0.84, 0.88, 0.94], ao: 0.2, spec: 0.46, rimStr: 0.48 },
   slateRoof: { base: [0.27, 0.32, 0.39], rim: [0.48, 0.55, 0.65], ao: 0.28, spec: 0.16, rimStr: 0.42 },
-  brass: { base: [0.76, 0.58, 0.24], rim: [0.95, 0.83, 0.46], ao: 0.2, spec: 0.44, rimStr: 0.48 },
-  giltGold: { base: [0.84, 0.66, 0.26], rim: [0.98, 0.89, 0.54], ao: 0.18, spec: 0.48, rimStr: 0.5 },
+  brass: { base: [0.69, 0.52, 0.22], rim: [0.88, 0.75, 0.4], ao: 0.22, spec: 0.4, rimStr: 0.44 },
+  giltGold: { base: [0.75, 0.53, 0.18], rim: [0.9, 0.73, 0.33], ao: 0.22, spec: 0.42, rimStr: 0.44 },
   burgundy: { base: [0.56, 0.13, 0.18], rim: [0.78, 0.28, 0.33], ao: 0.26, spec: 0.08, rimStr: 0.36 },
   creamCloth: { base: [0.82, 0.76, 0.64], rim: [0.92, 0.87, 0.76], ao: 0.22, spec: 0.06, rimStr: 0.28 },
   plumVelvet: { base: [0.45, 0.1, 0.23], rim: [0.72, 0.22, 0.42], ao: 0.28, spec: 0.12, rimStr: 0.42 },
@@ -317,13 +321,70 @@ export interface ArchBakeOpts {
 }
 
 /**
+ * Final hard top-cap linear luminance & peak vertex-color safety guard:
+ * Guarantees that EVERY static architectural vertex keeps max RGB channel <= `STATIC_MAX_VERT_COLOR` (0.90)
+ * and EVERY upward-facing vertex (`ny > 0.5`) has linear luminance
+ * `0.2126*r + 0.7152*g + 0.0722*b <= TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA` (0.65, scaled to 99.5% when exceeded)
+ * using proportional RGB scaling so warm burnished gold, parchment, and wood retain true hue without blowout.
+ */
+function enforceTopCapLuminanceGuard(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const nAttr = geo.attributes.normal as THREE.BufferAttribute | undefined;
+  const cAttr = geo.attributes.color as THREE.BufferAttribute | undefined;
+  if (!nAttr || !cAttr) return geo;
+
+  const nArr = nAttr.array as Float32Array;
+  const cArr = cAttr.array as Float32Array;
+  const count = cAttr.count;
+  let modified = false;
+
+  for (let i = 0; i < count; i++) {
+    const o = i * 3;
+    let r = Number.isFinite(cArr[o]) ? clamp(cArr[o], 0, 1) : 0;
+    let g = Number.isFinite(cArr[o + 1]) ? clamp(cArr[o + 1], 0, 1) : 0;
+    let b = Number.isFinite(cArr[o + 2]) ? clamp(cArr[o + 2], 0, 1) : 0;
+
+    const peakCh = Math.max(r, g, b);
+    if (peakCh > STATIC_MAX_VERT_COLOR) {
+      const chSc = STATIC_MAX_VERT_COLOR / peakCh;
+      r *= chSc;
+      g *= chSc;
+      b *= chSc;
+      modified = true;
+    }
+
+    const ny = nArr[o + 1];
+    if (ny > 0.5) {
+      const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (luma > TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA) {
+        const sc = TOP_CAP_LUMA_SAFE / luma;
+        r *= sc;
+        g *= sc;
+        b *= sc;
+        modified = true;
+      }
+    }
+
+    if (r !== cArr[o] || g !== cArr[o + 1] || b !== cArr[o + 2]) {
+      cArr[o] = r;
+      cArr[o + 1] = g;
+      cArr[o + 2] = b;
+      modified = true;
+    }
+  }
+
+  if (modified) cAttr.needsUpdate = true;
+  return geo;
+}
+
+/**
  * Architectural Vertex-Baker:
  * Bakes directional key light + hemisphere fill + vertical ambient occlusion + grazing rim
  * highlight into vertex colors, explicitly attenuating horizontal top-cap rim lighting by
  * `(1 - ny * ny * 0.85)` so flat horizontal table tops, counter tops, wooden planks, plinths,
  * and stone bases NEVER blow out to chalky white under ACES Filmic, while vertical chamfers,
  * carved bevels, metal bands, and roof ridges retain crisp rim highlights.
- * Applies explicit sRGB-to-linear decoding (`Math.pow(c, 2.2)`) clamped strictly to `[0, 1]`.
+ * Applies explicit sRGB-to-linear decoding (`Math.pow(c, 2.2)`) clamped via `enforceTopCapLuminanceGuard`
+ * (`<= 0.65` linear luminance on `ny > 0.5` vertices, max channel `<= 0.90`).
  */
 function bakeArchitecturalGeo(
   geo: THREE.BufferGeometry,
@@ -391,13 +452,35 @@ function bakeArchitecturalGeo(
     const gRaw = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.38 + base[1] * 0.65), 0, 1);
     const bRaw = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.38 + base[2] * 0.65), 0, 1);
 
-    col[i * 3] = decodeSrgb ? srgbToLinear(rRaw) : rRaw;
-    col[i * 3 + 1] = decodeSrgb ? srgbToLinear(gRaw) : gRaw;
-    col[i * 3 + 2] = decodeSrgb ? srgbToLinear(bRaw) : bRaw;
+    let rLin = decodeSrgb ? srgbToLinear(rRaw) : rRaw;
+    let gLin = decodeSrgb ? srgbToLinear(gRaw) : gRaw;
+    let bLin = decodeSrgb ? srgbToLinear(bRaw) : bRaw;
+
+    const peakCh = Math.max(rLin, gLin, bLin);
+    if (peakCh > STATIC_MAX_VERT_COLOR) {
+      const chSc = STATIC_MAX_VERT_COLOR / peakCh;
+      rLin *= chSc;
+      gLin *= chSc;
+      bLin *= chSc;
+    }
+
+    if (ny > 0.5) {
+      const luma = 0.2126 * rLin + 0.7152 * gLin + 0.0722 * bLin;
+      if (luma > TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA) {
+        const sc = TOP_CAP_LUMA_SAFE / luma;
+        rLin *= sc;
+        gLin *= sc;
+        bLin *= sc;
+      }
+    }
+
+    col[i * 3] = rLin;
+    col[i * 3 + 1] = gLin;
+    col[i * 3 + 2] = bLin;
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return geo;
+  return enforceTopCapLuminanceGuard(geo);
 }
 
 /**
@@ -1814,7 +1897,7 @@ function buildBlacksmithGeos(): BlacksmithGeos {
   ];
   placeTonePart(parts, buildRawCurvedTube(cranePts, [0.022, 0.019, 0.016, 0.014], 6), TONE.wroughtIron);
 
-  const staticMesh = clampGeoMinY(mergeSculptedGeos(parts), 0);
+  const staticMesh = enforceTopCapLuminanceGuard(clampGeoMinY(mergeSculptedGeos(parts), 0));
 
   // Glowing domed coal-bed shader mesh sitting inside the open trough (y = 0.92..1.03)
   const hearthSurface = buildUvDiskGeo(0.36, 0.28, 20, 0.1, 3);
@@ -1860,7 +1943,7 @@ function buildBlacksmithGeos(): BlacksmithGeos {
       Math.sin(a) * 0.088,
     );
   }
-  const lanternFrame = mergeSculptedGeos(lFrameParts);
+  const lanternFrame = enforceTopCapLuminanceGuard(mergeSculptedGeos(lFrameParts));
 
   const lanternCore = bakeLuminousGeo(
     buildRawTurnedLoft(
@@ -2247,32 +2330,36 @@ function buildApothecaryGeos(): ApothecaryGeos {
     -0.44,
   );
 
-  // Hanging dried herb bundles beneath the front eave beam
-  const herbX = [-0.66, -0.32, 0.34];
-  for (let i = 0; i < herbX.length; i++) {
-    const hx = herbX[i];
-    const hTone = i === 1 ? TONE.herbLavender : TONE.herbSage;
+  // Hanging dried herb bundles shifted higher & outboard beside left/right posts so top-shelf flasks stay 100% unobstructed
+  const herbSpecs: readonly { x: number; y: number; z: number; tone: MatTone; tiltZ: number; yaw: number }[] = [
+    { x: -0.88, y: 2.16, z: 0.54, tone: TONE.herbSage, tiltZ: -0.05, yaw: 0.2 },
+    { x: -0.94, y: 2.15, z: 0.26, tone: TONE.herbLavender, tiltZ: -0.04, yaw: 1.1 },
+    { x: 0.86, y: 2.16, z: 0.52, tone: TONE.herbSage, tiltZ: 0.05, yaw: 2.0 },
+    { x: 0.94, y: 2.15, z: 0.24, tone: TONE.herbLavender, tiltZ: 0.04, yaw: 2.9 },
+  ];
+  for (let i = 0; i < herbSpecs.length; i++) {
+    const hs = herbSpecs[i];
     placeTonePart(
       parts,
       buildRawTurnedLoft(
         [
-          { y: -0.28, rx: 0.072, fluteAmp: 0.18 },
-          { y: -0.14, rx: 0.058, fluteAmp: 0.14 },
-          { y: -0.04, rx: 0.022 },
-          { y: 0.02, rx: 0.028 },
+          { y: -0.21, rx: 0.064, fluteAmp: 0.18 },
+          { y: -0.11, rx: 0.052, fluteAmp: 0.14 },
+          { y: -0.03, rx: 0.02 },
+          { y: 0.02, rx: 0.026 },
         ],
         8,
         { fluteLobes: 4 },
       ),
-      hTone,
-      hx,
-      2.13,
-      0.56,
+      hs.tone,
+      hs.x,
+      hs.y,
+      hs.z,
       0,
-      i * 0.7,
-      0.06 * (i - 1),
+      hs.yaw,
+      hs.tiltZ,
     );
-    placeTonePart(parts, buildRawFacetedRing(0.028, 0.008, 6, 8, 1.2), TONE.burgundy, hx, 2.09, 0.56);
+    placeTonePart(parts, buildRawFacetedRing(0.026, 0.008, 6, 8, 1.2), TONE.burgundy, hs.x, hs.y - 0.03, hs.z);
   }
 
   // Scrolled wrought-iron crane arm on front-right post (`x = +0.98, z = +0.58`)
@@ -2284,7 +2371,7 @@ function buildApothecaryGeos(): ApothecaryGeos {
   ];
   placeTonePart(parts, buildRawCurvedTube(cranePts, [0.02, 0.018, 0.015, 0.013], 6), TONE.wroughtIron);
 
-  const staticMesh = clampGeoMinY(mergeSculptedGeos(parts), 0);
+  const staticMesh = enforceTopCapLuminanceGuard(clampGeoMinY(mergeSculptedGeos(parts), 0));
   const rubyFlasks = mergeSculptedGeos(rubyParts);
   const emeraldFlasks = mergeSculptedGeos(emeraldParts);
   const sapphireFlasks = mergeSculptedGeos(sapphireParts);
@@ -2327,7 +2414,7 @@ function buildApothecaryGeos(): ApothecaryGeos {
       Math.sin(a) * 0.08,
     );
   }
-  const lanternFrame = mergeSculptedGeos(lFrameParts);
+  const lanternFrame = enforceTopCapLuminanceGuard(mergeSculptedGeos(lFrameParts));
   const lanternCore = bakeLuminousGeo(
     buildRawTurnedLoft(
       [
@@ -2374,8 +2461,8 @@ function buildCartographerGeos(): CartographerGeos {
   // 1) Stepped chamfered stone-and-timber explorer's kiosk deck (minY = 0.000..0.18)
   placeTonePart(parts, buildRawChamferedBeam(2.48, 0.1, 1.9, 0.22), TONE.cobble, 0, 0, 0);
   placeTonePart(parts, buildRawChamferedBeam(2.28, 0.09, 1.72, 0.18), TONE.oak, 0, 0.09, 0);
-  // Proud antique-brass deck trim accent
-  placeTonePart(parts, buildRawChamferedBeam(2.32, 0.032, 1.76, 0.18), TONE.brass, 0, 0.15, 0);
+  // Proud antique-brass deck edge trim strictly below oak deck top (y = 0.135..0.165 < 0.180)
+  placeTonePart(parts, buildRawChamferedBeam(2.32, 0.03, 1.76, 0.18), TONE.brass, 0, 0.135, 0);
 
   // 2) Four turned oak pillars with proud antique-brass capitals & corner brackets
   const pillarCoords: readonly [number, number][] = [
@@ -2513,9 +2600,9 @@ function buildCartographerGeos(): CartographerGeos {
     );
   }
 
-  // 4) Angled Unfurled Parchment Star-Chart Map Table (`x = -0.14, z = +0.26`)
-  const tx = -0.14;
-  const tz = 0.26;
+  // 4) Angled Unfurled Parchment Star-Chart Map Table (`x = -0.12, z = +0.28`, x in [-0.65, +0.41])
+  const tx = -0.12;
+  const tz = 0.28;
   const tilt = 0.22; // tilted ~12.6 deg toward viewer (+Z)
   // 4 turned oak table legs + cross-stretcher
   for (let lx = -1; lx <= 1; lx += 2) {
@@ -2525,32 +2612,32 @@ function buildCartographerGeos(): CartographerGeos {
         parts,
         buildRawTurnedLoft([{ y: 0, rx: 0.044 }, { y: legH * 0.5, rx: 0.038 }, { y: legH, rx: 0.048 }], 8),
         TONE.oak,
-        tx + lx * 0.56,
+        tx + lx * 0.44,
         0.17,
-        tz + lz * 0.34,
+        tz + lz * 0.32,
       );
     }
   }
-  placeTonePart(parts, buildRawChamferedBeam(1.16, 0.06, 0.08, 0.015), TONE.walnut, tx, 0.42, tz);
-  // Slanted oak drafting tabletop (centered at y = 1.06)
-  placeTonePart(parts, buildRawChamferedBeam(1.38, 0.075, 0.94, 0.02), TONE.honeyOak, tx, 1.02, tz, tilt, 0, 0);
+  placeTonePart(parts, buildRawChamferedBeam(0.92, 0.06, 0.08, 0.015), TONE.walnut, tx, 0.42, tz);
+  // Slanted oak drafting tabletop (centered at y = 1.02, cleanly clear of left lantern shelf and right armillary stand)
+  placeTonePart(parts, buildRawChamferedBeam(1.06, 0.075, 0.88, 0.02), TONE.honeyOak, tx, 1.02, tz, tilt, 0, 0);
 
   // Proud unfurled antique-parchment star-chart sheet (+0.028m along tabletop normal -> ZERO z-clipping!)
   const cosT = Math.cos(tilt);
   const sinT = Math.sin(tilt);
   const sheetOffY = 0.095; // clearly proud above tabletop upper surface
-  const sx = tx - 0.04;
+  const sx = tx;
   const sy = 1.02 + sheetOffY * cosT;
   const sz = tz + sheetOffY * sinT;
-  placeTonePart(parts, buildRawChamferedBeam(1.04, 0.018, 0.7, 0.008), TONE.parchment, sx, sy, sz, tilt, 0, 0);
+  placeTonePart(parts, buildRawChamferedBeam(0.9, 0.018, 0.66, 0.008), TONE.parchment, sx, sy, sz, tilt, 0, 0);
 
   // Curled rolled parchment scroll edges at top (-Z) and bottom (+Z) of the star-chart
   for (let edge = -1; edge <= 1; edge += 2) {
-    const ey = sy - edge * 0.35 * sinT + 0.016 * cosT;
-    const ez = sz + edge * 0.35 * cosT + 0.016 * sinT;
+    const ey = sy - edge * 0.33 * sinT + 0.016 * cosT;
+    const ez = sz + edge * 0.33 * cosT + 0.016 * sinT;
     placeTonePart(
       parts,
-      buildRawTurnedLoft([{ y: -0.53, rx: 0.026 }, { y: 0.53, rx: 0.026 }], 10),
+      buildRawTurnedLoft([{ y: -0.46, rx: 0.025 }, { y: 0.46, rx: 0.025 }], 10),
       TONE.parchment,
       sx,
       ey,
@@ -2560,24 +2647,57 @@ function buildCartographerGeos(): CartographerGeos {
       Math.PI * 0.5,
     );
   }
-  // Proud golden astrolabe/compass-rose ring & meridian ink lines sitting cleanly proud (+0.018m above parchment!)
+  // Proud golden astrolabe/compass-rose ring, meridian ink lines, 4 diagonal ticks & celestial star-nodes
   const inlayLift = 0.022;
-  const ix = sx + 0.02;
+  const ix = sx + 0.01;
   const iy = sy + inlayLift * cosT;
   const iz = sz + inlayLift * sinT;
-  placeTonePart(parts, buildRawFacetedRing(0.21, 0.01, 6, 20, 0.7), TONE.giltGold, ix, iy, iz, tilt, 0, 0);
-  placeTonePart(parts, buildRawFacetedRing(0.11, 0.008, 6, 16, 0.7), TONE.chartInk, ix, iy, iz, tilt, 0, 0);
-  placeTonePart(parts, buildRawChamferedBeam(0.68, 0.009, 0.018, 0.003), TONE.chartInk, ix, iy, iz, tilt, 0, 0);
-  placeTonePart(parts, buildRawChamferedBeam(0.018, 0.009, 0.52, 0.003), TONE.chartInk, ix, iy, iz, tilt, 0, 0);
+  placeTonePart(parts, buildRawFacetedRing(0.2, 0.01, 6, 20, 0.7), TONE.giltGold, ix, iy, iz, tilt, 0, 0);
+  placeTonePart(parts, buildRawFacetedRing(0.1, 0.008, 6, 16, 0.7), TONE.chartInk, ix, iy, iz, tilt, 0, 0);
+  placeTonePart(parts, buildRawChamferedBeam(0.62, 0.009, 0.016, 0.003), TONE.chartInk, ix, iy, iz, tilt, 0, 0);
+  placeTonePart(parts, buildRawChamferedBeam(0.016, 0.009, 0.46, 0.003), TONE.chartInk, ix, iy, iz, tilt, 0, 0);
+  // 2 coplanar diagonal compass-rose bars (+45 / -45 deg in local parchment plane before tilting)
+  for (let diagSign = -1; diagSign <= 1; diagSign += 2) {
+    const diagTick = buildRawChamferedBeam(0.38, 0.008, 0.012, 0.0025);
+    transformGeo(diagTick, 0, 0, 0, 0, diagSign * Math.PI * 0.25, 0);
+    placeTonePart(parts, diagTick, TONE.giltGold, ix, iy + 0.002 * cosT, iz + 0.002 * sinT, tilt, 0, 0);
+  }
+  // 4 diagonal compass-rose ticks / star-nodes on the astrolabe ring + 4 outer constellation star-nodes
+  const chartStarNodes: readonly [number, number, number][] = [
+    [-0.141, -0.141, 0.021],
+    [0.141, -0.141, 0.021],
+    [-0.141, 0.141, 0.021],
+    [0.141, 0.141, 0.021],
+    [-0.27, -0.14, 0.016],
+    [0.26, -0.13, 0.016],
+    [-0.25, 0.15, 0.016],
+    [0.27, 0.14, 0.016],
+  ];
+  for (let i = 0; i < chartStarNodes.length; i++) {
+    const [ndx, ndz, nr] = chartStarNodes[i];
+    const nyPos = iy - ndz * sinT + 0.002 * cosT;
+    const nzPos = iz + ndz * cosT + 0.002 * sinT;
+    placeTonePart(
+      parts,
+      buildRawTurnedLoft([{ y: 0, rx: nr }, { y: 0.01, rx: nr * 0.35 }], 6),
+      i < 4 ? TONE.giltGold : TONE.chartInk,
+      ix + ndx,
+      nyPos,
+      nzPos,
+      tilt,
+      0,
+      0,
+    );
+  }
   // 4 faceted antique-brass corner paperweights holding the star-chart flat
   for (let wx = -1; wx <= 1; wx += 2) {
     for (let wz = -1; wz <= 1; wz += 2) {
-      const px = sx + wx * 0.44;
-      const py = sy - wz * 0.25 * sinT + 0.024 * cosT;
-      const pz = sz + wz * 0.25 * cosT + 0.024 * sinT;
+      const px = sx + wx * 0.38;
+      const py = sy - wz * 0.23 * sinT + 0.024 * cosT;
+      const pz = sz + wz * 0.23 * cosT + 0.024 * sinT;
       placeTonePart(
         parts,
-        buildRawTurnedLoft([{ y: 0, rx: 0.036 }, { y: 0.028, rx: 0.022 }], 6),
+        buildRawTurnedLoft([{ y: 0, rx: 0.034 }, { y: 0.026, rx: 0.02 }], 6),
         TONE.brass,
         px,
         py,
@@ -2589,68 +2709,75 @@ function buildCartographerGeos(): CartographerGeos {
     }
   }
 
-  // 5) Side Scroll-Cubby (`x = -0.88, z = -0.18`) stacked with 5 tied parchment scrolls + brass spyglass
+  // 5) Side Scroll-Cubby (`x = -0.84, z = -0.26`) stacked with 5 tied parchment scrolls + brass spyglass
   const cx = -0.84;
-  const cz = -0.22;
-  placeTonePart(parts, buildRawChamferedBeam(0.36, 0.88, 0.56, 0.02), TONE.walnut, cx, 0.18, cz);
-  placeTonePart(parts, buildRawChamferedBeam(0.4, 0.045, 0.6, 0.014), TONE.honeyOak, cx, 1.05, cz);
-  // 5 tied rolled parchment chart scrolls protruding proudly toward +X/+Z on the cubby shelf
+  const cz = -0.26;
+  placeTonePart(parts, buildRawChamferedBeam(0.34, 0.88, 0.5, 0.02), TONE.walnut, cx, 0.18, cz);
+  placeTonePart(parts, buildRawChamferedBeam(0.36, 0.045, 0.54, 0.014), TONE.honeyOak, cx, 1.05, cz);
+  // 5 tied rolled parchment chart scrolls neatly seated on the rear scroll-cubby shelf
   const scrollCoords: readonly [number, number, number][] = [
-    [-0.14, 1.13, -0.14],
-    [-0.04, 1.13, -0.14],
-    [0.06, 1.13, -0.14],
-    [-0.09, 1.2, -0.14],
-    [0.02, 1.2, -0.14],
+    [-0.12, 1.13, -0.02],
+    [-0.03, 1.13, -0.02],
+    [0.06, 1.13, -0.02],
+    [-0.08, 1.2, -0.02],
+    [0.02, 1.2, -0.02],
   ];
   for (let i = 0; i < scrollCoords.length; i++) {
     const [ox, oy, oz] = scrollCoords[i];
     placeTonePart(
       parts,
-      buildRawTurnedLoft([{ y: -0.24, rx: 0.036 }, { y: 0.24, rx: 0.036 }], 10),
+      buildRawTurnedLoft([{ y: -0.21, rx: 0.034 }, { y: 0.21, rx: 0.034 }], 10),
       TONE.parchment,
       cx + ox,
       oy,
-      cz + oz + 0.14,
+      cz + oz,
       Math.PI * 0.5,
-      0.18,
+      0.14,
       0,
     );
     placeTonePart(
       parts,
-      buildRawFacetedRing(0.039, 0.008, 6, 10, 1.4),
+      buildRawFacetedRing(0.037, 0.008, 6, 10, 1.4),
       TONE.burgundy,
       cx + ox,
       oy,
-      cz + oz + 0.14,
+      cz + oz,
       Math.PI * 0.5,
-      0.18,
+      0.14,
       0,
     );
   }
-  // Sculpted Brass Spyglass resting on the right side of the scroll-cubby ledge
+  // Sculpted Brass Spyglass resting neatly on the right side of the scroll-cubby ledge behind the lantern shelf
   placeTonePart(
     parts,
     buildRawTurnedLoft(
       [
-        { y: 0, rx: 0.034 },
-        { y: 0.18, rx: 0.032 },
-        { y: 0.19, rx: 0.026 },
-        { y: 0.34, rx: 0.024 },
-        { y: 0.35, rx: 0.018 },
-        { y: 0.44, rx: 0.018 },
+        { y: 0, rx: 0.032 },
+        { y: 0.17, rx: 0.03 },
+        { y: 0.18, rx: 0.024 },
+        { y: 0.32, rx: 0.022 },
+        { y: 0.33, rx: 0.017 },
+        { y: 0.41, rx: 0.017 },
       ],
       10,
     ),
     TONE.brass,
-    cx + 0.12,
-    1.13,
-    cz + 0.2,
+    cx + 0.13,
+    1.125,
+    cz - 0.18,
     Math.PI * 0.5,
-    -0.55,
+    0.08,
     0,
   );
 
-  // 6) Turned Antique-Brass Pedestal for Armillary Globe (`x = +0.62, y = 1.02..1.34, z = +0.18`)
+  // 6) Dedicated Level Walnut & Oak Corner Plinth Stand beneath Armillary Globe (`x = +0.62, y = 0.18..1.005, z = +0.18`)
+  // Spans x in [0.43, 0.81], z in [-0.01, 0.37] so 100% of the r=0.14 brass pedestal base sits solidly on level wood!
+  placeTonePart(parts, buildRawChamferedBeam(0.38, 0.08, 0.38, 0.022), TONE.walnut, 0.62, 0.18, 0.18);
+  placeTonePart(parts, buildRawChamferedBeam(0.34, 0.72, 0.34, 0.02), TONE.walnut, 0.62, 0.24, 0.18);
+  placeTonePart(parts, buildRawChamferedBeam(0.36, 0.035, 0.36, 0.012), TONE.brass, 0.62, 0.9, 0.18);
+  placeTonePart(parts, buildRawChamferedBeam(0.38, 0.05, 0.38, 0.015), TONE.honeyOak, 0.62, 0.955, 0.18);
+
+  // Turned Antique-Brass Pedestal for Armillary Globe (`x = +0.62, y = 1.00..1.31, z = +0.18`)
   placeTonePart(
     parts,
     buildRawTurnedLoft(
@@ -2678,10 +2805,22 @@ function buildCartographerGeos(): CartographerGeos {
     0.18,
   );
 
-  // 7) Brass Desk Lantern housing seated at front-left of drafting table (`x = -0.68, y = 1.04, z = +0.50`)
-  const lx = -0.68;
-  const ly = 1.03;
-  const lz = 0.5;
+  // 7) Level Corner Lantern Shelf Ledge + Sculpted Corbel Bracket (`x = -0.84, y = 1.05..1.095, z = 0.00..+0.32`)
+  // Seats the brass desk lantern 100% level beside the slanted star-chart with zero diagonal table clipping!
+  placeTonePart(parts, buildRawChamferedBeam(0.34, 0.045, 0.32, 0.012), TONE.honeyOak, -0.84, 1.05, 0.16);
+  placeTonePart(parts, buildRawChamferedBeam(0.32, 0.025, 0.3, 0.008), TONE.brass, -0.84, 1.025, 0.16);
+  placeTonePart(parts, buildRawChamferedBeam(0.28, 0.1, 0.26, 0.016), TONE.walnut, -0.84, 0.93, 0.14);
+  const corbelPts: readonly [number, number, number][] = [
+    [-0.84, 0.64, -0.02],
+    [-0.84, 0.84, 0.11],
+    [-0.84, 1.02, 0.26],
+  ];
+  placeTonePart(parts, buildRawCurvedTube(corbelPts, [0.028, 0.032, 0.026], 6), TONE.walnut);
+
+  // Brass Desk Lantern housing seated 100% level on the corner shelf ledge (`x = -0.82, y = 1.095, z = +0.14`)
+  const lx = -0.82;
+  const ly = 1.095;
+  const lz = 0.14;
   placeTonePart(
     parts,
     buildRawTurnedLoft([{ y: 0, rx: 0.095 }, { y: 0.04, rx: 0.078 }], 8),
@@ -2717,7 +2856,7 @@ function buildCartographerGeos(): CartographerGeos {
     );
   }
 
-  const staticMesh = clampGeoMinY(mergeSculptedGeos(parts), 0);
+  const staticMesh = enforceTopCapLuminanceGuard(clampGeoMinY(mergeSculptedGeos(parts), 0));
 
   // Animated Armillary Outer Rings (local origin at sphere center `(0.62, 1.56, 0.18)`)
   const outerParts: THREE.BufferGeometry[] = [];
@@ -2737,14 +2876,14 @@ function buildCartographerGeos(): CartographerGeos {
       -Math.PI * 0.5,
     );
   }
-  const armillaryOuter = mergeSculptedGeos(outerParts);
+  const armillaryOuter = enforceTopCapLuminanceGuard(mergeSculptedGeos(outerParts));
 
   // Animated Armillary Inner Rings (nested inside outer pivot, rotates on tilted Z)
   const innerParts: THREE.BufferGeometry[] = [];
   placeTonePart(innerParts, buildRawFacetedRing(0.195, 0.014, 6, 22, 1.15), TONE.giltGold, 0, 0, 0, Math.PI * 0.5, 0.72, 0);
   placeTonePart(innerParts, buildRawFacetedRing(0.185, 0.011, 6, 20, 1.1), TONE.brass, 0, 0, 0, 0.55, 0, 0.4);
   placeTonePart(innerParts, buildRawTurnedLoft([{ y: -0.22, rx: 0.008 }, { y: 0.22, rx: 0.008 }], 6), TONE.brass);
-  const armillaryInner = mergeSculptedGeos(innerParts);
+  const armillaryInner = enforceTopCapLuminanceGuard(mergeSculptedGeos(innerParts));
 
   // Glowing celestial azure-gold globe core inside armillary rings (<= 1.75 HDR)
   const armillaryCore = bakeLuminousGeo(
@@ -2813,9 +2952,9 @@ function buildRelicCurioGeos(): RelicCurioGeos {
   // 1) Stepped dark-ebony & gilded-wood plinth (minY = 0.000..0.16)
   placeTonePart(parts, buildRawChamferedBeam(2.5, 0.09, 1.72, 0.08), TONE.ebony, 0, 0, 0);
   placeTonePart(parts, buildRawChamferedBeam(2.34, 0.08, 1.56, 0.07), TONE.ebony, 0, 0.08, 0);
-  // Proud burnished-gold plinth edge moldings
-  placeTonePart(parts, buildRawChamferedBeam(2.52, 0.028, 1.74, 0.08), TONE.giltGold, 0, 0.065, 0);
-  placeTonePart(parts, buildRawChamferedBeam(2.36, 0.028, 1.58, 0.07), TONE.giltGold, 0, 0.14, 0);
+  // Proud burnished-gold plinth edge moldings strictly below ebony deck tops (0.078 < 0.090 and 0.148 < 0.160)
+  placeTonePart(parts, buildRawChamferedBeam(2.53, 0.024, 1.75, 0.08), TONE.giltGold, 0, 0.054, 0);
+  placeTonePart(parts, buildRawChamferedBeam(2.37, 0.024, 1.59, 0.07), TONE.giltGold, 0, 0.124, 0);
 
   // 2) Four ornate fluted gilt-wood corner columns (y = 0.16..2.26)
   const colCoords: readonly [number, number][] = [
@@ -2852,9 +2991,9 @@ function buildRelicCurioGeos(): RelicCurioGeos {
   }
 
   // 3) Scalloped Arched Persian/Bazaar Filigree Canopy (width ~2.60m, y = 2.25..2.95m)
-  // Upper gilded cornice frame
+  // Upper gilded cornice frame (gilt lip strictly below ebony cornice top: 2.348 < 2.370)
   placeTonePart(parts, buildRawChamferedBeam(2.54, 0.09, 1.72, 0.05), TONE.ebony, 0, 2.28, 0);
-  placeTonePart(parts, buildRawChamferedBeam(2.6, 0.045, 1.78, 0.05), TONE.giltGold, 0, 2.34, 0);
+  placeTonePart(parts, buildRawChamferedBeam(2.59, 0.036, 1.77, 0.05), TONE.giltGold, 0, 2.312, 0);
 
   // Scalloped ogee/pointed-arch filigree fascia valance around front, back, and sides
   for (let fb = -1; fb <= 1; fb += 2) {
@@ -2957,32 +3096,52 @@ function buildRelicCurioGeos(): RelicCurioGeos {
   placeTonePart(parts, buildRawChamferedBeam(1.88, 0.88, 0.86, 0.03), TONE.ebony, 0, 0.16, 0.08);
   // Sculpted pleated royal-crimson velvet top cover & cascading front/side cloth drape (proud +0.025m!)
   placeTonePart(parts, buildRawChamferedBeam(1.94, 0.04, 0.92, 0.018), TONE.plumVelvet, 0, 1.03, 0.08);
-  // Cascading pleated front velvet drape (y = 0.36..1.05, z = +0.55)
+  // Cascading pleated front velvet drape (y = 0.38..1.05, meeting side drapes cleanly at x = ±0.985, z = +0.565)
   const frontDrape = buildRawThickSurface(18, 8, 0.032, (u, v) => {
-    const dx = (u - 0.5) * 1.94;
+    const dx = (u - 0.5) * 1.98;
     const dy = lerp(1.05, 0.38, v);
-    const pleat = Math.cos(u * Math.PI * 10) * (0.012 + 0.028 * v);
-    const swash = Math.sin(u * Math.PI * 3) * 0.015 * v;
-    const dz = 0.555 + pleat + swash;
+    const cornerFade = Math.sin(u * Math.PI);
+    const pleat = Math.sin(u * Math.PI * 9) * (0.012 + 0.024 * v) * cornerFade;
+    const swash = Math.sin(u * Math.PI * 3) * 0.012 * v * cornerFade;
+    const dz = 0.565 + pleat + swash;
     return [dx, dy, dz];
   });
   placeTonePart(parts, frontDrape, TONE.plumVelvet);
 
-  // Cascading pleated side drapes (left & right)
+  // Cascading pleated side drapes (left & right, exact same drop height y = 0.38 and corner z = +0.565)
   for (let side = -1; side <= 1; side += 2) {
     const sideDrape = buildRawThickSurface(10, 7, 0.03, (u, v) => {
-      const dz = lerp(-0.36, 0.52, u);
-      const dy = lerp(1.05, 0.42, v);
-      const pleat = Math.cos(u * Math.PI * 6) * (0.01 + 0.024 * v);
+      const dz = lerp(-0.37, 0.565, u);
+      const dy = lerp(1.05, 0.38, v);
+      const cornerFade = Math.sin(u * Math.PI);
+      const pleat = Math.sin(u * Math.PI * 5) * (0.01 + 0.022 * v) * cornerFade;
       const dx = side * (0.985 + pleat);
       return [dx, dy, dz];
     });
     placeTonePart(parts, sideDrape, TONE.plumVelvet);
   }
-  // Proud gilded-gold embroidered fringe hem along front & sides of velvet cloth (+0.02m proud)
-  placeTonePart(parts, buildRawChamferedBeam(1.98, 0.048, 0.055, 0.012), TONE.giltGold, 0, 0.36, 0.575);
-  placeTonePart(parts, buildRawChamferedBeam(0.055, 0.048, 0.94, 0.012), TONE.giltGold, -1.0, 0.4, 0.08);
-  placeTonePart(parts, buildRawChamferedBeam(0.055, 0.048, 0.94, 0.012), TONE.giltGold, 1.0, 0.4, 0.08);
+  // Proud gilded-gold embroidered fringe hem mitered cleanly at identical height (y = 0.36..0.408) around front & sides
+  placeTonePart(parts, buildRawChamferedBeam(2.06, 0.048, 0.055, 0.012), TONE.giltGold, 0, 0.36, 0.575);
+  placeTonePart(parts, buildRawChamferedBeam(0.055, 0.048, 0.995, 0.012), TONE.giltGold, -1.0, 0.36, 0.105);
+  placeTonePart(parts, buildRawChamferedBeam(0.055, 0.048, 0.995, 0.012), TONE.giltGold, 1.0, 0.36, 0.105);
+  // Twin gilded velvet-cloth corner tassels finishing the front mitered fringe corners cleanly
+  for (let side = -1; side <= 1; side += 2) {
+    placeTonePart(
+      parts,
+      buildRawTurnedLoft(
+        [
+          { y: -0.085, rx: 0.026 },
+          { y: -0.03, rx: 0.016 },
+          { y: 0.01, rx: 0.022 },
+        ],
+        8,
+      ),
+      TONE.giltGold,
+      side * 1.0,
+      0.36,
+      0.575,
+    );
+  }
 
   // 5) Three Turned Antique-Brass Pedestals + Bell-Jar Crown Knobs (x = -0.60, 0.00, +0.60)
   const jarSpecs: readonly { x: number; baseR: number; glassR: number; cylH: number; domeH: number }[] = [
@@ -3061,7 +3220,7 @@ function buildRelicCurioGeos(): RelicCurioGeos {
     0.44,
   );
 
-  const staticMesh = clampGeoMinY(mergeSculptedGeos(parts), 0);
+  const staticMesh = enforceTopCapLuminanceGuard(clampGeoMinY(mergeSculptedGeos(parts), 0));
   const bellJars = mergeSculptedGeos(bellJarParts);
 
   // 6) Interior Relics:
@@ -3132,7 +3291,7 @@ function buildRelicCurioGeos(): RelicCurioGeos {
       a - Math.PI * 0.5,
     );
   }
-  const sunRelicBody = mergeSculptedGeos(relicParts);
+  const sunRelicBody = enforceTopCapLuminanceGuard(mergeSculptedGeos(relicParts));
   const sunRelicCore = bakeLuminousGeo(
     buildRawCrystalPrism(0.044, 0.06, 0.055, 8),
     [1.0, 0.94, 0.62],
@@ -3159,7 +3318,7 @@ function buildRelicCurioGeos(): RelicCurioGeos {
     buildRawTurnedLoft([{ y: -0.56, rx: 0.006 }, { y: -0.52, rx: 0.022 }, { y: -0.49, rx: 0.01 }], 6),
     TONE.giltGold,
   );
-  const crescentFrame = mergeSculptedGeos(cFrameParts);
+  const crescentFrame = enforceTopCapLuminanceGuard(mergeSculptedGeos(cFrameParts));
 
   const crescentCore = bakeLuminousGeo(
     buildRawTurnedLoft(

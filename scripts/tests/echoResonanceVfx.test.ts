@@ -1026,3 +1026,155 @@ test('EchoResonanceVfxView: Zero-Allocation 16-Slot Pooling, spawnEcho() + syncE
   assert.equal(view.activeCount(), 0, 'activeCount() stays 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children stays empty after post-dispose calls');
 });
+
+// ============================================================================
+// Suite 4 — AX3 Visual Audit Silhouette & Sculpting Regression Locks
+// ============================================================================
+
+test('EchoResonanceVfxView: AX3 Silhouette Regression Locks (reaper scythe clearance & recessed eclipse ring, drake upper plasma helix clearance, maxVertColor <= 0.90)', () => {
+  const scene = new THREE.Scene();
+  const view = new EchoResonanceVfxView(scene);
+
+  // 4A. Verify strict anti-whiteout vertex color ceiling (maxVertColor <= 0.90) across all 4 sculpted echoes
+  for (const kind of ECHO_RESONANCE_KINDS) {
+    const slotRoot = getSlotRoot(view, kind, 0);
+    let maxVertColor = 0;
+    let maxVertMesh = '';
+    slotRoot.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const col = obj.geometry.attributes.color as THREE.BufferAttribute | undefined;
+      if (!col) return;
+      for (let i = 0; i < col.count; i++) {
+        const peak = Math.max(col.getX(i), col.getY(i), col.getZ(i));
+        if (peak > maxVertColor) {
+          maxVertColor = peak;
+          maxVertMesh = obj.name || obj.type;
+        }
+      }
+    });
+    assert.ok(
+      maxVertColor <= 0.90,
+      `${kind}: max baked vertex color must stay <= 0.90 (got ${maxVertColor.toFixed(4)} on "${maxVertMesh}")`,
+    );
+  }
+
+  // 4B. nightlord_reaper_echo: dramatic sweeping scythe blade extends boldly outside the recessed eclipse ring
+  //     (scytheMaxX > eclipseOuterR + 0.25m, eclipseRingPivot.position.z <= -0.28)
+  {
+    view.clear();
+    const dur = 3.0;
+    view.spawnEcho('nightlord_reaper_echo', 0, 0, 0, { duration: dur, scale: 1.0, yaw: 0 });
+    advanceToAge(view, 0, dur * 0.34, 0.04);
+
+    const slotRoot = findSingleActiveSlot(view, 'nightlord_reaper_echo');
+    slotRoot.updateMatrixWorld(true);
+
+    const eclipseRingPivot = slotRoot.getObjectByName('tn_reaper_eclipse_ring');
+    const bladeMount = slotRoot.getObjectByName('tn_reaper_blade');
+    assert.ok(eclipseRingPivot instanceof THREE.Group, 'nightlord_reaper_echo missing tn_reaper_eclipse_ring');
+    assert.ok(bladeMount instanceof THREE.Group, 'nightlord_reaper_echo missing tn_reaper_blade');
+
+    assert.ok(
+      eclipseRingPivot.position.z <= -0.28,
+      `nightlord_reaper_echo: eclipseRingPivot must be cleanly recessed behind scythe (z=${eclipseRingPivot.position.z.toFixed(3)} > -0.28)`,
+    );
+
+    const ringBox = computeVisibleWorldBox3(eclipseRingPivot);
+    const bladeBox = computeVisibleWorldBox3(bladeMount);
+    assert.equal(ringBox.isEmpty(), false, 'nightlord_reaper_echo: eclipse ring bounds must be non-empty');
+    assert.equal(bladeBox.isEmpty(), false, 'nightlord_reaper_echo: scythe blade bounds must be non-empty');
+
+    const eclipseOuterR = Math.max(Math.abs(ringBox.min.x), Math.abs(ringBox.max.x));
+    const scytheMaxX = bladeBox.max.x;
+    assert.ok(
+      scytheMaxX > eclipseOuterR + 0.25,
+      `nightlord_reaper_echo: scythe blade must extend boldly outside eclipse ring `
+      + `(scytheMaxX=${scytheMaxX.toFixed(3)} <= eclipseOuterR=${eclipseOuterR.toFixed(3)} + 0.25)`,
+    );
+  }
+
+  // 4C. tempest_drake_echo: upper plasmaCobalt lightning helix clears the drake head/jaw (rEnd >= 0.52)
+  //     and muscular shoulder pauldrons + chest collar bridge sternum -> neck -> wing roots
+  {
+    view.clear();
+    const dur = 3.0;
+    view.spawnEcho('tempest_drake_echo', 0, 0, 0, { duration: dur, scale: 1.0, yaw: 0 });
+    advanceToAge(view, 0, dur * 0.34, 0.04);
+
+    const slotRoot = findSingleActiveSlot(view, 'tempest_drake_echo');
+    const plasmaCobalt = slotRoot.getObjectByName('tn_drake_plasma_cobalt');
+    assert.ok(plasmaCobalt instanceof THREE.Mesh, 'tempest_drake_echo missing tn_drake_plasma_cobalt');
+
+    const pos = plasmaCobalt.geometry.attributes.position as THREE.BufferAttribute;
+    assert.ok(pos && pos.count > 0, 'tn_drake_plasma_cobalt must have position vertices');
+
+    // Measure upper helix radius near yEnd (top 5% of helix height)
+    let maxY = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y > maxY) maxY = y;
+    }
+    let topRadiusSum = 0;
+    let topCount = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) >= maxY - 0.08) {
+        topRadiusSum += Math.hypot(pos.getX(i), pos.getZ(i));
+        topCount++;
+      }
+    }
+    assert.ok(topCount > 0, 'tn_drake_plasma_cobalt must have upper-helix vertices near yEnd');
+    const upperRadius = topRadiusSum / topCount;
+    assert.ok(
+      upperRadius >= 0.52,
+      `tempest_drake_echo: upper plasmaCobalt helix must clear drake head/jaw (rEnd≈${upperRadius.toFixed(3)} < 0.52)`,
+    );
+
+    assert.ok(slotRoot.getObjectByName('tn_drake_pauldron_l'), 'tempest_drake_echo missing left shoulder pauldron');
+    assert.ok(slotRoot.getObjectByName('tn_drake_pauldron_r'), 'tempest_drake_echo missing right shoulder pauldron');
+    assert.ok(slotRoot.getObjectByName('tn_drake_chest_collar'), 'tempest_drake_echo missing armored chest collar');
+  }
+
+  // 4D. frost_valkyrie_echo: lifted metallic ice-silver halberd contrast & widened upper frost helix clearance
+  {
+    view.clear();
+    const slotRoot = getSlotRoot(view, 'frost_valkyrie_echo', 0);
+    for (const partName of ['sf_frost_spearhead', 'sf_frost_halberd_axe', 'sf_frost_counter_beak'] as const) {
+      const mesh = slotRoot.getObjectByName(partName);
+      assert.ok(mesh instanceof THREE.Mesh, `frost_valkyrie_echo missing ${partName}`);
+      const col = mesh.geometry.attributes.color as THREE.BufferAttribute | undefined;
+      assert.ok(col && col.count > 0, `${partName} must have baked vertex colors`);
+      let peakBlue = 0;
+      for (let i = 0; i < col.count; i++) {
+        if (col.getZ(i) > peakBlue) peakBlue = col.getZ(i);
+      }
+      assert.ok(
+        peakBlue >= 0.35 && peakBlue <= 0.90,
+        `frost_valkyrie_echo ${partName}: metallic ice-silver rim must gleam cleanly in [0.35..0.90] (got ${peakBlue.toFixed(4)})`,
+      );
+    }
+
+    const frostRibbon = slotRoot.getObjectByName('sf_frost_ribbon_sapphire_a');
+    assert.ok(frostRibbon instanceof THREE.Mesh, 'frost_valkyrie_echo missing sf_frost_ribbon_sapphire_a');
+    const pos = frostRibbon.geometry.attributes.position as THREE.BufferAttribute;
+    let maxY = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) > maxY) maxY = pos.getY(i);
+    }
+    let topRadiusSum = 0;
+    let topCount = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) >= maxY - 0.08) {
+        topRadiusSum += Math.hypot(pos.getX(i), pos.getZ(i));
+        topCount++;
+      }
+    }
+    const upperFrostR = topRadiusSum / Math.max(1, topCount);
+    assert.ok(
+      upperFrostR >= 0.38,
+      `frost_valkyrie_echo: upper frost helix should frame halberd head cleanly (rEnd≈${upperFrostR.toFixed(3)} < 0.38)`,
+    );
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});

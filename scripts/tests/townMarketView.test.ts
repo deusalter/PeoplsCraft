@@ -32,6 +32,7 @@ import {
   TOWN_MARKET_MAX_HDR,
   TOWN_MARKET_PROXIMITY_RADIUS,
   TOWN_MARKET_SPECS,
+  TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA,
   TownMarketView,
   type TownMarketEntry,
   type TownMarketKind,
@@ -1264,4 +1265,371 @@ test('TownMarketView handles setStall/removeStall/syncStalls/activeCount/getActi
   assert.equal(view.activeCount(), 0, 'post-dispose calls must keep activeCount() === 0');
   assert.deepEqual([...view.getActiveIds()], [], 'post-dispose calls must keep getActiveIds() empty');
   assert.equal(view.group.parent, null, 'post-dispose calls must not re-attach group to scene');
+});
+
+// ----------------------------------------------------------------------------
+// 9. Regression Tests (AY1): Top-Cap Linear Luminance Guard, Deck vs Trim Height
+//    Ordering, Armillary Pedestal & Desk Lantern Support, Velvet Fringe Miter
+// ----------------------------------------------------------------------------
+
+test('All 4 TownMarketView stalls enforce static ny > 0.5 linear luminance <= 0.66 and static maxVertColor <= 0.90 via enforceTopCapLuminanceGuard', () => {
+  const src = fs.readFileSync(TOWN_MARKET_SRC, 'utf8');
+  assert.ok(
+    /\benforceTopCapLuminanceGuard\b/.test(src),
+    'src/render/townMarketView.ts must define and apply enforceTopCapLuminanceGuard',
+  );
+  assert.ok(
+    Number.isFinite(TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA) &&
+      TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA > 0 &&
+      TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA <= 0.65 + 1e-6,
+    `TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA must be <= 0.65 (got ${TOWN_MARKET_TOP_CAP_MAX_LINEAR_LUMA})`,
+  );
+
+  const view = new TownMarketView();
+  for (const kind of EXPECTED_KINDS) {
+    view.clear();
+    view.setStall(makeStall(`luma-${kind}`, kind, 0, 0, 0));
+    view.update(1 / 60, 1.0);
+    view.group.updateMatrixWorld(true);
+
+    let checkedStaticVerts = 0;
+    let checkedTopCapVerts = 0;
+    let maxTopCapLuma = 0;
+    let maxStaticChannel = 0;
+
+    view.group.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      // Static opaque architectural meshes (vertexColors === true, toneMapped !== false, non-shader)
+      const isStaticArch = mats.some(
+        (m) =>
+          !(m instanceof THREE.ShaderMaterial) &&
+          m.transparent !== true &&
+          m.toneMapped !== false &&
+          'vertexColors' in m &&
+          (m as { vertexColors?: boolean }).vertexColors === true,
+      );
+      if (!isStaticArch) return;
+
+      const nrm = obj.geometry.attributes.normal as THREE.BufferAttribute;
+      const col = obj.geometry.attributes.color as THREE.BufferAttribute;
+      assert.ok(nrm && col && nrm.count === col.count, `${kind}: static mesh must have matching normal & color`);
+
+      for (let i = 0; i < col.count; i++) {
+        checkedStaticVerts++;
+        const r = col.getX(i);
+        const g = col.getY(i);
+        const b = col.getZ(i);
+        const peak = Math.max(r, g, b);
+        if (peak > maxStaticChannel) maxStaticChannel = peak;
+        assert.ok(
+          peak <= 0.9005,
+          `${kind} (${obj.name}): static vertex color channel ${peak.toFixed(4)} exceeds 0.90 guard`,
+        );
+
+        const ny = nrm.getY(i);
+        if (ny > 0.5) {
+          checkedTopCapVerts++;
+          const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (luma > maxTopCapLuma) maxTopCapLuma = luma;
+          assert.ok(
+            luma <= 0.66,
+            `${kind} (${obj.name}): upward-facing (ny=${ny.toFixed(3)}) static linear luminance ${luma.toFixed(4)} exceeds 0.66 cap`,
+          );
+        }
+      }
+    });
+
+    assert.ok(checkedStaticVerts >= 100, `${kind}: expected >= 100 static vertices audited (got ${checkedStaticVerts})`);
+    assert.ok(checkedTopCapVerts >= 20, `${kind}: expected >= 20 upward-facing static vertices audited (got ${checkedTopCapVerts})`);
+    assert.ok(
+      maxTopCapLuma <= 0.66,
+      `${kind}: peak ny > 0.5 linear luminance must stay <= 0.66 (got ${maxTopCapLuma.toFixed(4)})`,
+    );
+    assert.ok(
+      maxStaticChannel <= 0.9005,
+      `${kind}: peak static vertex color channel must stay <= 0.90 (got ${maxStaticChannel.toFixed(4)})`,
+    );
+  }
+
+  view.dispose();
+});
+
+test('cartographer_kiosk & relic_curio_stand keep oak/ebony deck & cornice tops strictly above their brass/gilt perimeter trim lips, and align velvet drape fringes seamlessly', () => {
+  const view = new TownMarketView();
+
+  // 1) cartographer_kiosk: oak deck top (~0.180) strictly above brass perimeter trim lip (~0.165)
+  view.setStall(makeStall('deck-carto', 'cartographer_kiosk', 0, 0, 0));
+  view.update(1 / 60, 0.5);
+  view.group.updateMatrixWorld(true);
+
+  const cartoStatic = view.group.getObjectByName('cartographerStatic') as THREE.Mesh | undefined;
+  assert.ok(cartoStatic instanceof THREE.Mesh, 'cartographerStatic mesh must exist');
+  {
+    const pos = cartoStatic.geometry.attributes.position as THREE.BufferAttribute;
+    const nrm = cartoStatic.geometry.attributes.normal as THREE.BufferAttribute;
+    const col = cartoStatic.geometry.attributes.color as THREE.BufferAttribute;
+
+    let maxOakDeckTopY = -Infinity;
+    let maxBrassTrimLipY = -Infinity;
+    let oakTopCapVertCount = 0;
+
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const ny = nrm.getY(i);
+      const r = col.getX(i);
+      const g = col.getY(i);
+      const b = col.getZ(i);
+
+      // Central oak floor deck upward surface (y in [0.15, 0.195], strictly inside oak footprint)
+      if (y >= 0.15 && y <= 0.195 && ny > 0.9 && Math.abs(x) <= 1.12 && Math.abs(z) <= 0.84) {
+        if (y > maxOakDeckTopY) maxOakDeckTopY = y;
+        if (y >= 0.175) {
+          oakTopCapVertCount++;
+          // Verify topmost deck surface is warm oak (not bright yellow-gold brass burying it)
+          const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          assert.ok(
+            luma < 0.28,
+            `cartographer_kiosk deck top at y=${y.toFixed(4)} must remain warm oak, not buried by bright brass (luma=${luma.toFixed(4)})`,
+          );
+        }
+      }
+
+      // Outer perimeter brass trim lip (protrudes beyond oak 1.14 / 0.86 half-extents at deck level y in [0.11, 0.195])
+      if (
+        y >= 0.11 &&
+        y <= 0.195 &&
+        ((Math.abs(x) > 1.145 && Math.abs(x) <= 1.18) || (Math.abs(z) > 0.865 && Math.abs(z) <= 0.9))
+      ) {
+        if (y > maxBrassTrimLipY) maxBrassTrimLipY = y;
+      }
+    }
+
+    assert.ok(oakTopCapVertCount >= 4, `cartographer_kiosk must have exposed oak top-cap vertices at y≈0.18 (got ${oakTopCapVertCount})`);
+    assert.ok(Number.isFinite(maxBrassTrimLipY), 'cartographer_kiosk brass perimeter trim lip must be present');
+    assert.ok(
+      maxBrassTrimLipY < maxOakDeckTopY - 0.01,
+      `cartographer_kiosk brass deck trim lip (${maxBrassTrimLipY.toFixed(4)}) must sit strictly below oak deck top (${maxOakDeckTopY.toFixed(4)})`,
+    );
+  }
+
+  // 2) relic_curio_stand: both ebony plinths (0.090, 0.160) & canopy cornice (2.370) strictly above their gilt lips, plus aligned velvet fringe
+  view.clear();
+  view.setStall(makeStall('deck-relic', 'relic_curio_stand', 0, 0, 0));
+  view.update(1 / 60, 0.5);
+  view.group.updateMatrixWorld(true);
+
+  const relicStatic = view.group.getObjectByName('relicCurioStatic') as THREE.Mesh | undefined;
+  assert.ok(relicStatic instanceof THREE.Mesh, 'relicCurioStatic mesh must exist');
+  {
+    const pos = relicStatic.geometry.attributes.position as THREE.BufferAttribute;
+    const nrm = relicStatic.geometry.attributes.normal as THREE.BufferAttribute;
+    const col = relicStatic.geometry.attributes.color as THREE.BufferAttribute;
+
+    let maxLowerEbonyY = -Infinity;
+    let maxLowerGiltLipY = -Infinity;
+    let maxUpperEbonyY = -Infinity;
+    let maxUpperGiltLipY = -Infinity;
+    let maxCorniceEbonyY = -Infinity;
+    let maxCorniceGiltLipY = -Infinity;
+    let frontFringeMinY = Infinity;
+    let frontFringeMaxY = -Infinity;
+    let sideFringeMinY = Infinity;
+    let sideFringeMaxY = -Infinity;
+
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const ny = nrm.getY(i);
+      const r = col.getX(i);
+      const g = col.getY(i);
+      const b = col.getZ(i);
+      const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+      // Lower ebony plinth step top (y in [0.08, 0.096], inside lower 1.25x0.86 outside upper 1.18x0.79)
+      if (
+        y >= 0.08 &&
+        y <= 0.096 &&
+        ny > 0.9 &&
+        Math.abs(x) <= 1.245 &&
+        Math.abs(z) <= 0.855 &&
+        (Math.abs(x) >= 1.19 || Math.abs(z) >= 0.8)
+      ) {
+        if (y > maxLowerEbonyY) maxLowerEbonyY = y;
+        assert.ok(
+          luma < 0.08,
+          `relic_curio_stand lower ebony plinth top at y=${y.toFixed(4)} must remain dark ebony, not buried by gilt gold (luma=${luma.toFixed(4)})`,
+        );
+      }
+      // Lower plinth gilt perimeter lip (protrudes beyond 1.25 / 0.86 at y in [0.04, 0.10])
+      if (y >= 0.04 && y <= 0.1 && (Math.abs(x) > 1.252 || Math.abs(z) > 0.862)) {
+        if (y > maxLowerGiltLipY) maxLowerGiltLipY = y;
+      }
+
+      // Upper ebony plinth top (y in [0.15, 0.168], inside upper 1.17x0.78)
+      if (y >= 0.15 && y <= 0.168 && ny > 0.9 && Math.abs(x) <= 1.15 && Math.abs(z) <= 0.76) {
+        if (y > maxUpperEbonyY) maxUpperEbonyY = y;
+        assert.ok(
+          luma < 0.08,
+          `relic_curio_stand upper ebony plinth top at y=${y.toFixed(4)} must remain dark ebony, not buried by gilt gold (luma=${luma.toFixed(4)})`,
+        );
+      }
+      // Upper plinth gilt perimeter lip (protrudes beyond 1.17 / 0.78 at y in [0.11, 0.17], inside lower plinth)
+      if (
+        y >= 0.11 &&
+        y <= 0.17 &&
+        ((Math.abs(x) > 1.172 && Math.abs(x) <= 1.2) || (Math.abs(z) > 0.782 && Math.abs(z) <= 0.81))
+      ) {
+        if (y > maxUpperGiltLipY) maxUpperGiltLipY = y;
+      }
+
+      // Canopy cornice ebony top at exposed corners outside dome ellipse (y in [2.36, 2.38], inside 1.27x0.86)
+      if (
+        y >= 2.36 &&
+        y <= 2.38 &&
+        ny > 0.9 &&
+        Math.abs(x) >= 1.05 &&
+        Math.abs(x) <= 1.26 &&
+        Math.abs(z) >= 0.64 &&
+        Math.abs(z) <= 0.85
+      ) {
+        if (y > maxCorniceEbonyY) maxCorniceEbonyY = y;
+        assert.ok(
+          luma < 0.08,
+          `relic_curio_stand canopy cornice corner top at y=${y.toFixed(4)} must remain dark ebony, not buried by gilt gold (luma=${luma.toFixed(4)})`,
+        );
+      }
+      // Canopy cornice gilt perimeter lip at exposed corners outside dome ellipse (protrudes beyond 1.27/0.86 at y in [2.30, 2.39])
+      if (
+        y >= 2.3 &&
+        y <= 2.39 &&
+        ((Math.abs(x) > 1.275 && Math.abs(x) <= 1.31 && Math.abs(z) >= 0.6 && Math.abs(z) <= 0.895) ||
+          (Math.abs(z) > 0.865 && Math.abs(z) <= 0.895 && Math.abs(x) >= 0.95 && Math.abs(x) <= 1.31))
+      ) {
+        if (y > maxCorniceGiltLipY) maxCorniceGiltLipY = y;
+      }
+
+      // Velvet fringe bars: front (|x| <= 0.85, z in [0.54, 0.62], y in [0.35, 0.46]) vs side (|x| in [0.97, 1.04], z in [-0.35, 0.45], y in [0.35, 0.46])
+      if (y >= 0.35 && y <= 0.46 && Math.abs(x) <= 0.85 && z >= 0.54 && z <= 0.62 && luma > 0.15) {
+        if (y < frontFringeMinY) frontFringeMinY = y;
+        if (y > frontFringeMaxY) frontFringeMaxY = y;
+      }
+      if (y >= 0.35 && y <= 0.46 && Math.abs(x) >= 0.97 && Math.abs(x) <= 1.04 && z >= -0.35 && z <= 0.45 && luma > 0.15) {
+        if (y < sideFringeMinY) sideFringeMinY = y;
+        if (y > sideFringeMaxY) sideFringeMaxY = y;
+      }
+    }
+
+    assert.ok(
+      maxLowerGiltLipY < maxLowerEbonyY - 0.008,
+      `relic_curio_stand lower gilt plinth lip (${maxLowerGiltLipY.toFixed(4)}) must be strictly below lower ebony deck top (${maxLowerEbonyY.toFixed(4)})`,
+    );
+    assert.ok(
+      maxUpperGiltLipY < maxUpperEbonyY - 0.008,
+      `relic_curio_stand upper gilt plinth lip (${maxUpperGiltLipY.toFixed(4)}) must be strictly below upper ebony deck top (${maxUpperEbonyY.toFixed(4)})`,
+    );
+    assert.ok(
+      maxCorniceGiltLipY < maxCorniceEbonyY - 0.015,
+      `relic_curio_stand cornice gilt lip (${maxCorniceGiltLipY.toFixed(4)}) must be strictly below ebony cornice top (${maxCorniceEbonyY.toFixed(4)})`,
+    );
+    assert.ok(
+      Math.abs(frontFringeMinY - sideFringeMinY) <= 0.005 && Math.abs(frontFringeMaxY - sideFringeMaxY) <= 0.005,
+      `relic_curio_stand velvet fringe bars must align cleanly around corners (front=[${frontFringeMinY.toFixed(4)}, ${frontFringeMaxY.toFixed(4)}], side=[${sideFringeMinY.toFixed(4)}, ${sideFringeMaxY.toFixed(4)}])`,
+    );
+  }
+
+  view.dispose();
+});
+
+test('cartographer_kiosk armillary pedestal base and brass desk lantern are 100% supported by solid level underlying wood with zero overhang or slanted-table clipping', () => {
+  const view = new TownMarketView();
+  view.setStall(makeStall('support-carto', 'cartographer_kiosk', 0, 0, 0));
+  view.update(1 / 60, 0.5);
+  view.group.updateMatrixWorld(true);
+
+  const cartoStatic = view.group.getObjectByName('cartographerStatic') as THREE.Mesh | undefined;
+  assert.ok(cartoStatic instanceof THREE.Mesh, 'cartographerStatic mesh must exist');
+
+  const pos = cartoStatic.geometry.attributes.position as THREE.BufferAttribute;
+  const nrm = cartoStatic.geometry.attributes.normal as THREE.BufferAttribute;
+
+  // 1) Armillary pedestal base at (0.62, 1.00, 0.18) with radius 0.14 -> footprint x in [0.48, 0.76], z in [0.04, 0.32]
+  let armTopMinX = Infinity;
+  let armTopMaxX = -Infinity;
+  let armTopMinZ = Infinity;
+  let armTopMaxZ = -Infinity;
+  let armColumnVerts = 0;
+
+  // 2) Desk lantern base at (-0.82, 1.095, 0.14) with radius 0.095 -> footprint x in [-0.915, -0.725], z in [0.045, 0.235]
+  let lanTopMinX = Infinity;
+  let lanTopMaxX = -Infinity;
+  let lanTopMinZ = Infinity;
+  let lanTopMaxZ = -Infinity;
+  let slantedClipVerts = 0;
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const ny = nrm.getY(i);
+    const nz = nrm.getZ(i);
+
+    // Level wood cap directly beneath armillary base (y in [0.99, 1.012], ny > 0.98)
+    if (y >= 0.99 && y <= 1.012 && ny > 0.98 && x >= 0.4 && x <= 0.85 && z >= -0.05 && z <= 0.42) {
+      if (x < armTopMinX) armTopMinX = x;
+      if (x > armTopMaxX) armTopMaxX = x;
+      if (z < armTopMinZ) armTopMinZ = z;
+      if (z > armTopMaxZ) armTopMaxZ = z;
+    }
+    // Solid underlying pedestal column descending from oak deck (y = 0.18..0.95) beneath armillary
+    if (y >= 0.22 && y <= 0.92 && x >= 0.44 && x <= 0.8 && z >= 0.0 && z <= 0.36) {
+      armColumnVerts++;
+    }
+
+    // Level shelf cap directly beneath desk lantern (y in [1.085, 1.102], ny > 0.98)
+    if (y >= 1.085 && y <= 1.102 && ny > 0.98 && x >= -1.04 && x <= -0.65 && z >= -0.02 && z <= 0.35) {
+      if (x < lanTopMinX) lanTopMinX = x;
+      if (x > lanTopMaxX) lanTopMaxX = x;
+      if (z < lanTopMinZ) lanTopMinZ = z;
+      if (z > lanTopMaxZ) lanTopMaxZ = z;
+    }
+    // Guard: zero slanted drafting-tabletop surfaces (0.12 < |nz| < 0.38, ny > 0.8) intruding into lantern footprint
+    if (
+      y >= 1.02 &&
+      y <= 1.38 &&
+      ny > 0.8 &&
+      Math.abs(nz) > 0.12 &&
+      Math.abs(nz) < 0.38 &&
+      x >= -0.92 &&
+      x <= -0.72 &&
+      z >= 0.04 &&
+      z <= 0.24
+    ) {
+      slantedClipVerts++;
+    }
+  }
+
+  assert.ok(
+    armTopMinX <= 0.48 && armTopMaxX >= 0.76 && armTopMinZ <= 0.04 && armTopMaxZ >= 0.32,
+    `cartographer_kiosk armillary pedestal base [0.48..0.76]x[0.04..0.32] must be 100% supported by level wood cap (got [${armTopMinX.toFixed(3)}..${armTopMaxX.toFixed(3)}]x[${armTopMinZ.toFixed(3)}..${armTopMaxZ.toFixed(3)}])`,
+  );
+  assert.ok(
+    armColumnVerts >= 24,
+    `cartographer_kiosk armillary pedestal stand must have solid supporting column geometry down to deck (got ${armColumnVerts} verts)`,
+  );
+
+  assert.ok(
+    lanTopMinX <= -0.915 && lanTopMaxX >= -0.725 && lanTopMinZ <= 0.045 && lanTopMaxZ >= 0.235,
+    `cartographer_kiosk brass desk lantern base [-0.915..-0.725]x[0.045..0.235] must rest 100% on level shelf (got [${lanTopMinX.toFixed(3)}..${lanTopMaxX.toFixed(3)}]x[${lanTopMinZ.toFixed(3)}..${lanTopMaxZ.toFixed(3)}])`,
+  );
+  assert.equal(
+    slantedClipVerts,
+    0,
+    `cartographer_kiosk brass desk lantern must have zero slanted tabletop vertices clipping its footprint (got ${slantedClipVerts})`,
+  );
+
+  view.dispose();
 });
