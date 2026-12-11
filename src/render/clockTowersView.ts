@@ -4023,7 +4023,9 @@ function instantiateTempestGearworkRig(
 
   const chimeTubePivots: THREE.Group[] = [];
   for (let i = 0; i < TEMPEST_CHIME_TUBE_COUNT; i++) {
-    const a = (i / TEMPEST_CHIME_TUBE_COUNT) * TAU + Math.PI / 8;
+    // Offset azimuths by half-step from the 8 eaves corbels (i*45° + 22.5°) so
+    // wind-chime tubes hang freely between corbel brackets with zero intersection.
+    const a = (i / TEMPEST_CHIME_TUBE_COUNT) * TAU;
     const tp = new THREE.Group();
     tp.name = `${prefix}_tempest_chime_tube_pivot_${i}`;
     tp.rotation.order = 'YXZ';
