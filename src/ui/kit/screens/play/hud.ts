@@ -6,7 +6,7 @@ import { type Colour, GRADES } from '../../palette';
 import { TOAST_MOST } from '../../parts/notices';
 import { type ChatLine, type CompassMark, type Member, nameTag, ping } from '../../parts/plates';
 import { BODY_STATES } from '../../sample/states';
-import { type HudView, type StateFrame, chatBottom, chatWrap, hudParts, TRACKER_H, tracker } from './hudview';
+import { type HudView, type StateFrame, type WorldEventHud, chatBottom, chatWrap, hudParts, TRACKER_H, tracker } from './hudview';
 import { CREW, SERVER, seat, strides } from '../../sample/crew';
 import { type Stack, stackGrade, stackName, thing } from '../../sample/play-items';
 
@@ -77,7 +77,17 @@ export interface HudOpts {
   entry?: boolean;
   /** Showcase all 6 endgame combat flasks + active debuff + regular buff alongside boss bar and combat gauge strip. */
   flasks?: boolean;
+  /** Active dynamic world event HUD strip preset (`blood_eclipse`, `solar_flare`, `astral_convergence`), or false. */
+  worldEvent?: WorldEventHud['id'] | false;
+  /** Showcase boss posture / stagger break sub-bar and phase pill on the boss health bar. */
+  bossPosture?: { posture: number; staggered?: boolean; phase?: number; phases?: number; domain?: boolean };
 }
+
+const MOCK_WORLD_EVENTS: Record<WorldEventHud['id'], WorldEventHud> = {
+  blood_eclipse: { id: 'blood_eclipse', name: 'Blood-Eclipse Surge', progress: 0.35, remainingSec: 78, tag: '+16% Crit' },
+  solar_flare: { id: 'solar_flare', name: 'Solar-Flare Tempest', progress: 0.48, remainingSec: 62, tag: '+35% Ember' },
+  astral_convergence: { id: 'astral_convergence', name: 'Astral Convergence', progress: 0.28, remainingSec: 97, tag: '+75% Res' },
+};
 
 const FLASK_STATES: StateFrame[] = [
   { icon: 'spore_sac', good: false, seconds: 38, stacks: 2 },
@@ -121,15 +131,43 @@ export function hud(ui: Ui, o: HudOpts): Node[] {
     nameTag({ cx: L(cx + 62), y: 128, name: 'Kammār' }),
     ping({ cx: L(cx + 24), y: 104, seat: 2, metres: 18 }),
   ] : [];
+  const bars: HudView['bars'] = o.boss
+    ? o.bossPosture
+      ? [{
+          name: o.bossPosture.domain
+            ? (o.bossPosture.staggered ? 'Kāla-Nāsha, Void Sovereign' : 'Khanda-Candra, Cleft-Moon')
+            : 'Kankāl',
+          f: o.bossPosture.staggered ? 0.34 : 0.46,
+          was: o.bossPosture.staggered ? 0.44 : 0.56,
+          marks: [0.5],
+          phase: o.bossPosture.phase ?? 1,
+          phases: o.bossPosture.phases ?? 2,
+          rage: (o.bossPosture.phase ?? 1) >= 1 ? 0.8 : 0,
+          domain: o.bossPosture.domain,
+          posture: o.bossPosture.posture,
+          staggered: o.bossPosture.staggered,
+          staggerLabel: 'BREAK',
+        }]
+      : o.flasks
+        ? [{ name: 'Kankāl', f: 0.54, was: 0.64, marks: [0.66, 0.25], phase: 1, phases: 3, rage: 0.65 }]
+        : [{ name: 'Kankāl', f: 0.62, was: 0.7, marks: [0.66, 0.25] }, { name: 'Night raid', f: 0.4, event: 'blood' }]
+    : [];
   const v: HudView = {
     hidden: false,
     compass: { heading: 20, marks, night: { n: first ? 1 : 3, of: 8 } },
-    bars: o.boss ? (o.flasks ? [{ name: 'Kankāl', f: 0.54, was: 0.64, marks: [0.66, 0.25], phase: 1, phases: 3, rage: 0.65 }] : [{ name: 'Kankāl', f: 0.62, was: 0.7, marks: [0.66, 0.25] }, { name: 'Night raid', f: 0.4, event: 'blood' }]) : [],
+    bars,
+    worldEvent: o.worldEvent ? MOCK_WORLD_EVENTS[o.worldEvent] : null,
     look: lk && said ? { icon: lk.icon, name: lk.name, life: lk.life, hostile: lk.hostile, use: o.prompt !== false ? lk.use : undefined, ...said } : null,
     prompt: null, sight: null,
     crew: o.crew !== false && !first ? FRIENDS : null,
     states: first ? [] : o.flasks ? FLASK_STATES : BODY_STATES.map((s) => ({ icon: s.icon, good: s.good, seconds: s.seconds })),
-    tracker: o.notices === false ? null : first ? { step: 'Gather wood', have: '0 of 4' } : { step: 'Smelt iron', have: '2 of 3' },
+    tracker: o.notices === false
+      ? null
+      : first
+        ? { step: 'Gather wood', have: '0 of 4' }
+        : (o.worldEvent || o.bossPosture)
+          ? { step: 'Act III: Claim Eclipse Seal', have: '2 of 4', progress: { frac: 0.5, act: 3 } }
+          : { step: 'Smelt iron', have: '2 of 3' },
     toasts: first ? [] : toasts,
     banner: null,
     feed: first ? [] : feed.map(([t, g]) => ({ text: t, c: GRADES[g].dark })),

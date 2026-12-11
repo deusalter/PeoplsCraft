@@ -99,6 +99,72 @@ export const SEAM_MARK = coded([
   '..KKKK.',
 ], 'chart.seam');
 
+/** Procedural multi-room Dungeon Complex: dressed stone archway with glowing ember rune heart. */
+export const DUNGEON_MARK = coded([
+  '.KKKKK.',
+  'KAGGHJK',
+  'KGkkkJK',
+  'KGkykJK',
+  'KHkokJK',
+  'KHkOkMK',
+  'KKKKKKK',
+], 'chart.dungeon');
+
+/** Underground Quartz Grotto: faceted cyan/salt crystal cluster rising from deepstone. */
+export const CAVERN_QUARTZ_MARK = coded([
+  '...K...',
+  '.K.KWK.',
+  'KcKWcK.',
+  'KcbccCK',
+  'KbcCCCK',
+  '.KCCMK.',
+  '..KKK..',
+], 'chart.cavern.quartz');
+
+/** Underground Magma Vault: dark obsidian arch framing a blazing ember/blood molten core. */
+export const CAVERN_MAGMA_MARK = coded([
+  '.KKKKK.',
+  'KJMzzMK',
+  'KMzRzMK',
+  'KzRyRzK',
+  'KzRoRzK',
+  'KqRROqK',
+  'KKKKKKK',
+], 'chart.cavern.magma');
+
+/** Underground Spore Hollow: bioluminescent teal/growth/violet mushroom cap on pale stem. */
+export const CAVERN_FUNGAL_MARK = coded([
+  '..KKK..',
+  '.KcvnK.',
+  'KcvVncK',
+  'KVVcCCK',
+  '.KKLKK.',
+  '..KFK..',
+  '..KKK..',
+], 'chart.cavern.fungal');
+
+/** Floating Sky-Island: stepped cloud-marble floating isle crowned with a golden astrolabe glint. */
+export const SKY_ISLAND_MARK = coded([
+  '...K...',
+  '..KyK..',
+  '.KWoWK.',
+  'KWWAAbK',
+  'KGGHHbK',
+  '.KJMJK.',
+  '..KKK..',
+], 'chart.sky_island');
+
+/** Crucible Trial Altar: gilded chalice/obelisk cradling a blazing violet/salt trial flame. */
+export const TRIAL_ALTAR_MARK = coded([
+  '...K...',
+  '..KvK..',
+  '.KvWvK.',
+  'KyoVoyK',
+  '.KoOYK.',
+  '..KYK..',
+  '.KKKKK.',
+], 'chart.trial_altar');
+
 export const GATE_MARK = coded([
   '.KKKKK.',
   'KhhhhjK',

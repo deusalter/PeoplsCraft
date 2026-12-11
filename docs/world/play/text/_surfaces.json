@@ -779,7 +779,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 120
+   "entries": 127
   },
   "ui.benches": {
    "about": "Words of the drawn chest, furnaces, stations, benches, shop and fire (docs/ui/WIRING.md 6.2)",
@@ -800,7 +800,7 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-crew",
-   "entries": 62
+   "entries": 81
   },
   "ui.menus": {
    "about": "Words of the drawn title, world list, join, pause, settings, controls and fall (docs/ui/WIRING.md 6.2, lane D)",
@@ -21035,7 +21035,7 @@
    "key": "compass.e",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 65,
+   "line": 74,
    "now": "E",
    "voice": "label",
    "limit": 3,
@@ -21047,7 +21047,7 @@
    "key": "compass.n",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 65,
+   "line": 74,
    "now": "N",
    "voice": "label",
    "limit": 3,
@@ -21059,7 +21059,7 @@
    "key": "compass.ne",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 65,
+   "line": 74,
    "now": "NE",
    "voice": "label",
    "limit": 3,
@@ -21071,7 +21071,7 @@
    "key": "compass.nw",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 65,
+   "line": 74,
    "now": "NW",
    "voice": "label",
    "limit": 3,
@@ -21083,7 +21083,7 @@
    "key": "compass.s",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 65,
+   "line": 74,
    "now": "S",
    "voice": "label",
    "limit": 3,
@@ -21095,7 +21095,7 @@
    "key": "compass.se",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 65,
+   "line": 74,
    "now": "SE",
    "voice": "label",
    "limit": 3,
@@ -21107,7 +21107,7 @@
    "key": "compass.sw",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 65,
+   "line": 74,
    "now": "SW",
    "voice": "label",
    "limit": 3,
@@ -21119,7 +21119,7 @@
    "key": "compass.w",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 65,
+   "line": 74,
    "now": "W",
    "voice": "label",
    "limit": 3,
@@ -21221,7 +21221,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 562,
+   "line": 580,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -21335,7 +21335,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 404,
+   "line": 422,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -24702,14 +24702,14 @@
    "key": "bed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 267,
+   "line": 306,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/play/map.ts:267",
-    "src/ui/play/map.ts:268"
+    "src/ui/play/map.ts:306",
+    "src/ui/play/map.ts:307"
    ]
   },
   "map.ui:cooling": {
@@ -24736,7 +24736,7 @@
    "key": "fall",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 269,
+   "line": 308,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -24758,15 +24758,15 @@
    "key": "killed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 258,
+   "line": 267,
    "now": "",
    "voice": "label",
    "limit": 40,
    "assign": "rpg-map",
    "at": [
-    "src/ui/play/map.ts:258",
-    "src/ui/play/map.ts:311",
-    "src/ui/play/map.ts:312"
+    "src/ui/play/map.ts:267",
+    "src/ui/play/map.ts:352",
+    "src/ui/play/map.ts:353"
    ]
   },
   "map.ui:known_none": {
@@ -24810,7 +24810,7 @@
    "key": "near_end",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 267,
+   "line": 306,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -24878,7 +24878,7 @@
    "key": "travel",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 400,
+   "line": 441,
    "now": "",
    "voice": "label",
    "limit": 40,
@@ -26393,8 +26393,8 @@
    "assign": "system",
    "at": [
     "src/game.ts:939",
-    "src/ui/play/hud.ts:393",
-    "src/ui/play/hud.ts:481"
+    "src/ui/play/hud.ts:411",
+    "src/ui/play/hud.ts:499"
    ]
   },
   "prompt:talk": {
@@ -26621,7 +26621,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:85",
+    "src/ui/play/map.ts:91",
     "src/ui/questView.ts:43"
    ]
   },
@@ -26637,7 +26637,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:85",
+    "src/ui/play/map.ts:91",
     "src/ui/questView.ts:43"
    ]
   },
@@ -26653,7 +26653,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:85",
+    "src/ui/play/map.ts:91",
     "src/ui/questView.ts:43"
    ]
   },
@@ -26669,7 +26669,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:85",
+    "src/ui/play/map.ts:91",
     "src/ui/questView.ts:43"
    ]
   },
@@ -26685,7 +26685,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:85",
+    "src/ui/play/map.ts:91",
     "src/ui/questView.ts:43"
    ]
   },
@@ -26701,7 +26701,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:85",
+    "src/ui/play/map.ts:91",
     "src/ui/questView.ts:43"
    ]
   },
@@ -26717,7 +26717,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:85",
+    "src/ui/play/map.ts:91",
     "src/ui/questView.ts:43"
    ]
   },
@@ -26733,7 +26733,7 @@
    "assign": "system",
    "note": "the direction of the nearest stone, put into {direction} of realm:compass.altar",
    "at": [
-    "src/ui/play/map.ts:85",
+    "src/ui/play/map.ts:91",
     "src/ui/questView.ts:43"
    ]
   },
@@ -32310,7 +32310,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 562,
+   "line": 580,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -32321,7 +32321,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:562",
+    "src/ui/play/hud.ts:580",
     "src/ui/play/stack.ts:147",
     "src/ui/play/stack.ts:170"
    ]
@@ -32634,7 +32634,7 @@
    "key": "codex_more",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 232,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -32650,7 +32650,7 @@
    "key": "codex_new",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 105,
+   "line": 114,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -32660,8 +32660,8 @@
    ],
    "note": "plan D: a step of the codex has opened; {subject} is the name of the subject",
    "at": [
-    "src/ui/play/hud.ts:105",
-    "src/ui/play/hud.ts:229",
+    "src/ui/play/hud.ts:114",
+    "src/ui/play/hud.ts:239",
     "src/sim/codex.ts:104"
    ]
   },
@@ -33062,7 +33062,7 @@
    "key": "notch_down",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 128,
+   "line": 137,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33072,7 +33072,7 @@
     "{opens}"
    ],
    "at": [
-    "src/ui/play/hud.ts:128",
+    "src/ui/play/hud.ts:137",
     "src/sim/standing.ts:82"
    ]
   },
@@ -33081,7 +33081,7 @@
    "key": "notch_up",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 128,
+   "line": 137,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -33091,7 +33091,7 @@
     "{opens}"
    ],
    "at": [
-    "src/ui/play/hud.ts:128",
+    "src/ui/play/hud.ts:137",
     "src/sim/standing.ts:82"
    ]
   },
@@ -33111,7 +33111,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 403,
+   "line": 421,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -33295,7 +33295,7 @@
    "key": "standing_at",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 140,
+   "line": 149,
    "now": "",
    "voice": "label",
    "limit": 30,
@@ -33311,7 +33311,7 @@
    "key": "standing_closed",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 141,
+   "line": 150,
    "now": "",
    "voice": "label",
    "limit": 80,
@@ -33325,7 +33325,7 @@
    "key": "standing_open",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 141,
+   "line": 150,
    "now": "",
    "voice": "label",
    "limit": 80,
@@ -33375,7 +33375,7 @@
    ],
    "note": "the tick is not in the font",
    "at": [
-    "src/ui/play/hud.ts:106",
+    "src/ui/play/hud.ts:115",
     "src/sim/quests.ts:39"
    ]
   },
@@ -39442,6 +39442,17 @@
    "limit": 48,
    "assign": "ui-core"
   },
+  "ui.core:boss_stagger": {
+   "surface": "ui.core",
+   "key": "boss_stagger",
+   "needs": [],
+   "file": "src/ui/play/hud.ts",
+   "line": 677,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core"
+  },
   "ui.core:buff_arm": {
    "surface": "ui.core",
    "key": "buff_arm",
@@ -39567,7 +39578,7 @@
    "key": "coord_x",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 455,
+   "line": 473,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39581,7 +39592,7 @@
    "key": "coord_y",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 455,
+   "line": 473,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39595,7 +39606,7 @@
    "key": "coord_z",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 455,
+   "line": 473,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39623,7 +39634,7 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 495,
+   "line": 513,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39634,7 +39645,7 @@
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 496,
+   "line": 514,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -40734,8 +40745,8 @@
     "src/ui/play/books.ts:380",
     "src/ui/play/books.ts:560",
     "src/ui/play/containers.ts:146",
-    "src/ui/play/hud.ts:534",
-    "src/ui/play/hud.ts:539",
+    "src/ui/play/hud.ts:552",
+    "src/ui/play/hud.ts:557",
     "src/ui/play/making.ts:70",
     "src/ui/play/menus.ts:294"
    ]
@@ -40800,7 +40811,7 @@
    "key": "pickup_short",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 403,
+   "line": 421,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -40904,7 +40915,7 @@
    "key": "speak",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 485,
+   "line": 503,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -40944,11 +40955,83 @@
    "key": "trade",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 485,
+   "line": 503,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core"
+  },
+  "ui.core:wev.astral_convergence": {
+   "surface": "ui.core",
+   "key": "wev.astral_convergence",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:wev.blood_eclipse": {
+   "surface": "ui.core",
+   "key": "wev.blood_eclipse",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:wev.solar_flare": {
+   "surface": "ui.core",
+   "key": "wev.solar_flare",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:wev.tag.astral_convergence": {
+   "surface": "ui.core",
+   "key": "wev.tag.astral_convergence",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:wev.tag.blood_eclipse": {
+   "surface": "ui.core",
+   "key": "wev.tag.blood_eclipse",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:wev.tag.solar_flare": {
+   "surface": "ui.core",
+   "key": "wev.tag.solar_flare",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
   },
   "ui.core:whole_set": {
    "surface": "ui.core",
@@ -40988,7 +41071,7 @@
    "key": "altar_tag",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 312,
+   "line": 353,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -40999,7 +41082,7 @@
    "key": "at",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 423,
+   "line": 464,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41015,7 +41098,7 @@
    "key": "at_unwalked",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 421,
+   "line": 462,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41025,12 +41108,59 @@
     "{z}"
    ]
   },
+  "ui.crew:cav_detail": {
+   "surface": "ui.crew",
+   "key": "cav_detail",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 249,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew",
+   "slots": [
+    "{y}"
+   ]
+  },
+  "ui.crew:cav_fungal": {
+   "surface": "ui.crew",
+   "key": "cav_fungal",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 139,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:cav_magma": {
+   "surface": "ui.crew",
+   "key": "cav_magma",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 138,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:cav_quartz": {
+   "surface": "ui.crew",
+   "key": "cav_quartz",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 137,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
   "ui.crew:closer": {
    "surface": "ui.crew",
    "key": "closer",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 490,
+   "line": 533,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41041,7 +41171,7 @@
    "key": "closest",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 490,
+   "line": 533,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41052,7 +41182,7 @@
    "key": "cooling",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 379,
+   "line": 420,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41061,17 +41191,72 @@
     "{s}"
    ],
    "at": [
-    "src/ui/play/map.ts:379",
-    "src/ui/play/map.ts:390",
-    "src/ui/play/map.ts:400"
+    "src/ui/play/map.ts:420",
+    "src/ui/play/map.ts:431",
+    "src/ui/play/map.ts:441"
    ]
+  },
+  "ui.crew:dng_ashen_sanctum": {
+   "surface": "ui.crew",
+   "key": "dng_ashen_sanctum",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 132,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:dng_celestial_citadel": {
+   "surface": "ui.crew",
+   "key": "dng_celestial_citadel",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 133,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:dng_detail": {
+   "surface": "ui.crew",
+   "key": "dng_detail",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 187,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:dng_seam_catacomb": {
+   "surface": "ui.crew",
+   "key": "dng_seam_catacomb",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 130,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:dng_sun_reliquary": {
+   "surface": "ui.crew",
+   "key": "dng_sun_reliquary",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 131,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
   },
   "ui.crew:farther": {
    "surface": "ui.crew",
    "key": "farther",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 490,
+   "line": 533,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41082,7 +41267,51 @@
    "key": "farthest",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 490,
+   "line": 533,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:filter_cavern": {
+   "surface": "ui.crew",
+   "key": "filter_cavern",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 538,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:filter_dungeon": {
+   "surface": "ui.crew",
+   "key": "filter_dungeon",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 537,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:filter_sky": {
+   "surface": "ui.crew",
+   "key": "filter_sky",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 539,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:filter_trial": {
+   "surface": "ui.crew",
+   "key": "filter_trial",
+   "needs": [],
+   "file": "src/ui/play/map.ts",
+   "line": 540,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41093,7 +41322,7 @@
    "key": "ground_unvisited",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 480,
+   "line": 521,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41104,7 +41333,7 @@
    "key": "held_row",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 318,
+   "line": 359,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41265,7 +41494,7 @@
    "key": "mark",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 491,
+   "line": 534,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41276,7 +41505,7 @@
    "key": "more_places",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 330,
+   "line": 371,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41290,7 +41519,7 @@
    "key": "no_charges",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 380,
+   "line": 421,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41301,7 +41530,7 @@
    "key": "no_stone",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 401,
+   "line": 442,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41312,7 +41541,7 @@
    "key": "no_waystone_charge",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 391,
+   "line": 432,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41323,7 +41552,7 @@
    "key": "point_at",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 490,
+   "line": 533,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41334,7 +41563,7 @@
    "key": "reach",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 420,
+   "line": 461,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41348,7 +41577,7 @@
    "key": "recall_bed",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 408,
+   "line": 449,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41359,7 +41588,7 @@
    "key": "recall_here",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 407,
+   "line": 448,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41370,7 +41599,7 @@
    "key": "recall_spawn",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 408,
+   "line": 449,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41381,7 +41610,7 @@
    "key": "remove",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 491,
+   "line": 534,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41392,7 +41621,7 @@
    "key": "road",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 265,
+   "line": 304,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41406,7 +41635,7 @@
    "key": "room",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 415,
+   "line": 456,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41417,7 +41646,7 @@
    "key": "room_none",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 415,
+   "line": 456,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41428,7 +41657,7 @@
    "key": "room_shut",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 415,
+   "line": 456,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41439,7 +41668,7 @@
    "key": "rooms_entered",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 486,
+   "line": 529,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41453,7 +41682,7 @@
    "key": "rooms_shut",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 487,
+   "line": 530,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41518,7 +41747,7 @@
    "assign": "ui-crew",
    "at": [
     "src/ui/play/crew.ts:237",
-    "src/ui/play/map.ts:492"
+    "src/ui/play/map.ts:535"
    ]
   },
   "ui.crew:seam_detail": {
@@ -41551,6 +41780,53 @@
     "src/ui/models/map.ts:329"
    ]
   },
+  "ui.crew:sky_aether_observatory": {
+   "surface": "ui.crew",
+   "key": "sky_aether_observatory",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 144,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:sky_celestial_citadel": {
+   "surface": "ui.crew",
+   "key": "sky_celestial_citadel",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 145,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:sky_detail": {
+   "surface": "ui.crew",
+   "key": "sky_detail",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 277,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew",
+   "slots": [
+    "{y}"
+   ]
+  },
+  "ui.crew:sky_wind_shrine": {
+   "surface": "ui.crew",
+   "key": "sky_wind_shrine",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 143,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
   "ui.crew:town_detail": {
    "surface": "ui.crew",
    "key": "town_detail",
@@ -41571,7 +41847,7 @@
    "key": "town_free_charges",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 385,
+   "line": 426,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41596,7 +41872,7 @@
    "key": "town_recall",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 383,
+   "line": 424,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41607,14 +41883,14 @@
    "key": "travel_here",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 381,
+   "line": 422,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-crew",
    "at": [
-    "src/ui/play/map.ts:381",
-    "src/ui/play/map.ts:392"
+    "src/ui/play/map.ts:422",
+    "src/ui/play/map.ts:433"
    ]
   },
   "ui.crew:travel_town": {
@@ -41622,7 +41898,7 @@
    "key": "travel_town",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 379,
+   "line": 420,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41633,7 +41909,29 @@
    "key": "travel_waystone",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 390,
+   "line": 431,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:trial_altar": {
+   "surface": "ui.crew",
+   "key": "trial_altar",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 294,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-crew"
+  },
+  "ui.crew:trial_detail": {
+   "surface": "ui.crew",
+   "key": "trial_detail",
+   "needs": [],
+   "file": "src/ui/models/mapLandmarks.ts",
+   "line": 295,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41644,7 +41942,7 @@
    "key": "way",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 89,
+   "line": 95,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41670,7 +41968,7 @@
    "key": "waystone_charges",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 386,
+   "line": 427,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41679,8 +41977,8 @@
     "{n}"
    ],
    "at": [
-    "src/ui/play/map.ts:386",
-    "src/ui/play/map.ts:397"
+    "src/ui/play/map.ts:427",
+    "src/ui/play/map.ts:438"
    ]
   },
   "ui.crew:waystone_free": {
@@ -41688,7 +41986,7 @@
    "key": "waystone_free",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 396,
+   "line": 437,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41702,7 +42000,7 @@
    "key": "waystone_linked",
    "needs": [],
    "file": "src/ui/play/map.ts",
-   "line": 394,
+   "line": 435,
    "now": "",
    "voice": "label",
    "limit": 48,

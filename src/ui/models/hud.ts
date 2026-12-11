@@ -2,11 +2,37 @@
 // one call into the owning part's model.
 import type { RpgMirror } from '../../client/rpg';
 import { type EdgeMark, type ListenView, listenMarks } from '../../client/skillsight';
+import { hasText, tx } from '../../core/text';
+import { type WorldEventId, isWorldEventId, worldEventOf } from '../../data/worldEvents';
 import type { MobView } from '../../render/mobView';
 import { type ElderBar, elderBar, elderUp } from './elders';
 import { type StateRow, statesModel } from './states';
 import { askPips } from './asks';
 import { type HeldStrip, bossMarks, heldStrips } from './stones';
+
+export interface WorldEventInput {
+  readonly active: boolean;
+  readonly eventId: string;
+  readonly progress: number;
+}
+
+export interface WorldEventModel {
+  id: WorldEventId;
+  progress: number;
+  remainingSec: number;
+  tag: string;
+}
+
+export function worldEventModel(ev: WorldEventInput | null | undefined): WorldEventModel | null {
+  if (!ev?.active || !isWorldEventId(ev.eventId)) return null;
+  const def = worldEventOf(ev.eventId);
+  if (!def) return null;
+  const progress = Math.max(0, Math.min(1, ev.progress));
+  const remainingSec = Math.max(0, Math.ceil((1 - progress) * def.durationSec));
+  const tagKey = 'ui.core:wev.tag.' + ev.eventId;
+  const tag = hasText(tagKey) ? tx(tagKey) : '';
+  return { id: ev.eventId, progress, remainingSec, tag };
+}
 
 export interface HudModel {
   elderBar: ElderBar | null;
@@ -22,13 +48,18 @@ export interface HudModel {
   askPips: { x: number; z: number }[];
   /** The growth of the one of the eight whose bar shows: up to four marks beside its name (11.2). */
   bossMarks: number;
+  /** Active dynamic world event state (Blood-Eclipse Surge, Solar-Flare Tempest, Astral Convergence), or null. */
+  worldEvent: WorldEventModel | null;
 }
 export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
   /** The realm the player is in, and the creature key of the one of the eight whose bar shows, or null. */
-  dim: number; boss: string | null }
+  dim: number; boss: string | null;
+  /** Active dynamic world event sky state, if any. */
+  worldEvent?: WorldEventInput | null }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
   return { elderBar: elderBar(i.elders, i.x, i.z, i.now), elderUp: elderUp(i.elders, i.x, i.z, i.now), held: heldStrips(i.rpg, i.x, i.z), frames: statesModel({ buffs: i.buffs, rpg: i.rpg, now: i.now }).filter((f) => f.bad && f.icon), listen: listenMarks(i.listen), spots,
-    askPips: askPips(i.rpg, i.dim), bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))) };
+    askPips: askPips(i.rpg, i.dim), bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))),
+    worldEvent: worldEventModel(i.worldEvent) };
 }

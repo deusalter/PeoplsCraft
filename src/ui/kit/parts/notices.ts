@@ -115,16 +115,34 @@ export interface BossOpts {
   roads?: { n: number; here: boolean };
   /** The strip's segments, 10 unless a count is told by them: a raid's packs, one segment to each. */
   segments?: number;
+  /** Active boss phase index (0 = Phase 1, 1 = Phase 2, 2 = Phase 3+). */
+  phase?: number;
+  /** Total boss phases (>= 2 shows crisp phase pips and P1/N micro-pill on the name row). */
+  phases?: number;
+  /** 0..1 stance/posture gauge toward break. */
+  posture?: number;
+  /** True while posture-broken / riposte window is active. */
+  staggered?: boolean;
+  /** True for Domain Bosses (b_eclipse, b_tempest, b_glacies, b_ignis, b_void). */
+  domain?: boolean;
 }
 
 const BOSS_W = 182;
 
-/** The boss bar (5.18): 182 wide, the name centred at y 0, the strip at y 13 in ten segments; nothing else on its lines. */
+/** Formats a 0-based boss phase index and phase count as `'P1/2'`, `'P2/2'`, `'P3/3'`, etc. */
+export function bossPhaseLabel(phase: number, phases: number): string {
+  const total = Math.max(1, Math.floor(phases));
+  const cur = Math.max(1, Math.min(total, Math.floor(phase) + 1));
+  return `P${cur}/${total}`;
+}
+
+/** The boss bar (5.18): 182 wide, the name centred at y 0, the strip at y 13 in ten segments; optional phase pill on the name row. */
 export function bossBar(o: BossOpts): Node {
   const thin = !!o.event;
   return {
     x: o.x, y: o.y, w: BOSS_W, h: 22,
     paint: (s) => {
+      const showPhase = !o.event && !o.elder && !o.roads && (o.phases ?? 0) >= 2;
       if (o.roads) {
         // The roads on a plate of their own at the right of the name row: the chart's road mark and one count, as the
         // pickup feed sets a thing's icon and its number. "N0 E1 S0 W2", letters run into counts, read as a line of
@@ -134,6 +152,54 @@ export function bossBar(o: BossOpts): Node {
         s.fill(px + 1, 0, pw - 2, 11, 'root.1'); s.fill(px, 1, pw, 9, 'root.1');
         s.map(ROAD_MARK, px + 2, 2);
         s.text(t, px + 2 + ROAD_MARK.w + 3, 0, o.roads.here ? 'ember.lt' : 'salt', false);
+      } else if (showPhase) {
+        const phases = Math.max(2, Math.floor(o.phases!));
+        const phase = Math.max(0, Math.min(phases - 1, Math.floor(o.phase ?? 0)));
+        const pLabel = bossPhaseLabel(phase, phases);
+        const pCount = Math.min(4, phases);
+        const pipsW = pCount * 3 + (pCount - 1);
+        const labelW = measure(pLabel, SMALL);
+        const pw = 1 + 2 + pipsW + 3 + labelW + 2 + 1;
+        const px = BOSS_W - pw;
+
+        const g = Math.max(0, Math.min(4, Math.floor(o.growth ?? 0)));
+        const gw = g ? 4 + g * 5 + (g - 1) : 0;
+        const availW = Math.max(12, px - 4);
+        const t = cut(o.name, Math.max(12, availW - gw));
+        const tw = measure(t);
+        const x0 = Math.max(0, Math.min(Math.floor((BOSS_W - (tw + gw)) / 2), px - 4 - (tw + gw)));
+        s.text(t, x0, 0, 'salt', true);
+        for (let i = 0; i < g; i++) {
+          const mx = x0 + tw + 4 + i * 6;
+          s.fill(mx, 2, 5, 5, 'root.0');
+          s.fill(mx + 1, 3, 3, 3, 'ember.lt');
+          s.fill(mx + 1, 3, 2, 1, 'ember.hi');
+          s.fill(mx + 3, 4, 1, 2, 'ember');
+          s.fill(mx + 2, 5, 1, 1, 'ember');
+        }
+
+        // Crisp right-aligned phase micro-pill (y = 1..9, 9 tall) with 3x3 lit/unlit pips + SMALL P1/N readout
+        s.fill(px + 1, 1, pw - 2, 1, 'root.0');
+        s.fill(px + 1, 9, pw - 2, 1, 'root.0');
+        s.fill(px, 2, 1, 7, 'root.0');
+        s.fill(px + pw - 1, 2, 1, 7, 'root.0');
+        s.fill(px + 1, 2, pw - 2, 7, 'root.1');
+        const activeCol: Colour = phase >= 2 ? 'blood.lt' : phase >= 1 ? (o.domain ? 'violet.lt' : 'ember.hi') : 'ember.lt';
+        const doneCol: Colour = o.domain ? 'cyan.lt' : 'ember';
+        for (let i = 0; i < pCount; i++) {
+          const mx = px + 3 + i * 4;
+          if (i < phase) {
+            s.fill(mx, 4, 3, 3, doneCol);
+          } else if (i === phase) {
+            s.fill(mx, 4, 3, 3, activeCol);
+            s.fill(mx + 1, 5, 1, 1, 'salt');
+          } else {
+            s.fill(mx, 4, 3, 3, 'root.3');
+            s.fill(mx + 1, 5, 1, 1, 'root.2');
+          }
+        }
+        const labelCol: Colour = phase >= 2 ? 'blood.lt' : phase >= 1 ? (o.domain ? 'violet.lt' : 'ember.hi') : 'salt';
+        s.text(pLabel, px + 3 + pipsW + 3, 3, labelCol, false, SMALL);
       } else {
         const g = Math.max(0, Math.min(4, Math.floor(o.growth ?? 0)));
         const gw = g ? 4 + g * 5 + (g - 1) : 0;

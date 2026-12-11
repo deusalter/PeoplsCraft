@@ -118,5 +118,12 @@
  "ui.core:flask_does.flask_aegis": "+14 defence, -12% dmg taken, +35% parry",
  "ui.core:flask_does.flask_crit": "+14% crit, +25% crit dmg",
  "ui.core:flask_does.flask_starlight": "+3 arm/s, +35% skill CD & stamina",
- "ui.core:flask_does.flask_voidward": "+25 max life, -25% boss & void dmg"
+ "ui.core:flask_does.flask_voidward": "+25 max life, -25% boss & void dmg",
+ "ui.core:wev.blood_eclipse": "Blood-Eclipse Surge",
+ "ui.core:wev.solar_flare": "Solar-Flare Tempest",
+ "ui.core:wev.astral_convergence": "Astral Convergence",
+ "ui.core:wev.tag.blood_eclipse": "+16% Crit",
+ "ui.core:wev.tag.solar_flare": "+35% Ember",
+ "ui.core:wev.tag.astral_convergence": "+75% Res",
+ "ui.core:boss_stagger": "BREAK"
 }
