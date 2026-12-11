@@ -1,350 +1,5 @@
 import { B, dark, mixCol, PAT, type Part, type PartX, ring, SAND_EYE, sym } from './shared';
 
-// Gloomroot Hollows, Skyrift Islands, and World Event creatures (Ashen marches + Dark Night).
-
-// ---- 1. Sporeling (Kavak) — bioluminescent hollow-mushroom hopper (h = 0.8) ----------------
-const SP_STEM = 0x3f8f86, SP_STEM2 = 0x286460, SP_PALE = 0x9bc8c2, SP_GILL = 0x8af0d8;
-const SP_CAP1 = 0x6a3f9a, SP_CAP2 = 0x7e4eb2, SP_CAP3 = 0x9464c8, SP_RIM = 0x48266e, SP_SPOT = 0xe4b8ff;
-const sporeling: Part[] = [
-  // Flared mycelial root-base & plump fluted striped stem grounded at y = 0
-  B(0.56, 0.08, 0.56, 0, 0.04, 0, SP_STEM2, { t: PAT.blotches, a: 'squash' }),
-  ...ring(6, (c, sn) => B(0.12, 0.075, 0.19, c * 0.25, 0.038, sn * 0.25, SP_PALE, { r: [0, Math.atan2(c, sn), 0], t: PAT.streaks, a: 'squash' })),
-  B(0.52, 0.26, 0.52, 0, 0.20, 0, SP_STEM, { t: PAT.bands, a: 'squash' }),
-  B(0.44, 0.24, 0.44, 0, 0.20, 0, mixCol(SP_STEM, SP_STEM2, 0.4), { r: [0, 0.785, 0], t: PAT.bands, a: 'squash' }),
-  B(0.46, 0.22, 0.46, 0, 0.42, 0, mixCol(SP_STEM, SP_PALE, 0.28), { t: PAT.bands, a: 'squash' }),
-  // Glowing teal bioluminescent stem ribs, recessed dark eyes & cheek pores
-  ...sym([
-    B(0.065, 0.24, 0.10, -0.265, 0.24, 0.05, SP_GILL, { r: [0, 0, 0.12], e: 0.75, a: 'squash' }),
-    B(0.06, 0.19, 0.085, -0.225, 0.24, -0.18, SP_GILL, { r: [0, -0.22, 0.12], e: 0.65, a: 'squash' }),
-    B(0.105, 0.105, 0.04, -0.12, 0.38, 0.225, SP_STEM2, { a: 'squash' }),
-    B(0.08, 0.085, 0.05, -0.12, 0.38, 0.235, 0x101018, { a: 'squash' }),
-    B(0.03, 0.03, 0.055, -0.105, 0.405, 0.24, SP_GILL, { e: 0.9, a: 'squash' }),
-    B(0.065, 0.05, 0.05, -0.195, 0.30, 0.225, SP_GILL, { e: 0.85, a: 'squash' }),
-  ]),
-  B(0.28, 0.07, 0.06, 0, 0.22, 0.255, SP_GILL, { e: 0.7, a: 'squash' }),
-  // Fluted seafoam gill ring anchor + 4-tier undulating royal-purple spotted dome cap
-  B(0.84, 0.08, 0.84, 0, 0.55, 0, SP_GILL, { t: PAT.bands, e: 0.85, a: 'squash', n: 'cap' }),
-  ...ring(4, (_c, _s, i) => B(0.96, 0.045, 0.08, 0, 0.54, 0, mixCol(SP_GILL, SP_STEM, 0.35), { r: [0, i * 0.785, 0], e: 0.65, a: 'squash' })),
-  B(1.06, 0.085, 1.06, 0, 0.61, 0, SP_RIM, { t: PAT.blotches, e: 0.18, a: 'squash' }),
-  B(0.92, 0.08, 0.92, 0, 0.615, 0, SP_RIM, { r: [0, 0.785, 0], t: PAT.blotches, e: 0.2, a: 'squash' }),
-  B(0.94, 0.11, 0.94, 0, 0.69, 0, SP_CAP1, { t: PAT.blotches, e: 0.28, a: 'squash' }),
-  B(0.72, 0.10, 0.72, 0, 0.77, 0, SP_CAP2, { t: PAT.blotches, e: 0.32, a: 'squash' }),
-  B(0.44, 0.075, 0.44, 0, 0.835, 0, SP_CAP3, { r: [0, 0.785, 0], t: PAT.blotches, e: 0.35, a: 'squash' }),
-  // Tiny budding satellite shroom on cap flank
-  B(0.08, 0.14, 0.08, -0.34, 0.78, -0.22, SP_PALE, { r: [-0.22, 0, 0.38], a: 'squash' }),
-  B(0.22, 0.07, 0.22, -0.38, 0.85, -0.24, SP_CAP3, { r: [-0.22, 0.4, 0.38], t: PAT.blotches, e: 0.4, a: 'squash' }),
-  // Raised luminous mushroom spore pustules across dome
-  ...([
-    [0.35, 0.72, 0.29, 0.14], [-0.36, 0.71, 0.19, 0.12], [0.23, 0.72, -0.35, 0.13], [-0.28, 0.72, -0.29, 0.15],
-    [0.19, 0.80, 0.17, 0.11], [-0.20, 0.80, -0.13, 0.10], [0.02, 0.87, 0.04, 0.11],
-  ] as const).map(([x, y, z, w]) => B(w, 0.055, w, x, y, z, SP_SPOT, { e: 0.9, a: 'squash' })),
-  // Dangling luminous veil tendrils hanging from cap rim tipped with glowing spore-beads
-  ...ring(6, (c, sn, i) => [
-    B(0.05, 0.23, 0.05, c * 0.45, -0.02, sn * 0.45, 0x9a6ad0, { o: [0, -0.115, 0], e: 0.4, a: 'tendril', ap: i * 1.05, par: 'cap', n: 'vt' + i }),
-    B(0.075, 0.075, 0.075, 0, 0, 0, SP_GILL, { o: [0, -0.24, 0], r: [0.4, 0.78, 0], e: 1.0, par: 'vt' + i }),
-  ]).flat(),
-];
-
-// ---- 2. Mycelid Knight (Asikavak) — faceless fungal-armored warrior (h = 2.0, NO par!) -----
-// Blade pieces on armA use 0x8af0d8 with o[0] = 0 and r[1] = r[2] = 0 so elder_knight mirrors them cleanly.
-// Never use 0x4ae6b8, never use s[2] === 0.04, never use par!
-const MK_ARM = 0x445464, MK_DARK = 0x2b3844, MK_TRIM = 0x62788c, MK_SKIN = 0xa8b4c8;
-const MK_CAP = 0x6a3f9a, MK_CAP2 = 0x8454b8, MK_RIM = 0x48266e, MK_BLADE = 0x8af0d8, MK_SPOT = 0xdcb4ff;
-const mycelid_knight: Part[] = [
-  // Faceless pale fungal head (MUST have a: 'head', NO o; all other head boxes keep o[2] <= 0.05 < 0.20)
-  B(0.40, 0.42, 0.40, 0, 1.62, 0, MK_SKIN, { t: PAT.blotches, a: 'head' }),
-  // Overhanging wide-brimmed royal mushroom-cap helm dome, glowing radial gills & armored rear neck-lame
-  B(0.66, 0.075, 0.60, 0, 1.62, 0, MK_BLADE, { o: [0, 0.195, -0.04], t: PAT.bands, e: 0.7, a: 'head' }),
-  B(0.88, 0.095, 0.80, 0, 1.62, 0, MK_RIM, { o: [0, 0.255, -0.05], r: [-0.06, 0, 0], t: PAT.blotches, a: 'head' }),
-  B(0.76, 0.135, 0.70, 0, 1.62, 0, MK_CAP, { o: [0, 0.345, -0.06], r: [-0.06, 0, 0], t: PAT.blotches, a: 'head' }),
-  B(0.48, 0.11, 0.46, 0, 1.62, 0, MK_CAP2, { o: [0, 0.435, -0.07], r: [-0.08, 0.785, 0], t: PAT.blotches, a: 'head' }),
-  B(0.38, 0.28, 0.12, 0, 1.62, 0, MK_DARK, { o: [0, 0.04, -0.22], r: [0.10, 0, 0], t: PAT.plate, a: 'head' }),
-  B(0.13, 0.06, 0.13, 0, 1.62, 0, MK_SPOT, { o: [-0.25, 0.36, 0.03], r: [0, 0, 0.3], e: 0.75, a: 'head' }),
-  B(0.13, 0.06, 0.13, 0, 1.62, 0, MK_SPOT, { o: [0.25, 0.36, 0.02], r: [0, 0, -0.3], e: 0.75, a: 'head' }),
-  B(0.11, 0.06, 0.11, 0, 1.62, 0, MK_SPOT, { o: [0.02, 0.485, -0.07], e: 0.8, a: 'head' }),
-  B(0.14, 0.08, 0.12, 0, 1.62, 0, MK_RIM, { o: [-0.36, 0.25, -0.14], r: [-0.18, 0, 0.26], t: PAT.blotches, a: 'head' }),
-  B(0.14, 0.08, 0.12, 0, 1.62, 0, MK_RIM, { o: [0.36, 0.25, -0.14], r: [-0.18, 0, -0.26], t: PAT.blotches, a: 'head' }),
-  // V-tapered layered fungal breastplate, beveled gorget, waist belt, faulds & spore-shelf backpack
-  B(0.66, 0.56, 0.38, 0, 1.14, 0, MK_DARK, { t: PAT.plate }),
-  B(0.74, 0.34, 0.44, 0, 1.25, 0.02, MK_ARM, { r: [0.06, 0, 0], t: PAT.plate }),
-  B(0.56, 0.16, 0.46, 0, 0.99, 0.02, MK_TRIM, { t: PAT.plate }),
-  B(0.12, 0.38, 0.08, 0, 1.20, 0.235, MK_BLADE, { t: PAT.veins, e: 0.7 }),
-  B(0.52, 0.13, 0.45, 0, 1.44, 0.01, MK_TRIM, { t: PAT.plate }),
-  B(0.68, 0.10, 0.42, 0, 0.87, 0, MK_DARK, { t: PAT.plate }),
-  B(0.26, 0.28, 0.08, 0, 0.74, 0.20, MK_CAP, { r: [-0.08, 0, 0], t: PAT.blotches }),
-  B(0.18, 0.18, 0.06, 0, 0.75, 0.23, MK_RIM, { r: [-0.08, 0, 0], t: PAT.plate }),
-  // Layered fungal shelf-mushroom backpack
-  B(0.46, 0.44, 0.18, 0, 1.18, -0.26, MK_DARK, { t: PAT.blotches }),
-  B(0.62, 0.095, 0.28, 0, 1.35, -0.33, MK_CAP, { r: [-0.24, 0, 0], t: PAT.blotches }),
-  B(0.50, 0.085, 0.24, 0, 1.16, -0.35, MK_CAP2, { r: [-0.24, 0, 0], t: PAT.blotches }),
-  B(0.38, 0.075, 0.20, 0, 0.98, -0.33, MK_RIM, { r: [-0.24, 0, 0], t: PAT.blotches }),
-  B(0.42, 0.06, 0.18, 0, 1.29, -0.34, MK_BLADE, { e: 0.72 }),
-  B(0.32, 0.055, 0.15, 0, 1.11, -0.35, MK_BLADE, { e: 0.65 }),
-  ...sym([
-    // Angled chest bevel plates & layered armored hip tassets
-    B(0.18, 0.28, 0.14, -0.28, 1.24, 0.18, MK_TRIM, { r: [0.08, -0.32, 0.12], t: PAT.plate }),
-    B(0.22, 0.24, 0.34, -0.30, 0.76, 0.02, MK_ARM, { r: [0, 0, 0.18], t: PAT.plate }),
-    // Armored greaves with beveled knee cops, fungal shin crests & sabatons grounded at y = 0 (NO par)
-    B(0.26, 0.42, 0.26, -0.20, 0.84, 0, MK_DARK, { o: [0, -0.21, 0], t: PAT.plate, a: 'legA' }),
-    B(0.23, 0.15, 0.13, -0.20, 0.84, 0, MK_TRIM, { o: [0, -0.40, 0.12], r: [-0.16, 0, 0], t: PAT.plate, a: 'legA' }),
-    B(0.28, 0.36, 0.28, -0.20, 0.84, 0, MK_ARM, { o: [0, -0.58, 0], t: PAT.plate, a: 'legA' }),
-    B(0.11, 0.30, 0.09, -0.20, 0.84, 0, MK_CAP, { o: [-0.15, -0.56, 0], r: [0, 0, 0.12], t: PAT.blotches, a: 'legA' }),
-    B(0.30, 0.12, 0.38, -0.20, 0.84, 0, MK_DARK, { o: [0, -0.78, 0.05], t: PAT.plate, a: 'legA' }),
-    // Towering 3-tier sweeping mushroom pauldrons & beveled vambraces (shared armA/armB pivot, NO par)
-    B(0.48, 0.11, 0.48, -0.46, 1.38, 0, MK_RIM, { o: [-0.04, 0.06, 0], r: [0, 0, 0.26], t: PAT.blotches, a: 'armA' }),
-    B(0.38, 0.14, 0.40, -0.46, 1.38, 0, MK_CAP, { o: [-0.07, 0.16, 0], r: [0, 0, 0.30], t: PAT.blotches, a: 'armA' }),
-    B(0.24, 0.09, 0.26, -0.46, 1.38, 0, MK_CAP2, { o: [-0.10, 0.24, 0], r: [0, 0, 0.34], t: PAT.blotches, a: 'armA' }),
-    B(0.36, 0.06, 0.36, -0.46, 1.38, 0, 0x7ee6cc, { o: [-0.03, 0.01, 0], r: [0, 0, 0.26], e: 0.6, a: 'armA' }),
-    B(0.22, 0.34, 0.22, -0.46, 1.38, 0, MK_DARK, { o: [0, -0.18, 0], t: PAT.plate, a: 'armA' }),
-    B(0.24, 0.12, 0.12, -0.46, 1.38, 0, MK_TRIM, { o: [-0.08, -0.34, -0.06], r: [0.18, 0, 0.22], t: PAT.plate, a: 'armA' }),
-    B(0.26, 0.36, 0.26, -0.46, 1.38, 0, MK_ARM, { o: [0, -0.50, 0.02], t: PAT.plate, a: 'armA' }),
-    B(0.22, 0.12, 0.22, -0.46, 1.38, 0, MK_SKIN, { o: [0, -0.70, 0.03], t: PAT.blotches, a: 'armA' }),
-  ]),
-  // Armored outer forearm buckler on armB (o[2] = 0 so elder_knight's mirrored sword still sits cleanly in fist!)
-  B(0.08, 0.42, 0.30, 0.46, 1.38, 0, MK_RIM, { o: [0.16, -0.48, 0], t: PAT.plate, a: 'armB' }),
-  B(0.06, 0.28, 0.20, 0.46, 1.38, 0, MK_CAP2, { o: [0.20, -0.48, 0], t: PAT.blotches, a: 'armB' }),
-  // Sculpted crystal-fungal greatsword on armA (all 0x8af0d8 parts centered on o[0]=0, r[1]=r[2]=0 for elder_knight mirroring)
-  B(0.11, 0.11, 0.11, -0.46, 1.38, 0, MK_TRIM, { o: [0, -0.68, -0.12], t: PAT.plate, a: 'armA' }),
-  B(0.09, 0.09, 0.26, -0.46, 1.38, 0, MK_DARK, { o: [0, -0.68, 0.04], a: 'armA' }),
-  B(0.38, 0.10, 0.09, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.20], t: PAT.crystal, e: 0.55, a: 'armA' }),
-  B(0.065, 0.19, 0.84, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.64], t: PAT.crystal, e: 0.7, a: 'armA' }),
-  B(0.12, 0.08, 0.72, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.60], t: PAT.crystal, e: 0.9, a: 'armA' }),
-  B(0.055, 0.12, 0.28, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 1.14], t: PAT.crystal, e: 0.92, a: 'armA' }),
-  B(0.045, 0.07, 0.16, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 1.32], t: PAT.crystal, e: 0.95, a: 'armA' }),
-];
-
-// ---- 3. Umbral Moth (Salaha) — eerie Hollow Luna-moth flyer (h = 0.5) ----------------------
-const UM_BODY = 0x32224e, UM_DARK = 0x1e1334, UM_RUFF = 0x8e6ec2;
-const UM_W1 = 0x5c3696, UM_W2 = 0x9c5cf4, UM_EYE = 0xf2e2ff, UM_SPOT = 0xecc8ff, UM_TEAL = 0x8af0d8;
-const umbral_moth: Part[] = [
-  // Plush velvet thorax, sculpted lavender mane collar & 4-segment glowing-banded abdomen
-  B(0.28, 0.24, 0.34, 0, 0.34, 0.06, UM_BODY, { t: PAT.streaks, a: 'breath' }),
-  B(0.36, 0.24, 0.16, 0, 0.36, 0.18, UM_RUFF, { r: [0.16, 0, 0], t: PAT.plumes, a: 'breath' }),
-  B(0.24, 0.19, 0.22, 0, 0.31, -0.18, UM_DARK, { r: [-0.08, 0, 0], t: PAT.bands }),
-  B(0.18, 0.15, 0.20, 0, 0.28, -0.36, UM_BODY, { r: [-0.14, 0, 0], t: PAT.bands }),
-  B(0.12, 0.11, 0.16, 0, 0.25, -0.52, UM_RUFF, { r: [-0.22, 0, 0], e: 0.4 }),
-  B(0.26, 0.045, 0.06, 0, 0.32, -0.20, UM_SPOT, { e: 0.55 }),
-  B(0.20, 0.045, 0.055, 0, 0.29, -0.36, UM_TEAL, { e: 0.65 }),
-  B(0.14, 0.04, 0.05, 0, 0.26, -0.50, UM_SPOT, { e: 0.6 }),
-  // Head, glowing amethyst compound eyes, coiled proboscis & sweeping bipectinate antennae
-  B(0.22, 0.20, 0.20, 0, 0.36, 0.30, UM_DARK, { t: PAT.streaks, a: 'head', n: 'head' }),
-  B(0.05, 0.09, 0.09, 0, 0, 0, UM_RUFF, { o: [0, -0.11, 0.09], r: [0.55, 0, 0], par: 'head' }),
-  B(0.04, 0.055, 0.055, 0, 0, 0, UM_TEAL, { o: [0, -0.14, 0.12], r: [1.1, 0, 0], e: 0.45, par: 'head' }),
-  ...sym([
-    B(0.075, 0.095, 0.095, 0, 0, 0, UM_EYE, { o: [-0.10, 0.02, 0.085], e: 1.05, par: 'head' }),
-    B(0.04, 0.04, 0.28, -0.07, 0.09, 0.08, 0xc8a4f8, { o: [-0.085, 0.065, 0.13], r: [-0.36, -0.46, 0], e: 0.5, a: 'earA', par: 'head', n: 'ant' }),
-    B(0.13, 0.032, 0.24, 0, 0, 0, UM_SPOT, { o: [-0.12, 0.085, 0.15], r: [-0.36, -0.46, 0.22], t: PAT.plumes, e: 0.6, par: 'ant' }),
-    B(0.08, 0.03, 0.10, 0, 0, 0, UM_TEAL, { o: [-0.17, 0.13, 0.24], r: [-0.36, -0.46, 0.22], e: 0.85, par: 'ant' }),
-    // Tucked fuzzy moth legs
-    B(0.042, 0.13, 0.042, -0.10, 0.20, 0.11, UM_DARK, { r: [0.42, 0, 0.22] }),
-    B(0.042, 0.13, 0.042, -0.10, 0.20, -0.03, UM_DARK, { r: [-0.32, 0, 0.22] }),
-    // Two-stage sweeping Luna-moth wings + glowing crescent eyespots + twin swallowtail streamers
-    B(0.48, 0.04, 0.40, -0.14, 0.36, 0.06, UM_W1, { o: [-0.24, 0, 0.02], t: PAT.plumes, e: 0.28, a: 'wingA', n: 'wing' }),
-    B(0.50, 0.055, 0.085, 0, 0, 0, UM_DARK, { o: [-0.25, 0.01, 0.22], par: 'wing' }),
-    B(0.38, 0.04, 0.36, 0, 0, 0, UM_W1, { o: [-0.20, -0.01, -0.27], r: [0, 0.16, 0], t: PAT.blotches, e: 0.28, par: 'wing' }),
-    B(0.15, 0.055, 0.13, 0, 0, 0, UM_TEAL, { o: [-0.22, 0.01, -0.23], r: [0, 0.78, 0], e: 0.8, par: 'wing' }),
-    // Outer wingtip stage with glowing violet-teal eyespot & trailing Luna swallowtail streamer
-    B(0.46, 0.04, 0.44, -0.46, 0, 0.04, UM_W2, { o: [-0.23, 0, 0.04], r: [0, -0.15, 0], t: PAT.plumes, e: 0.45, a: 'wingA2', par: 'wing', n: 'tip' }),
-    B(0.44, 0.05, 0.075, 0, 0, 0, UM_RUFF, { o: [-0.23, 0.01, 0.25], r: [0, -0.15, 0], e: 0.4, par: 'tip' }),
-    B(0.20, 0.05, 0.20, 0, 0, 0, UM_DARK, { o: [-0.21, 0.01, 0.02], r: [0, 0.785, 0], par: 'tip' }),
-    B(0.12, 0.06, 0.12, 0, 0, 0, UM_SPOT, { o: [-0.21, 0.012, 0.02], r: [0, 0.785, 0], e: 1.0, par: 'tip' }),
-    B(0.10, 0.032, 0.48, 0, 0, 0, UM_W2, { o: [-0.08, -0.01, -0.42], r: [0, 0.22, 0], t: PAT.plumes, e: 0.5, par: 'tip' }),
-    B(0.075, 0.035, 0.24, 0, 0, 0, UM_TEAL, { o: [-0.15, -0.01, -0.70], r: [0, 0.26, 0], e: 0.9, par: 'tip' }),
-    B(0.12, 0.035, 0.12, 0, 0, 0, UM_EYE, { o: [-0.18, -0.008, -0.82], r: [0, 0.785, 0], e: 1.0, par: 'tip' }),
-  ]),
-];
-
-// ---- 4. Glowmaw (Sagāl) — bioluminescent cavern drake-hound (h = 1.0) ----------------------
-const GM_HIDE = 0x1e2e36, GM_DARK = 0x121e26, GM_LIMB = 0x2a444c;
-const GM_FIN = 0x2e8e8a, GM_GLOW = 0x3ceec8, GM_FANG = 0xc8fff4;
-const glowmaw: Part[] = [
-  // Deep V-tapered armored reptilian torso with breathing motion & serrated dorsal fin ridge
-  B(0.66, 0.52, 0.66, 0, 0.68, 0.22, GM_HIDE, { t: PAT.scales, a: 'breath', n: 'body' }),
-  B(0.54, 0.42, 0.64, 0, -0.04, -0.52, GM_DARK, { r: [-0.08, 0, 0], t: PAT.scales, par: 'body' }),
-  B(0.46, 0.14, 0.96, 0, -0.22, -0.18, GM_LIMB, { t: PAT.bands, par: 'body' }),
-  // 5-spine serrated bioluminescent cyan-teal dorsal fin ridge marching down spine
-  ...([
-    [0.24, 0.26, 0.14, 0.42, -0.26], [0.30, 0.30, 0.16, 0.18, -0.34],
-    [0.28, 0.28, 0.14, -0.08, -0.40], [0.22, 0.24, 0.12, -0.34, -0.45],
-    [0.16, 0.20, 0.10, -0.56, -0.50],
-  ] as const).map(([h, l, w, z, rx], i) => B(w * 0.5, h, l, 0, 0.30, z, i % 2 ? GM_GLOW : GM_FIN, { r: [rx, 0, 0], t: PAT.scales, e: i % 2 ? 0.9 : 0.7, par: 'body' })),
-  ...sym([
-    // Beveled flank gill-plates & glowing cyan gill vents
-    B(0.08, 0.26, 0.44, -0.34, 0.04, 0.14, GM_DARK, { r: [0, 0, 0.20], t: PAT.scales, par: 'body' }),
-    B(0.05, 0.14, 0.36, -0.345, 0.03, 0.14, GM_FIN, { e: 0.65, par: 'body' }),
-    B(0.05, 0.08, 0.28, -0.29, -0.02, -0.40, GM_GLOW, { e: 0.72, par: 'body' }),
-  ]),
-  // Sculpted predator drake skull + brow-horns + hinged glowing-fanged lower jaw + swept fin-ears
-  B(0.48, 0.40, 0.48, 0, 0.74, 0.68, GM_HIDE, { t: PAT.scales, a: 'head', n: 'head' }),
-  B(0.36, 0.20, 0.40, 0, 0, 0, GM_DARK, { o: [0, 0.01, 0.36], t: PAT.scales, par: 'head' }),
-  B(0.28, 0.08, 0.14, 0, 0, 0, GM_FIN, { o: [0, 0.105, 0.50], e: 0.5, par: 'head' }),
-  B(0.24, 0.055, 0.28, 0, 0, 0, GM_GLOW, { o: [0, -0.075, 0.34], e: 0.85, par: 'head' }),
-  // Hinged lower jaw with glowing throat & fangs
-  B(0.32, 0.11, 0.40, 0, -0.11, 0.14, GM_DARK, { o: [0, -0.02, 0.18], t: PAT.scales, a: 'jawB', par: 'head', n: 'jaw' }),
-  B(0.20, 0.05, 0.26, 0, 0, 0, GM_GLOW, { o: [0, 0.035, 0.17], e: 0.9, par: 'jaw' }),
-  ...sym([
-    // Interlocking upper & lower glowing crystal fangs (2 pairs upper + 1 lower)
-    B(0.05, 0.12, 0.05, 0, 0, 0, GM_FANG, { o: [-0.115, -0.10, 0.48], e: 1.0, par: 'head' }),
-    B(0.04, 0.085, 0.04, 0, 0, 0, GM_FANG, { o: [-0.135, -0.09, 0.34], e: 0.9, par: 'head' }),
-    B(0.048, 0.10, 0.048, 0, 0, 0, GM_FANG, { o: [-0.105, 0.065, 0.33], e: 1.0, par: 'jaw' }),
-    // Recessed piercing cyan eyes, heavy angled brow ridge & swept brow-horns
-    B(0.08, 0.105, 0.14, 0, 0, 0, GM_DARK, { o: [-0.225, 0.07, 0.14], par: 'head' }),
-    B(0.07, 0.085, 0.12, 0, 0, 0, GM_GLOW, { o: [-0.235, 0.07, 0.145], e: 1.1, par: 'head' }),
-    B(0.10, 0.065, 0.20, 0, 0, 0, GM_DARK, { o: [-0.21, 0.145, 0.14], r: [0.20, 0, -0.14], par: 'head' }),
-    B(0.07, 0.22, 0.08, 0, 0, 0, GM_LIMB, { o: [-0.20, 0.24, -0.02], r: [-0.62, 0, 0.34], t: PAT.scales, par: 'head' }),
-    // Swept bioluminescent fin-ears
-    B(0.10, 0.30, 0.15, -0.20, 0.18, -0.08, GM_FIN, { o: [-0.06, 0.10, -0.06], r: [-0.46, 0, 0.44], e: 0.55, a: 'earA', par: 'head' }),
-    // Articulated 2-segment muscular forelegs with armored forearm fins & clawed paws (y = 0)
-    B(0.19, 0.28, 0.21, -0.26, 0.48, 0.38, GM_LIMB, { o: [0, -0.12, 0], t: PAT.scales, a: 'legA', n: 'fl' }),
-    B(0.145, 0.26, 0.155, 0, -0.22, 0, GM_DARK, { o: [0, -0.12, 0.02], t: PAT.scales, a: 'shinA', par: 'fl', n: 'fls' }),
-    B(0.05, 0.18, 0.10, 0, 0, 0, GM_FIN, { o: [-0.08, -0.10, -0.06], r: [-0.35, 0, 0.25], e: 0.55, par: 'fls' }),
-    B(0.165, 0.08, 0.23, 0, 0, 0, GM_FIN, { o: [0, -0.22, 0.06], e: 0.45, par: 'fls' }),
-    B(0.032, 0.045, 0.08, 0, 0, 0, GM_FANG, { o: [-0.05, -0.24, 0.18], e: 0.7, par: 'fls' }),
-    B(0.032, 0.045, 0.08, 0, 0, 0, GM_FANG, { o: [0.05, -0.24, 0.18], e: 0.7, par: 'fls' }),
-    // Articulated 2-segment hindlegs grounded at y = 0
-    B(0.21, 0.28, 0.25, -0.25, 0.48, -0.38, GM_LIMB, { o: [0, -0.12, -0.02], t: PAT.scales, a: 'legB', n: 'hl' }),
-    B(0.145, 0.26, 0.155, 0, -0.22, -0.04, GM_DARK, { o: [0, -0.12, 0.02], t: PAT.scales, a: 'shinB', par: 'hl', n: 'hls' }),
-    B(0.165, 0.08, 0.23, 0, 0, 0, GM_FIN, { o: [0, -0.22, 0.06], e: 0.45, par: 'hls' }),
-  ]),
-  // Bioluminescent 2-stage whip tail with dorsal fin & forked luminous tail-spade
-  B(0.15, 0.135, 0.46, 0, 0.62, -0.60, GM_DARK, { o: [0, 0, -0.23], t: PAT.scales, a: 'tail', n: 'tail' }),
-  B(0.06, 0.10, 0.40, 0, 0, 0, GM_GLOW, { o: [0, 0.08, -0.22], e: 0.85, par: 'tail' }),
-  B(0.105, 0.095, 0.48, 0, 0, -0.44, GM_FIN, { o: [0, 0, -0.24], e: 0.65, a: 'tail2', par: 'tail', n: 'tail2' }),
-  B(0.20, 0.055, 0.26, 0, 0, 0, GM_GLOW, { o: [0, 0, -0.52], r: [0, 0.785, 0], e: 1.0, par: 'tail2' }),
-];
-
-// ---- 5. Rift Ray (Vihanga) — celestial sky-manta flyer (h = 0.5) ---------------------------
-const RR_BODY = 0x3b4da8, RR_DEEP = 0x222e6e, RR_BELLY = 0xb8d0ff;
-const RR_WING = 0x7494e8, RR_RIM = 0x9cb8ff, RR_STAR = 0xeef6ff, RR_GOLD = 0xffe89c;
-const rift_ray: Part[] = [
-  // Hydrodynamic diamond-beveled central body & pale starlight belly
-  B(0.56, 0.20, 0.88, 0, 0.30, 0.02, RR_BODY, { t: PAT.scales, n: 'body' }),
-  B(0.44, 0.12, 0.74, 0, 0.22, 0.04, RR_BELLY, { t: PAT.scales }),
-  B(0.38, 0.14, 0.38, 0, 0.31, 0.50, RR_DEEP, { t: PAT.scales }),
-  B(0.26, 0.06, 0.14, 0, 0.25, 0.66, RR_STAR, { e: 0.85 }),
-  // Glowing celestial spine, constellation rune-plates & sweeping crystalline dorsal keel
-  B(0.12, 0.075, 0.78, 0, 0.41, 0.04, RR_RIM, { t: PAT.runes, e: 0.85 }),
-  B(0.06, 0.16, 0.48, 0, 0.46, -0.06, RR_STAR, { r: [-0.24, 0, 0], t: PAT.crystal, e: 0.95 }),
-  B(0.045, 0.11, 0.28, 0, 0.43, -0.34, RR_RIM, { r: [-0.34, 0, 0], t: PAT.crystal, e: 0.85 }),
-  B(0.15, 0.06, 0.15, 0, 0.425, 0.34, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.92 }),
-  B(0.13, 0.06, 0.13, 0, 0.425, 0.02, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.92 }),
-  B(0.10, 0.055, 0.10, 0, 0.415, -0.26, RR_GOLD, { r: [0, 0.785, 0], e: 0.85 }),
-  ...sym([
-    // Beveled dorsal carapace flank ridges
-    B(0.12, 0.08, 0.68, -0.26, 0.36, 0.0, RR_DEEP, { r: [0, 0, 0.38], t: PAT.scales }),
-    // Wide-set radiant star-eyes, dark brow ridge & twin curving 2-segment cephalic horn-fins
-    B(0.10, 0.04, 0.12, -0.22, 0.385, 0.48, RR_DEEP, { r: [0, 0, -0.18] }),
-    B(0.08, 0.07, 0.10, -0.22, 0.34, 0.48, RR_STAR, { e: 0.95 }),
-    B(0.105, 0.07, 0.36, -0.22, 0.30, 0.66, RR_DEEP, { r: [0, 0.18, 0], t: PAT.scales }),
-    B(0.065, 0.05, 0.28, -0.26, 0.31, 0.86, RR_RIM, { r: [0, 0.28, 0], t: PAT.crystal, e: 0.9 }),
-    B(0.045, 0.04, 0.14, -0.22, 0.31, 1.00, RR_GOLD, { r: [0, -0.22, 0], t: PAT.crystal, e: 0.95 }),
-    // 3-stage undulating manta wings (wingA -> wingA2 -> wingA3) with starlight chevrons
-    B(0.50, 0.08, 0.80, -0.26, 0.31, 0.04, RR_BODY, { o: [-0.25, 0, -0.02], t: PAT.scales, a: 'wingA', n: 'w1' }),
-    B(0.50, 0.06, 0.12, 0, 0, 0, RR_RIM, { o: [-0.25, 0.02, 0.37], t: PAT.crystal, e: 0.8, par: 'w1' }),
-    B(0.18, 0.055, 0.18, 0, 0, 0, RR_STAR, { o: [-0.25, 0.05, 0.02], r: [0, 0.785, 0], t: PAT.crystal, e: 0.9, par: 'w1' }),
-    B(0.10, 0.055, 0.10, 0, 0, 0, RR_GOLD, { o: [-0.25, 0.06, 0.02], r: [0, 0.785, 0], e: 0.95, par: 'w1' }),
-    B(0.46, 0.06, 0.58, -0.46, 0, -0.06, RR_WING, { o: [-0.23, 0, -0.04], r: [0, 0.14, 0], t: PAT.scales, e: 0.28, a: 'wingA2', par: 'w1', n: 'w2' }),
-    B(0.46, 0.05, 0.10, 0, 0, 0, RR_RIM, { o: [-0.23, 0.01, 0.25], r: [0, 0.14, 0], t: PAT.crystal, e: 0.9, par: 'w2' }),
-    B(0.30, 0.04, 0.20, 0, 0, 0, RR_DEEP, { o: [-0.15, -0.01, -0.35], r: [0, 0.26, 0], par: 'w2' }),
-    B(0.12, 0.045, 0.12, 0, 0, 0, RR_GOLD, { o: [-0.26, 0.04, -0.04], r: [0, 0.785, 0], e: 0.9, par: 'w2' }),
-    B(0.42, 0.04, 0.34, -0.42, 0, -0.10, RR_RIM, { o: [-0.21, 0, -0.06], r: [0, 0.24, 0], t: PAT.crystal, e: 0.75, a: 'wingA3', par: 'w2', n: 'w3' }),
-    B(0.28, 0.04, 0.11, 0, 0, 0, RR_STAR, { o: [-0.25, 0.01, 0.08], r: [0, 0.24, 0], e: 0.95, par: 'w3' }),
-  ]),
-  // Multi-jointed celestial whip tail (tail -> tail2) with dorsal crystal fin & star-blade tip
-  B(0.115, 0.095, 0.64, 0, 0.29, -0.42, RR_DEEP, { o: [0, 0, -0.32], t: PAT.scales, a: 'tail', n: 'tail' }),
-  B(0.06, 0.08, 0.54, 0, 0, 0, RR_RIM, { o: [0, 0.06, -0.29], t: PAT.crystal, e: 0.8, par: 'tail' }),
-  B(0.045, 0.06, 0.36, 0, 0, 0, RR_DEEP, { o: [0, -0.05, -0.26], r: [0.16, 0, 0], t: PAT.scales, par: 'tail' }),
-  B(0.075, 0.06, 0.68, 0, 0, -0.62, RR_RIM, { o: [0, 0, -0.34], t: PAT.crystal, e: 0.8, a: 'tail2', par: 'tail', n: 'tail2' }),
-  B(0.22, 0.045, 0.28, 0, 0, 0, RR_STAR, { o: [0, 0, -0.72], r: [0, 0.785, 0], t: PAT.crystal, e: 0.95, par: 'tail2' }),
-  B(0.11, 0.05, 0.14, 0, 0, 0, RR_GOLD, { o: [0, 0.01, -0.72], r: [0, 0.785, 0], e: 0.95, par: 'tail2' }),
-];
-
-// ---- 6. Shardling (Sakal) — faceless crystalline golem warrior (h = 1.7, NO par!) ----------
-// Never use 0xf6a0f0, never use s[2] === 0.04, never use par!
-const SH_MAIN = 0xd8d0f6, SH_ICE = 0xf0ecff, SH_DEEP = 0x8e80cc, SH_DARK = 0x594c96;
-const SH_CYAN = 0x76ccff, SH_ROSE = 0xd480ec, SH_CORE = 0x9cf0ff;
-const shardling: Part[] = [
-  // Smooth faceless crystal head (MUST have a: 'head', NO o; crown sits at o[2] <= 0.02 < 0.19)
-  B(0.38, 0.40, 0.38, 0, 1.44, 0, SH_ICE, { t: PAT.crystal, e: 0.32, a: 'head' }),
-  // 5-spire sweeping asymmetric crystalline tiara behind/atop cranium
-  B(0.14, 0.40, 0.14, 0, 1.44, 0, SH_CYAN, { o: [0, 0.32, -0.04], r: [-0.20, 0.785, 0], t: PAT.crystal, e: 0.55, a: 'head' }),
-  B(0.12, 0.30, 0.12, 0, 1.44, 0, SH_ROSE, { o: [-0.15, 0.25, -0.03], r: [-0.18, 0.4, 0.40], t: PAT.crystal, e: 0.48, a: 'head' }),
-  B(0.12, 0.30, 0.12, 0, 1.44, 0, SH_ROSE, { o: [0.15, 0.25, -0.03], r: [-0.18, -0.4, -0.40], t: PAT.crystal, e: 0.48, a: 'head' }),
-  B(0.09, 0.22, 0.09, 0, 1.44, 0, SH_ICE, { o: [-0.22, 0.16, -0.09], r: [-0.28, 0.3, 0.68], t: PAT.crystal, e: 0.42, a: 'head' }),
-  B(0.09, 0.22, 0.09, 0, 1.44, 0, SH_ICE, { o: [0.22, 0.16, -0.09], r: [-0.28, -0.3, -0.68], t: PAT.crystal, e: 0.42, a: 'head' }),
-  B(0.26, 0.28, 0.12, 0, 1.44, 0, SH_DEEP, { o: [0, 0.08, -0.20], r: [-0.16, 0, 0], t: PAT.crystal, e: 0.3, a: 'head' }),
-  // V-tapered faceted crystal torso & pulsing luminous prism heart-core
-  B(0.66, 0.50, 0.40, 0, 1.00, 0, SH_MAIN, { t: PAT.crystal, e: 0.28 }),
-  B(0.46, 0.22, 0.34, 0, 0.78, 0, SH_DARK, { t: PAT.crystal, e: 0.25 }),
-  B(0.24, 0.24, 0.14, 0, 1.04, 0.17, SH_DEEP, { r: [0, 0, 0.785], t: PAT.crystal, e: 0.35 }),
-  B(0.17, 0.17, 0.15, 0, 1.04, 0.20, SH_CORE, { r: [0, 0, 0.785], t: PAT.crystal, e: 0.85, a: 'pulse' }),
-  B(0.44, 0.14, 0.38, 0, 1.24, -0.02, SH_DEEP, { t: PAT.crystal, e: 0.3 }),
-  // 7 floating halo crystal prisms fanning behind shoulders (a: 'bob')
-  ...([
-    [0, 1.60, -0.36, SH_CYAN, 0.14, 0.38, 0, 0],
-    [-0.36, 1.50, -0.34, SH_ROSE, 0.12, 0.32, 0.42, 0.9],
-    [0.36, 1.50, -0.34, SH_ROSE, 0.12, 0.32, -0.42, 1.8],
-    [-0.54, 1.24, -0.30, SH_ICE, 0.11, 0.28, 0.78, 2.7],
-    [0.54, 1.24, -0.30, SH_ICE, 0.11, 0.28, -0.78, 3.6],
-    [-0.44, 0.92, -0.28, SH_CYAN, 0.10, 0.24, 1.08, 4.5],
-    [0.44, 0.92, -0.28, SH_CYAN, 0.10, 0.24, -1.08, 5.4],
-  ] as const).map(([x, y, z, c, w, h, rz, ap]) =>
-    B(w, h, w, x, y, z, c, { r: [-0.22, 0.785, rz], t: PAT.crystal, e: 0.55, a: 'bob', ap })),
-  // Symmetrical angular torso facets, hip crystal skirts, shoulder spires, prism-blade forearms & legs (NO par!)
-  ...sym([
-    B(0.24, 0.32, 0.14, -0.23, 1.05, 0.16, SH_DEEP, { r: [0, -0.34, 0.14], t: PAT.crystal, e: 0.34 }),
-    B(0.16, 0.12, 0.14, -0.24, 1.24, 0.10, SH_ICE, { r: [0.14, -0.24, 0.28], t: PAT.crystal, e: 0.38 }),
-    B(0.18, 0.24, 0.24, -0.26, 0.72, 0.02, SH_DEEP, { r: [0, 0.25, 0.24], t: PAT.crystal, e: 0.32 }),
-    // Towering tilted crystalline shoulder spires + faceted prism-blade arms
-    B(0.18, 0.46, 0.18, -0.46, 1.22, 0, SH_CYAN, { o: [-0.09, 0.18, 0], r: [0, 0.42, 0.44], t: PAT.crystal, e: 0.5, a: 'armA' }),
-    B(0.12, 0.32, 0.12, -0.46, 1.22, 0, SH_ROSE, { o: [-0.18, 0.08, -0.06], r: [-0.22, 0.5, 0.78], t: PAT.crystal, e: 0.46, a: 'armA' }),
-    B(0.24, 0.20, 0.24, -0.46, 1.22, 0, SH_DEEP, { o: [-0.02, 0.02, 0], r: [0, 0.3, 0.2], t: PAT.crystal, e: 0.32, a: 'armA' }),
-    B(0.20, 0.30, 0.20, -0.46, 1.22, 0, SH_MAIN, { o: [0, -0.18, 0], t: PAT.crystal, e: 0.3, a: 'armA' }),
-    B(0.24, 0.36, 0.26, -0.46, 1.22, 0, SH_ICE, { o: [-0.02, -0.44, 0.04], r: [0.12, 0.22, 0], t: PAT.crystal, e: 0.4, a: 'armA' }),
-    B(0.14, 0.30, 0.22, -0.46, 1.22, 0, SH_ROSE, { o: [-0.05, -0.64, 0.11], r: [0.24, 0, 0.12], t: PAT.crystal, e: 0.55, a: 'armA' }),
-    B(0.08, 0.22, 0.14, -0.46, 1.22, 0, SH_CYAN, { o: [-0.07, -0.78, 0.16], r: [0.30, 0, 0.14], t: PAT.crystal, e: 0.65, a: 'armA' }),
-    // Angular leg crystals with protruding knee-prisms grounded at y = 0
-    B(0.24, 0.36, 0.24, -0.20, 0.72, 0, SH_DEEP, { o: [0, -0.18, 0], t: PAT.crystal, e: 0.28, a: 'legA' }),
-    B(0.20, 0.18, 0.18, -0.20, 0.72, 0, SH_CYAN, { o: [0, -0.34, 0.09], r: [0.28, 0.42, 0], t: PAT.crystal, e: 0.48, a: 'legA' }),
-    B(0.22, 0.34, 0.22, -0.20, 0.72, 0, SH_MAIN, { o: [0, -0.52, 0], t: PAT.crystal, e: 0.3, a: 'legA' }),
-    B(0.09, 0.20, 0.09, -0.20, 0.72, 0, SH_ROSE, { o: [-0.08, -0.48, -0.10], r: [-0.36, 0.42, 0.22], t: PAT.crystal, e: 0.45, a: 'legA' }),
-    B(0.26, 0.10, 0.32, -0.20, 0.72, 0, SH_DARK, { o: [0, -0.67, 0.05], t: PAT.crystal, e: 0.26, a: 'legA' }),
-  ]),
-];
-
-// ---- 7. Aether Wisp (Kajjot) — celestial astrolabe spirit (h = 0.6, glow: true) ------------
-const AW_CORE = 0x6fc0f0, AW_ICE = 0xf4fcff, AW_RING = 0xd4eaff, AW_GOLD = 0xfff0aa, AW_MOTE = 0x9ce2ff;
-const AW_CY = 0.50;
-const aether_wisp: Part[] = [
-  // Multi-faceted ice-blue diamond star core + 3-axis celestial starburst (a: 'pulse')
-  B(0.26, 0.26, 0.26, 0, AW_CY, 0, AW_CORE, { r: [0.62, 0.785, 0], t: PAT.crystal, e: 1.05, a: 'pulse' }),
-  B(0.20, 0.20, 0.20, 0, AW_CY, 0, AW_ICE, { r: [0, 0.785, 0.62], t: PAT.crystal, e: 1.15, a: 'pulse' }),
-  B(0.52, 0.065, 0.065, 0, AW_CY, 0, 0xffffff, { e: 1.15, a: 'pulse' }),
-  B(0.065, 0.52, 0.065, 0, AW_CY, 0, 0xffffff, { e: 1.15, a: 'pulse' }),
-  B(0.065, 0.065, 0.52, 0, AW_CY, 0, 0xffffff, { e: 1.15, a: 'pulse' }),
-  // Outer sky-silver gyroscopic astrolabe ring in XY plane (a: 'orbitX') + gilded compass spikes
-  ...ring(8, (c, sn, i) => B(0.045, 0.27, 0.055, 0, AW_CY, 0, AW_RING, {
-    o: [c * 0.35, sn * 0.35, 0], r: [0, 0, (i / 8) * 6.2832], t: PAT.crystal, e: 0.78, a: 'orbitX',
-  })),
-  ...ring(4, (c, sn, i) => B(0.075, 0.14, 0.075, 0, AW_CY, 0, AW_GOLD, {
-    o: [c * 0.40, sn * 0.40, 0], r: [0, 0.785, i * 1.5708 - 1.5708], t: PAT.crystal, e: 1.05, a: 'orbitX',
-  })),
-  // Inner counter-rotating meridian ring in YZ plane (a: 'orbitY', k: -1) + polar finials
-  ...ring(8, (c, sn, i) => B(0.05, 0.045, 0.23, 0, AW_CY, 0, mixCol(AW_RING, AW_CORE, 0.35), {
-    o: [0, c * 0.29, sn * 0.29], r: [(i / 8) * 6.2832, 0, 0], t: PAT.crystal, e: 0.85, a: 'orbitY', k: -1,
-  })),
-  B(0.08, 0.11, 0.08, 0, AW_CY, 0, AW_GOLD, { o: [0, 0.33, 0], r: [0, 0.785, 0], e: 1.05, a: 'orbitY', k: -1 }),
-  B(0.08, 0.11, 0.08, 0, AW_CY, 0, AW_GOLD, { o: [0, -0.33, 0], r: [0, 0.785, 0], e: 1.05, a: 'orbitY', k: -1 }),
-  // Tilted floating rune-plate arc (a: 'orbitZ')
-  ...ring(4, (c, sn, i) => B(0.14, 0.04, 0.07, 0, AW_CY, 0, AW_GOLD, {
-    o: [c * 0.42, 0, sn * 0.42], r: [0.35, -i * 1.5708, 0.35], t: PAT.runes, e: 0.85, a: 'orbitZ',
-  })),
-  // 6 orbiting faceted starlight motes (a: 'spin')
-  ...ring(6, (_c, _sn, i) => B(0.08, 0.08, 0.08, 0, AW_CY, 0, i % 2 ? AW_MOTE : AW_ICE, {
-    o: [0.47, Math.sin(i * 2.094) * 0.14, 0], r: [0.62, 0.785, 0], t: PAT.crystal, e: 1.0, a: 'spin', ap: i * 1.0472,
-  })),
-];
-
 /** Orient a box of thickness `w` x `d` so its Y-axis spans local segment A -> B (exact under `sym`). */
 const seg = (
   ax: number, ay: number, az: number,
@@ -366,6 +21,646 @@ const seg = (
     ...x,
   };
 };
+
+// Gloomroot Hollows, Skyrift Islands, and World Event creatures (Ashen marches + Dark Night).
+
+// ---- 1. Sporeling (Kavak) — bioluminescent hollow-mushroom hopper (h = 0.8) ----------------
+const SP_STEM = 0x3f8f86, SP_STEM2 = 0x286460, SP_PALE = 0x9bc8c2, SP_GILL = 0x8af0d8;
+const SP_CAP1 = 0x6a3f9a, SP_CAP2 = 0x7e4eb2, SP_CAP3 = 0x9464c8, SP_RIM = 0x48266e, SP_SPOT = 0xe4b8ff;
+const sporeling: Part[] = [
+  // Flared mycelial root-base & 8-spoke gripping fungal rootlets grounded cleanly at y = 0
+  B(0.56, 0.08, 0.56, 0, 0.04, 0, SP_STEM2, { t: PAT.blotches, a: 'squash' }),
+  B(0.50, 0.075, 0.50, 0, 0.042, 0, dark(SP_STEM2, 0.85), { r: [0, 0.785, 0], t: PAT.blotches, a: 'squash' }),
+  ...ring(8, (c, sn, i) => [
+    B(0.11, 0.072, 0.19, c * 0.24, 0.042, sn * 0.24, i % 2 ? SP_PALE : mixCol(SP_STEM, SP_PALE, 0.5), {
+      r: [0.16, Math.atan2(c, sn), 0], t: PAT.streaks, a: 'squash',
+    }),
+    B(0.07, 0.052, 0.13, c * 0.34, 0.026, sn * 0.34, SP_PALE, {
+      r: [0.06, Math.atan2(c, sn), 0], t: PAT.streaks, a: 'squash',
+    }),
+  ]).flat(),
+  // Plump fluted striped octagonal stem with tapered collar
+  B(0.52, 0.24, 0.52, 0, 0.19, 0, SP_STEM, { t: PAT.bands, a: 'squash' }),
+  B(0.46, 0.23, 0.46, 0, 0.195, 0, mixCol(SP_STEM, SP_STEM2, 0.42), { r: [0, 0.785, 0], t: PAT.bands, a: 'squash' }),
+  B(0.48, 0.22, 0.48, 0, 0.36, 0, mixCol(SP_STEM, SP_PALE, 0.22), { t: PAT.bands, a: 'squash' }),
+  B(0.42, 0.20, 0.42, 0, 0.365, 0, mixCol(SP_STEM, SP_PALE, 0.36), { r: [0, 0.785, 0], t: PAT.bands, a: 'squash' }),
+  B(0.40, 0.12, 0.40, 0, 0.48, 0, SP_PALE, { t: PAT.bands, a: 'squash' }),
+  B(0.36, 0.11, 0.36, 0, 0.485, 0, mixCol(SP_PALE, SP_GILL, 0.3), { r: [0, 0.785, 0], t: PAT.bands, a: 'squash' }),
+  ...ring(8, (c, sn, i) => B(0.065, 0.34, 0.075, c * 0.23, 0.28, sn * 0.23, i % 2 ? SP_STEM2 : mixCol(SP_STEM, SP_PALE, 0.3), {
+    r: [0.08, Math.atan2(c, sn), 0], t: PAT.streaks, a: 'squash',
+  })),
+  // Glowing teal stem ribs, recessed dark eyes with subtle seafoam gleams & cheek pores
+  ...sym([
+    B(0.06, 0.24, 0.095, -0.265, 0.24, 0.06, SP_GILL, { r: [0.08, 0.18, 0.14], e: 0.78, a: 'squash' }),
+    B(0.055, 0.21, 0.085, -0.245, 0.26, -0.14, SP_GILL, { r: [-0.08, -0.26, 0.14], e: 0.70, a: 'squash' }),
+    B(0.05, 0.16, 0.075, -0.15, 0.24, -0.24, SP_GILL, { r: [-0.14, -0.52, 0.08], e: 0.65, a: 'squash' }),
+    B(0.115, 0.115, 0.05, -0.12, 0.375, 0.222, SP_STEM2, { r: [0, -0.14, 0.06], a: 'squash' }),
+    B(0.082, 0.088, 0.055, -0.12, 0.375, 0.234, 0x101018, { r: [0, -0.14, 0], a: 'squash' }),
+    B(0.032, 0.032, 0.058, -0.105, 0.40, 0.242, SP_GILL, { e: 0.85, a: 'squash' }),
+    B(0.10, 0.035, 0.055, -0.12, 0.435, 0.235, SP_STEM2, { r: [0.18, -0.12, -0.16], a: 'squash' }),
+    B(0.065, 0.05, 0.05, -0.195, 0.30, 0.222, SP_GILL, { r: [0, -0.28, 0.12], e: 0.82, a: 'squash' }),
+    B(0.048, 0.042, 0.045, -0.225, 0.35, 0.175, SP_GILL, { r: [0, -0.45, 0.10], e: 0.74, a: 'squash' }),
+    B(0.06, 0.055, 0.06, -0.20, 0.15, 0.19, SP_PALE, { r: [0.18, -0.4, 0.22], t: PAT.blotches, a: 'squash' }),
+  ]),
+  B(0.26, 0.065, 0.055, 0, 0.22, 0.255, SP_GILL, { r: [0.12, 0, 0], e: 0.72, a: 'squash' }),
+  B(0.14, 0.042, 0.05, 0, 0.29, 0.248, SP_STEM2, { a: 'squash' }),
+  // Fluted radial seafoam gill fan (n: 'cap') & 5-tier undulating royal-purple spotted dome cap
+  B(0.84, 0.075, 0.84, 0, 0.545, 0, SP_GILL, { t: PAT.bands, e: 0.82, a: 'squash', n: 'cap' }),
+  ...ring(8, (c, sn, i) => B(0.065, 0.048, 0.46, c * 0.26, 0.535, sn * 0.26, i % 2 ? SP_GILL : mixCol(SP_GILL, SP_STEM, 0.35), {
+    r: [0.10, Math.atan2(c, sn), 0], e: i % 2 ? 0.72 : 0.58, a: 'squash',
+  })),
+  B(1.06, 0.08, 1.06, 0, 0.605, 0, SP_RIM, { t: PAT.blotches, e: 0.16, a: 'squash' }),
+  B(0.94, 0.08, 0.94, 0, 0.61, 0, SP_RIM, { r: [0, 0.785, 0], t: PAT.blotches, e: 0.18, a: 'squash' }),
+  ...ring(8, (c, sn, i) => B(0.32, 0.075, 0.20, c * 0.48, 0.585 + (i % 2) * 0.015, sn * 0.48, i % 2 ? SP_RIM : SP_CAP1, {
+    r: [0.34, Math.atan2(c, sn), 0], t: PAT.blotches, e: 0.22, a: 'squash',
+  })),
+  B(0.94, 0.10, 0.94, 0, 0.675, 0, SP_CAP1, { t: PAT.blotches, e: 0.25, a: 'squash' }),
+  B(0.82, 0.095, 0.82, 0, 0.68, 0, mixCol(SP_CAP1, SP_CAP2, 0.5), { r: [0, 0.785, 0], t: PAT.blotches, e: 0.28, a: 'squash' }),
+  B(0.74, 0.095, 0.74, 0, 0.75, 0, SP_CAP2, { t: PAT.blotches, e: 0.30, a: 'squash' }),
+  B(0.60, 0.085, 0.60, 0, 0.76, 0, mixCol(SP_CAP2, SP_CAP3, 0.5), { r: [0, 0.785, 0], t: PAT.blotches, e: 0.32, a: 'squash' }),
+  B(0.46, 0.075, 0.46, 0, 0.82, 0, SP_CAP3, { r: [0, 0.39, 0], t: PAT.blotches, e: 0.35, a: 'squash' }),
+  B(0.26, 0.055, 0.26, 0, 0.865, 0, mixCol(SP_CAP3, SP_SPOT, 0.35), { r: [0, 0.785, 0], t: PAT.blotches, e: 0.42, a: 'squash' }),
+  // Twin budding satellite shrooms sprouting from cap flanks
+  B(0.075, 0.14, 0.075, -0.35, 0.77, -0.22, SP_PALE, { r: [-0.24, 0, 0.42], a: 'squash' }),
+  B(0.18, 0.035, 0.18, -0.39, 0.825, -0.245, SP_GILL, { r: [-0.24, 0.4, 0.42], e: 0.78, a: 'squash' }),
+  B(0.23, 0.065, 0.23, -0.40, 0.855, -0.25, SP_CAP3, { r: [-0.24, 0.4, 0.42], t: PAT.blotches, e: 0.38, a: 'squash' }),
+  B(0.14, 0.05, 0.14, -0.42, 0.895, -0.26, SP_CAP2, { r: [-0.24, 0.8, 0.42], t: PAT.blotches, e: 0.42, a: 'squash' }),
+  B(0.065, 0.035, 0.065, -0.43, 0.92, -0.265, SP_SPOT, { r: [-0.24, 0.4, 0.42], e: 0.86, a: 'squash' }),
+  B(0.06, 0.11, 0.06, 0.34, 0.74, 0.20, SP_PALE, { r: [0.26, 0, -0.46], a: 'squash' }),
+  B(0.15, 0.032, 0.15, 0.38, 0.785, 0.225, SP_GILL, { r: [0.26, -0.3, -0.46], e: 0.76, a: 'squash' }),
+  B(0.19, 0.055, 0.19, 0.39, 0.81, 0.23, SP_CAP3, { r: [0.26, -0.3, -0.46], t: PAT.blotches, e: 0.4, a: 'squash' }),
+  B(0.06, 0.032, 0.06, 0.40, 0.84, 0.235, SP_SPOT, { r: [0.26, 0.5, -0.46], e: 0.86, a: 'squash' }),
+  // Raised luminous spore pustules contoured across the 5-tier dome (e <= 0.88)
+  ...([
+    [0.36, 0.70, 0.30, 0.135, 0.34, -0.38], [-0.37, 0.69, 0.21, 0.125, 0.24, 0.42],
+    [0.24, 0.70, -0.36, 0.13, -0.38, -0.26], [-0.29, 0.70, -0.30, 0.14, -0.32, 0.34],
+    [0.02, 0.68, 0.43, 0.12, 0.46, 0.04], [-0.04, 0.69, -0.42, 0.12, -0.46, -0.04],
+    [0.21, 0.785, 0.18, 0.11, 0.22, -0.24], [-0.21, 0.785, -0.15, 0.105, -0.20, 0.24],
+    [0.14, 0.83, -0.13, 0.095, -0.16, -0.18], [-0.02, 0.895, 0.03, 0.105, 0.06, 0.04],
+  ] as const).map(([x, y, z, w, rx, rz]) => B(w, 0.05, w, x, y, z, SP_SPOT, { r: [rx, 0.4, rz], e: 0.88, a: 'squash' })),
+  // 8 dangling veil tendrils hanging from cap rim tipped with glowing faceted spore-beads (e <= 0.92)
+  ...ring(8, (c, sn, i) => [
+    B(0.048, 0.22, 0.048, c * 0.46, -0.02, sn * 0.46, i % 2 ? 0x9a6ad0 : 0x7e4eb2, {
+      o: [0, -0.11, 0], e: 0.42, a: 'tendril', ap: i * 0.785, par: 'cap', n: 'vt' + i,
+    }),
+    B(0.036, 0.12, 0.036, 0, 0, 0, SP_SPOT, {
+      o: [c * 0.02, -0.18, sn * 0.02], r: [sn * 0.18, 0.785, -c * 0.18], e: 0.62, par: 'vt' + i,
+    }),
+    B(0.072, 0.072, 0.072, 0, 0, 0, i % 2 ? SP_GILL : SP_SPOT, {
+      o: [0, -0.24, 0], r: [0.42, 0.785, 0.24], e: 0.92, par: 'vt' + i,
+    }),
+  ]).flat(),
+];
+
+// ---- 2. Mycelid Knight (Asikavak) — faceless fungal-armored warrior (h = 2.0, NO par!) -----
+// Blade pieces on armA use 0x8af0d8 with o[0] = 0 and r[1] = r[2] = 0 so elder_knight mirrors them cleanly.
+// Never use 0x4ae6b8, never use s[2] === 0.04, never use par!
+const MK_ARM = 0x445464, MK_DARK = 0x2b3844, MK_TRIM = 0x62788c, MK_SKIN = 0xa8b4c8;
+const MK_CAP = 0x6a3f9a, MK_CAP2 = 0x8454b8, MK_RIM = 0x48266e, MK_BLADE = 0x8af0d8, MK_SPOT = 0xdcb4ff;
+const MK_GILL = 0x7ee6cc;
+const mycelid_knight: Part[] = [
+  // Faceless pale fungal head (MUST have a: 'head', NO o; all other head boxes keep o[2] <= 0.08 < 0.20)
+  B(0.40, 0.42, 0.40, 0, 1.62, 0, MK_SKIN, { t: PAT.blotches, a: 'head' }),
+  // Overhanging wide-brimmed royal mushroom-cap helm dome, glowing radial gills & armored rear neck-lame
+  B(0.66, 0.072, 0.60, 0, 1.62, 0, MK_GILL, { o: [0, 0.195, -0.04], t: PAT.bands, e: 0.72, a: 'head' }),
+  B(0.74, 0.05, 0.09, 0, 1.62, 0, MK_GILL, { o: [0, 0.19, -0.04], r: [0, 0.45, 0], e: 0.65, a: 'head' }),
+  B(0.74, 0.05, 0.09, 0, 1.62, 0, MK_GILL, { o: [0, 0.19, -0.04], r: [0, -0.45, 0], e: 0.65, a: 'head' }),
+  B(0.88, 0.09, 0.80, 0, 1.62, 0, MK_RIM, { o: [0, 0.255, -0.05], r: [-0.06, 0, 0], t: PAT.blotches, a: 'head' }),
+  B(0.80, 0.085, 0.72, 0, 1.62, 0, MK_RIM, { o: [0, 0.26, -0.05], r: [-0.06, 0.785, 0], t: PAT.blotches, a: 'head' }),
+  B(0.76, 0.13, 0.70, 0, 1.62, 0, MK_CAP, { o: [0, 0.34, -0.06], r: [-0.06, 0, 0], t: PAT.blotches, a: 'head' }),
+  B(0.62, 0.115, 0.58, 0, 1.62, 0, MK_CAP2, { o: [0, 0.405, -0.065], r: [-0.07, 0.785, 0], t: PAT.blotches, a: 'head' }),
+  B(0.42, 0.09, 0.40, 0, 1.62, 0, MK_CAP2, { o: [0, 0.46, -0.075], r: [-0.08, 0.35, 0], t: PAT.blotches, a: 'head' }),
+  B(0.38, 0.24, 0.11, 0, 1.62, 0, MK_DARK, { o: [0, 0.07, -0.22], r: [0.12, 0, 0], t: PAT.plate, a: 'head' }),
+  B(0.34, 0.16, 0.10, 0, 1.62, 0, MK_ARM, { o: [0, -0.08, -0.24], r: [0.22, 0, 0], t: PAT.plate, a: 'head' }),
+  B(0.11, 0.055, 0.11, 0, 1.62, 0, MK_SPOT, { o: [0.02, 0.505, -0.07], r: [-0.08, 0.4, 0], e: 0.78, a: 'head' }),
+  B(0.12, 0.055, 0.12, 0, 1.62, 0, MK_SPOT, { o: [-0.04, 0.38, -0.28], r: [-0.42, 0.3, 0], e: 0.74, a: 'head' }),
+  // Symmetrical helm cheek flanges, scalloped brim lobes & cap spots (all o[2] <= 0.05 < 0.20)
+  ...sym([
+    B(0.085, 0.24, 0.18, 0, 1.62, 0, MK_ARM, { o: [-0.22, -0.02, 0.02], r: [0.06, -0.18, 0.14], t: PAT.plate, a: 'head' }),
+    B(0.14, 0.085, 0.16, 0, 1.62, 0, MK_RIM, { o: [-0.38, 0.245, -0.10], r: [-0.14, 0.22, 0.34], t: PAT.blotches, a: 'head' }),
+    B(0.13, 0.055, 0.13, 0, 1.62, 0, MK_SPOT, { o: [-0.25, 0.36, 0.03], r: [0.12, 0.3, 0.34], e: 0.75, a: 'head' }),
+    B(0.11, 0.055, 0.11, 0, 1.62, 0, MK_SPOT, { o: [-0.20, 0.41, -0.18], r: [-0.28, 0.4, 0.28], e: 0.72, a: 'head' }),
+  ]),
+  // V-tapered layered fungal plate cuirass, beveled gorget, waist belt & layered faulds
+  B(0.64, 0.54, 0.36, 0, 1.14, 0, MK_DARK, { t: PAT.plate }),
+  B(0.74, 0.32, 0.44, 0, 1.26, 0.02, MK_ARM, { r: [0.07, 0, 0], t: PAT.plate }),
+  B(0.60, 0.18, 0.42, 0, 1.03, 0.015, MK_DARK, { r: [-0.06, 0, 0], t: PAT.plate }),
+  B(0.54, 0.14, 0.46, 0, 0.96, 0.025, MK_TRIM, { r: [0.04, 0, 0], t: PAT.plate }),
+  B(0.11, 0.38, 0.08, 0, 1.20, 0.238, MK_BLADE, { t: PAT.veins, e: 0.74 }),
+  B(0.15, 0.15, 0.08, 0, 1.26, 0.245, MK_GILL, { r: [0, 0, 0.785], t: PAT.crystal, e: 0.80 }),
+  B(0.54, 0.12, 0.45, 0, 1.43, 0.02, MK_TRIM, { r: [0.08, 0, 0], t: PAT.plate }),
+  B(0.46, 0.10, 0.14, 0, 1.46, -0.18, MK_DARK, { r: [-0.22, 0, 0], t: PAT.plate }),
+  B(0.66, 0.10, 0.42, 0, 0.87, 0, MK_DARK, { t: PAT.plate }),
+  B(0.18, 0.13, 0.08, 0, 0.87, 0.215, MK_TRIM, { r: [0, 0, 0.785], t: PAT.plate }),
+  B(0.28, 0.16, 0.08, 0, 0.77, 0.20, MK_CAP, { r: [-0.08, 0, 0], t: PAT.blotches }),
+  B(0.24, 0.16, 0.075, 0, 0.65, 0.215, MK_RIM, { r: [-0.10, 0, 0], t: PAT.plate }),
+  B(0.18, 0.14, 0.07, 0, 0.54, 0.225, MK_CAP2, { r: [-0.12, 0, 0], t: PAT.blotches }),
+  B(0.36, 0.24, 0.09, 0, 0.74, -0.20, MK_DARK, { r: [0.14, 0, 0], t: PAT.plate }),
+  // Lush 4-tier fungal shelf-mushroom backpack with glowing undersides
+  B(0.46, 0.48, 0.18, 0, 1.18, -0.25, MK_DARK, { t: PAT.blotches }),
+  B(0.66, 0.095, 0.30, 0, 1.38, -0.33, MK_CAP, { r: [-0.24, 0, 0], t: PAT.blotches }),
+  B(0.48, 0.06, 0.22, 0, 1.32, -0.33, MK_GILL, { r: [-0.24, 0, 0], e: 0.72 }),
+  B(0.56, 0.085, 0.26, 0, 1.22, -0.36, MK_CAP2, { r: [-0.26, 0, 0], t: PAT.blotches }),
+  B(0.40, 0.055, 0.19, 0, 1.17, -0.36, MK_GILL, { r: [-0.26, 0, 0], e: 0.68 }),
+  B(0.46, 0.08, 0.22, 0, 1.07, -0.35, MK_RIM, { r: [-0.24, 0, 0], t: PAT.blotches }),
+  B(0.32, 0.055, 0.16, 0, 1.02, -0.35, MK_GILL, { r: [-0.24, 0, 0], e: 0.62 }),
+  B(0.34, 0.07, 0.18, 0, 0.93, -0.32, MK_CAP, { r: [-0.22, 0, 0], t: PAT.blotches }),
+  B(0.11, 0.05, 0.11, -0.18, 1.43, -0.36, MK_SPOT, { r: [-0.24, 0.4, 0.2], e: 0.76 }),
+  B(0.10, 0.05, 0.10, 0.16, 1.42, -0.38, MK_SPOT, { r: [-0.24, -0.4, -0.2], e: 0.76 }),
+  ...sym([
+    // Angled chest bevel lames, collarbone guard & layered hip tassets
+    B(0.20, 0.26, 0.13, -0.27, 1.27, 0.17, MK_TRIM, { r: [0.08, -0.34, 0.14], t: PAT.plate }),
+    B(0.16, 0.18, 0.11, -0.24, 1.04, 0.16, MK_ARM, { r: [-0.06, -0.30, -0.10], t: PAT.plate }),
+    B(0.18, 0.09, 0.14, -0.28, 1.43, 0.08, MK_DARK, { r: [0.16, -0.24, 0.26], t: PAT.plate }),
+    B(0.22, 0.16, 0.34, -0.31, 0.80, 0.02, MK_ARM, { r: [0, 0, 0.20], t: PAT.plate }),
+    B(0.20, 0.16, 0.30, -0.34, 0.66, 0.03, MK_TRIM, { r: [0, 0, 0.24], t: PAT.plate }),
+    B(0.16, 0.18, 0.14, -0.26, 0.75, -0.18, MK_DARK, { r: [0.18, 0.28, 0.16], t: PAT.plate }),
+    // Banded armored greaves with beveled knee-cops, fungal shin crests & sabatons at y = 0 (NO par)
+    B(0.26, 0.42, 0.26, -0.20, 0.84, 0, MK_DARK, { o: [0, -0.21, 0], t: PAT.plate, a: 'legA' }),
+    B(0.11, 0.28, 0.22, -0.20, 0.84, 0, MK_ARM, { o: [-0.13, -0.21, 0.02], r: [0, 0.12, 0.14], t: PAT.plate, a: 'legA' }),
+    B(0.24, 0.15, 0.14, -0.20, 0.84, 0, MK_TRIM, { o: [0, -0.39, 0.12], r: [-0.18, 0, 0], t: PAT.plate, a: 'legA' }),
+    B(0.10, 0.12, 0.14, -0.20, 0.84, 0, MK_CAP, { o: [-0.14, -0.39, 0.06], r: [-0.12, -0.24, 0.22], t: PAT.blotches, a: 'legA' }),
+    B(0.28, 0.36, 0.28, -0.20, 0.84, 0, MK_ARM, { o: [0, -0.58, 0], t: PAT.plate, a: 'legA' }),
+    B(0.12, 0.30, 0.09, -0.20, 0.84, 0, MK_TRIM, { o: [0, -0.57, 0.14], r: [-0.08, 0, 0], t: PAT.plate, a: 'legA' }),
+    B(0.11, 0.30, 0.10, -0.20, 0.84, 0, MK_CAP, { o: [-0.15, -0.56, 0], r: [0, 0, 0.16], t: PAT.blotches, a: 'legA' }),
+    B(0.18, 0.24, 0.10, -0.20, 0.84, 0, MK_DARK, { o: [0, -0.58, -0.14], r: [0.12, 0, 0], t: PAT.plate, a: 'legA' }),
+    B(0.30, 0.12, 0.34, -0.20, 0.84, 0, MK_DARK, { o: [0, -0.78, 0.03], t: PAT.plate, a: 'legA' }),
+    B(0.24, 0.09, 0.16, -0.20, 0.84, 0, MK_TRIM, { o: [0, -0.795, 0.20], r: [0.12, 0, 0], t: PAT.plate, a: 'legA' }),
+    // Towering 3-tier sweeping mushroom pauldrons, elbow couters & beveled vambraces (NO par)
+    B(0.48, 0.105, 0.48, -0.46, 1.38, 0, MK_RIM, { o: [-0.04, 0.06, 0], r: [0, 0, 0.26], t: PAT.blotches, a: 'armA' }),
+    B(0.38, 0.135, 0.40, -0.46, 1.38, 0, MK_CAP, { o: [-0.07, 0.155, 0], r: [0, 0, 0.30], t: PAT.blotches, a: 'armA' }),
+    B(0.24, 0.09, 0.26, -0.46, 1.38, 0, MK_CAP2, { o: [-0.10, 0.24, 0], r: [0, 0.45, 0.34], t: PAT.blotches, a: 'armA' }),
+    B(0.38, 0.06, 0.38, -0.46, 1.38, 0, MK_GILL, { o: [-0.03, 0.01, 0], r: [0, 0, 0.26], e: 0.64, a: 'armA' }),
+    B(0.11, 0.05, 0.11, -0.46, 1.38, 0, MK_SPOT, { o: [-0.14, 0.22, 0.08], r: [0.2, 0, 0.34], e: 0.75, a: 'armA' }),
+    B(0.22, 0.34, 0.22, -0.46, 1.38, 0, MK_DARK, { o: [0, -0.18, 0], t: PAT.plate, a: 'armA' }),
+    B(0.10, 0.24, 0.18, -0.46, 1.38, 0, MK_ARM, { o: [-0.12, -0.18, 0], r: [0, 0, 0.14], t: PAT.plate, a: 'armA' }),
+    B(0.24, 0.13, 0.14, -0.46, 1.38, 0, MK_TRIM, { o: [-0.08, -0.34, -0.06], r: [0.20, 0, 0.24], t: PAT.plate, a: 'armA' }),
+    B(0.08, 0.14, 0.11, -0.46, 1.38, 0, MK_CAP, { o: [-0.15, -0.34, -0.09], r: [-0.28, 0, 0.42], t: PAT.blotches, a: 'armA' }),
+    B(0.26, 0.36, 0.26, -0.46, 1.38, 0, MK_ARM, { o: [0, -0.50, 0.02], t: PAT.plate, a: 'armA' }),
+    B(0.10, 0.30, 0.14, -0.46, 1.38, 0, MK_TRIM, { o: [-0.13, -0.50, 0.04], r: [0, 0.18, 0.12], t: PAT.plate, a: 'armA' }),
+    B(0.25, 0.09, 0.25, -0.46, 1.38, 0, MK_DARK, { o: [0, -0.64, 0.03], r: [0, 0.785, 0], t: PAT.plate, a: 'armA' }),
+    B(0.22, 0.12, 0.22, -0.46, 1.38, 0, MK_SKIN, { o: [0, -0.71, 0.03], t: PAT.blotches, a: 'armA' }),
+  ]),
+  // Layered mushroom-rimmed forearm buckler on armB (ALL o[2] = 0 for clean elder_knight mirroring!)
+  B(0.08, 0.46, 0.34, 0.46, 1.38, 0, MK_RIM, { o: [0.16, -0.48, 0], t: PAT.plate, a: 'armB' }),
+  B(0.065, 0.24, 0.28, 0.46, 1.38, 0, MK_ARM, { o: [0.18, -0.34, 0], r: [0, 0, -0.18], t: PAT.plate, a: 'armB' }),
+  B(0.065, 0.24, 0.28, 0.46, 1.38, 0, MK_ARM, { o: [0.18, -0.62, 0], r: [0, 0, 0.18], t: PAT.plate, a: 'armB' }),
+  B(0.06, 0.30, 0.22, 0.46, 1.38, 0, MK_CAP2, { o: [0.21, -0.48, 0], t: PAT.blotches, a: 'armB' }),
+  B(0.055, 0.36, 0.26, 0.46, 1.38, 0, MK_GILL, { o: [0.195, -0.48, 0], r: [0.785, 0, 0], e: 0.68, a: 'armB' }),
+  B(0.09, 0.12, 0.12, 0.46, 1.38, 0, MK_TRIM, { o: [0.24, -0.48, 0], r: [0.785, 0, 0], t: PAT.plate, a: 'armB' }),
+  // Sculpted ornate crystal-fungal greatsword on armA (all MK_BLADE parts have o[0]=0, r[1]=r[2]=0!)
+  B(0.12, 0.12, 0.12, -0.46, 1.38, 0, MK_TRIM, { o: [0, -0.68, -0.13], r: [0.785, 0, 0], t: PAT.plate, a: 'armA' }),
+  B(0.09, 0.09, 0.26, -0.46, 1.38, 0, MK_DARK, { o: [0, -0.68, 0.04], a: 'armA' }),
+  B(0.38, 0.10, 0.09, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.20], t: PAT.crystal, e: 0.42, a: 'armA' }),
+  B(0.14, 0.12, 0.09, -0.46, 1.38, 0, MK_TRIM, { o: [-0.21, -0.68, 0.23], r: [0, -0.36, 0.16], t: PAT.plate, a: 'armA' }),
+  B(0.14, 0.12, 0.09, -0.46, 1.38, 0, MK_TRIM, { o: [0.21, -0.68, 0.23], r: [0, 0.36, -0.16], t: PAT.plate, a: 'armA' }),
+  B(0.065, 0.19, 0.84, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.64], t: PAT.crystal, e: 0.48, a: 'armA' }),
+  B(0.12, 0.08, 0.72, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.60], t: PAT.crystal, e: 0.62, a: 'armA' }),
+  B(0.085, 0.14, 0.22, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.62, 0.34], r: [0.28, 0, 0], t: PAT.crystal, e: 0.54, a: 'armA' }),
+  B(0.085, 0.14, 0.22, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.74, 0.34], r: [-0.28, 0, 0], t: PAT.crystal, e: 0.54, a: 'armA' }),
+  B(0.075, 0.11, 0.24, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 0.90], r: [0.18, 0, 0], t: PAT.crystal, e: 0.60, a: 'armA' }),
+  B(0.055, 0.12, 0.28, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 1.14], t: PAT.crystal, e: 0.66, a: 'armA' }),
+  B(0.048, 0.07, 0.17, -0.46, 1.38, 0, MK_BLADE, { o: [0, -0.68, 1.33], r: [0.14, 0, 0], t: PAT.crystal, e: 0.72, a: 'armA' }),
+];
+
+// ---- 3. Umbral Moth (Salaha) — eerie Hollow Luna-moth flyer (h = 0.5) ----------------------
+const UM_BODY = 0x32224e, UM_DARK = 0x1e1334, UM_RUFF = 0x8e6ec2;
+const UM_W1 = 0x5c3696, UM_W2 = 0x9c5cf4, UM_EYE = 0xf2e2ff, UM_SPOT = 0xecc8ff, UM_TEAL = 0x8af0d8;
+const umbral_moth: Part[] = [
+  // Plush velvet thorax (breath), sculpted lavender mane collar & 5-segment glowing-banded abdomen
+  B(0.28, 0.24, 0.34, 0, 0.34, 0.06, UM_BODY, { t: PAT.streaks, a: 'breath' }),
+  B(0.22, 0.12, 0.30, 0, 0.44, 0.04, UM_DARK, { r: [-0.08, 0, 0], t: PAT.plumes, a: 'breath' }),
+  B(0.20, 0.10, 0.28, 0, 0.22, 0.06, UM_DARK, { r: [0.10, 0, 0], t: PAT.streaks, a: 'breath' }),
+  B(0.38, 0.24, 0.16, 0, 0.37, 0.19, UM_RUFF, { r: [0.22, 0, 0], t: PAT.plumes, a: 'breath' }),
+  B(0.32, 0.14, 0.14, 0, 0.44, 0.14, mixCol(UM_RUFF, UM_SPOT, 0.3), { r: [0.34, 0, 0], t: PAT.plumes, a: 'breath' }),
+  B(0.24, 0.19, 0.19, 0, 0.32, -0.16, UM_DARK, { r: [-0.06, 0, 0], t: PAT.bands }),
+  B(0.21, 0.17, 0.18, 0, 0.30, -0.31, UM_BODY, { r: [-0.12, 0, 0], t: PAT.bands }),
+  B(0.17, 0.14, 0.16, 0, 0.27, -0.44, UM_DARK, { r: [-0.18, 0, 0], t: PAT.bands }),
+  B(0.13, 0.11, 0.14, 0, 0.24, -0.56, UM_BODY, { r: [-0.24, 0, 0], t: PAT.bands }),
+  B(0.095, 0.085, 0.12, 0, 0.20, -0.66, UM_RUFF, { r: [-0.30, 0, 0], e: 0.42 }),
+  B(0.26, 0.045, 0.055, 0, 0.33, -0.17, UM_SPOT, { r: [-0.06, 0, 0], e: 0.56 }),
+  B(0.22, 0.045, 0.052, 0, 0.31, -0.31, UM_TEAL, { r: [-0.12, 0, 0], e: 0.66 }),
+  B(0.18, 0.042, 0.048, 0, 0.28, -0.44, UM_SPOT, { r: [-0.18, 0, 0], e: 0.60 }),
+  B(0.14, 0.038, 0.045, 0, 0.25, -0.56, UM_TEAL, { r: [-0.24, 0, 0], e: 0.68 }),
+  B(0.14, 0.055, 0.10, 0, 0.19, -0.72, UM_RUFF, { r: [-0.36, 0, 0], t: PAT.plumes, e: 0.38 }),
+  // Head, coiled proboscis & dorsal crest
+  B(0.22, 0.20, 0.20, 0, 0.36, 0.30, UM_DARK, { t: PAT.streaks, a: 'head', n: 'head' }),
+  B(0.18, 0.08, 0.14, 0, 0, 0, UM_RUFF, { o: [0, 0.10, 0.02], r: [0.22, 0, 0], t: PAT.plumes, par: 'head' }),
+  B(0.05, 0.09, 0.075, 0, 0, 0, UM_RUFF, { o: [0, -0.10, 0.09], r: [0.55, 0, 0], par: 'head' }),
+  B(0.042, 0.065, 0.06, 0, 0, 0, UM_W2, { o: [0, -0.14, 0.12], r: [1.15, 0, 0], e: 0.42, par: 'head' }),
+  B(0.036, 0.045, 0.048, 0, 0, 0, UM_TEAL, { o: [0, -0.13, 0.145], r: [1.95, 0, 0], e: 0.55, par: 'head' }),
+  ...sym([
+    // Faceted glowing amethyst compound eyes (e <= 0.92) & sweeping bipectinate feathery antennae
+    B(0.085, 0.11, 0.105, 0, 0, 0, UM_BODY, { o: [-0.092, 0.02, 0.075], r: [0, -0.22, 0], par: 'head' }),
+    B(0.075, 0.095, 0.092, 0, 0, 0, UM_EYE, { o: [-0.102, 0.02, 0.088], r: [0.16, -0.24, 0.12], t: PAT.crystal, e: 0.92, par: 'head' }),
+    B(0.042, 0.052, 0.045, 0, 0, 0, UM_TEAL, { o: [-0.118, 0.045, 0.115], r: [0.25, -0.3, 0.25], e: 0.86, par: 'head' }),
+    B(0.038, 0.038, 0.30, -0.07, 0.09, 0.08, 0xc8a4f8, { o: [-0.09, 0.07, 0.14], r: [-0.36, -0.46, 0], e: 0.52, a: 'earA', par: 'head', n: 'ant' }),
+    B(0.11, 0.028, 0.09, 0, 0, 0, UM_SPOT, { o: [-0.06, 0.04, 0.07], r: [-0.34, -0.46, 0.32], t: PAT.plumes, e: 0.58, par: 'ant' }),
+    B(0.135, 0.028, 0.11, 0, 0, 0, UM_SPOT, { o: [-0.11, 0.075, 0.14], r: [-0.36, -0.46, 0.26], t: PAT.plumes, e: 0.65, par: 'ant' }),
+    B(0.11, 0.028, 0.10, 0, 0, 0, UM_RUFF, { o: [-0.15, 0.11, 0.21], r: [-0.38, -0.46, 0.20], t: PAT.plumes, e: 0.72, par: 'ant' }),
+    B(0.075, 0.028, 0.09, 0, 0, 0, UM_TEAL, { o: [-0.18, 0.14, 0.27], r: [-0.40, -0.46, 0.18], e: 0.85, par: 'ant' }),
+    // Dorsal wing-hinge scale (tegula) & plush shoulder mane tuft
+    B(0.11, 0.09, 0.22, -0.15, 0.41, 0.08, UM_W1, { r: [-0.14, 0.18, 0.34], t: PAT.plumes, a: 'breath' }),
+    B(0.12, 0.12, 0.14, -0.17, 0.36, 0.20, UM_RUFF, { r: [0.24, -0.26, 0.28], t: PAT.plumes, a: 'breath' }),
+    B(0.065, 0.065, 0.14, -0.13, 0.44, -0.02, UM_SPOT, { r: [-0.22, 0.18, 0.36], e: 0.56, a: 'breath' }),
+    B(0.08, 0.05, 0.16, -0.13, 0.30, -0.24, UM_W2, { r: [-0.16, 0.24, 0.28], e: 0.44 }),
+    // 3 pairs of tucked fuzzy articulated moth legs
+    B(0.04, 0.11, 0.04, -0.10, 0.22, 0.14, UM_DARK, { r: [0.46, 0, 0.24] }),
+    B(0.032, 0.095, 0.032, -0.12, 0.15, 0.18, UM_RUFF, { r: [-0.28, 0, 0.16] }),
+    B(0.04, 0.11, 0.04, -0.11, 0.21, 0.02, UM_DARK, { r: [-0.14, 0, 0.26] }),
+    B(0.032, 0.095, 0.032, -0.13, 0.14, 0.00, UM_RUFF, { r: [-0.52, 0, 0.16] }),
+    B(0.038, 0.11, 0.038, -0.10, 0.20, -0.10, UM_DARK, { r: [-0.46, 0, 0.24] }),
+    B(0.03, 0.095, 0.03, -0.12, 0.14, -0.16, UM_RUFF, { r: [-0.72, 0, 0.14] }),
+    // Two-stage sweeping Luna-moth wings (wingA -> wingA2) with veined scalloped forewings & hindwings
+    B(0.48, 0.038, 0.42, -0.14, 0.36, 0.06, UM_W1, { o: [-0.24, 0, 0.02], t: PAT.plumes, e: 0.28, a: 'wingA', n: 'wing' }),
+    B(0.50, 0.055, 0.085, 0, 0, 0, UM_DARK, { o: [-0.25, 0.012, 0.22], r: [0, -0.05, 0], par: 'wing' }),
+    B(0.42, 0.032, 0.042, 0, 0, 0, UM_RUFF, { o: [-0.23, 0.016, 0.11], r: [0, -0.12, 0], e: 0.46, par: 'wing' }),
+    B(0.40, 0.032, 0.04, 0, 0, 0, UM_W2, { o: [-0.23, 0.016, -0.02], r: [0, 0.08, 0], e: 0.48, par: 'wing' }),
+    B(0.36, 0.032, 0.038, 0, 0, 0, UM_RUFF, { o: [-0.22, 0.014, -0.13], r: [0, 0.26, 0], e: 0.44, par: 'wing' }),
+    B(0.40, 0.038, 0.38, 0, 0, 0, UM_W1, { o: [-0.20, -0.01, -0.28], r: [0, 0.18, 0], t: PAT.blotches, e: 0.28, par: 'wing' }),
+    B(0.24, 0.035, 0.16, 0, 0, 0, UM_W2, { o: [-0.30, -0.01, -0.44], r: [0, 0.36, 0], t: PAT.plumes, e: 0.36, par: 'wing' }),
+    B(0.18, 0.045, 0.16, 0, 0, 0, UM_DARK, { o: [-0.22, 0.008, -0.24], r: [0, 0.785, 0], par: 'wing' }),
+    B(0.125, 0.052, 0.11, 0, 0, 0, UM_TEAL, { o: [-0.22, 0.012, -0.24], r: [0, 0.785, 0], e: 0.85, par: 'wing' }),
+    B(0.30, 0.03, 0.036, 0, 0, 0, UM_RUFF, { o: [-0.18, 0.01, -0.32], r: [0, 0.56, 0], e: 0.42, par: 'wing' }),
+    // Outer wingtip stage with scalloped pinions, concentric eyespot (<=0.92) & twin Luna swallowtail streamers
+    B(0.46, 0.038, 0.44, -0.46, 0, 0.04, UM_W2, { o: [-0.23, 0, 0.04], r: [0, -0.16, 0], t: PAT.plumes, e: 0.44, a: 'wingA2', par: 'wing', n: 'tip' }),
+    B(0.45, 0.05, 0.075, 0, 0, 0, UM_RUFF, { o: [-0.23, 0.012, 0.25], r: [0, -0.16, 0], e: 0.42, par: 'tip' }),
+    B(0.24, 0.036, 0.18, 0, 0, 0, UM_W2, { o: [-0.46, 0.004, 0.16], r: [0, -0.32, 0], t: PAT.plumes, e: 0.54, par: 'tip' }),
+    B(0.18, 0.034, 0.14, 0, 0, 0, UM_W1, { o: [-0.44, 0, 0.01], r: [0, -0.12, 0], t: PAT.plumes, e: 0.40, par: 'tip' }),
+    B(0.16, 0.034, 0.14, 0, 0, 0, UM_W1, { o: [-0.40, -0.004, -0.14], r: [0, 0.14, 0], t: PAT.plumes, e: 0.38, par: 'tip' }),
+    B(0.34, 0.03, 0.038, 0, 0, 0, UM_SPOT, { o: [-0.26, 0.014, 0.13], r: [0, -0.24, 0], e: 0.56, par: 'tip' }),
+    B(0.32, 0.03, 0.036, 0, 0, 0, UM_TEAL, { o: [-0.25, 0.014, -0.04], r: [0, 0.06, 0], e: 0.58, par: 'tip' }),
+    B(0.22, 0.048, 0.22, 0, 0, 0, UM_DARK, { o: [-0.21, 0.01, 0.02], r: [0, 0.785, 0], par: 'tip' }),
+    B(0.145, 0.054, 0.145, 0, 0, 0, UM_SPOT, { o: [-0.21, 0.013, 0.02], r: [0, 0.785, 0], e: 0.88, par: 'tip' }),
+    B(0.075, 0.058, 0.075, 0, 0, 0, UM_TEAL, { o: [-0.21, 0.016, 0.02], r: [0, 0.785, 0], e: 0.92, par: 'tip' }),
+    B(0.10, 0.032, 0.30, 0, 0, 0, UM_W2, { o: [-0.07, -0.01, -0.32], r: [0, 0.18, 0], t: PAT.plumes, e: 0.48, par: 'tip' }),
+    B(0.08, 0.032, 0.26, 0, 0, 0, UM_W2, { o: [-0.12, -0.01, -0.54], r: [0, 0.24, 0], t: PAT.plumes, e: 0.56, par: 'tip' }),
+    B(0.072, 0.034, 0.22, 0, 0, 0, UM_TEAL, { o: [-0.16, -0.01, -0.72], r: [0, 0.28, 0], e: 0.85, par: 'tip' }),
+    B(0.12, 0.036, 0.12, 0, 0, 0, UM_EYE, { o: [-0.19, -0.008, -0.84], r: [0, 0.785, 0], e: 0.92, par: 'tip' }),
+    B(0.055, 0.028, 0.24, 0, 0, 0, UM_RUFF, { o: [-0.24, -0.01, -0.34], r: [0, 0.34, 0], e: 0.52, par: 'tip' }),
+    B(0.045, 0.028, 0.18, 0, 0, 0, UM_SPOT, { o: [-0.31, -0.01, -0.52], r: [0, 0.40, 0], e: 0.78, par: 'tip' }),
+  ]),
+];
+
+// ---- 4. Glowmaw (Sagāl) — bioluminescent cavern drake-hound (h = 1.0) ----------------------
+const GM_HIDE = 0x1e2e36, GM_DARK = 0x121e26, GM_LIMB = 0x2a444c;
+const GM_FIN = 0x2e8e8a, GM_GLOW = 0x3ceec8, GM_FANG = 0xc8fff4;
+const glowmaw: Part[] = [
+  // Deep V-tapered armored reptilian drake torso (body, breath), waist & haunches
+  B(0.66, 0.50, 0.64, 0, 0.68, 0.22, GM_HIDE, { t: PAT.scales, a: 'breath', n: 'body' }),
+  B(0.56, 0.16, 0.54, 0, 0.24, 0.16, GM_DARK, { r: [-0.14, 0, 0], t: PAT.scales, par: 'body' }),
+  B(0.46, 0.14, 0.44, 0, -0.22, 0.16, GM_LIMB, { r: [0.10, 0, 0], t: PAT.bands, par: 'body' }),
+  B(0.14, 0.08, 0.46, 0, -0.26, 0.18, GM_FIN, { r: [0.08, 0, 0], e: 0.72, par: 'body' }),
+  B(0.52, 0.40, 0.46, 0, -0.04, -0.34, GM_DARK, { r: [-0.08, 0, 0], t: PAT.scales, par: 'body' }),
+  B(0.48, 0.38, 0.36, 0, -0.06, -0.66, GM_HIDE, { r: [-0.12, 0, 0], t: PAT.scales, par: 'body' }),
+  B(0.38, 0.12, 0.56, 0, -0.22, -0.44, GM_LIMB, { r: [-0.06, 0, 0], t: PAT.bands, par: 'body' }),
+  // 7-spine serrated bioluminescent cyan-teal dorsal fin ridge + webbed membranes
+  ...([
+    [0.20, 0.20, 0.11, 0.44, -0.22], [0.28, 0.26, 0.13, 0.26, -0.30],
+    [0.32, 0.28, 0.14, 0.06, -0.36], [0.30, 0.26, 0.13, -0.14, -0.42],
+    [0.25, 0.24, 0.12, -0.34, -0.46], [0.20, 0.20, 0.10, -0.52, -0.50],
+    [0.15, 0.16, 0.09, -0.68, -0.54],
+  ] as const).map(([h, l, w, z, rx], i) => B(w * 0.5, h, l, 0, 0.30, z, i % 2 ? GM_GLOW : GM_FIN, {
+    r: [rx, 0, 0], t: PAT.scales, e: i % 2 ? 0.86 : 0.68, par: 'body',
+  })),
+  B(0.036, 0.15, 0.34, 0, 0.25, 0.24, GM_FIN, { r: [-0.16, 0, 0], e: 0.62, par: 'body' }),
+  B(0.034, 0.16, 0.38, 0, 0.24, -0.10, GM_FIN, { r: [-0.22, 0, 0], e: 0.64, par: 'body' }),
+  B(0.030, 0.13, 0.34, 0, 0.21, -0.46, GM_FIN, { r: [-0.26, 0, 0], e: 0.60, par: 'body' }),
+  // Sculpted neck -> head predator drake skull + hinged glowing-throated jawB
+  B(0.42, 0.36, 0.34, 0, 0.04, 0.30, GM_HIDE, { t: PAT.scales, par: 'body', n: 'neck' }),
+  B(0.28, 0.12, 0.26, 0, -0.15, 0.06, GM_FIN, { r: [0.24, 0, 0], e: 0.72, par: 'neck' }),
+  B(0.32, 0.11, 0.24, 0, 0.18, 0.02, GM_DARK, { r: [-0.28, 0, 0], t: PAT.scales, par: 'neck' }),
+  B(0.48, 0.38, 0.46, 0, 0.04, 0.18, GM_HIDE, { t: PAT.scales, a: 'head', par: 'neck', n: 'head' }),
+  B(0.36, 0.19, 0.42, 0, 0, 0, GM_DARK, { o: [0, 0.01, 0.36], t: PAT.scales, par: 'head' }),
+  B(0.24, 0.09, 0.34, 0, 0, 0, GM_HIDE, { o: [0, 0.12, 0.34], r: [0.16, 0, 0], t: PAT.scales, par: 'head' }),
+  B(0.26, 0.08, 0.14, 0, 0, 0, GM_FIN, { o: [0, 0.105, 0.52], r: [0.18, 0, 0], e: 0.56, par: 'head' }),
+  B(0.14, 0.06, 0.12, 0, 0, 0, GM_DARK, { o: [0, 0.11, 0.56], r: [0.28, 0, 0], par: 'head' }),
+  B(0.24, 0.055, 0.28, 0, 0, 0, GM_GLOW, { o: [0, -0.075, 0.34], e: 0.84, par: 'head' }),
+  // Hinged lower jaw with glowing throat & armored chin keel
+  B(0.32, 0.11, 0.40, 0, -0.11, 0.14, GM_DARK, { o: [0, -0.02, 0.18], t: PAT.scales, a: 'jawB', par: 'head', n: 'jaw' }),
+  B(0.20, 0.05, 0.26, 0, 0, 0, GM_GLOW, { o: [0, 0.035, 0.17], e: 0.88, par: 'jaw' }),
+  B(0.22, 0.075, 0.26, 0, 0, 0, GM_LIMB, { o: [0, -0.06, 0.22], r: [-0.14, 0, 0], t: PAT.scales, par: 'jaw' }),
+  ...sym([
+    // Beveled flank gill-plates, glowing cyan gill vents (<=0.78) & muscular haunch plates
+    B(0.085, 0.26, 0.44, -0.34, 0.06, 0.16, GM_DARK, { r: [0.06, -0.12, 0.22], t: PAT.scales, par: 'body' }),
+    B(0.075, 0.20, 0.36, -0.32, -0.04, 0.12, GM_HIDE, { r: [0.04, -0.10, -0.16], t: PAT.scales, par: 'body' }),
+    B(0.048, 0.12, 0.10, -0.345, 0.04, 0.26, GM_GLOW, { r: [0, -0.14, 0.18], e: 0.78, par: 'body' }),
+    B(0.048, 0.12, 0.10, -0.345, 0.03, 0.12, GM_GLOW, { r: [0, -0.12, 0.18], e: 0.76, par: 'body' }),
+    B(0.045, 0.11, 0.10, -0.340, 0.02, -0.02, GM_FIN, { r: [0, -0.10, 0.18], e: 0.72, par: 'body' }),
+    B(0.08, 0.24, 0.34, -0.27, -0.02, -0.52, GM_DARK, { r: [-0.10, 0.14, 0.20], t: PAT.scales, par: 'body' }),
+    B(0.048, 0.085, 0.28, -0.295, -0.01, -0.44, GM_GLOW, { r: [-0.08, 0.12, 0.14], e: 0.74, par: 'body' }),
+    B(0.07, 0.16, 0.22, -0.22, 0.04, 0.04, GM_DARK, { r: [0, -0.20, 0.24], t: PAT.scales, par: 'neck' }),
+    // Head cheek armor, recessed glowing eyes (<=0.92), heavy angled brow, 2-seg brow horns & fin-ears
+    B(0.08, 0.16, 0.28, 0, 0, 0, GM_DARK, { o: [-0.23, -0.05, 0.18], r: [0.06, -0.24, 0.16], t: PAT.scales, par: 'head' }),
+    B(0.075, 0.105, 0.14, 0, 0, 0, GM_DARK, { o: [-0.225, 0.07, 0.14], r: [0, -0.14, 0], par: 'head' }),
+    B(0.068, 0.082, 0.115, 0, 0, 0, GM_GLOW, { o: [-0.238, 0.07, 0.148], r: [0, -0.14, 0], e: 0.92, par: 'head' }),
+    B(0.105, 0.068, 0.22, 0, 0, 0, GM_DARK, { o: [-0.21, 0.148, 0.15], r: [0.22, -0.12, -0.18], t: PAT.scales, par: 'head' }),
+    B(0.075, 0.22, 0.085, 0, 0, 0, GM_LIMB, { o: [-0.19, 0.22, 0.01], r: [-0.56, 0, 0.34], t: PAT.scales, par: 'head' }),
+    B(0.052, 0.20, 0.06, 0, 0, 0, GM_FIN, { o: [-0.25, 0.34, -0.12], r: [-0.78, 0, 0.42], e: 0.62, par: 'head' }),
+    B(0.095, 0.28, 0.14, -0.20, 0.16, -0.08, GM_FIN, { o: [-0.06, 0.09, -0.05], r: [-0.46, 0, 0.44], e: 0.60, a: 'earA', par: 'head', n: 'ear' }),
+    B(0.045, 0.22, 0.12, 0, 0, 0, GM_GLOW, { o: [-0.11, 0.16, -0.10], r: [-0.54, 0, 0.52], e: 0.78, par: 'ear' }),
+    // Interlocking upper & lower glowing crystal fangs (<=0.90)
+    B(0.05, 0.125, 0.05, 0, 0, 0, GM_FANG, { o: [-0.115, -0.10, 0.50], r: [0.12, 0, 0.08], e: 0.90, par: 'head' }),
+    B(0.042, 0.09, 0.042, 0, 0, 0, GM_FANG, { o: [-0.135, -0.09, 0.38], r: [0.08, 0, 0.06], e: 0.86, par: 'head' }),
+    B(0.038, 0.075, 0.038, 0, 0, 0, GM_FANG, { o: [-0.145, -0.08, 0.27], r: [0.06, 0, 0.06], e: 0.80, par: 'head' }),
+    B(0.046, 0.105, 0.046, 0, 0, 0, GM_FANG, { o: [-0.105, 0.065, 0.34], r: [-0.10, 0, -0.08], e: 0.90, par: 'jaw' }),
+    B(0.038, 0.075, 0.038, 0, 0, 0, GM_FANG, { o: [-0.125, 0.055, 0.22], r: [-0.08, 0, -0.06], e: 0.82, par: 'jaw' }),
+    // 3-joint articulated muscular forelegs (legA -> shinA -> footA) with forearm fins & 3-clawed paws at y = 0
+    B(0.20, 0.28, 0.22, -0.26, 0.48, 0.38, GM_LIMB, { o: [0, -0.12, 0], t: PAT.scales, a: 'legA', n: 'fl' }),
+    B(0.11, 0.22, 0.18, 0, 0, 0, GM_DARK, { o: [-0.09, -0.08, 0.02], r: [0, 0, 0.22], t: PAT.scales, par: 'fl' }),
+    B(0.145, 0.24, 0.155, 0, -0.22, 0, GM_DARK, { o: [0, -0.11, 0.02], t: PAT.scales, a: 'shinA', par: 'fl', n: 'fls' }),
+    B(0.048, 0.20, 0.11, 0, 0, 0, GM_FIN, { o: [-0.085, -0.08, -0.06], r: [-0.36, 0, 0.26], e: 0.62, par: 'fls' }),
+    B(0.04, 0.15, 0.085, 0, 0, 0, GM_GLOW, { o: [-0.095, -0.14, -0.09], r: [-0.46, 0, 0.32], e: 0.78, par: 'fls' }),
+    B(0.15, 0.075, 0.16, 0, 0, 0, GM_LIMB, { o: [0, -0.19, 0.03], r: [0.10, 0, 0], t: PAT.scales, par: 'fls' }),
+    B(0.165, 0.08, 0.22, 0, -0.22, 0.04, GM_FIN, { o: [0, 0, 0.02], e: 0.46, a: 'footA', par: 'fls', n: 'flf' }),
+    B(0.032, 0.042, 0.095, 0, 0, 0, GM_FANG, { o: [-0.058, -0.015, 0.14], r: [0.14, -0.20, 0], e: 0.74, par: 'flf' }),
+    B(0.034, 0.044, 0.105, 0, 0, 0, GM_FANG, { o: [0, -0.015, 0.155], r: [0.14, 0, 0], e: 0.78, par: 'flf' }),
+    B(0.032, 0.042, 0.095, 0, 0, 0, GM_FANG, { o: [0.058, -0.015, 0.14], r: [0.14, 0.20, 0], e: 0.74, par: 'flf' }),
+    // 3-joint articulated muscular hindlegs (legB -> shinB -> footB) with 3-clawed paws at y = 0
+    B(0.22, 0.28, 0.26, -0.25, 0.48, -0.38, GM_LIMB, { o: [0, -0.12, -0.02], t: PAT.scales, a: 'legB', n: 'hl' }),
+    B(0.11, 0.20, 0.20, 0, 0, 0, GM_DARK, { o: [-0.10, -0.08, -0.02], r: [-0.14, 0, 0.20], t: PAT.scales, par: 'hl' }),
+    B(0.045, 0.16, 0.08, 0, 0, 0, GM_GLOW, { o: [-0.115, -0.10, -0.04], r: [-0.18, 0, 0.18], e: 0.68, par: 'hl' }),
+    B(0.145, 0.24, 0.155, 0, -0.22, -0.04, GM_DARK, { o: [0, -0.11, 0.02], t: PAT.scales, a: 'shinB', par: 'hl', n: 'hls' }),
+    B(0.045, 0.16, 0.095, 0, 0, 0, GM_FIN, { o: [-0.08, -0.08, -0.07], r: [-0.42, 0, 0.24], e: 0.62, par: 'hls' }),
+    B(0.165, 0.08, 0.22, 0, -0.22, 0.04, GM_FIN, { o: [0, 0, 0.02], e: 0.46, a: 'footB', par: 'hls', n: 'hlf' }),
+    B(0.032, 0.042, 0.09, 0, 0, 0, GM_FANG, { o: [-0.056, -0.015, 0.135], r: [0.14, -0.18, 0], e: 0.72, par: 'hlf' }),
+    B(0.034, 0.044, 0.10, 0, 0, 0, GM_FANG, { o: [0, -0.015, 0.15], r: [0.14, 0, 0], e: 0.76, par: 'hlf' }),
+    B(0.032, 0.042, 0.09, 0, 0, 0, GM_FANG, { o: [0.056, -0.015, 0.135], r: [0.14, 0.18, 0], e: 0.72, par: 'hlf' }),
+  ]),
+  // Bioluminescent 2-stage whip tail (tail -> tail2) with dorsal fin spines & forked luminous spade tip
+  B(0.155, 0.14, 0.48, 0, 0.62, -0.60, GM_DARK, { o: [0, 0, -0.24], t: PAT.scales, a: 'tail', n: 'tail' }),
+  B(0.055, 0.14, 0.14, 0, 0, 0, GM_FIN, { o: [0, 0.095, -0.10], r: [-0.42, 0, 0], e: 0.72, par: 'tail' }),
+  B(0.052, 0.14, 0.14, 0, 0, 0, GM_GLOW, { o: [0, 0.095, -0.25], r: [-0.46, 0, 0], e: 0.84, par: 'tail' }),
+  B(0.048, 0.12, 0.13, 0, 0, 0, GM_FIN, { o: [0, 0.085, -0.39], r: [-0.50, 0, 0], e: 0.76, par: 'tail' }),
+  B(0.11, 0.06, 0.40, 0, 0, 0, GM_LIMB, { o: [0, -0.06, -0.22], r: [0.08, 0, 0], t: PAT.bands, par: 'tail' }),
+  B(0.105, 0.095, 0.50, 0, 0, -0.46, GM_FIN, { o: [0, 0, -0.25], e: 0.66, a: 'tail2', par: 'tail', n: 'tail2' }),
+  B(0.042, 0.11, 0.16, 0, 0, 0, GM_GLOW, { o: [0, 0.075, -0.16], r: [-0.52, 0, 0], e: 0.84, par: 'tail2' }),
+  B(0.038, 0.10, 0.15, 0, 0, 0, GM_FIN, { o: [0, 0.07, -0.34], r: [-0.56, 0, 0], e: 0.78, par: 'tail2' }),
+  B(0.20, 0.05, 0.24, 0, 0, 0, GM_GLOW, { o: [0, 0, -0.52], r: [0, 0.785, 0], e: 0.92, par: 'tail2' }),
+  B(0.075, 0.042, 0.24, 0, 0, 0, GM_FANG, { o: [-0.10, 0, -0.60], r: [0, 0.42, 0], e: 0.90, par: 'tail2' }),
+  B(0.075, 0.042, 0.24, 0, 0, 0, GM_FANG, { o: [0.10, 0, -0.60], r: [0, -0.42, 0], e: 0.90, par: 'tail2' }),
+];
+
+// ---- 5. Rift Ray (Vihanga) — celestial sky-manta flyer (h = 0.5) ---------------------------
+const RR_BODY = 0x283884, RR_DEEP = 0x161f4e, RR_BELLY = 0x7c9ad8;
+const RR_WING = 0x4864bc, RR_RIM = 0x6f94e8, RR_STAR = 0xc6e2ff, RR_GOLD = 0xf0c966;
+const rift_ray: Part[] = [
+  // Hydrodynamic diamond-beveled central manta body (n: 'body') & pale starlight belly
+  B(0.56, 0.20, 0.88, 0, 0.30, 0.02, RR_BODY, { t: PAT.scales, n: 'body' }),
+  B(0.46, 0.13, 0.68, 0, 0.36, 0.02, RR_DEEP, { r: [0.06, 0.785, 0], t: PAT.scales }),
+  B(0.44, 0.12, 0.74, 0, 0.22, 0.04, RR_BELLY, { t: PAT.scales }),
+  B(0.32, 0.09, 0.42, 0, 0.21, -0.34, mixCol(RR_BELLY, RR_WING, 0.35), { r: [0.12, 0, 0], t: PAT.scales }),
+  B(0.38, 0.14, 0.40, 0, 0.31, 0.50, RR_DEEP, { t: PAT.scales }),
+  B(0.26, 0.06, 0.15, 0, 0.25, 0.68, RR_STAR, { e: 0.52 }),
+  // Glowing celestial spine, constellation rune-plates & sweeping crystalline dorsal keel
+  B(0.12, 0.07, 0.82, 0, 0.41, 0.04, RR_RIM, { t: PAT.runes, e: 0.48 }),
+  B(0.06, 0.16, 0.28, 0, 0.47, 0.16, RR_STAR, { r: [-0.22, 0, 0], t: PAT.crystal, e: 0.58 }),
+  B(0.058, 0.18, 0.34, 0, 0.48, -0.08, RR_STAR, { r: [-0.28, 0, 0], t: PAT.crystal, e: 0.60 }),
+  B(0.048, 0.13, 0.26, 0, 0.44, -0.30, RR_RIM, { r: [-0.36, 0, 0], t: PAT.crystal, e: 0.52 }),
+  B(0.04, 0.09, 0.20, 0, 0.40, -0.46, RR_GOLD, { r: [-0.42, 0, 0], t: PAT.crystal, e: 0.64 }),
+  B(0.15, 0.055, 0.15, 0, 0.425, 0.38, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.68 }),
+  B(0.14, 0.055, 0.14, 0, 0.43, 0.12, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.68 }),
+  B(0.12, 0.055, 0.12, 0, 0.425, -0.14, RR_GOLD, { r: [0, 0.785, 0], t: PAT.runes, e: 0.64 }),
+  B(0.10, 0.05, 0.10, 0, 0.41, -0.36, RR_STAR, { r: [0, 0.785, 0], e: 0.56 }),
+  ...sym([
+    // Beveled dorsal carapace flank ridges & ventral gill slits
+    B(0.13, 0.085, 0.70, -0.25, 0.36, 0.0, RR_DEEP, { r: [0, 0, 0.38], t: PAT.scales }),
+    B(0.09, 0.06, 0.56, -0.32, 0.32, -0.04, RR_WING, { r: [0, 0.08, 0.48], t: PAT.crystal, e: 0.22 }),
+    B(0.09, 0.04, 0.34, -0.20, 0.21, 0.16, RR_RIM, { r: [0, 0.18, -0.26], e: 0.38 }),
+    // Wide-set radiant star-eyes (<=0.82) under dark brow ridges & twin curving 3-segment cephalic horn-fins
+    B(0.11, 0.045, 0.14, -0.22, 0.385, 0.48, RR_DEEP, { r: [0.08, -0.12, -0.22], t: PAT.scales }),
+    B(0.08, 0.068, 0.10, -0.225, 0.34, 0.48, RR_STAR, { r: [0, -0.14, 0], e: 0.78 }),
+    B(0.08, 0.06, 0.18, -0.24, 0.29, 0.46, RR_BODY, { r: [0, 0.22, 0.30], t: PAT.crystal }),
+    B(0.11, 0.07, 0.34, -0.22, 0.30, 0.64, RR_DEEP, { r: [0, 0.18, 0], t: PAT.scales }),
+    B(0.07, 0.052, 0.26, -0.265, 0.31, 0.84, RR_RIM, { r: [0, 0.26, 0.08], t: PAT.crystal, e: 0.52 }),
+    B(0.048, 0.042, 0.18, -0.23, 0.32, 1.00, RR_GOLD, { r: [0, -0.26, 0.12], t: PAT.crystal, e: 0.68 }),
+    B(0.08, 0.036, 0.24, -0.17, 0.29, 0.72, RR_WING, { r: [0, 0.14, -0.16], e: 0.24 }),
+    // Rear pelvic stabilizer fins
+    B(0.20, 0.042, 0.26, -0.22, 0.28, -0.44, RR_DEEP, { r: [0, 0.34, -0.10], t: PAT.scales }),
+    B(0.16, 0.035, 0.10, -0.28, 0.29, -0.54, RR_GOLD, { r: [0, 0.42, -0.10], e: 0.56 }),
+    // 3-stage undulating manta wings (wingA -> wingA2 -> wingA3) with crystal spars, chevrons & scallops
+    B(0.50, 0.08, 0.80, -0.26, 0.31, 0.04, RR_BODY, { o: [-0.25, 0, -0.02], t: PAT.scales, a: 'wingA', n: 'w1' }),
+    B(0.50, 0.06, 0.12, 0, 0, 0, RR_RIM, { o: [-0.25, 0.022, 0.37], r: [0, -0.05, 0], t: PAT.crystal, e: 0.46, par: 'w1' }),
+    B(0.48, 0.07, 0.09, 0, 0, 0, RR_DEEP, { o: [-0.24, 0.005, 0.30], r: [0, -0.05, 0], t: PAT.scales, par: 'w1' }),
+    B(0.44, 0.04, 0.16, 0, 0, 0, RR_WING, { o: [-0.24, -0.006, -0.42], r: [0, 0.16, 0], t: PAT.scales, e: 0.16, par: 'w1' }),
+    B(0.32, 0.035, 0.08, 0, 0, 0, RR_GOLD, { o: [-0.25, 0.006, -0.48], r: [0, 0.18, 0], e: 0.48, par: 'w1' }),
+    B(0.20, 0.055, 0.20, 0, 0, 0, RR_STAR, { o: [-0.25, 0.05, 0.04], r: [0, 0.785, 0], t: PAT.crystal, e: 0.54, par: 'w1' }),
+    B(0.11, 0.06, 0.11, 0, 0, 0, RR_GOLD, { o: [-0.25, 0.06, 0.04], r: [0, 0.785, 0], e: 0.68, par: 'w1' }),
+    B(0.12, 0.048, 0.12, 0, 0, 0, RR_STAR, { o: [-0.14, 0.048, -0.22], r: [0, 0.785, 0], t: PAT.crystal, e: 0.52, par: 'w1' }),
+    B(0.10, 0.045, 0.10, 0, 0, 0, RR_RIM, { o: [-0.38, 0.045, -0.18], r: [0, 0.785, 0], e: 0.48, par: 'w1' }),
+    B(0.42, 0.032, 0.04, 0, 0, 0, RR_RIM, { o: [-0.25, 0.045, 0.18], r: [0, -0.16, 0], e: 0.44, par: 'w1' }),
+    B(0.40, 0.032, 0.04, 0, 0, 0, RR_RIM, { o: [-0.25, 0.045, -0.12], r: [0, 0.18, 0], e: 0.42, par: 'w1' }),
+    B(0.46, 0.05, 0.10, 0, 0, 0, RR_DEEP, { o: [-0.25, 0.04, -0.02], r: [0, 0.06, 0.12], t: PAT.scales, par: 'w1' }),
+    B(0.38, 0.04, 0.36, 0, 0, 0, RR_BELLY, { o: [-0.24, -0.035, 0.02], r: [0, 0.06, 0], t: PAT.scales, par: 'w1' }),
+    B(0.24, 0.038, 0.16, 0, 0, 0, RR_DEEP, { o: [-0.16, -0.01, -0.44], r: [0, 0.28, 0], par: 'w1' }),
+    // Stage 2 mid wing (wingA2)
+    B(0.46, 0.06, 0.58, -0.46, 0, -0.06, RR_WING, { o: [-0.23, 0, -0.04], r: [0, 0.14, 0], t: PAT.scales, e: 0.16, a: 'wingA2', par: 'w1', n: 'w2' }),
+    B(0.46, 0.05, 0.10, 0, 0, 0, RR_RIM, { o: [-0.23, 0.014, 0.25], r: [0, 0.14, 0], t: PAT.crystal, e: 0.50, par: 'w2' }),
+    B(0.18, 0.042, 0.08, 0, 0, 0, RR_STAR, { o: [-0.36, 0.024, 0.29], r: [0, 0.32, 0], t: PAT.crystal, e: 0.56, par: 'w2' }),
+    B(0.28, 0.04, 0.18, 0, 0, 0, RR_DEEP, { o: [-0.14, -0.01, -0.34], r: [0, 0.26, 0], par: 'w2' }),
+    B(0.22, 0.038, 0.16, 0, 0, 0, RR_BODY, { o: [-0.34, -0.01, -0.32], r: [0, 0.36, 0], par: 'w2' }),
+    B(0.30, 0.032, 0.06, 0, 0, 0, RR_GOLD, { o: [-0.24, 0.005, -0.38], r: [0, 0.28, 0], e: 0.52, par: 'w2' }),
+    B(0.15, 0.048, 0.15, 0, 0, 0, RR_STAR, { o: [-0.25, 0.038, -0.02], r: [0, 0.785, 0], t: PAT.crystal, e: 0.54, par: 'w2' }),
+    B(0.10, 0.052, 0.10, 0, 0, 0, RR_GOLD, { o: [-0.25, 0.046, -0.02], r: [0, 0.785, 0], e: 0.68, par: 'w2' }),
+    B(0.09, 0.042, 0.09, 0, 0, 0, RR_STAR, { o: [-0.12, 0.036, 0.12], r: [0, 0.785, 0], e: 0.52, par: 'w2' }),
+    B(0.09, 0.042, 0.09, 0, 0, 0, RR_GOLD, { o: [-0.36, 0.036, -0.14], r: [0, 0.785, 0], e: 0.62, par: 'w2' }),
+    B(0.38, 0.032, 0.038, 0, 0, 0, RR_RIM, { o: [-0.23, 0.036, 0.08], r: [0, 0.10, 0], e: 0.44, par: 'w2' }),
+    B(0.36, 0.04, 0.08, 0, 0, 0, RR_DEEP, { o: [-0.23, 0.032, -0.10], r: [0, 0.22, 0.10], t: PAT.scales, par: 'w2' }),
+    B(0.36, 0.036, 0.34, 0, 0, 0, RR_BELLY, { o: [-0.22, -0.028, -0.04], r: [0, 0.14, 0], par: 'w2' }),
+    // Stage 3 sweeping outer crystal wingtip (wingA3)
+    B(0.42, 0.042, 0.34, -0.42, 0, -0.10, RR_RIM, { o: [-0.21, 0, -0.06], r: [0, 0.24, 0], t: PAT.crystal, e: 0.42, a: 'wingA3', par: 'w2', n: 'w3' }),
+    B(0.32, 0.038, 0.10, 0, 0, 0, RR_STAR, { o: [-0.25, 0.012, 0.08], r: [0, 0.24, 0], t: PAT.crystal, e: 0.58, par: 'w3' }),
+    B(0.24, 0.034, 0.14, 0, 0, 0, RR_STAR, { o: [-0.44, 0.008, -0.10], r: [0, 0.34, 0], t: PAT.crystal, e: 0.60, par: 'w3' }),
+    B(0.22, 0.035, 0.14, 0, 0, 0, RR_WING, { o: [-0.18, -0.006, -0.24], r: [0, 0.38, 0], t: PAT.scales, e: 0.24, par: 'w3' }),
+    B(0.11, 0.042, 0.11, 0, 0, 0, RR_GOLD, { o: [-0.28, 0.024, -0.06], r: [0, 0.785, 0], e: 0.66, par: 'w3' }),
+    B(0.08, 0.03, 0.26, 0, 0, 0, RR_RIM, { o: [-0.34, -0.004, -0.28], r: [0, 0.48, 0], t: PAT.crystal, e: 0.50, par: 'w3' }),
+    B(0.08, 0.036, 0.08, 0, 0, 0, RR_GOLD, { o: [-0.48, 0.01, -0.14], r: [0, 0.785, 0], e: 0.70, par: 'w3' }),
+  ]),
+  // Multi-jointed celestial whip tail (tail -> tail2) with dorsal crystal fin & star-blade tip
+  B(0.115, 0.095, 0.64, 0, 0.29, -0.42, RR_DEEP, { o: [0, 0, -0.32], t: PAT.scales, a: 'tail', n: 'tail' }),
+  B(0.055, 0.11, 0.18, 0, 0, 0, RR_RIM, { o: [0, 0.08, -0.14], r: [-0.34, 0, 0], t: PAT.crystal, e: 0.48, par: 'tail' }),
+  B(0.052, 0.10, 0.18, 0, 0, 0, RR_STAR, { o: [0, 0.075, -0.34], r: [-0.38, 0, 0], t: PAT.crystal, e: 0.54, par: 'tail' }),
+  B(0.046, 0.085, 0.16, 0, 0, 0, RR_RIM, { o: [0, 0.065, -0.52], r: [-0.42, 0, 0], t: PAT.crystal, e: 0.48, par: 'tail' }),
+  B(0.045, 0.06, 0.38, 0, 0, 0, RR_DEEP, { o: [0, -0.05, -0.28], r: [0.16, 0, 0], t: PAT.scales, par: 'tail' }),
+  B(0.085, 0.045, 0.085, 0, 0, 0, RR_GOLD, { o: [0, 0.055, -0.24], r: [0, 0.785, 0], e: 0.62, par: 'tail' }),
+  B(0.075, 0.042, 0.075, 0, 0, 0, RR_GOLD, { o: [0, 0.05, -0.46], r: [0, 0.785, 0], e: 0.62, par: 'tail' }),
+  B(0.075, 0.06, 0.68, 0, 0, -0.62, RR_RIM, { o: [0, 0, -0.34], t: PAT.crystal, e: 0.48, a: 'tail2', par: 'tail', n: 'tail2' }),
+  B(0.042, 0.075, 0.34, 0, 0, 0, RR_STAR, { o: [0, 0.055, -0.30], r: [-0.18, 0, 0], t: PAT.crystal, e: 0.54, par: 'tail2' }),
+  B(0.22, 0.045, 0.28, 0, 0, 0, RR_STAR, { o: [0, 0, -0.72], r: [0, 0.785, 0], t: PAT.crystal, e: 0.66, par: 'tail2' }),
+  B(0.11, 0.052, 0.14, 0, 0, 0, RR_GOLD, { o: [0, 0.012, -0.72], r: [0, 0.785, 0], e: 0.72, par: 'tail2' }),
+  B(0.06, 0.036, 0.24, 0, 0, 0, RR_GOLD, { o: [-0.11, 0, -0.68], r: [0, 0.46, 0], t: PAT.crystal, e: 0.66, par: 'tail2' }),
+  B(0.06, 0.036, 0.24, 0, 0, 0, RR_GOLD, { o: [0.11, 0, -0.68], r: [0, -0.46, 0], t: PAT.crystal, e: 0.66, par: 'tail2' }),
+];
+
+// ---- 6. Shardling (Sakal) — faceless crystalline golem warrior (h = 1.7, NO par!) ----------
+// Never use 0xf6a0f0, never use s[2] === 0.04, never use par! Deep jewel-amethyst body so prism core & shards pop crisply!
+const SH_MAIN = 0x7664b8, SH_ICE = 0xa89ce0, SH_DEEP = 0x483a82, SH_DARK = 0x2c2058;
+const SH_CYAN = 0x3ea6e8, SH_ROSE = 0xa84cd4, SH_CORE = 0x76e0ff;
+const shardling: Part[] = [
+  // Smooth faceless crystal head (MUST have a: 'head', NO o; all other head boxes keep o[2] <= 0.04 < 0.19)
+  B(0.38, 0.40, 0.38, 0, 1.44, 0, SH_ICE, { t: PAT.crystal, e: 0.12, a: 'head' }),
+  // Sweeping 7-spire asymmetric crystalline tiara & sculpted rear crystal crest
+  B(0.14, 0.44, 0.14, 0, 1.44, 0, SH_CYAN, { o: [0.01, 0.34, -0.04], r: [-0.20, 0.785, -0.06], t: PAT.crystal, e: 0.48, a: 'head' }),
+  B(0.12, 0.34, 0.12, 0, 1.44, 0, SH_ROSE, { o: [-0.14, 0.28, -0.03], r: [-0.18, 0.4, 0.36], t: PAT.crystal, e: 0.40, a: 'head' }),
+  B(0.11, 0.30, 0.11, 0, 1.44, 0, SH_ROSE, { o: [0.15, 0.25, -0.04], r: [-0.18, -0.4, -0.42], t: PAT.crystal, e: 0.38, a: 'head' }),
+  B(0.095, 0.25, 0.095, 0, 1.44, 0, SH_ICE, { o: [-0.22, 0.18, -0.08], r: [-0.26, 0.3, 0.64], t: PAT.crystal, e: 0.26, a: 'head' }),
+  B(0.095, 0.24, 0.095, 0, 1.44, 0, SH_ICE, { o: [0.22, 0.17, -0.08], r: [-0.26, -0.3, -0.68], t: PAT.crystal, e: 0.26, a: 'head' }),
+  B(0.08, 0.20, 0.08, 0, 1.44, 0, SH_CYAN, { o: [-0.25, 0.07, -0.12], r: [-0.36, 0.25, 0.92], t: PAT.crystal, e: 0.42, a: 'head' }),
+  B(0.08, 0.20, 0.08, 0, 1.44, 0, SH_CYAN, { o: [0.25, 0.07, -0.12], r: [-0.36, -0.25, -0.92], t: PAT.crystal, e: 0.42, a: 'head' }),
+  B(0.28, 0.26, 0.12, 0, 1.44, 0, SH_DEEP, { o: [0, 0.08, -0.20], r: [-0.16, 0, 0], t: PAT.crystal, e: 0.10, a: 'head' }),
+  B(0.16, 0.28, 0.10, 0, 1.44, 0, SH_DARK, { o: [0, 0.20, -0.22], r: [-0.38, 0.785, 0], t: PAT.crystal, e: 0.12, a: 'head' }),
+  B(0.10, 0.18, 0.12, 0, 1.44, 0, SH_DEEP, { o: [-0.18, 0.02, -0.04], r: [0.10, -0.22, 0.28], t: PAT.crystal, e: 0.10, a: 'head' }),
+  B(0.10, 0.18, 0.12, 0, 1.44, 0, SH_DEEP, { o: [0.18, 0.02, -0.04], r: [0.10, 0.22, -0.28], t: PAT.crystal, e: 0.10, a: 'head' }),
+  B(0.11, 0.12, 0.09, 0, 1.44, 0, SH_MAIN, { o: [-0.12, 0.20, 0.02], r: [0.14, 0.32, 0.22], t: PAT.crystal, e: 0.14, a: 'head' }),
+  B(0.11, 0.12, 0.09, 0, 1.44, 0, SH_MAIN, { o: [0.12, 0.20, 0.02], r: [0.14, -0.32, -0.22], t: PAT.crystal, e: 0.14, a: 'head' }),
+  // V-tapered faceted crystal cuirass, collar shards & pulsing luminous prism heart-core (<=0.74)
+  B(0.66, 0.50, 0.40, 0, 1.00, 0, SH_MAIN, { t: PAT.crystal, e: 0.08 }),
+  B(0.46, 0.24, 0.34, 0, 0.77, 0, SH_DARK, { t: PAT.crystal, e: 0.06 }),
+  B(0.36, 0.14, 0.30, 0, 0.67, 0, SH_DEEP, { r: [0, 0.785, 0], t: PAT.crystal, e: 0.08 }),
+  B(0.26, 0.26, 0.14, 0, 1.04, 0.17, SH_DARK, { r: [0, 0, 0.785], t: PAT.crystal, e: 0.12 }),
+  B(0.18, 0.18, 0.15, 0, 1.04, 0.205, SH_CORE, { r: [0, 0, 0.785], t: PAT.crystal, e: 0.72, a: 'pulse' }),
+  B(0.11, 0.24, 0.11, 0, 1.04, 0.215, SH_ICE, { r: [0, 0.785, 0], t: PAT.crystal, e: 0.58, a: 'pulse' }),
+  B(0.44, 0.13, 0.38, 0, 1.24, -0.02, SH_DEEP, { r: [0.06, 0, 0], t: PAT.crystal, e: 0.10 }),
+  B(0.28, 0.16, 0.12, 0, 1.28, -0.21, SH_DARK, { r: [-0.28, 0, 0], t: PAT.crystal, e: 0.10 }),
+  B(0.11, 0.22, 0.11, 0, 1.16, -0.23, SH_CYAN, { r: [-0.36, 0.785, 0], t: PAT.crystal, e: 0.42 }),
+  B(0.10, 0.20, 0.10, 0, 0.98, -0.22, SH_ROSE, { r: [-0.42, 0.785, 0], t: PAT.crystal, e: 0.36 }),
+  B(0.085, 0.16, 0.085, 0, 0.82, -0.20, SH_CYAN, { r: [-0.48, 0.785, 0], t: PAT.crystal, e: 0.36 }),
+  B(0.18, 0.22, 0.10, 0, 0.68, 0.17, SH_DEEP, { r: [-0.14, 0, 0.785], t: PAT.crystal, e: 0.12 }),
+  B(0.12, 0.18, 0.085, 0, 0.58, 0.19, SH_CYAN, { r: [-0.20, 0, 0.785], t: PAT.crystal, e: 0.38 }),
+  // 9 floating halo crystal prisms fanning behind shoulders (a: 'bob')
+  ...([
+    [0, 1.64, -0.36, SH_CYAN, 0.14, 0.40, 0, 0],
+    [-0.28, 1.56, -0.35, SH_ROSE, 0.12, 0.34, 0.30, 0.7],
+    [0.28, 1.56, -0.35, SH_ROSE, 0.12, 0.34, -0.30, 1.4],
+    [-0.50, 1.38, -0.33, SH_ICE, 0.11, 0.30, 0.58, 2.1],
+    [0.50, 1.38, -0.33, SH_ICE, 0.11, 0.30, -0.58, 2.8],
+    [-0.60, 1.12, -0.30, SH_CYAN, 0.10, 0.26, 0.86, 3.5],
+    [0.60, 1.12, -0.30, SH_CYAN, 0.10, 0.26, -0.86, 4.2],
+    [-0.46, 0.86, -0.28, SH_ROSE, 0.095, 0.22, 1.14, 4.9],
+    [0.46, 0.86, -0.28, SH_ROSE, 0.095, 0.22, -1.14, 5.6],
+  ] as const).map(([x, y, z, c, w, h, rz, ap]) =>
+    B(w, h, w, x, y, z, c, { r: [-0.22, 0.785, rz], t: PAT.crystal, e: 0.44, a: 'bob', ap })),
+  // Symmetrical faceted torso plates, hip crystal skirts, shoulder spires, prism-blade arms & legs (NO par!)
+  ...sym([
+    B(0.24, 0.32, 0.14, -0.23, 1.06, 0.16, SH_DEEP, { r: [0.06, -0.36, 0.16], t: PAT.crystal, e: 0.10 }),
+    B(0.16, 0.20, 0.11, -0.21, 0.88, 0.14, SH_MAIN, { r: [-0.08, -0.32, -0.14], t: PAT.crystal, e: 0.10 }),
+    B(0.16, 0.12, 0.14, -0.24, 1.25, 0.10, SH_ICE, { r: [0.16, -0.26, 0.30], t: PAT.crystal, e: 0.16 }),
+    B(0.18, 0.24, 0.12, -0.22, 1.08, -0.17, SH_DEEP, { r: [-0.14, 0.30, 0.18], t: PAT.crystal, e: 0.10 }),
+    B(0.11, 0.16, 0.11, -0.18, 1.24, -0.16, SH_CYAN, { r: [-0.24, 0.42, 0.26], t: PAT.crystal, e: 0.32 }),
+    B(0.14, 0.24, 0.12, -0.22, 0.73, 0.14, SH_CYAN, { r: [-0.18, -0.28, 0.22], t: PAT.crystal, e: 0.28 }),
+    B(0.18, 0.26, 0.24, -0.27, 0.72, 0.01, SH_DEEP, { r: [0, 0.24, 0.26], t: PAT.crystal, e: 0.10 }),
+    B(0.14, 0.22, 0.16, -0.24, 0.70, -0.14, SH_DARK, { r: [0.20, 0.34, 0.22], t: PAT.crystal, e: 0.08 }),
+    B(0.10, 0.18, 0.10, -0.32, 0.62, 0.04, SH_ROSE, { r: [-0.12, 0.45, 0.34], t: PAT.crystal, e: 0.32 }),
+    // Towering tilted crystalline shoulder spires + faceted prism-blade forearms (armA/armB)
+    B(0.24, 0.20, 0.24, -0.46, 1.22, 0, SH_DEEP, { o: [-0.02, 0.02, 0], r: [0, 0.30, 0.20], t: PAT.crystal, e: 0.10, a: 'armA' }),
+    B(0.18, 0.48, 0.18, -0.46, 1.22, 0, SH_CYAN, { o: [-0.09, 0.20, 0], r: [0, 0.42, 0.44], t: PAT.crystal, e: 0.40, a: 'armA' }),
+    B(0.12, 0.34, 0.12, -0.46, 1.22, 0, SH_ROSE, { o: [-0.19, 0.10, -0.06], r: [-0.22, 0.50, 0.78], t: PAT.crystal, e: 0.36, a: 'armA' }),
+    B(0.10, 0.24, 0.10, -0.46, 1.22, 0, SH_ICE, { o: [-0.12, 0.14, 0.10], r: [0.24, 0.35, 0.52], t: PAT.crystal, e: 0.22, a: 'armA' }),
+    B(0.09, 0.24, 0.09, -0.46, 1.22, 0, SH_CYAN, { o: [-0.08, 0.16, -0.12], r: [-0.34, 0.40, 0.48], t: PAT.crystal, e: 0.36, a: 'armA' }),
+    B(0.085, 0.22, 0.085, -0.46, 1.22, 0, SH_ROSE, { o: [-0.16, -0.04, 0.08], r: [0.22, 0.38, 0.56], t: PAT.crystal, e: 0.32, a: 'armA' }),
+    B(0.20, 0.30, 0.20, -0.46, 1.22, 0, SH_MAIN, { o: [0, -0.18, 0], t: PAT.crystal, e: 0.08, a: 'armA' }),
+    B(0.10, 0.24, 0.12, -0.46, 1.22, 0, SH_DEEP, { o: [-0.10, -0.18, 0.02], r: [0, 0.35, 0.16], t: PAT.crystal, e: 0.10, a: 'armA' }),
+    B(0.10, 0.20, 0.11, -0.46, 1.22, 0, SH_ROSE, { o: [-0.12, -0.34, -0.08], r: [-0.40, 0.42, 0.36], t: PAT.crystal, e: 0.34, a: 'armA' }),
+    B(0.14, 0.12, 0.14, -0.46, 1.22, 0, SH_CYAN, { o: [-0.04, -0.34, 0.04], r: [0.16, 0.785, 0.18], t: PAT.crystal, e: 0.32, a: 'armA' }),
+    B(0.24, 0.36, 0.26, -0.46, 1.22, 0, SH_DEEP, { o: [-0.02, -0.46, 0.04], r: [0.12, 0.22, 0], t: PAT.crystal, e: 0.14, a: 'armA' }),
+    B(0.08, 0.32, 0.10, -0.46, 1.22, 0, SH_CORE, { o: [-0.11, -0.48, 0.06], r: [0.14, 0.42, 0.10], t: PAT.crystal, e: 0.56, a: 'armA' }),
+    B(0.10, 0.30, 0.16, -0.46, 1.22, 0, SH_DARK, { o: [-0.12, -0.52, -0.02], r: [0.18, 0.20, 0.18], t: PAT.crystal, e: 0.14, a: 'armA' }),
+    B(0.08, 0.20, 0.10, -0.46, 1.22, 0, SH_CYAN, { o: [0.06, -0.48, 0.08], r: [0.16, -0.32, -0.16], t: PAT.crystal, e: 0.36, a: 'armA' }),
+    B(0.14, 0.30, 0.22, -0.46, 1.22, 0, SH_ROSE, { o: [-0.05, -0.66, 0.12], r: [0.24, 0, 0.12], t: PAT.crystal, e: 0.42, a: 'armA' }),
+    B(0.09, 0.26, 0.14, -0.46, 1.22, 0, SH_CYAN, { o: [-0.07, -0.80, 0.18], r: [0.30, 0, 0.14], t: PAT.crystal, e: 0.56, a: 'armA' }),
+    B(0.07, 0.18, 0.10, -0.46, 1.22, 0, SH_ICE, { o: [-0.13, -0.68, 0.08], r: [0.22, 0.35, 0.38], t: PAT.crystal, e: 0.38, a: 'armA' }),
+    B(0.07, 0.15, 0.09, -0.46, 1.22, 0, SH_CYAN, { o: [0.04, -0.66, 0.14], r: [0.28, -0.3, -0.22], t: PAT.crystal, e: 0.44, a: 'armA' }),
+    // Angular faceted leg crystals with protruding knee-prisms, calf spurs & beveled sabatons at y = 0
+    B(0.24, 0.36, 0.24, -0.20, 0.72, 0, SH_DEEP, { o: [0, -0.18, 0], t: PAT.crystal, e: 0.08, a: 'legA' }),
+    B(0.10, 0.28, 0.16, -0.20, 0.72, 0, SH_MAIN, { o: [-0.11, -0.18, 0.02], r: [0, 0.24, 0.16], t: PAT.crystal, e: 0.10, a: 'legA' }),
+    B(0.14, 0.24, 0.10, -0.20, 0.72, 0, SH_ICE, { o: [0, -0.17, 0.11], r: [-0.12, 0, 0], t: PAT.crystal, e: 0.14, a: 'legA' }),
+    B(0.10, 0.16, 0.10, -0.20, 0.72, 0, SH_ROSE, { o: [-0.14, -0.22, -0.06], r: [-0.28, 0.45, 0.32], t: PAT.crystal, e: 0.30, a: 'legA' }),
+    B(0.20, 0.19, 0.18, -0.20, 0.72, 0, SH_CYAN, { o: [0, -0.34, 0.095], r: [0.28, 0.42, 0], t: PAT.crystal, e: 0.38, a: 'legA' }),
+    B(0.09, 0.14, 0.10, -0.20, 0.72, 0, SH_ICE, { o: [-0.12, -0.35, 0.06], r: [0.16, -0.30, 0.28], t: PAT.crystal, e: 0.20, a: 'legA' }),
+    B(0.085, 0.13, 0.095, -0.20, 0.72, 0, SH_DEEP, { o: [0.10, -0.35, 0.05], r: [0.16, 0.30, -0.24], t: PAT.crystal, e: 0.12, a: 'legA' }),
+    B(0.22, 0.34, 0.22, -0.20, 0.72, 0, SH_MAIN, { o: [0, -0.52, 0], t: PAT.crystal, e: 0.08, a: 'legA' }),
+    B(0.10, 0.26, 0.09, -0.20, 0.72, 0, SH_ICE, { o: [0, -0.51, 0.11], r: [-0.10, 0, 0], t: PAT.crystal, e: 0.18, a: 'legA' }),
+    B(0.095, 0.22, 0.095, -0.20, 0.72, 0, SH_ROSE, { o: [-0.08, -0.48, -0.11], r: [-0.38, 0.42, 0.24], t: PAT.crystal, e: 0.32, a: 'legA' }),
+    B(0.08, 0.16, 0.09, -0.20, 0.72, 0, SH_CYAN, { o: [-0.12, -0.60, 0.02], r: [0.12, 0.35, 0.34], t: PAT.crystal, e: 0.34, a: 'legA' }),
+    B(0.075, 0.12, 0.09, -0.20, 0.72, 0, SH_ROSE, { o: [0, -0.63, -0.12], r: [-0.42, 0.42, 0], t: PAT.crystal, e: 0.30, a: 'legA' }),
+    B(0.26, 0.10, 0.30, -0.20, 0.72, 0, SH_DARK, { o: [0, -0.67, 0.03], t: PAT.crystal, e: 0.06, a: 'legA' }),
+    B(0.18, 0.08, 0.16, -0.20, 0.72, 0, SH_DEEP, { o: [0, -0.675, 0.19], r: [0.14, 0.42, 0], t: PAT.crystal, e: 0.12, a: 'legA' }),
+  ]),
+];
+
+// ---- 7. Aether Wisp (Kajjot) — celestial astrolabe spirit (h = 0.6, glow: true) ------------
+const AW_CORE = 0x4aa4e8, AW_SAPPHIRE = 0x223e8c, AW_INDIGO = 0x162256;
+const AW_ICE = 0xc8e8ff, AW_RING = 0x6288cc, AW_GOLD = 0xe8c45c, AW_MOTE = 0x6ec8f8;
+const AW_CY = 0.52;
+const aether_wisp: Part[] = [
+  // Multi-faceted ice-blue & deep-sapphire crystalline star core + crisp starburst needles
+  B(0.26, 0.26, 0.26, 0, AW_CY, 0, AW_CORE, { r: [0.62, 0.785, 0], t: PAT.crystal, e: 0.62, a: 'pulse' }),
+  B(0.22, 0.22, 0.22, 0, AW_CY, 0, AW_SAPPHIRE, { r: [-0.52, 0.39, 0.52], t: PAT.crystal, e: 0.34, a: 'pulse' }),
+  B(0.18, 0.18, 0.18, 0, AW_CY, 0, AW_ICE, { r: [0, 0.785, 0.62], t: PAT.crystal, e: 0.74, a: 'pulse' }),
+  ...ring(4, (c, sn, i) => B(0.08, 0.14, 0.06, 0, AW_CY, 0, AW_INDIGO, {
+    o: [c * 0.16, sn * 0.16, 0], r: [0.35, 0.785, i * 1.5708], t: PAT.plate, e: 0.16, a: 'pulse',
+  })),
+  B(0.50, 0.048, 0.048, 0, AW_CY, 0, AW_ICE, { e: 0.68, a: 'pulse' }),
+  B(0.048, 0.50, 0.048, 0, AW_CY, 0, AW_ICE, { e: 0.68, a: 'pulse' }),
+  B(0.048, 0.048, 0.50, 0, AW_CY, 0, AW_ICE, { e: 0.68, a: 'pulse' }),
+  B(0.38, 0.036, 0.036, 0, AW_CY, 0, AW_MOTE, { r: [0, 0.785, 0.785], e: 0.58, a: 'pulse' }),
+  B(0.38, 0.036, 0.036, 0, AW_CY, 0, AW_MOTE, { r: [0, -0.785, 0.785], e: 0.58, a: 'pulse' }),
+  B(0.38, 0.036, 0.036, 0, AW_CY, 0, AW_MOTE, { r: [0, 0.785, -0.785], e: 0.58, a: 'pulse' }),
+  B(0.38, 0.036, 0.036, 0, AW_CY, 0, AW_MOTE, { r: [0, -0.785, -0.785], e: 0.58, a: 'pulse' }),
+  // Outer sky-steel & deep-indigo gyroscopic astrolabe ring (orbitX) with rune inlays & gilded compass finials
+  ...ring(12, (c, sn, i) => B(0.044, 0.20, 0.056, 0, AW_CY, 0, i % 2 ? AW_INDIGO : AW_RING, {
+    o: [c * 0.36, sn * 0.36, 0], r: [0, 0, (i / 12) * 6.2832], t: i % 2 ? PAT.runes : PAT.crystal, e: i % 2 ? 0.16 : 0.38, a: 'orbitX',
+  })),
+  ...ring(8, (c, sn, i) => B(0.036, 0.11, 0.068, 0, AW_CY, 0, AW_GOLD, {
+    o: [c * 0.335, sn * 0.335, 0], r: [0, 0, (i / 8) * 6.2832], t: PAT.runes, e: 0.52, a: 'orbitX',
+  })),
+  ...ring(4, (c, sn, i) => [
+    B(0.08, 0.08, 0.08, 0, AW_CY, 0, AW_GOLD, {
+      o: [c * 0.39, sn * 0.39, 0], r: [0, 0.785, i * 1.5708 - 1.5708], t: PAT.crystal, e: 0.58, a: 'orbitX',
+    }),
+    B(0.052, 0.14, 0.052, 0, AW_CY, 0, AW_ICE, {
+      o: [c * 0.45, sn * 0.45, 0], r: [0, 0.785, i * 1.5708 - 1.5708], t: PAT.crystal, e: 0.66, a: 'orbitX',
+    }),
+  ]).flat(),
+  // Inner counter-rotating meridian ring (orbitY, k: -1) with gilded nodes & polar crystal spires
+  ...ring(12, (c, sn, i) => B(0.05, 0.042, 0.17, 0, AW_CY, 0, i % 2 ? AW_SAPPHIRE : AW_RING, {
+    o: [0, c * 0.29, sn * 0.29], r: [(i / 12) * 6.2832, 0, 0], t: PAT.crystal, e: i % 2 ? 0.22 : 0.44, a: 'orbitY', k: -1,
+  })),
+  ...ring(4, (c, sn, i) => B(0.068, 0.068, 0.068, 0, AW_CY, 0, AW_GOLD, {
+    o: [0, c * 0.295, sn * 0.295], r: [i * 1.5708 + 0.785, 0.785, 0], t: PAT.crystal, e: 0.58, a: 'orbitY', k: -1,
+  })),
+  B(0.09, 0.055, 0.09, 0, AW_CY, 0, AW_GOLD, { o: [0, 0.33, 0], r: [0, 0.785, 0], t: PAT.runes, e: 0.56, a: 'orbitY', k: -1 }),
+  B(0.055, 0.14, 0.055, 0, AW_CY, 0, AW_SAPPHIRE, { o: [0, 0.40, 0], r: [0, 0.785, 0], t: PAT.crystal, e: 0.40, a: 'orbitY', k: -1 }),
+  B(0.036, 0.08, 0.036, 0, AW_CY, 0, AW_ICE, { o: [0, 0.47, 0], r: [0, 0.785, 0], e: 0.72, a: 'orbitY', k: -1 }),
+  B(0.09, 0.055, 0.09, 0, AW_CY, 0, AW_GOLD, { o: [0, -0.33, 0], r: [0, 0.785, 0], t: PAT.runes, e: 0.56, a: 'orbitY', k: -1 }),
+  B(0.055, 0.14, 0.055, 0, AW_CY, 0, AW_SAPPHIRE, { o: [0, -0.40, 0], r: [0, 0.785, 0], t: PAT.crystal, e: 0.40, a: 'orbitY', k: -1 }),
+  B(0.036, 0.08, 0.036, 0, AW_CY, 0, AW_ICE, { o: [0, -0.47, 0], r: [0, 0.785, 0], e: 0.72, a: 'orbitY', k: -1 }),
+  // Tilted floating rune-plate equatorial arc (orbitZ)
+  ...ring(8, (c, sn, i) => [
+    B(0.13, 0.042, 0.072, 0, AW_CY, 0, i % 2 ? AW_INDIGO : AW_GOLD, {
+      o: [c * 0.43, 0, sn * 0.43], r: [0.32, -(i / 8) * 6.2832, 0.28], t: PAT.runes, e: i % 2 ? 0.28 : 0.54, a: 'orbitZ',
+    }),
+    B(0.09, 0.026, 0.032, 0, AW_CY, 0, AW_RING, {
+      o: [c * 0.41, 0.03, sn * 0.41], r: [0.22, -(i / 8) * 6.2832 + 0.39, 0.18], e: 0.38, a: 'orbitZ',
+    }),
+  ]).flat(),
+  // Trailing starlight ribbon tendrils (tendril)
+  ...ring(6, (c, sn, i) => [
+    B(0.036, 0.18, 0.048, c * 0.15, AW_CY - 0.16, sn * 0.15, i % 2 ? AW_MOTE : AW_SAPPHIRE, {
+      o: [0, -0.09, 0], r: [sn * 0.22, Math.atan2(c, sn), -c * 0.22], t: PAT.crystal, e: i % 2 ? 0.48 : 0.28, a: 'tendril', ap: i * 1.0472,
+    }),
+    B(0.042, 0.11, 0.042, c * 0.17, AW_CY - 0.16, sn * 0.17, i % 2 ? AW_ICE : AW_GOLD, {
+      o: [0, -0.22, 0], r: [0.42, 0.785, 0.25], t: PAT.crystal, e: 0.64, a: 'tendril', ap: i * 1.0472,
+    }),
+  ]).flat(),
+  // 8 orbiting faceted starlight motes (spin) + 4 drifting gilded sparks (drift)
+  ...ring(8, (_c, _sn, i) => B(0.070, 0.070, 0.070, 0, AW_CY, 0, i % 2 ? AW_MOTE : AW_ICE, {
+    o: [0.49, Math.sin(i * 1.5708) * 0.14, 0], r: [0.62, 0.785, 0.35], t: PAT.crystal, e: 0.66, a: 'spin', ap: i * 0.7854,
+  })),
+  ...ring(4, (c, sn, i) => B(0.054, 0.054, 0.054, c * 0.54, AW_CY + (i % 2 ? 0.16 : -0.14), sn * 0.54, AW_GOLD, {
+    r: [0.55, 0.785, 0.4], t: PAT.crystal, e: 0.68, a: 'drift', ap: i * 1.5708,
+  })),
+];
 
 // ---- 8. Ashen Raider (Shūra) — sand-country desert warrior (h = 1.8, ZERO glow!) -----------
 const AR_SKIN = 0xa8846a, AR_SKIN_D = dark(AR_SKIN, 0.82);
@@ -848,53 +1143,91 @@ const siege_brute: Part[] = [
 ];
 
 // ---- 11. Moonspawn (Chandasāvak) — faceless nocturnal deep-kind hunter (h = 1.9, NO par!) --
-// Never use 0xfff0d0, never use s[2] === 0.04, never use par!
+// Never use 0xfff0d0, never use s[2] === 0.04, never use par! All e <= 0.75!
 const MS_BODY = 0x1a142a, MS_VOID = 0x0d0916, MS_MID = 0x2e224c, MS_VIO = 0x4c3478, MS_WISP = 0x846ac0;
 const moonspawn: Part[] = [
-  // Tall gaunt faceless obsidian-violet head (MUST have a: 'head', NO o; horns sit at o[2] <= -0.04 < 0.17)
+  // Tall gaunt faceless obsidian-violet head (MUST have a: 'head', NO o; all other head boxes keep o[2] <= 0.00 < 0.17)
   B(0.34, 0.42, 0.34, 0, 1.62, 0.04, MS_MID, { t: PAT.streaks, a: 'head' }),
-  B(0.24, 0.30, 0.11, 0, 1.62, 0.04, MS_VOID, { o: [0, 0.04, -0.18], t: PAT.streaks, a: 'head' }),
-  B(0.08, 0.24, 0.16, 0, 1.62, 0.04, MS_VIO, { o: [0, 0.24, -0.10], r: [-0.35, 0, 0], t: PAT.streaks, a: 'head' }),
-  // Swept-back 4-segment crescent eclipse horns behind cranium
+  B(0.24, 0.32, 0.12, 0, 1.62, 0.04, MS_VOID, { o: [0, 0.04, -0.18], t: PAT.streaks, a: 'head' }),
+  B(0.08, 0.26, 0.16, 0, 1.62, 0.04, MS_VIO, { o: [0, 0.25, -0.09], r: [-0.34, 0, 0], t: PAT.streaks, a: 'head' }),
+  B(0.065, 0.22, 0.14, 0, 1.62, 0.04, MS_WISP, { o: [0, 0.14, -0.22], r: [-0.62, 0, 0], e: 0.36, a: 'head' }),
+  B(0.055, 0.16, 0.11, 0, 1.62, 0.04, MS_VIO, { o: [0, -0.02, -0.23], r: [-0.82, 0, 0], a: 'head' }),
+  // Swept 5-segment crescent eclipse horns & gaunt cheek cowls behind cranium (all o[2] <= -0.02 < 0.17)
   ...sym([
-    B(0.085, 0.22, 0.085, 0, 1.62, 0.04, MS_VIO, { o: [-0.14, 0.20, -0.06], r: [-0.45, 0, 0.38], t: PAT.streaks, a: 'head' }),
-    B(0.075, 0.24, 0.075, 0, 1.62, 0.04, MS_VIO, { o: [-0.25, 0.36, -0.14], r: [-0.55, 0, 0.14], t: PAT.streaks, a: 'head' }),
-    B(0.055, 0.22, 0.055, 0, 1.62, 0.04, MS_WISP, { o: [-0.19, 0.51, -0.18], r: [-0.30, 0, -0.46], e: 0.42, a: 'head' }),
-    B(0.045, 0.14, 0.05, 0, 1.62, 0.04, MS_WISP, { o: [-0.09, 0.59, -0.19], r: [-0.15, 0, -0.85], e: 0.5, a: 'head' }),
+    B(0.088, 0.20, 0.088, 0, 1.62, 0.04, MS_VIO, { o: [-0.14, 0.19, -0.05], r: [-0.42, 0, 0.42], t: PAT.streaks, a: 'head' }),
+    B(0.078, 0.22, 0.078, 0, 1.62, 0.04, MS_VIO, { o: [-0.24, 0.32, -0.12], r: [-0.54, 0, 0.24], t: PAT.streaks, a: 'head' }),
+    B(0.066, 0.21, 0.066, 0, 1.62, 0.04, MS_MID, { o: [-0.26, 0.46, -0.17], r: [-0.40, 0, -0.16], t: PAT.streaks, a: 'head' }),
+    B(0.055, 0.18, 0.055, 0, 1.62, 0.04, MS_WISP, { o: [-0.18, 0.56, -0.19], r: [-0.24, 0, -0.62], e: 0.48, a: 'head' }),
+    B(0.045, 0.13, 0.05, 0, 1.62, 0.04, MS_WISP, { o: [-0.08, 0.62, -0.20], r: [-0.12, 0, -1.04], e: 0.58, a: 'head' }),
+    B(0.075, 0.24, 0.14, 0, 1.62, 0.04, MS_BODY, { o: [-0.17, -0.02, -0.02], r: [0.12, -0.20, 0.16], t: PAT.streaks, a: 'head' }),
+    B(0.055, 0.16, 0.07, 0, 1.62, 0.04, MS_VIO, { o: [-0.18, 0.08, -0.12], r: [-0.56, 0.22, 0.54], a: 'head' }),
   ]),
-  // Gaunt hunched V-tapered ribcage, hollow waist & 5 serrated dorsal spine-blades
+  // Gaunt hunched V-tapered ribcage, hollow waist, armored belt & 6 serrated dorsal spine-blades
   B(0.50, 0.50, 0.28, 0, 1.18, 0.02, MS_BODY, { r: [0.10, 0, 0], t: PAT.streaks }),
-  B(0.32, 0.26, 0.22, 0, 0.90, 0, MS_VOID, { t: PAT.streaks }),
+  B(0.14, 0.36, 0.09, 0, 1.19, 0.15, MS_MID, { r: [0.10, 0, 0], t: PAT.plate }),
+  B(0.065, 0.24, 0.06, 0, 1.21, 0.175, MS_WISP, { r: [0.10, 0, 0], e: 0.52 }),
+  B(0.30, 0.26, 0.21, 0, 0.90, 0, MS_VOID, { t: PAT.streaks }),
   B(0.42, 0.12, 0.28, 0, 0.84, 0.01, MS_MID, { t: PAT.plate }),
-  B(0.10, 0.26, 0.12, 0, 1.40, -0.16, MS_VIO, { r: [-0.52, 0, 0] }),
-  B(0.095, 0.24, 0.11, 0, 1.24, -0.19, MS_VIO, { r: [-0.62, 0, 0] }),
-  B(0.09, 0.20, 0.10, 0, 1.08, -0.19, MS_WISP, { r: [-0.68, 0, 0], e: 0.32 }),
-  B(0.08, 0.16, 0.09, 0, 0.94, -0.17, MS_VIO, { r: [-0.74, 0, 0] }),
-  // Shredded night-cloak streamers (cape & tendril)
+  B(0.14, 0.14, 0.07, 0, 0.84, 0.15, MS_VIO, { r: [0, 0, 0.785], t: PAT.plate }),
+  B(0.18, 0.52, 0.055, 0, 0.82, 0.14, MS_VOID, { o: [0, -0.26, 0], r: [-0.08, 0, 0], t: PAT.streaks, a: 'cape' }),
+  B(0.10, 0.26, 0.12, 0, 1.44, -0.15, MS_VIO, { r: [-0.48, 0, 0] }),
+  B(0.095, 0.25, 0.11, 0, 1.32, -0.18, MS_WISP, { r: [-0.56, 0, 0], e: 0.38 }),
+  B(0.09, 0.23, 0.105, 0, 1.19, -0.20, MS_VIO, { r: [-0.62, 0, 0] }),
+  B(0.085, 0.21, 0.10, 0, 1.07, -0.20, MS_WISP, { r: [-0.68, 0, 0], e: 0.34 }),
+  B(0.08, 0.18, 0.09, 0, 0.95, -0.18, MS_VIO, { r: [-0.74, 0, 0] }),
+  B(0.07, 0.15, 0.08, 0, 0.84, -0.16, MS_MID, { r: [-0.80, 0, 0] }),
+  // Shredded multi-panel night-cloak center streamers (cape)
   B(0.36, 0.98, 0.06, 0, 1.38, -0.15, MS_VOID, { o: [0, -0.49, 0], t: PAT.streaks, a: 'cape' }),
+  B(0.24, 0.56, 0.055, 0, 1.38, -0.17, MS_BODY, { o: [0, -0.28, 0], r: [0.06, 0, 0], t: PAT.streaks, a: 'cape', ap: 0.25 }),
+  B(0.14, 0.72, 0.05, 0, 1.38, -0.18, MS_MID, { o: [0, -0.36, 0], r: [0.08, 0, 0], t: PAT.streaks, a: 'cape', ap: 0.4 }),
   ...sym([
-    // Curved external bone-violet rib plates wrapping the chest
-    B(0.19, 0.09, 0.07, -0.15, 1.28, 0.16, MS_MID, { r: [0, -0.25, -0.22] }),
-    B(0.18, 0.085, 0.07, -0.14, 1.15, 0.16, MS_VIO, { r: [0, -0.22, -0.18] }),
-    B(0.15, 0.08, 0.065, -0.12, 1.03, 0.15, MS_MID, { r: [0, -0.18, -0.14] }),
+    // Curved external bone-violet rib plates wrapping the chest & armored waist plates
+    B(0.20, 0.088, 0.07, -0.15, 1.30, 0.16, MS_MID, { r: [0.06, -0.28, -0.24] }),
+    B(0.19, 0.085, 0.07, -0.15, 1.19, 0.16, MS_VIO, { r: [0.04, -0.24, -0.20] }),
+    B(0.17, 0.08, 0.068, -0.13, 1.09, 0.15, MS_MID, { r: [0.02, -0.20, -0.16] }),
+    B(0.14, 0.072, 0.062, -0.11, 0.99, 0.14, MS_VIO, { r: [0, -0.16, -0.12] }),
+    B(0.12, 0.26, 0.08, -0.24, 1.18, -0.06, MS_MID, { r: [0.10, 0.34, 0.20], t: PAT.streaks }),
+    B(0.15, 0.22, 0.18, -0.21, 0.80, 0.01, MS_BODY, { r: [0, 0.18, 0.26], t: PAT.plate }),
     // Sweeping jagged horned shoulder-spires
-    B(0.16, 0.36, 0.14, -0.33, 1.44, -0.02, MS_MID, { r: [-0.25, 0, 0.54], t: PAT.streaks }),
-    B(0.10, 0.30, 0.10, -0.46, 1.64, -0.09, MS_WISP, { r: [-0.36, 0, 0.34], e: 0.38 }),
+    B(0.16, 0.34, 0.14, -0.32, 1.43, -0.02, MS_MID, { r: [-0.24, 0, 0.56], t: PAT.streaks }),
+    B(0.12, 0.28, 0.11, -0.44, 1.59, -0.08, MS_VIO, { r: [-0.34, 0, 0.38], t: PAT.streaks }),
+    B(0.08, 0.24, 0.08, -0.50, 1.75, -0.13, MS_WISP, { r: [-0.42, 0, 0.18], e: 0.50 }),
+    B(0.08, 0.22, 0.08, -0.28, 1.52, -0.09, MS_VIO, { r: [-0.52, 0, 0.28] }),
     // Shredded cloak wings & writhing shadow tendrils
-    B(0.15, 0.86, 0.055, -0.23, 1.36, -0.14, MS_BODY, { o: [0, -0.43, 0], r: [0, 0, 0.14], t: PAT.streaks, a: 'cape', ap: 0.5 }),
-    B(0.085, 0.66, 0.055, -0.31, 1.24, -0.12, MS_VIO, { o: [0, -0.33, 0], a: 'tendril', ap: 1.2 }),
-    // Elongated predatory arms with elbow-blades & 3 sweeping scythe-talons (shared armA/armB pivot, NO par)
+    B(0.16, 0.88, 0.055, -0.23, 1.36, -0.14, MS_BODY, { o: [0, -0.44, 0], r: [0, 0, 0.14], t: PAT.streaks, a: 'cape', ap: 0.5 }),
+    B(0.11, 0.68, 0.052, -0.30, 1.34, -0.15, MS_MID, { o: [0, -0.34, 0], r: [0.06, 0, 0.24], t: PAT.streaks, a: 'cape', ap: 0.8 }),
+    B(0.085, 0.68, 0.055, -0.32, 1.24, -0.11, MS_VIO, { o: [0, -0.34, 0], r: [0, 0, 0.18], a: 'tendril', ap: 1.2 }),
+    B(0.06, 0.54, 0.05, -0.24, 1.18, -0.16, MS_WISP, { o: [0, -0.27, 0], r: [0.08, 0, 0.26], e: 0.42, a: 'tendril', ap: 2.1 }),
+    B(0.075, 0.46, 0.05, -0.18, 0.84, 0.08, MS_VOID, { o: [0, -0.23, 0], r: [-0.10, 0, 0.22], t: PAT.streaks, a: 'cape', ap: 1.0 }),
+    // Elongated predatory arms with elbow-blades, forearm fin-spurs & 3 curved scythe-talons (NO par)
     B(0.14, 0.46, 0.14, -0.34, 1.36, 0.02, MS_BODY, { o: [0, -0.22, 0.02], t: PAT.streaks, a: 'armA' }),
-    B(0.065, 0.18, 0.09, -0.34, 1.36, 0.02, MS_VIO, { o: [-0.08, -0.42, -0.05], r: [-0.52, 0, 0.32], a: 'armA' }),
+    B(0.12, 0.16, 0.16, -0.34, 1.36, 0.02, MS_MID, { o: [-0.06, -0.06, 0.02], r: [0, 0, 0.34], t: PAT.plate, a: 'armA' }),
+    B(0.065, 0.28, 0.09, -0.34, 1.36, 0.02, MS_VIO, { o: [-0.08, -0.24, 0.01], r: [0, 0, 0.14], a: 'armA' }),
+    B(0.065, 0.22, 0.09, -0.34, 1.36, 0.02, MS_VIO, { o: [-0.085, -0.42, -0.06], r: [-0.54, 0, 0.34], a: 'armA' }),
+    B(0.05, 0.16, 0.07, -0.34, 1.36, 0.02, MS_WISP, { o: [-0.12, -0.49, -0.12], r: [-0.68, 0, 0.44], e: 0.44, a: 'armA' }),
     B(0.135, 0.48, 0.135, -0.34, 1.36, 0.02, MS_VOID, { o: [-0.02, -0.64, 0.08], r: [-0.15, 0, 0], t: PAT.streaks, a: 'armA' }),
-    B(0.05, 0.26, 0.05, -0.34, 1.36, 0.02, MS_WISP, { o: [-0.065, -0.95, 0.14], r: [-0.26, 0, 0.16], e: 0.42, a: 'armA' }),
-    B(0.05, 0.30, 0.05, -0.34, 1.36, 0.02, MS_WISP, { o: [0.0, -0.98, 0.17], r: [-0.28, 0, 0.0], e: 0.48, a: 'armA' }),
-    B(0.048, 0.24, 0.05, -0.34, 1.36, 0.02, MS_VIO, { o: [0.06, -0.93, 0.13], r: [-0.22, 0, -0.14], e: 0.35, a: 'armA' }),
-    // Slender digitigrade-feel shadow legs with knee spurs & clawed feet grounded at y = 0 (NO par)
-    B(0.165, 0.44, 0.165, -0.15, 0.86, 0, MS_BODY, { o: [0, -0.22, 0], t: PAT.streaks, a: 'legA' }),
-    B(0.12, 0.14, 0.10, -0.15, 0.86, 0, MS_VIO, { o: [0, -0.40, 0.08], r: [-0.22, 0, 0], a: 'legA' }),
-    B(0.13, 0.42, 0.13, -0.15, 0.86, 0, MS_VOID, { o: [0, -0.62, 0], t: PAT.streaks, a: 'legA' }),
-    B(0.16, 0.08, 0.26, -0.15, 0.86, 0, MS_MID, { o: [0, -0.82, 0.06], a: 'legA' }),
+    B(0.055, 0.24, 0.085, -0.34, 1.36, 0.02, MS_VIO, { o: [-0.09, -0.62, 0.02], r: [-0.46, 0, 0.36], a: 'armA' }),
+    B(0.048, 0.20, 0.075, -0.34, 1.36, 0.02, MS_WISP, { o: [-0.095, -0.74, 0.05], r: [-0.52, 0, 0.42], e: 0.42, a: 'armA' }),
+    B(0.14, 0.10, 0.14, -0.34, 1.36, 0.02, MS_MID, { o: [-0.02, -0.84, 0.12], r: [-0.18, 0.785, 0], t: PAT.plate, a: 'armA' }),
+    B(0.13, 0.12, 0.11, -0.34, 1.36, 0.02, MS_BODY, { o: [-0.02, -0.90, 0.14], r: [-0.22, 0, 0], a: 'armA' }),
+    B(0.05, 0.19, 0.055, -0.34, 1.36, 0.02, MS_VIO, { o: [-0.065, -0.96, 0.15], r: [-0.26, 0, 0.18], e: 0.38, a: 'armA' }),
+    B(0.042, 0.17, 0.05, -0.34, 1.36, 0.02, MS_WISP, { o: [-0.085, -1.10, 0.20], r: [-0.52, 0, 0.24], e: 0.56, a: 'armA' }),
+    B(0.052, 0.22, 0.058, -0.34, 1.36, 0.02, MS_WISP, { o: [0.0, -0.98, 0.17], r: [-0.28, 0, 0.0], e: 0.46, a: 'armA' }),
+    B(0.042, 0.19, 0.05, -0.34, 1.36, 0.02, MS_WISP, { o: [0.0, -1.14, 0.23], r: [-0.58, 0, 0.0], e: 0.62, a: 'armA' }),
+    B(0.048, 0.18, 0.052, -0.34, 1.36, 0.02, MS_VIO, { o: [0.06, -0.95, 0.14], r: [-0.22, 0, -0.16], e: 0.36, a: 'armA' }),
+    B(0.04, 0.15, 0.05, -0.34, 1.36, 0.02, MS_WISP, { o: [0.075, -1.07, 0.19], r: [-0.48, 0, -0.22], e: 0.52, a: 'armA' }),
+    // Slender digitigrade-feel shadow legs with knee spurs, calf blades & clawed boots at y = 0 (NO par)
+    B(0.165, 0.44, 0.165, -0.15, 0.86, 0, MS_BODY, { o: [0, -0.22, 0.02], r: [-0.10, 0, 0], t: PAT.streaks, a: 'legA' }),
+    B(0.075, 0.28, 0.11, -0.15, 0.86, 0, MS_MID, { o: [-0.085, -0.20, 0.02], r: [-0.10, 0, 0.16], t: PAT.streaks, a: 'legA' }),
+    B(0.11, 0.18, 0.10, -0.15, 0.86, 0, MS_VIO, { o: [0, -0.39, 0.09], r: [-0.36, 0, 0], a: 'legA' }),
+    B(0.07, 0.14, 0.08, -0.15, 0.86, 0, MS_WISP, { o: [-0.08, -0.40, 0.06], r: [-0.28, 0, 0.28], e: 0.40, a: 'legA' }),
+    B(0.13, 0.42, 0.13, -0.15, 0.86, 0, MS_VOID, { o: [0, -0.62, -0.02], r: [0.12, 0, 0], t: PAT.streaks, a: 'legA' }),
+    B(0.06, 0.22, 0.08, -0.15, 0.86, 0, MS_VIO, { o: [-0.05, -0.56, -0.10], r: [-0.44, 0, 0.22], a: 'legA' }),
+    B(0.05, 0.16, 0.07, -0.15, 0.86, 0, MS_WISP, { o: [-0.06, -0.67, -0.11], r: [-0.54, 0, 0.26], e: 0.38, a: 'legA' }),
+    B(0.055, 0.12, 0.08, -0.15, 0.86, 0, MS_MID, { o: [0, -0.78, -0.09], r: [-0.46, 0, 0], a: 'legA' }),
+    B(0.16, 0.08, 0.24, -0.15, 0.86, 0, MS_MID, { o: [0, -0.82, 0.05], t: PAT.plate, a: 'legA' }),
+    B(0.048, 0.05, 0.11, -0.15, 0.86, 0, MS_WISP, { o: [-0.055, -0.835, 0.18], r: [0.14, -0.22, 0], e: 0.42, a: 'legA' }),
+    B(0.048, 0.05, 0.11, -0.15, 0.86, 0, MS_WISP, { o: [0.055, -0.835, 0.18], r: [0.14, 0.22, 0], e: 0.42, a: 'legA' }),
   ]),
 ];
 
@@ -902,46 +1235,86 @@ const moonspawn: Part[] = [
 const LH_DARK = 0x221a36, LH_DEEP = 0x140e24, LH_PLUM = 0x3e2e60;
 const LH_GOLD = 0xfff0d0, LH_CREAM = 0xe6d4a6, LH_BEAK = 0x30263c;
 const lunar_howler: Part[] = [
-  // Sculpted feathered owl-raptor torso, puffed moon-cream breast & dark back mantle
+  // Sculpted feathered owl-raptor torso (breath), puffed moon-cream breast, plum mantle & rump
   B(0.36, 0.30, 0.56, 0, 0.34, 0, LH_DARK, { t: PAT.plumes, a: 'breath' }),
-  B(0.29, 0.23, 0.38, 0, 0.27, 0.13, LH_CREAM, { r: [0.10, 0, 0], t: PAT.plumes, a: 'breath' }),
-  B(0.34, 0.11, 0.48, 0, 0.47, -0.04, LH_DEEP, { r: [-0.08, 0, 0], t: PAT.plumes }),
-  B(0.24, 0.18, 0.22, 0, 0.32, -0.32, LH_PLUM, { r: [0.14, 0, 0], t: PAT.plumes }),
-  // Owl head, layered heart-shaped pale moon-gold facial disc, hooked raptor beak & ear-plumes
+  B(0.31, 0.22, 0.36, 0, 0.29, 0.15, LH_CREAM, { r: [0.14, 0, 0], t: PAT.plumes, a: 'breath' }),
+  B(0.24, 0.14, 0.34, 0, 0.20, 0.02, mixCol(LH_CREAM, LH_DARK, 0.28), { r: [-0.10, 0, 0], t: PAT.plumes, a: 'breath' }),
+  B(0.35, 0.11, 0.40, 0, 0.47, 0.02, LH_DEEP, { r: [-0.08, 0, 0], t: PAT.plumes, a: 'breath' }),
+  B(0.30, 0.10, 0.30, 0, 0.44, -0.20, LH_PLUM, { r: [-0.14, 0, 0], t: PAT.plumes }),
+  B(0.24, 0.18, 0.24, 0, 0.32, -0.32, LH_PLUM, { r: [0.14, 0, 0], t: PAT.plumes }),
+  B(0.18, 0.12, 0.16, 0, 0.34, -0.44, LH_DARK, { r: [0.22, 0, 0], t: PAT.plumes }),
+  // Sculpted owl head with layered heart-shaped moon-gold facial disc & hooked two-part raptor beak
   B(0.35, 0.30, 0.32, 0, 0.44, 0.30, LH_DARK, { t: PAT.plumes, a: 'head', n: 'head' }),
-  B(0.36, 0.24, 0.08, 0, 0, 0, LH_CREAM, { o: [0, -0.01, 0.15], t: PAT.plumes, par: 'head' }),
-  B(0.28, 0.07, 0.10, 0, 0, 0, LH_DEEP, { o: [0, 0.12, 0.14], r: [0.14, 0, 0], par: 'head' }),
-  B(0.095, 0.09, 0.14, 0, 0, 0, LH_BEAK, { o: [0, -0.05, 0.22], r: [0.32, 0, 0], par: 'head' }),
-  B(0.06, 0.10, 0.06, 0, 0, 0, LH_DEEP, { o: [0, -0.105, 0.265], r: [0.22, 0, 0], par: 'head' }),
-  // Central fanned tail feather with moon-gold tip bar
-  B(0.14, 0.04, 0.40, 0, 0.30, -0.36, LH_DARK, { o: [0, 0, -0.20], t: PAT.plumes, a: 'tail', n: 'tail' }),
-  B(0.14, 0.05, 0.085, 0, 0, 0, LH_GOLD, { o: [0, 0, -0.40], e: 0.3, par: 'tail' }),
+  B(0.30, 0.10, 0.28, 0, 0, 0, LH_DEEP, { o: [0, 0.14, -0.02], r: [-0.12, 0, 0], t: PAT.plumes, par: 'head' }),
+  B(0.38, 0.12, 0.18, 0, 0, 0, LH_PLUM, { o: [0, -0.10, -0.08], r: [0.24, 0, 0], t: PAT.plumes, par: 'head' }),
+  B(0.12, 0.18, 0.075, 0, 0, 0, LH_CREAM, { o: [0, -0.01, 0.155], t: PAT.plumes, par: 'head' }),
+  B(0.14, 0.07, 0.085, 0, 0, 0, LH_DEEP, { o: [0, 0.105, 0.16], r: [0.22, 0, 0], par: 'head' }),
+  B(0.16, 0.08, 0.08, 0, 0, 0, LH_CREAM, { o: [0, -0.12, 0.13], r: [-0.22, 0, 0], t: PAT.plumes, par: 'head' }),
+  B(0.095, 0.08, 0.13, 0, 0, 0, LH_BEAK, { o: [0, -0.035, 0.215], r: [0.26, 0, 0], par: 'head' }),
+  B(0.058, 0.11, 0.065, 0, 0, 0, LH_DEEP, { o: [0, -0.10, 0.265], r: [0.34, 0, 0], par: 'head' }),
+  B(0.065, 0.048, 0.10, 0, 0, 0, LH_BEAK, { o: [0, -0.085, 0.195], r: [-0.14, 0, 0], par: 'head' }),
+  // Central fanned tail feather with moon-gold tip bar & covert plume
+  B(0.14, 0.04, 0.42, 0, 0.30, -0.38, LH_DARK, { o: [0, 0, -0.21], t: PAT.plumes, a: 'tail', n: 'tail' }),
+  B(0.14, 0.048, 0.09, 0, 0, 0, LH_GOLD, { o: [0, 0.004, -0.41], e: 0.36, par: 'tail' }),
+  B(0.12, 0.045, 0.18, 0, 0, 0, LH_PLUM, { o: [0, 0.025, -0.08], r: [-0.10, 0, 0], t: PAT.plumes, par: 'tail' }),
   ...sym([
-    // Recessed dark socket, fierce glowing moon-gold owl eyes & scowling feather brows
-    B(0.105, 0.105, 0.04, 0, 0, 0, LH_DEEP, { o: [-0.095, 0.02, 0.18], par: 'head' }),
-    B(0.082, 0.082, 0.05, 0, 0, 0, LH_GOLD, { o: [-0.095, 0.02, 0.192], e: 1.05, par: 'head' }),
-    B(0.13, 0.055, 0.075, 0, 0, 0, LH_DEEP, { o: [-0.10, 0.082, 0.195], r: [0, 0, -0.28], par: 'head' }),
-    // Tall 2-segment tufted owl ear-plumes
-    B(0.075, 0.22, 0.08, -0.13, 0.13, 0.02, LH_PLUM, { o: [-0.045, 0.09, -0.02], r: [-0.28, 0, 0.46], t: PAT.plumes, a: 'earA', par: 'head', n: 'ear' }),
-    B(0.06, 0.10, 0.06, 0, 0, 0, LH_GOLD, { o: [-0.09, 0.20, -0.05], r: [-0.32, 0, 0.50], e: 0.35, par: 'ear' }),
-    // Feathered legs & 3-taloned grasping raptor claws (a: 'claw')
-    B(0.115, 0.16, 0.125, -0.12, 0.22, -0.02, LH_CREAM, { o: [0, -0.08, 0], t: PAT.plumes, a: 'claw', n: 'claw' }),
-    B(0.045, 0.045, 0.15, 0, 0, 0, LH_BEAK, { o: [-0.038, -0.18, 0.065], r: [0.38, -0.28, 0], par: 'claw' }),
-    B(0.045, 0.045, 0.15, 0, 0, 0, LH_BEAK, { o: [0.038, -0.18, 0.065], r: [0.38, 0.28, 0], par: 'claw' }),
-    B(0.04, 0.04, 0.10, 0, 0, 0, LH_DEEP, { o: [0, -0.18, -0.05], r: [-0.45, 0, 0], par: 'claw' }),
-    // Two-stage wide silent-flight owl wings (wingA -> wingA2) with alula & 5 fanned golden-barred pinions
-    B(0.48, 0.06, 0.45, -0.18, 0.38, 0.04, LH_DARK, { o: [-0.24, 0, -0.02], t: PAT.plumes, a: 'wingA', n: 'wing' }),
-    B(0.48, 0.075, 0.11, 0, 0, 0, LH_DEEP, { o: [-0.24, 0.012, 0.20], par: 'wing' }),
-    B(0.44, 0.05, 0.13, 0, 0, 0, LH_CREAM, { o: [-0.23, 0, -0.23], t: PAT.plumes, par: 'wing' }),
-    B(0.48, 0.05, 0.38, -0.44, 0, -0.02, LH_PLUM, { o: [-0.24, 0, -0.02], t: PAT.plumes, a: 'wingA2', par: 'wing', n: 'tip' }),
-    B(0.36, 0.04, 0.085, 0, 0, 0, LH_GOLD, { o: [-0.54, 0, 0.13], r: [0, -0.16, 0], t: PAT.plumes, e: 0.32, par: 'tip' }),
-    B(0.38, 0.04, 0.085, 0, 0, 0, LH_GOLD, { o: [-0.56, 0, 0.03], r: [0, -0.06, 0], t: PAT.plumes, e: 0.32, par: 'tip' }),
-    B(0.36, 0.04, 0.085, 0, 0, 0, LH_GOLD, { o: [-0.54, 0, -0.07], r: [0, 0.08, 0], t: PAT.plumes, e: 0.28, par: 'tip' }),
-    B(0.30, 0.04, 0.085, 0, 0, 0, LH_CREAM, { o: [-0.46, 0, -0.16], r: [0, 0.22, 0], t: PAT.plumes, par: 'tip' }),
-    // Layered fanned outer tail feathers
-    B(0.12, 0.04, 0.36, 0, 0, 0, LH_PLUM, { o: [-0.11, 0, -0.17], r: [0, 0.26, 0], t: PAT.plumes, par: 'tail' }),
-    B(0.11, 0.04, 0.08, 0, 0, 0, LH_GOLD, { o: [-0.17, 0, -0.34], r: [0, 0.26, 0], e: 0.28, par: 'tail' }),
-    B(0.10, 0.04, 0.30, 0, 0, 0, LH_DARK, { o: [-0.19, 0, -0.13], r: [0, 0.50, 0], t: PAT.plumes, par: 'tail' }),
+    // Layered heart-shaped moon-gold facial disc, recessed fierce eyes (<=0.92), scowling brows & 3-seg ear-plumes
+    B(0.16, 0.16, 0.065, 0, 0, 0, LH_CREAM, { o: [-0.105, 0.02, 0.15], r: [0, -0.20, 0.18], t: PAT.plumes, par: 'head' }),
+    B(0.13, 0.13, 0.06, 0, 0, 0, LH_GOLD, { o: [-0.09, -0.06, 0.152], r: [0.10, -0.18, -0.34], t: PAT.plumes, e: 0.22, par: 'head' }),
+    B(0.055, 0.22, 0.075, 0, 0, 0, LH_DEEP, { o: [-0.18, -0.01, 0.13], r: [0, -0.32, 0.14], t: PAT.plumes, par: 'head' }),
+    B(0.105, 0.105, 0.042, 0, 0, 0, LH_DEEP, { o: [-0.095, 0.02, 0.18], par: 'head' }),
+    B(0.082, 0.082, 0.05, 0, 0, 0, LH_GOLD, { o: [-0.095, 0.02, 0.192], r: [0, -0.12, 0], e: 0.92, par: 'head' }),
+    B(0.135, 0.055, 0.075, 0, 0, 0, LH_DEEP, { o: [-0.10, 0.084, 0.195], r: [0.08, -0.14, -0.30], par: 'head' }),
+    B(0.075, 0.045, 0.06, 0, 0, 0, LH_CREAM, { o: [-0.06, 0.075, 0.20], r: [0.12, -0.10, -0.44], par: 'head' }),
+    B(0.078, 0.16, 0.082, -0.13, 0.13, 0.02, LH_PLUM, { o: [-0.035, 0.07, -0.01], r: [-0.24, 0, 0.42], t: PAT.plumes, a: 'earA', par: 'head', n: 'ear' }),
+    B(0.065, 0.14, 0.068, 0, 0, 0, LH_DARK, { o: [-0.08, 0.16, -0.04], r: [-0.30, 0, 0.48], t: PAT.plumes, par: 'ear' }),
+    B(0.052, 0.11, 0.052, 0, 0, 0, LH_GOLD, { o: [-0.12, 0.24, -0.07], r: [-0.36, 0, 0.54], e: 0.42, par: 'ear' }),
+    // Torso flank plumage & scapular mantle feathers
+    B(0.12, 0.18, 0.40, -0.18, 0.34, 0.02, LH_PLUM, { r: [-0.08, -0.12, 0.24], t: PAT.plumes, a: 'breath' }),
+    B(0.14, 0.08, 0.30, -0.15, 0.44, -0.08, LH_DEEP, { r: [-0.16, 0.14, 0.28], t: PAT.plumes, a: 'breath' }),
+    // Feathered legs with 4-taloned grasping raptor claws (a: 'claw')
+    B(0.12, 0.16, 0.13, -0.12, 0.22, -0.02, LH_CREAM, { o: [0, -0.08, 0], t: PAT.plumes, a: 'claw', n: 'claw' }),
+    B(0.095, 0.085, 0.10, 0, 0, 0, LH_GOLD, { o: [0, -0.15, 0.01], r: [0.12, 0, 0], t: PAT.plumes, par: 'claw' }),
+    B(0.04, 0.04, 0.13, 0, 0, 0, LH_BEAK, { o: [-0.048, -0.19, 0.055], r: [0.36, -0.34, 0], par: 'claw' }),
+    B(0.032, 0.05, 0.055, 0, 0, 0, LH_DEEP, { o: [-0.068, -0.22, 0.105], r: [0.95, -0.34, 0], par: 'claw' }),
+    B(0.042, 0.042, 0.145, 0, 0, 0, LH_BEAK, { o: [0, -0.19, 0.07], r: [0.38, 0, 0], par: 'claw' }),
+    B(0.032, 0.052, 0.055, 0, 0, 0, LH_DEEP, { o: [0, -0.225, 0.125], r: [0.98, 0, 0], par: 'claw' }),
+    B(0.04, 0.04, 0.13, 0, 0, 0, LH_BEAK, { o: [0.048, -0.19, 0.055], r: [0.36, 0.34, 0], par: 'claw' }),
+    B(0.038, 0.038, 0.11, 0, 0, 0, LH_DEEP, { o: [0, -0.19, -0.055], r: [-0.52, 0, 0], par: 'claw' }),
+    // Grand two-stage wide silent-flight owl wings (wingA -> wingA2) with alula, coverts & 6 barred primaries
+    B(0.48, 0.058, 0.44, -0.18, 0.38, 0.04, LH_DARK, { o: [-0.24, 0, -0.02], t: PAT.plumes, a: 'wingA', n: 'wing' }),
+    B(0.48, 0.072, 0.11, 0, 0, 0, LH_DEEP, { o: [-0.24, 0.014, 0.20], r: [0, -0.04, 0], par: 'wing' }),
+    B(0.18, 0.045, 0.09, 0, 0, 0, LH_GOLD, { o: [-0.36, 0.025, 0.22], r: [0, -0.26, 0.08], t: PAT.plumes, e: 0.28, par: 'wing' }),
+    B(0.44, 0.05, 0.16, 0, 0, 0, LH_PLUM, { o: [-0.23, 0.022, 0.08], r: [0.08, 0.04, 0], t: PAT.plumes, par: 'wing' }),
+    B(0.44, 0.048, 0.14, 0, 0, 0, LH_CREAM, { o: [-0.23, 0.014, -0.08], r: [0.06, 0.06, 0], t: PAT.plumes, par: 'wing' }),
+    B(0.42, 0.045, 0.14, 0, 0, 0, LH_DARK, { o: [-0.23, 0.004, -0.22], r: [0.04, 0.08, 0], t: PAT.plumes, par: 'wing' }),
+    B(0.11, 0.036, 0.22, 0, 0, 0, LH_PLUM, { o: [-0.08, -0.006, -0.32], r: [0, 0.08, 0], t: PAT.plumes, par: 'wing' }),
+    B(0.11, 0.036, 0.24, 0, 0, 0, LH_DARK, { o: [-0.19, -0.006, -0.34], r: [0, 0.10, 0], t: PAT.plumes, par: 'wing' }),
+    B(0.11, 0.036, 0.24, 0, 0, 0, LH_PLUM, { o: [-0.30, -0.006, -0.34], r: [0, 0.12, 0], t: PAT.plumes, par: 'wing' }),
+    B(0.11, 0.036, 0.22, 0, 0, 0, LH_DARK, { o: [-0.41, -0.006, -0.32], r: [0, 0.14, 0], t: PAT.plumes, par: 'wing' }),
+    B(0.20, 0.038, 0.065, 0, 0, 0, LH_GOLD, { o: [-0.14, 0.002, -0.43], r: [0, 0.08, 0], e: 0.30, par: 'wing' }),
+    B(0.20, 0.038, 0.065, 0, 0, 0, LH_GOLD, { o: [-0.35, 0.002, -0.43], r: [0, 0.12, 0], e: 0.30, par: 'wing' }),
+    B(0.42, 0.035, 0.32, 0, 0, 0, LH_CREAM, { o: [-0.24, -0.026, -0.02], r: [0, 0.04, 0], t: PAT.plumes, par: 'wing' }),
+    // Outer wing stage (wingA2) with 6 fanned golden-barred primary pinions
+    B(0.48, 0.05, 0.38, -0.44, 0, -0.02, LH_PLUM, { o: [-0.24, 0, -0.02], r: [0, -0.04, 0], t: PAT.plumes, a: 'wingA2', par: 'wing', n: 'tip' }),
+    B(0.46, 0.058, 0.095, 0, 0, 0, LH_DEEP, { o: [-0.24, 0.012, 0.16], r: [0, -0.08, 0], par: 'tip' }),
+    B(0.36, 0.042, 0.13, 0, 0, 0, LH_CREAM, { o: [-0.22, 0.018, 0.03], r: [0.06, -0.04, 0], t: PAT.plumes, par: 'tip' }),
+    B(0.38, 0.038, 0.075, 0, 0, 0, LH_DARK, { o: [-0.52, 0.004, 0.17], r: [0, -0.24, 0], t: PAT.plumes, par: 'tip' }),
+    B(0.14, 0.042, 0.068, 0, 0, 0, LH_GOLD, { o: [-0.66, 0.008, 0.21], r: [0, -0.24, 0], e: 0.40, par: 'tip' }),
+    B(0.42, 0.038, 0.078, 0, 0, 0, LH_PLUM, { o: [-0.56, 0.002, 0.09], r: [0, -0.14, 0], t: PAT.plumes, par: 'tip' }),
+    B(0.14, 0.042, 0.070, 0, 0, 0, LH_GOLD, { o: [-0.71, 0.006, 0.11], r: [0, -0.14, 0], e: 0.42, par: 'tip' }),
+    B(0.42, 0.038, 0.078, 0, 0, 0, LH_DARK, { o: [-0.56, 0, 0.00], r: [0, -0.04, 0], t: PAT.plumes, par: 'tip' }),
+    B(0.14, 0.042, 0.070, 0, 0, 0, LH_GOLD, { o: [-0.71, 0.004, 0.01], r: [0, -0.04, 0], e: 0.40, par: 'tip' }),
+    B(0.38, 0.038, 0.078, 0, 0, 0, LH_PLUM, { o: [-0.53, -0.002, -0.09], r: [0, 0.08, 0], t: PAT.plumes, par: 'tip' }),
+    B(0.13, 0.042, 0.068, 0, 0, 0, LH_GOLD, { o: [-0.66, 0.002, -0.11], r: [0, 0.08, 0], e: 0.36, par: 'tip' }),
+    B(0.34, 0.038, 0.078, 0, 0, 0, LH_DARK, { o: [-0.46, -0.004, -0.17], r: [0, 0.20, 0], t: PAT.plumes, par: 'tip' }),
+    B(0.28, 0.038, 0.078, 0, 0, 0, LH_CREAM, { o: [-0.38, -0.006, -0.24], r: [0, 0.32, 0], t: PAT.plumes, par: 'tip' }),
+    // Layered 5-feather fanned outer tail feathers with moon-gold tip bars
+    B(0.12, 0.04, 0.38, 0, 0, 0, LH_PLUM, { o: [-0.11, 0, -0.18], r: [0, 0.24, 0], t: PAT.plumes, par: 'tail' }),
+    B(0.115, 0.044, 0.085, 0, 0, 0, LH_GOLD, { o: [-0.16, 0.004, -0.36], r: [0, 0.24, 0], e: 0.34, par: 'tail' }),
+    B(0.11, 0.04, 0.33, 0, 0, 0, LH_DARK, { o: [-0.20, -0.004, -0.14], r: [0, 0.48, 0], t: PAT.plumes, par: 'tail' }),
+    B(0.105, 0.044, 0.08, 0, 0, 0, LH_GOLD, { o: [-0.28, 0.002, -0.29], r: [0, 0.48, 0], e: 0.32, par: 'tail' }),
+    B(0.10, 0.04, 0.16, 0, 0, 0, LH_CREAM, { o: [-0.10, 0.022, -0.06], r: [-0.08, 0.28, 0], t: PAT.plumes, par: 'tail' }),
   ]),
 ];
 
