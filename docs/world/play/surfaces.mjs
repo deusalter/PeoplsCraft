@@ -1110,6 +1110,19 @@ const UI_BOOKS = {
   'fm_mt_t.solar_crucible_meteor': [], 'fm_mt_t.glacial_comet_hail': [], 'fm_mt_t.tempest_thunderbolt_lance': [], 'fm_mt_t.nightlord_eclipse_star': [],
   'fm_mt_i.solar_crucible_meteor': [], 'fm_mt_i.glacial_comet_hail': [], 'fm_mt_i.tempest_thunderbolt_lance': [], 'fm_mt_i.nightlord_eclipse_star': [],
   'fm_mt_c.solar_crucible_meteor': [], 'fm_mt_c.glacial_comet_hail': [], 'fm_mt_c.tempest_thunderbolt_lance': [], 'fm_mt_c.nightlord_eclipse_star': [],
+  bs_tab: [], bs_left_title: [], bs_right_title: [],
+  bs_gf_all: [], bs_gf_unsealed: [], bs_gf_locked: [],
+  bs_gt_short: ['{n}'], bs_gt_tally: ['{n}'],
+  bs_gt_open: [], bs_gt_locked: [], bs_gt_sel: [], bs_gt_pick: [], bs_gt_span: ['{m}'], bs_gt_empty: [],
+  'bs_gt_n.dawn_triumphal_arch': [], 'bs_gt_n.frost_iron_portcullis': [], 'bs_gt_n.tempest_aether_pylon_gate': [], 'bs_gt_n.nightlord_obsidian_gate': [],
+  'bs_gt_r.dawn_triumphal_arch': [], 'bs_gt_r.frost_iron_portcullis': [], 'bs_gt_r.tempest_aether_pylon_gate': [], 'bs_gt_r.nightlord_obsidian_gate': [],
+  'bs_gt_c.dawn_triumphal_arch': [], 'bs_gt_c.frost_iron_portcullis': [], 'bs_gt_c.tempest_aether_pylon_gate': [], 'bs_gt_c.nightlord_obsidian_gate': [],
+  bs_rf_all: [], bs_rf_solar: [], bs_rf_frost: [], bs_rf_storm: [], bs_rf_void: [],
+  bs_rt_tally: ['{n}'], bs_rt_len: ['{m}'], bs_rt_empty: [],
+  'bs_rt_n.solar_corona_rent': [], 'bs_rt_n.glacial_mirror_fracture': [], 'bs_rt_n.tempest_void_slipstream': [], 'bs_rt_n.nightlord_destined_fissure': [],
+  'bs_rt_t.solar_corona_rent': [], 'bs_rt_t.glacial_mirror_fracture': [], 'bs_rt_t.tempest_void_slipstream': [], 'bs_rt_t.nightlord_destined_fissure': [],
+  'bs_rt_s.solar_corona_rent': [], 'bs_rt_s.glacial_mirror_fracture': [], 'bs_rt_s.tempest_void_slipstream': [], 'bs_rt_s.nightlord_destined_fissure': [],
+  'bs_rt_e.solar_corona_rent': [], 'bs_rt_e.glacial_mirror_fracture': [], 'bs_rt_e.tempest_void_slipstream': [], 'bs_rt_e.nightlord_destined_fissure': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
