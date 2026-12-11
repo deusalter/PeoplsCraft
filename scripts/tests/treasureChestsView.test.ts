@@ -800,6 +800,112 @@ test('All 4 TreasureChestsView chests satisfy max-vert-color (<= 0.905) and top-
   view.dispose();
 });
 
+test('All 4 TreasureChestsView chests satisfy strict world-space upward linear luminance (ny_world > 0.5 => maxUpwardStaticLum <= TREASURE_CHESTS_TOP_CAP_MAX_LINEAR_LUMA = 0.65) across every static & articulated/rotating mesh in BOTH CLOSED (openT=0.0) and OPEN (openT=1.0, t=2.4s) states', () => {
+  const groundY = 64.0;
+  const view = new TreasureChestsView();
+  const normalMatrix = new THREE.Matrix3();
+  const worldNormal = new THREE.Vector3();
+
+  const states: ReadonlyArray<{ label: string; openT: number; time: number; yaw: number }> = [
+    { label: 'CLOSED(openT=0.0,t=1.0)', openT: 0.0, time: 1.0, yaw: 0.35 },
+    { label: 'CLOSED(openT=0.0,t=2.4)', openT: 0.0, time: 2.4, yaw: -0.42 },
+    { label: 'OPEN(openT=1.0,t=2.4)', openT: 1.0, time: 2.4, yaw: 0.35 },
+  ];
+
+  const expectedArticulatedMeshes: Record<TreasureChestKind, readonly string[]> = {
+    oak_wayfarer_chest: ['oakVaultedLid', 'oakBrassClasp'],
+    gilt_crucible_coffer: ['giltCrownedLid', 'giltSunburstMedallion'],
+    frost_vault_strongbox: ['frostVaultLid', 'frostSilverClasps'],
+    nightlord_eclipse_casket: [
+      'nightlordCrescentHornLid',
+      'nightlordEclipseSealRing',
+      'nightlordOrbRings',
+    ],
+  };
+
+  for (const kind of EXPECTED_KINDS) {
+    for (const st of states) {
+      view.clear();
+      view.setChest(
+        makeChest(`world-luma-${kind}`, kind, 0, groundY, 0, {
+          yaw: st.yaw,
+          openT: st.openT,
+          snapOpen: true,
+        }),
+      );
+      view.update(1 / 60, st.time);
+      view.group.updateMatrixWorld(true);
+
+      let auditedMeshCount = 0;
+      let worldUpwardVertexCount = 0;
+      const seenMeshNames = new Set<string>();
+
+      view.group.traverse((obj: THREE.Object3D) => {
+        if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+        const nrm = obj.geometry.attributes.normal as THREE.BufferAttribute | undefined;
+        const col = obj.geometry.attributes.color as THREE.BufferAttribute | undefined;
+        if (!nrm || !col || nrm.count !== col.count) return;
+
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const mat of mats) {
+          if (!(mat instanceof THREE.MeshBasicMaterial)) continue;
+          if (mat.vertexColors !== true) continue;
+          if (mat.toneMapped === false) continue;
+          if (mat.transparent === true || mat.depthWrite === false) continue;
+
+          auditedMeshCount++;
+          seenMeshNames.add(obj.name);
+          normalMatrix.getNormalMatrix(obj.matrixWorld);
+
+          const mr = mat.color.r;
+          const mg = mat.color.g;
+          const mb = mat.color.b;
+          let maxUpwardStaticLum = 0;
+
+          for (let i = 0; i < nrm.count; i++) {
+            worldNormal.fromBufferAttribute(nrm, i).applyMatrix3(normalMatrix).normalize();
+            if (worldNormal.y <= 0.5) continue;
+
+            worldUpwardVertexCount++;
+            const r = col.getX(i) * mr;
+            const g = col.getY(i) * mg;
+            const b = col.getZ(i) * mb;
+            const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            if (luma > maxUpwardStaticLum) maxUpwardStaticLum = luma;
+
+            assert.ok(
+              Number.isFinite(luma) && luma <= TREASURE_CHESTS_TOP_CAP_MAX_LINEAR_LUMA,
+              `${kind}@${st.label} mesh '${obj.name}' vert #${i} (ny_world=${worldNormal.y.toFixed(4)}): luma=${luma.toFixed(4)} exceeded TREASURE_CHESTS_TOP_CAP_MAX_LINEAR_LUMA (${TREASURE_CHESTS_TOP_CAP_MAX_LINEAR_LUMA})`,
+            );
+          }
+
+          assert.ok(
+            maxUpwardStaticLum <= TREASURE_CHESTS_TOP_CAP_MAX_LINEAR_LUMA,
+            `${kind}@${st.label} mesh '${obj.name}': maxUpwardStaticLum=${maxUpwardStaticLum.toFixed(4)} exceeded ${TREASURE_CHESTS_TOP_CAP_MAX_LINEAR_LUMA}`,
+          );
+        }
+      });
+
+      assert.ok(
+        auditedMeshCount >= 3,
+        `${kind}@${st.label}: expected >= 3 visible static/articulated meshes audited (got ${auditedMeshCount})`,
+      );
+      assert.ok(
+        worldUpwardVertexCount >= 50,
+        `${kind}@${st.label}: expected >= 50 world-space upward vertices (ny_world > 0.5) audited (got ${worldUpwardVertexCount})`,
+      );
+      for (const expectedName of expectedArticulatedMeshes[kind]) {
+        assert.ok(
+          seenMeshNames.has(expectedName),
+          `${kind}@${st.label}: expected articulated/rotating mesh '${expectedName}' to be audited`,
+        );
+      }
+    }
+  }
+
+  view.dispose();
+});
+
 // ----------------------------------------------------------------------------
 // 3. Strict Flush Grounding (|minY - 64.0| <= 0.005) Across BOTH Closed & Open States
 // ----------------------------------------------------------------------------

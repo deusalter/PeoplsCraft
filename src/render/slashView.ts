@@ -1,6 +1,6 @@
 // 3D dark-core + clamped HDR razor-rimmed sweeping slash ribbons and radial shockwave rings
 // for melee combos, heavy strikes, and arcane discharges.
-// Craft invariants: ZERO AdditiveBlending (NormalBlending dark-core ink contrast), strictly clamped HDR (<= 2.0),
+// Craft invariants: ZERO AdditiveBlending (NormalBlending dark-core ink contrast), strictly clamped HDR (<= 1.80),
 // zero per-frame allocations, and clean GPU disposal.
 import * as THREE from 'three';
 
@@ -22,28 +22,28 @@ uniform vec3 uColorB;
 uniform float uIntensity;
 uniform float uStyle; // 0 = crescent slash, 1 = radial shockwave ring
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
 void main() {
+  float intensity = min(uIntensity, 1.65);
+
   if (uStyle > 0.5) {
-    // Dark-core shockwave ring: midnight-obsidian pressure trough + sharp HDR outer shock-crest
+    // Dark-core shockwave ring: deep obsidian pressure trough + vivid clamped HDR shock-crest (<= 1.80)
     float r = vUv.y;
-    float env = smoothstep(0.0, 0.16, r) * smoothstep(1.0, 0.84, r);
-    float darkTrough = smoothstep(0.14, 0.34, r) * (1.0 - smoothstep(0.56, 0.78, r));
-    float innerRim = smoothstep(0.06, 0.18, r) * (1.0 - smoothstep(0.22, 0.34, r));
-    float outerCrest = smoothstep(0.64, 0.86, r) * smoothstep(1.0, 0.88, r);
+    float env = smoothstep(0.0, 0.14, r) * smoothstep(1.0, 0.86, r);
+    float innerRim = smoothstep(0.05, 0.16, r) * (1.0 - smoothstep(0.18, 0.28, r));
+    float darkTrough = smoothstep(0.18, 0.34, r) * (1.0 - smoothstep(0.58, 0.74, r));
+    float outerCrest = smoothstep(0.68, 0.87, r) * smoothstep(1.0, 0.90, r);
     float fade = (1.0 - uProgress) * (1.0 - uProgress * 0.75);
-    float ripple = 0.80 + 0.20 * sin(vUv.x * 50.265 + uProgress * 14.0);
+    float ripple = 0.82 + 0.18 * sin(vUv.x * 50.265 + uProgress * 14.0);
 
-    vec3 inkCore = vec3(0.03, 0.035, 0.06) + uColorB * 0.14;
-    vec3 rimCol = mix(uColorB, uColorA, r) * min(uIntensity, 1.85);
-    vec3 hotEdge = mix(uColorA, vec3(1.0, 0.98, 0.94), 0.62) * min(uIntensity * 1.08, 2.0);
+    vec3 inkCore = uColorB * 0.08 + vec3(0.02, 0.015, 0.035);
+    vec3 rimCol = mix(uColorB, uColorA, r) * intensity;
+    vec3 hotEdge = mix(uColorA, vec3(1.0, 0.98, 0.94), 0.30) * min(intensity * 1.08, 1.78);
 
-    vec3 col = mix(rimCol, inkCore, darkTrough * 0.78);
-    col = mix(col, hotEdge, clamp(outerCrest * 0.92 + innerRim * 0.38, 0.0, 1.0));
-    col = min(col, vec3(2.0));
+    vec3 col = mix(rimCol, inkCore, darkTrough * 0.92);
+    col = mix(col, hotEdge, clamp(outerCrest * 0.92 + innerRim * 0.44, 0.0, 1.0));
+    col = min(col, vec3(1.80));
 
-    float a = env * fade * ripple * (0.72 + outerCrest * 0.38);
+    float a = env * fade * ripple * (0.76 + outerCrest * 0.34);
     if (a < 0.015) discard;
     gl_FragColor = vec4(col, clamp(a, 0.0, 0.95));
     return;
@@ -69,23 +69,24 @@ void main() {
   float innerGlow = smoothstep(innerCut - 0.06, innerCut + 0.08, v) * (1.0 - smoothstep(innerCut + 0.12, innerCut + 0.28, v));
   float razor = smoothstep(0.74, 0.91, v) * smoothstep(1.0, 0.92, v) * taper;
 
-  // High-speed directional ink-fracture streaks along the swing velocity
-  float s1 = 0.72 + 0.28 * sin(u * 34.0 - uProgress * 22.0 + v * 11.0);
-  float grain = 0.88 + 0.12 * hash(floor(vec2(u * 56.0, v * 14.0)));
+  // Smooth continuous harmonic ink-energy streaks along the swing velocity (zero blocky floor grain)
+  float s1 = 0.76 + 0.24 * sin(u * 34.0 - uProgress * 22.0 + v * 10.0);
+  float harmonicStreak = 0.5 + 0.5 * sin(u * 28.0 + v * 6.0) * cos(u * 13.0 - v * 9.0);
+  float smoothWave = 0.86 + 0.14 * harmonicStreak;
   float lifeFade = 1.0 - smoothstep(0.52, 1.0, uProgress);
   float leadHot = smoothstep(head - 0.22, head - 0.02, u) * inHead;
 
-  float alpha = arcMask * (band * 0.84 * s1 + razor * 0.48) * lifeFade * grain;
+  float alpha = arcMask * (band * 0.84 * s1 * smoothWave + razor * 0.50) * lifeFade;
   if (alpha < 0.015) discard;
 
-  vec3 inkCol = vec3(0.03, 0.035, 0.065) + uColorB * 0.16;
-  vec3 elemCol = mix(uColorB, uColorA, smoothstep(0.20, 0.78, v)) * min(uIntensity, 1.85);
-  vec3 edgeHot = mix(uColorA, vec3(1.0, 0.98, 0.95), 0.65) * min(uIntensity * 1.1, 2.0);
+  vec3 inkCol = uColorB * 0.10 + vec3(0.02, 0.018, 0.042);
+  vec3 elemCol = mix(uColorB, uColorA, smoothstep(0.20, 0.78, v)) * intensity;
+  vec3 edgeHot = mix(uColorA, vec3(1.0, 0.98, 0.94), 0.32) * min(intensity * 1.08, 1.78);
 
-  vec3 col = mix(elemCol, inkCol, darkCore * 0.86);
-  col = mix(col, elemCol * 1.12, innerGlow * 0.55);
+  vec3 col = mix(elemCol, inkCol, darkCore * 0.88);
+  col = mix(col, min(elemCol * 1.06, vec3(1.78)), innerGlow * 0.52);
   col = mix(col, edgeHot, clamp(razor * 0.90 + leadHot * 0.48, 0.0, 1.0));
-  col = min(col, vec3(2.0));
+  col = min(col, vec3(1.80));
 
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
 }
@@ -160,8 +161,8 @@ export class SlashView {
   private pool: SlashSlot[] = [];
 
   constructor() {
-    this.arcGeo = buildArcGeo(36, Math.PI * 0.94, 0.50, 1.42, 0.16);
-    this.ringGeo = buildRingGeo(40, 0.54, 1.0);
+    this.arcGeo = buildArcGeo(48, Math.PI * 0.94, 0.50, 1.42, 0.16);
+    this.ringGeo = buildRingGeo(48, 0.54, 1.0);
     for (let i = 0; i < POOL_SIZE; i++) {
       const mat = new THREE.ShaderMaterial({
         vertexShader: SLASH_VERT,
@@ -175,7 +176,7 @@ export class SlashView {
           uFlip: { value: 0 },
           uColorA: { value: new THREE.Color(0xffffff) },
           uColorB: { value: new THREE.Color(0x9ad0ff) },
-          uIntensity: { value: 1.65 },
+          uIntensity: { value: 1.45 },
           uStyle: { value: 0 },
         },
       });
@@ -232,7 +233,7 @@ export class SlashView {
     s.mat.uniforms.uFlip.value = beat === 1 ? 1 : 0;
     s.mat.uniforms.uColorA.value.setHex(colorPrimary);
     s.mat.uniforms.uColorB.value.setHex(colorAccent);
-    s.mat.uniforms.uIntensity.value = beat === 2 ? 1.85 : 1.65;
+    s.mat.uniforms.uIntensity.value = beat === 2 ? 1.62 : 1.45;
     s.mat.uniforms.uStyle.value = 0;
 
     // On combo beat 2 (finisher), add a secondary cross-arc slightly tilted for an unmistakable climax crescent!
@@ -253,7 +254,7 @@ export class SlashView {
       s2.mat.uniforms.uFlip.value = 1;
       s2.mat.uniforms.uColorA.value.setHex(colorAccent);
       s2.mat.uniforms.uColorB.value.setHex(colorPrimary);
-      s2.mat.uniforms.uIntensity.value = 1.75;
+      s2.mat.uniforms.uIntensity.value = 1.54;
       s2.mat.uniforms.uStyle.value = 0;
     }
   }
@@ -276,7 +277,7 @@ export class SlashView {
     s.mat.uniforms.uFlip.value = 0;
     s.mat.uniforms.uColorA.value.setHex(colorA);
     s.mat.uniforms.uColorB.value.setHex(colorB);
-    s.mat.uniforms.uIntensity.value = 1.85;
+    s.mat.uniforms.uIntensity.value = 1.58;
     s.mat.uniforms.uStyle.value = 1;
   }
 

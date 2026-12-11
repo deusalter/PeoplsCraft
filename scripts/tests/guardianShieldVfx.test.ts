@@ -1126,3 +1126,154 @@ test('GuardianShieldVfxView: Zero-Allocation 16-Slot Pooling, setShield() + sync
   assert.equal(view.activeCount(), 0, 'activeCount() remains 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children remains empty after post-dispose calls');
 });
+
+// ============================================================================
+// Suite 4 — BB2 Visual Audit Regressions:
+//   - 0 unnamed meshes across all 16 pooled slots (all 4 archetypes)
+//   - minY >= 0.005 across deploying@0.25/0.58/0.72, active, shattering@0.22/0.34/0.55/0.88
+//   - Strict concentric normalized radial separation (cage > membrane + 0.08, orbit > cage + 0.06)
+//   - Grounded bell-shaped Fresnel membrane skirt (membrane minY <= 0.06)
+//   - Tightened parry-ripple crest & crystalline triangular shatter cells
+// ============================================================================
+
+test('GuardianShieldVfxView: BB2 Audit Regressions (0 unnamed meshes, full-lifecycle minY >= 0.005, strict concentric rNorm air-gaps, grounded membrane skirt <= 0.06)', () => {
+  const srcPath = path.resolve(process.cwd(), 'src/render/guardianShieldVfx.ts');
+  const srcText = fs.readFileSync(srcPath, 'utf8');
+
+  // Verify shader upgrades: tightened parry-ripple bandWidth, grounded skirt alpha fade, non-rectangular shard shatter
+  assert.match(
+    srcText,
+    /bandWidth\s*=\s*0\.10\s*\+\s*0\.05\s*\*\s*uRippleProgress/,
+    'SHIELD_FRESNEL_FRAG must use tightened parry-ripple bandWidth = 0.10 + 0.05 * uRippleProgress',
+  );
+  assert.match(
+    srcText,
+    /smoothstep\(\s*0\.0\s*,\s*0\.06\s*,\s*vUv\.y\s*\)/,
+    'SHIELD_FRESNEL_FRAG must softly fade the bottom membrane skirt (vUv.y < 0.06) into the ground ring',
+  );
+  assert.equal(
+    /floor\(vUv\s*\*\s*vec2\(14\.0,\s*9\.0\)\)/.test(srcText),
+    false,
+    'SHIELD_FRESNEL_FRAG must not use rectangular checkerboard shatter cells',
+  );
+  assert.match(
+    srcText,
+    /\bshardCell\(/,
+    'SHIELD_FRESNEL_FRAG must use skewed triangular/hex crystalline shardCell shatter fractures',
+  );
+
+  const scene = new THREE.Scene();
+  const view = new GuardianShieldVfxView(scene);
+
+  // 4A. Zero unnamed meshes across all 4 archetypes & all 16 pooled slots
+  const allMeshes = collectMeshes(view.group);
+  const unnamedMeshes = allMeshes.filter((m) => !m.name || m.name.trim().length === 0);
+  assert.equal(
+    unnamedMeshes.length,
+    0,
+    `expected 0 unnamed meshes across all 16 pooled slots (found ${unnamedMeshes.length} unnamed out of ${allMeshes.length})`,
+  );
+
+  const lifecycleSamples: ReadonlyArray<{
+    readonly label: string;
+    readonly phase: 'deploying' | 'active' | 'shattering';
+    readonly phaseProgress?: number;
+  }> = [
+    { label: 'deploying@0.25', phase: 'deploying', phaseProgress: 0.25 },
+    { label: 'deploying@0.58', phase: 'deploying', phaseProgress: 0.58 },
+    { label: 'deploying@0.72', phase: 'deploying', phaseProgress: 0.72 },
+    { label: 'active', phase: 'active' },
+    { label: 'shattering@0.22', phase: 'shattering', phaseProgress: 0.22 },
+    { label: 'shattering@0.34', phase: 'shattering', phaseProgress: 0.34 },
+    { label: 'shattering@0.55', phase: 'shattering', phaseProgress: 0.55 },
+    { label: 'shattering@0.88', phase: 'shattering', phaseProgress: 0.88 },
+  ];
+
+  for (const kind of GUARDIAN_SHIELD_KINDS) {
+    const spec = getSpec(kind);
+    const radius = spec.defaultRadius;
+    const height = spec.defaultHeight;
+    const hScale = height / 2.0;
+
+    // 4B. Full-lifecycle grounding: minY >= 0.005 across every deploy, active, and shatter sample
+    for (const sample of lifecycleSamples) {
+      view.clear();
+      view.setShield(`reg-${kind}`, kind, 0, 0, 0, {
+        radius,
+        height,
+        yaw: 0.22,
+        phase: sample.phase,
+        phaseProgress: sample.phaseProgress,
+      });
+      const slotRoot = findSingleActiveSlot(view, kind);
+      const box = computeVisibleWorldBox3(slotRoot);
+      assert.equal(box.isEmpty(), false, `${kind} (${sample.label}): must have visible geometry`);
+      assert.ok(
+        box.min.y >= 0.005,
+        `${kind} (${sample.label}): ground penetration detected — minY=${box.min.y.toFixed(5)} must be >= 0.005`,
+      );
+
+      // Storm plasma rings must stay strictly elevated (>= 0.05m) throughout shatter
+      if (kind === 'storm_deflect_lattice' && sample.phase === 'shattering') {
+        for (const ringIdx of [0, 1] as const) {
+          const ringObj = slotRoot.getObjectByName(`sn_storm_plasma_ring_${ringIdx}`);
+          assert.ok(ringObj, `missing sn_storm_plasma_ring_${ringIdx}`);
+          const ringBox = computeVisibleWorldBox3(ringObj);
+          assert.ok(
+            ringBox.min.y >= 0.05,
+            `storm_deflect_lattice (${sample.label}): sn_storm_plasma_ring_${ringIdx} minY=${ringBox.min.y.toFixed(4)} must stay >= 0.05`,
+          );
+        }
+      }
+    }
+
+    // 4C. Grounded membrane skirt (minY <= 0.06) & strict normalized concentric radial air-gaps
+    //     across full mid-body band localY in [0.25, 1.65] (worldY in [0.25*hScale, 1.65*hScale])
+    view.clear();
+    view.setShield(`conc-${kind}`, kind, 0, 0, 0, {
+      radius,
+      height,
+      yaw: 0.15,
+      phase: 'active',
+    });
+    const slotRoot = findSingleActiveSlot(view, kind);
+    const membraneLayer = getNamedLayer(slotRoot, `${kind}_membrane_layer`);
+    const cageLayer = getNamedLayer(slotRoot, `${kind}_cage_layer`);
+    const orbitLayer = getNamedLayer(slotRoot, `${kind}_orbit_layer`);
+
+    const memBox = computeVisibleWorldBox3(membraneLayer);
+    assert.ok(
+      memBox.min.y >= 0.005 && memBox.min.y <= 0.06,
+      `${kind}: membrane_layer skirt must be grounded near emitter ring in [0.005, 0.06] (got minY=${memBox.min.y.toFixed(5)})`,
+    );
+
+    const midMinY = 0.25 * hScale;
+    const midMaxY = 1.65 * hScale;
+    const memBand = measureHorizontalRadialBand(membraneLayer, 0, 0, midMinY, midMaxY);
+    const cageBand = measureHorizontalRadialBand(cageLayer, 0, 0, midMinY, midMaxY);
+    const orbitBand = measureHorizontalRadialBand(orbitLayer, 0, 0, midMinY, midMaxY);
+
+    assert.ok(memBand.sampleCount > 0, `${kind}: membraneLayer needs samples in mid-body band`);
+    assert.ok(cageBand.sampleCount > 0, `${kind}: cageLayer needs samples in mid-body band`);
+    assert.ok(orbitBand.sampleCount > 0, `${kind}: orbitLayer needs samples in mid-body band`);
+
+    const memMaxRNorm = memBand.maxR / radius;
+    const cageMinRNorm = cageBand.minR / radius;
+    const cageMaxRNorm = cageBand.maxR / radius;
+    const orbitMinRNorm = orbitBand.minR / radius;
+
+    assert.ok(
+      cageMinRNorm > memMaxRNorm + 0.08,
+      `${kind}: cage_layer midMinRNorm (${cageMinRNorm.toFixed(4)}) must exceed membrane_layer midMaxRNorm (${memMaxRNorm.toFixed(4)}) + 0.08 `
+      + `(gap=${(cageMinRNorm - memMaxRNorm).toFixed(4)})`,
+    );
+    assert.ok(
+      orbitMinRNorm > cageMaxRNorm + 0.06,
+      `${kind}: orbit_layer midMinRNorm (${orbitMinRNorm.toFixed(4)}) must exceed cage_layer midMaxRNorm (${cageMaxRNorm.toFixed(4)}) + 0.06 `
+      + `(gap=${(orbitMinRNorm - cageMaxRNorm).toFixed(4)})`,
+    );
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});

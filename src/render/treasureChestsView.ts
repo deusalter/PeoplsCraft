@@ -386,16 +386,22 @@ interface ArchBakeOpts {
   rimStrength?: number;
   metallicSpec?: number;
   decodeSrgb?: boolean;
+  isotropic?: boolean;
 }
 
 /**
  * Hard top-cap linear luminance & max vertex-color guard:
  * Clamps every baked channel `<= TREASURE_CHESTS_MAX_VERT_COLOR` (0.90), and for EVERY vertex
- * with upward-facing normal (`ny > 0.5`) enforces linear luminance
- * `0.2126*r + 0.7152*g + 0.0722*b <= 0.642` (strictly `< Math.pow(0.82, 2.2)` and `< 0.65`)
- * so zero marble domes, gold lids, silver plates, or oak tops blow out to white.
+ * with upward-facing normal (`ny > 0.45` on static bodies, or ALL normals when `isotropic = true`
+ * for articulated/rotating lids, clasps, medallions, seals, and levitating orb rings) enforces
+ * linear luminance `0.2126*r + 0.7152*g + 0.0722*b <= 0.642` (strictly `< Math.pow(0.82, 2.2)`
+ * and `< 0.65`) so zero marble domes, gold lids, silver plates, or oak tops blow out to white
+ * at any hinge or spin angle.
  */
-function enforceTopCapLuminanceGuard(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+function enforceTopCapLuminanceGuard(
+  geo: THREE.BufferGeometry,
+  isotropic = false,
+): THREE.BufferGeometry {
   const nAttr = geo.attributes.normal as THREE.BufferAttribute | undefined;
   const cAttr = geo.attributes.color as THREE.BufferAttribute | undefined;
   if (!nAttr || !cAttr) return geo;
@@ -412,7 +418,7 @@ function enforceTopCapLuminanceGuard(geo: THREE.BufferGeometry): THREE.BufferGeo
     let b = Number.isFinite(cArr[o + 2]) ? clamp(cArr[o + 2], 0, TREASURE_CHESTS_MAX_VERT_COLOR) : 0;
 
     const ny = nArr[o + 1];
-    if (ny > 0.5) {
+    if (isotropic || ny > 0.45) {
       const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
       if (luma > TOP_CAP_LUMA_CAP) {
         const sc = TOP_CAP_LUMA_CAP / luma;
@@ -470,6 +476,7 @@ function bakeArchitecturalGeo(
   const rimStrength = opts.rimStrength ?? 0.42;
   const metallicSpec = opts.metallicSpec ?? 0.18;
   const decodeSrgb = opts.decodeSrgb ?? true;
+  const isotropic = opts.isotropic ?? false;
 
   const hx = lx * 0.62;
   const hy = (ly + 0.34) * 0.62;
@@ -508,7 +515,7 @@ function bakeArchitecturalGeo(
     let gLin = clamp(decodeSrgb ? srgbToLinear(gRaw) : gRaw, 0, TREASURE_CHESTS_MAX_VERT_COLOR);
     let bLin = clamp(decodeSrgb ? srgbToLinear(bRaw) : bRaw, 0, TREASURE_CHESTS_MAX_VERT_COLOR);
 
-    if (ny > 0.5) {
+    if (isotropic || ny > 0.45) {
       const luma = 0.2126 * rLin + 0.7152 * gLin + 0.0722 * bLin;
       if (luma > TOP_CAP_LUMA_CAP) {
         const sc = TOP_CAP_LUMA_CAP / luma;
@@ -600,6 +607,7 @@ function bakeLuminousGeo(
 function mergeSculptedGeos(
   parts: THREE.BufferGeometry[],
   applyTopCapGuard = true,
+  isotropicGuard = false,
 ): THREE.BufferGeometry {
   let totalVerts = 0;
   let hasUv = false;
@@ -648,7 +656,7 @@ function mergeSculptedGeos(
   merged.setAttribute('color', new THREE.BufferAttribute(col, 3));
   if (uv) merged.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   sanitizePositionsAndNormals(merged);
-  if (applyTopCapGuard) enforceTopCapLuminanceGuard(merged);
+  if (applyTopCapGuard) enforceTopCapLuminanceGuard(merged, isotropicGuard);
   return merged;
 }
 
@@ -1535,7 +1543,7 @@ void main() {
   float ribbonB = cos(vUv.x * 37.69911 - scrollY * 1.35 + uPhase * 1.3);
   float wisps = 0.5 + 0.34 * ribbonA + 0.16 * ribbonB;
 
-  float baseSoft = smoothstep(0.10, 0.36, vUv.y);
+  float baseSoft = smoothstep(0.18, 0.46, vUv.y);
   float topFade = pow(1.0 - smoothstep(0.32, 0.96, vUv.y + (0.48 - wisps) * 0.18), 1.35);
   float streak = pow(smoothstep(0.32, 0.88, wisps), 1.9);
 
@@ -2132,8 +2140,8 @@ function buildOakWayfarerChestGeos(): OakChestGeos {
     bodyStatic: mergeSculptedGeos(bodyParts, true),
     hoardStatic: mergeSculptedGeos(hoardParts, true),
     hoardGems: mergeSculptedGeos(hoardGemParts, false),
-    lidStatic: mergeSculptedGeos(lidParts, true),
-    claspStatic: mergeSculptedGeos(claspParts, true),
+    lidStatic: mergeSculptedGeos(lidParts, true, true),
+    claspStatic: mergeSculptedGeos(claspParts, true, true),
     claspGlow: mergeSculptedGeos(claspGlowParts, false),
     plumeOuter,
     plumeCore,
@@ -2580,8 +2588,8 @@ function buildGiltCrucibleCofferGeos(): GiltChestGeos {
     bodyStatic: mergeSculptedGeos(bodyParts, true),
     hoardStatic: mergeSculptedGeos(hoardParts, true),
     hoardGems: mergeSculptedGeos(hoardGemParts, false),
-    lidStatic: mergeSculptedGeos(lidParts, true),
-    claspStatic: mergeSculptedGeos(claspParts, true),
+    lidStatic: mergeSculptedGeos(lidParts, true, true),
+    claspStatic: mergeSculptedGeos(claspParts, true, true),
     claspGlow: mergeSculptedGeos(claspGlowParts, false),
     plumeOuter,
     plumeCore,
@@ -2954,8 +2962,8 @@ function buildFrostVaultStrongboxGeos(): FrostChestGeos {
     bodyCrystalGlow: mergeSculptedGeos(bodyCrystalGlowParts, false),
     hoardStatic: mergeSculptedGeos(hoardParts, true),
     hoardGems: mergeSculptedGeos(hoardGemParts, false),
-    lidStatic: mergeSculptedGeos(lidParts, true),
-    claspStatic: mergeSculptedGeos(claspParts, true),
+    lidStatic: mergeSculptedGeos(lidParts, true, true),
+    claspStatic: mergeSculptedGeos(claspParts, true, true),
     claspGlow: mergeSculptedGeos(claspGlowParts, false),
     plumeOuter,
     plumeCore,
@@ -3355,11 +3363,11 @@ function buildNightlordEclipseCasketGeos(): NightlordChestGeos {
     bodyRuneGlow: mergeSculptedGeos(bodyRuneGlowParts, false),
     hoardStatic: mergeSculptedGeos(hoardParts, true),
     hoardGems: mergeSculptedGeos(hoardGemParts, false),
-    orbStatic: mergeSculptedGeos(orbStaticParts, true),
+    orbStatic: mergeSculptedGeos(orbStaticParts, true, true),
     orbGlow: mergeSculptedGeos(orbGlowParts, false),
-    lidStatic: mergeSculptedGeos(lidParts, true),
+    lidStatic: mergeSculptedGeos(lidParts, true, true),
     lidRuneGlow: mergeSculptedGeos(lidRuneGlowParts, false),
-    sealStatic: mergeSculptedGeos(sealStaticParts, true),
+    sealStatic: mergeSculptedGeos(sealStaticParts, true, true),
     sealGlow: mergeSculptedGeos(sealGlowParts, false),
     plumeOuter,
     plumeCore,

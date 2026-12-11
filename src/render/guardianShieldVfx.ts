@@ -478,8 +478,9 @@ function buildShieldRingXZGeo(
 }
 
 /**
- * Builds a translucent geodesic dome / faceted crystal shell / oblate ward membrane
- * centered vertically between yBottom and yTop, with clean UVs & outward normals for Fresnel shading.
+ * Builds a grounded bell-shaped geodesic dome / faceted crystal shell / oblate ward membrane
+ * anchored cleanly into the ground emitter ring at `yBottom` (`r ≈ 0.98 * radius`) and rising
+ * smoothly to a closed apex at `yTop`, with clean UVs & outward normals for Fresnel shading.
  */
 function buildShieldDomeGeo(
   radius: number,
@@ -493,10 +494,12 @@ function buildShieldDomeGeo(
     flatFaceted?: boolean;
   } = {},
 ): THREE.BufferGeometry {
-  const cy = (yBottom + yTop) * 0.5;
-  const ry = (yTop - yBottom) * 0.5;
   const facetPinch = opts.facetPinch ?? 0;
   const eqPinch = opts.equatorPinch ?? 1.0;
+  // Bell-dome polar span from grounded emitter lip (phiBottom = 0.56*PI -> sin≈0.982) to closed apex (0)
+  const phiBottom = Math.PI * 0.56;
+  const cosBottom = Math.cos(phiBottom);
+  const invCosSpan = 1.0 / (1.0 - cosBottom);
 
   const pos: number[] = [];
   const uv: number[] = [];
@@ -504,12 +507,12 @@ function buildShieldDomeGeo(
 
   for (let h = 0; h <= heightSegs; h++) {
     const v = h / heightSegs;
-    // Polar angle from bottom lip (near PI * 0.88) to closed top apex (0)
-    const phi = lerp(Math.PI * 0.90, 0.0, v);
+    const phi = lerp(phiBottom, 0.0, v);
     const sinP = Math.sin(phi);
     const cosP = Math.cos(phi);
+    const yNorm = clamp((cosP - cosBottom) * invCosSpan, 0, 1);
     const rRing = radius * Math.pow(Math.max(0, sinP), eqPinch);
-    const y = cy + ry * cosP;
+    const y = lerp(yBottom, yTop, yNorm);
 
     for (let s = 0; s <= radialSegs; s++) {
       const u = s / radialSegs;
@@ -543,73 +546,6 @@ function buildShieldDomeGeo(
   }
   indexed.computeVertexNormals();
   return indexed;
-}
-
-/**
- * Builds a curved beveled shield plate (sunburst crest plate or eclipse-crescent shield plate)
- * curving cleanly around radius `arcRadius` with tapered top/bottom tips and beveled front/back faces.
- */
-function buildShieldPlateGeo(
-  arcSpan: number,
-  arcRadius: number,
-  halfHeight: number,
-  thickness: number,
-  segs = 8,
-  opts: {
-    taperEnds?: number;
-    crestFlare?: number;
-    shade?: { baseHex: number; rimHex: number; metallicSpec?: number; aoStrength?: number };
-  } = {},
-): THREE.BufferGeometry {
-  const taper = opts.taperEnds ?? 0.58;
-  const flare = opts.crestFlare ?? 0.04;
-  const pos: number[] = [];
-  const idx: number[] = [];
-
-  // 4-vertex beveled vertical diamond profile swept along arc
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs;
-    const a = (u - 0.5) * arcSpan;
-    const endEnv = Math.sin(u * Math.PI);
-    const hh = halfHeight * lerp(taper, 1.0, Math.pow(endEnv, 0.55));
-    const th = thickness * lerp(0.45, 1.0, endEnv);
-    const rMid = arcRadius + flare * endEnv;
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-
-    // 0: top bevel edge, 1: outer crest ridge, 2: bottom bevel edge, 3: inner concave face
-    pos.push(ca * rMid, hh, sa * rMid);
-    pos.push(ca * (rMid + th), 0, sa * (rMid + th));
-    pos.push(ca * rMid, -hh, sa * rMid);
-    pos.push(ca * (rMid - th * 0.65), 0, sa * (rMid - th * 0.65));
-  }
-
-  for (let i = 0; i < segs; i++) {
-    const rowA = i * 4;
-    const rowB = (i + 1) * 4;
-    for (let p = 0; p < 4; p++) {
-      const pn = (p + 1) % 4;
-      idx.push(rowA + p, rowB + p, rowA + pn, rowA + pn, rowB + p, rowB + pn);
-    }
-  }
-  // End caps
-  idx.push(0, 2, 1, 0, 3, 2);
-  const last = segs * 4;
-  idx.push(last + 0, last + 1, last + 2, last + 0, last + 2, last + 3);
-
-  const indexed = new THREE.BufferGeometry();
-  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  indexed.setIndex(idx);
-  const geo = indexed.toNonIndexed();
-  indexed.dispose();
-  geo.computeVertexNormals();
-  if (opts.shade) {
-    return bakeShieldSculptedGeo(geo, opts.shade.baseHex, opts.shade.rimHex, {
-      aoStrength: opts.shade.aoStrength ?? 0.24,
-      metallicSpec: opts.shade.metallicSpec ?? 0.40,
-    });
-  }
-  return geo;
 }
 
 /**
@@ -673,7 +609,7 @@ const SHIELD_FRESNEL_VERT = /* glsl */ `
 
   void main() {
     vUv = uv;
-    vLocalDir = normalize(position - vec3(0.0, 1.0, 0.0));
+    vLocalDir = normalize(position - vec3(0.0, 0.90, 0.0));
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
     vNormalW = normalize(mat3(modelMatrix) * normal);
     vViewDirW = normalize(cameraPosition - worldPos.xyz);
@@ -707,6 +643,22 @@ const SHIELD_FRESNEL_FRAG = /* glsl */ `
     vec2 gv = dot(a, a) < dot(b, b) ? a : b;
     float edge = max(abs(gv.x), dot(abs(gv), normalize(r)));
     return smoothstep(0.41, 0.495, edge);
+  }
+
+  // Skewed equilateral triangular/hex crystalline shard cell hash & fracture seam distance
+  vec2 shardCell(vec2 uv) {
+    vec2 p = uv * vec2(15.0, 9.5);
+    const float K1 = 0.366025404; // (sqrt(3) - 1) / 2
+    vec2 s = p + (p.x + p.y) * K1;
+    vec2 i = floor(s);
+    vec2 f = fract(s);
+    float triHalf = step(f.y, f.x);
+    vec2 cellId = i * 2.0 + vec2(triHalf, 1.0 - triHalf);
+    float dDiag = abs(f.x - f.y);
+    float dEdge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+    float seam = min(dEdge, dDiag * 0.7071);
+    float h = fract(sin(dot(cellId, vec2(127.1, 311.7))) * 43758.5453);
+    return vec2(h, seam);
   }
 
   void main() {
@@ -746,32 +698,43 @@ const SHIELD_FRESNEL_FRAG = /* glsl */ `
     }
     pat = clamp(pat, 0.0, 1.0);
 
-    // Traveling Fresnel Impact Ripple wave expanding outward from uHitDir
+    // Crisp traveling Fresnel Impact Ripple wave expanding outward from uHitDir
+    // Tightened shockwave crest preserves rich dark-core interior without milky washout
     float hitCos = clamp(dot(L, normalize(uHitDir)), -1.0, 1.0);
     float arcAngle = acos(hitCos);
     float rippleRadius = uRippleProgress * 3.10;
-    float bandWidth = 0.24 + 0.12 * uRippleProgress;
-    float mainWave = exp(-pow((arcAngle - rippleRadius) / bandWidth, 2.0));
-    float echoWave = exp(-pow((arcAngle - max(0.0, rippleRadius - 0.42)) / (bandWidth * 0.8), 2.0)) * 0.48;
-    float ripple = (mainWave + echoWave) * uRippleStrength;
+    float bandWidth = 0.10 + 0.05 * uRippleProgress;
+    float mainDist = abs(arcAngle - rippleRadius) / bandWidth;
+    float mainWave = exp(-pow(mainDist, 2.4));
+    float echoDist = abs(arcAngle - max(0.0, rippleRadius - 0.28)) / (bandWidth * 0.58);
+    float echoWave = exp(-pow(echoDist, 2.4)) * 0.42 * smoothstep(0.08, 0.24, uRippleProgress);
+    float ripple = clamp((mainWave + echoWave) * uRippleStrength, 0.0, 1.0);
+    float rippleCrest = pow(ripple, 1.55);
 
-    // Shatter fracture cracks widening & dissolving cells cleanly
-    float cellNoise = fract(sin(dot(floor(vUv * vec2(14.0, 9.0)), vec2(127.1, 311.7))) * 43758.5453);
+    // Crystalline triangular/hex shard fracture cutouts & luminous crack seams
+    vec2 cell = shardCell(vUv);
     float shatterMask = 1.0;
     float crackGlow = 0.0;
     if (uShatter > 0.001) {
-      float edgeDist = cellNoise - uShatter * 1.12;
-      shatterMask = smoothstep(-0.08, 0.10, edgeDist);
-      crackGlow = (1.0 - smoothstep(0.0, 0.22, abs(edgeDist))) * (1.0 - uShatter * 0.45);
+      float edgeDist = cell.x - uShatter * 1.12;
+      shatterMask = smoothstep(-0.06, 0.08, edgeDist);
+      float seamLine = (1.0 - smoothstep(0.0, 0.09 + uShatter * 0.08, cell.y)) * smoothstep(0.0, 0.25, uShatter);
+      float frontierGlow = 1.0 - smoothstep(0.0, 0.20, abs(edgeDist));
+      crackGlow = clamp(max(frontierGlow, seamLine * 0.85) * (1.0 - uShatter * 0.42), 0.0, 1.0);
     }
 
-    // Compose dark-core + chromatic Fresnel rim + ripple + crack glow (strictly clamped <= 1.68, zero whiteout!)
+    // Compose dark-core + chromatic Fresnel rim + crisp ripple crest + crack glow (strictly <= 1.68)
     vec3 shellCol = mix(uCoreColor, uRimColor * 1.12, clamp(fresnel * 0.94 + pat * 0.36, 0.0, 1.0));
-    float ripMix = clamp(ripple * 0.88 + crackGlow * 0.72, 0.0, 1.0);
-    vec3 finalRgb = min(mix(shellCol, uRippleColor * 1.04, ripMix), vec3(1.68));
+    float ripMix = clamp(rippleCrest * 0.78 + crackGlow * 0.68, 0.0, 1.0);
+    vec3 finalRgb = min(
+      mix(shellCol, max(shellCol, uRippleColor * 1.06), ripMix) + uRippleColor * (rippleCrest * 0.16),
+      vec3(1.68)
+    );
 
-    float alpha = (0.14 + fresnel * 0.54 + pat * 0.20 + ripple * 0.34 + crackGlow * 0.26)
-      * uOpacity * shatterMask;
+    // Softly fade bottom lip (v < 0.06) seamlessly into the ground emitter conduit ring
+    float skirtFade = smoothstep(0.0, 0.06, vUv.y);
+    float alpha = (0.12 + fresnel * 0.54 + pat * 0.20 + rippleCrest * 0.42 + crackGlow * 0.28)
+      * uOpacity * shatterMask * skirtFade;
     alpha = clamp(alpha, 0.0, 0.82);
     if (alpha < 0.01) discard;
 
@@ -923,7 +886,7 @@ function evaluateShieldPhase(slot: GuardianShieldSlot): ShieldPhaseState {
 const SF_RIB_COUNT = 6;
 const SF_SOLAR_RIB_PIVOT_R = 0.96;
 const SF_SOLAR_RIB_PIVOT_Y = 1.00;
-const SF_SOLAR_PLATE_R = 1.22;
+const SF_SOLAR_PLATE_R = 1.23;
 const SF_FROST_RIB_PIVOT_R = 0.96;
 const SF_FROST_RIB_PIVOT_Y = 1.00;
 const SF_FROST_MEDALLION_R = 1.24;
@@ -1005,10 +968,10 @@ const SF_SOLAR_SEAM_RADII: readonly number[] = [
   0.008, 0.0085, 0.0085, 0.0085, 0.0085, 0.008, 0.0075, 0.0075, 0.007, 0.0065, 0.0055,
 ];
 
-// Grounded cathedral plinth foot loft rings (y = 0.02..0.18 at r = 1.03)
+// Grounded cathedral plinth foot loft rings (y = 0.015..0.18 at r = 1.03, seated flush on ground ring)
 const SF_SOLAR_PLINTH_RINGS: readonly LoftRing[] = [
-  { y: 0.020, rx: 0.058, rz: 0.038, frontCrest: 0.010, sideFlare: 0.12 },
-  { y: 0.052, rx: 0.052, rz: 0.035, frontCrest: 0.009, sideFlare: 0.10 },
+  { y: 0.015, rx: 0.058, rz: 0.038, frontCrest: 0.010, sideFlare: 0.12 },
+  { y: 0.050, rx: 0.052, rz: 0.035, frontCrest: 0.009, sideFlare: 0.10 },
   { y: 0.095, rx: 0.044, rz: 0.031, frontCrest: 0.007, sideFlare: 0.06 },
   { y: 0.140, rx: 0.038, rz: 0.028, frontCrest: 0.007 },
   { y: 0.180, rx: 0.028, rz: 0.022 },
@@ -1022,23 +985,25 @@ const SF_SOLAR_KEYSTONE_RINGS: readonly LoftRing[] = [
   { y: 1.980, rx: 0.008, rz: 0.008 },
 ];
 
-// Frost cryo-spire crown rib points (r, y, 0): mid-height y=0.25..1.65 strictly r=1.00..1.08
+// Frost cryo-spire crown rib points (r, y, 0): mid-height y=0.25..1.66 strictly r=1.028..1.051, smooth arch crown above y=1.66
 const SF_FROST_RIB_PTS: readonly [number, number, number][] = [
   [1.030, 0.12, 0],
   [1.036, 0.28, 0],
   [1.044, 0.52, 0],
   [1.051, 0.82, 0],
   [1.051, 1.08, 0],
-  [1.044, 1.38, 0],
-  [1.034, 1.58, 0],
-  [1.026, 1.66, 0],
-  [0.860, 1.78, 0],
-  [0.580, 1.89, 0],
-  [0.360, 1.95, 0],
+  [1.045, 1.36, 0],
+  [1.037, 1.54, 0],
+  [1.028, 1.66, 0],
+  [0.996, 1.72, 0],
+  [0.922, 1.78, 0],
+  [0.785, 1.84, 0],
+  [0.590, 1.90, 0],
+  [0.390, 1.95, 0],
   [0.240, 1.98, 0],
 ];
 const SF_FROST_RIB_RADII: readonly number[] = [
-  0.022, 0.021, 0.021, 0.021, 0.021, 0.020, 0.019, 0.018, 0.017, 0.014, 0.010, 0.004,
+  0.022, 0.021, 0.021, 0.021, 0.021, 0.020, 0.019, 0.0185, 0.0175, 0.0165, 0.015, 0.013, 0.0095, 0.004,
 ];
 
 // Outer jagged cryo-crown glacier barb sprouting above y = 1.65 on each frost rib
@@ -1056,20 +1021,22 @@ const SF_FROST_RIDGE_PTS: readonly [number, number, number][] = [
   [1.019, 0.48, 0],
   [1.025, 0.94, 0],
   [1.021, 1.38, 0],
-  [1.013, 1.65, 0],
-  [0.844, 1.77, 0],
-  [0.566, 1.88, 0],
-  [0.348, 1.94, 0],
+  [1.015, 1.66, 0],
+  [0.980, 1.72, 0],
+  [0.905, 1.78, 0],
+  [0.768, 1.84, 0],
+  [0.574, 1.89, 0],
+  [0.376, 1.94, 0],
   [0.245, 1.97, 0],
 ];
 const SF_FROST_RIDGE_RADII: readonly number[] = [
-  0.0075, 0.008, 0.008, 0.008, 0.0075, 0.007, 0.006, 0.005, 0.003,
+  0.0075, 0.008, 0.008, 0.008, 0.0075, 0.0072, 0.0068, 0.0062, 0.0055, 0.0045, 0.003,
 ];
 
-// Jagged glacial ice anchor claw loft rings (y = 0.02..0.22 at r = 1.03)
+// Jagged glacial ice anchor claw loft rings (y = 0.015..0.22 at r = 1.03, seated flush on ground ring)
 const SF_FROST_CLAW_RINGS: readonly LoftRing[] = [
-  { y: 0.020, rx: 0.052, rz: 0.032, frontCrest: 0.010, sideFlare: 0.16 },
-  { y: 0.068, rx: 0.046, rz: 0.030, zOff: 0.005, frontCrest: 0.010, sideFlare: 0.12 },
+  { y: 0.015, rx: 0.052, rz: 0.032, frontCrest: 0.010, sideFlare: 0.16 },
+  { y: 0.065, rx: 0.046, rz: 0.030, zOff: 0.005, frontCrest: 0.010, sideFlare: 0.12 },
   { y: 0.128, rx: 0.036, rz: 0.026, zOff: 0.003, frontCrest: 0.008 },
   { y: 0.184, rx: 0.028, rz: 0.020, frontCrest: 0.006 },
   { y: 0.220, rx: 0.016, rz: 0.014 },
@@ -1139,8 +1106,91 @@ function sfBuildRadialGroundRunesGeo(
 }
 
 /**
- * Builds a matched left+right pair of curved tapered glowing sun-ray wing fins
- * flanking a Solar sunburst crest plate, pre-shifted into the plate's local center-of-mass pivot.
+ * Builds a curved beveled polygon buckler / ward shield from a 2D (azimuth, y) perimeter contour
+ * with concentric sculpted front bevel ridges, a recessed inner face basin, and armored back shell.
+ * Pre-shifted by `-centerShiftX` so it rotates cleanly around its plate pivot.
+ */
+function buildCurvedBeveledBucklerGeo(
+  perimeter: readonly [number, number][],
+  arcRadius: number,
+  centerShiftX: number,
+  rings: readonly { readonly scale: number; readonly rOff: number; readonly spineBoost?: number }[],
+  frontCenterROff: number,
+  backCenterROff: number,
+  centerY: number,
+  shade: { baseHex: number; rimHex: number; metallicSpec?: number; aoStrength?: number },
+): THREE.BufferGeometry {
+  const n = perimeter.length;
+  const pos: number[] = [];
+  const idx: number[] = [];
+
+  // Push each concentric contour ring mapped onto cylinder `arcRadius + rOff`
+  for (let ri = 0; ri < rings.length; ri++) {
+    const ring = rings[ri];
+    const spineBoost = ring.spineBoost ?? 0;
+    for (let i = 0; i < n; i++) {
+      const a = perimeter[i][0] * ring.scale;
+      const y = centerY + (perimeter[i][1] - centerY) * ring.scale;
+      const spine = spineBoost * Math.max(0, 1 - Math.abs(perimeter[i][0]) * 5.0);
+      const r = arcRadius + ring.rOff + spine;
+      pos.push(Math.cos(a) * r - centerShiftX, y, Math.sin(a) * r);
+    }
+  }
+
+  const frontCenterIdx = pos.length / 3;
+  pos.push(arcRadius + frontCenterROff - centerShiftX, centerY, 0);
+  const backCenterIdx = pos.length / 3;
+  pos.push(arcRadius + backCenterROff - centerShiftX, centerY, 0);
+
+  // Front center fan -> ring 0
+  for (let i = 0; i < n; i++) {
+    const next = (i + 1) % n;
+    idx.push(frontCenterIdx, i, next);
+  }
+  // Connect concentric rings 0 -> rings.length - 1
+  for (let ri = 0; ri < rings.length - 1; ri++) {
+    const rowA = ri * n;
+    const rowB = (ri + 1) * n;
+    for (let i = 0; i < n; i++) {
+      const next = (i + 1) % n;
+      idx.push(rowA + i, rowB + i, rowA + next, rowA + next, rowB + i, rowB + next);
+    }
+  }
+  // Last ring -> back center fan
+  const lastRow = (rings.length - 1) * n;
+  for (let i = 0; i < n; i++) {
+    const next = (i + 1) % n;
+    idx.push(backCenterIdx, lastRow + next, lastRow + i);
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(idx);
+  const geo = indexed.toNonIndexed();
+  indexed.dispose();
+  geo.computeVertexNormals();
+  return bakeShieldSculptedGeo(geo, shade.baseHex, shade.rimHex, {
+    aoStrength: shade.aoStrength ?? 0.26,
+    metallicSpec: shade.metallicSpec ?? 0.46,
+  });
+}
+
+// Heraldic octagonal kite-buckler silhouette (azimuth, y) for Solar Aegis orbiting ward plates
+const SF_SOLAR_KITE_PERIM: readonly [number, number][] = [
+  [-0.072, 0.242],
+  [0.072, 0.242],
+  [0.172, 0.142],
+  [0.144, -0.075],
+  [0.044, -0.232],
+  [0.000, -0.272],
+  [-0.044, -0.232],
+  [-0.144, -0.075],
+  [-0.172, 0.142],
+];
+
+/**
+ * Builds a matched left+right pair of sculpted beveled bronze-gold shoulder wing-flanges
+ * flanking a Solar octagonal kite buckler, shaded with `bakeShieldSculptedGeo` (zero flat unshaded triangles).
  */
 function sfBuildSunRayFinsGeo(
   arcRadius: number,
@@ -1149,6 +1199,7 @@ function sfBuildSunRayFinsGeo(
   halfHeight: number,
   radialThick: number,
   centerShiftX: number,
+  shade?: { baseHex: number; rimHex: number; metallicSpec?: number; aoStrength?: number },
 ): THREE.BufferGeometry {
   const pos: number[] = [];
   const idx: number[] = [];
@@ -1160,18 +1211,19 @@ function sfBuildSunRayFinsGeo(
       const u = i / segs;
       const a = side * (flankStartAngle + u * finArcLen);
       const env = Math.pow(1 - u, 0.72);
-      const hh = Math.max(0.008, halfHeight * env);
-      const th = Math.max(0.005, radialThick * (0.35 + 0.65 * Math.sin(u * Math.PI * 0.85)));
-      const rMid = arcRadius + 0.020 * (1 - u * 0.45);
+      const yLift = 0.045 + u * 0.055;
+      const hh = Math.max(0.010, halfHeight * env);
+      const th = Math.max(0.006, radialThick * (0.40 + 0.60 * Math.sin(u * Math.PI * 0.85)));
+      const rMid = arcRadius + 0.016 * (1 - u * 0.40);
       const ca = Math.cos(a);
       const sa = Math.sin(a);
 
-      // 4-point beveled diamond cross-section swept along each flanking sun-ray fin
+      // 4-point beveled diamond cross-section swept along each flanking bronze-gold wing flange
       pos.push(
-        ca * rMid - centerShiftX, hh, sa * rMid,
-        ca * (rMid + th) - centerShiftX, 0, sa * (rMid + th),
-        ca * rMid - centerShiftX, -hh, sa * rMid,
-        ca * (rMid - th * 0.55) - centerShiftX, 0, sa * (rMid - th * 0.55),
+        ca * rMid - centerShiftX, yLift + hh, sa * rMid,
+        ca * (rMid + th) - centerShiftX, yLift, sa * (rMid + th),
+        ca * rMid - centerShiftX, yLift - hh * 0.85, sa * rMid,
+        ca * (rMid - th * 0.55) - centerShiftX, yLift, sa * (rMid - th * 0.55),
       );
     }
 
@@ -1205,6 +1257,12 @@ function sfBuildSunRayFinsGeo(
   const geo = indexed.toNonIndexed();
   indexed.dispose();
   geo.computeVertexNormals();
+  if (shade) {
+    return bakeShieldSculptedGeo(geo, shade.baseHex, shade.rimHex, {
+      aoStrength: shade.aoStrength ?? 0.24,
+      metallicSpec: shade.metallicSpec ?? 0.48,
+    });
+  }
   return geo;
 }
 
@@ -1215,7 +1273,7 @@ function sfBuildSunRayFinsGeo(
 function buildSolarAegisSlot(ctx: GuardianShieldBuildCtx): void {
   // 1. Ground Layer (y = 0.008..0.024, r = 0.78..1.04)
   const anchorRingGeo = ctx.trackGeo(
-    buildShieldRingXZGeo(0.88, 1.04, 0.008, 0.010, 8, {
+    buildShieldRingXZGeo(0.88, 1.04, 0.008, 0.012, 8, {
       shade: { baseHex: 0x5c390e, rimHex: 0xd99e32, metallicSpec: 0.42, aoStrength: 0.24 },
     }),
   );
@@ -1235,9 +1293,9 @@ function buildSolarAegisSlot(ctx: GuardianShieldBuildCtx): void {
   ctx.groundLayer.add(groundSigilPivot);
   ctx.parts.sfSolarGroundRing = groundSigilPivot;
 
-  // 2. Membrane Layer (r <= 0.88, y = 0.08..1.82)
+  // 2. Membrane Layer (grounded bell-dome seated into emitter ring, r <= 0.87, y = 0.024..1.82)
   const domeGeo = ctx.trackGeo(
-    buildShieldDomeGeo(0.88, 0.08, 1.82, 24, 14, { equatorPinch: 0.92 }),
+    buildShieldDomeGeo(0.87, 0.024, 1.82, 24, 14, { equatorPinch: 0.92 }),
   );
   const domeMesh = new THREE.Mesh(domeGeo, ctx.membraneMat);
   domeMesh.name = 'sf_solar_membrane_dome';
@@ -1348,32 +1406,63 @@ function buildSolarAegisSlot(ctx: GuardianShieldBuildCtx): void {
   ctx.cageLayer.add(apexPivot);
   ctx.parts.sfSolarApex = apexPivot;
 
-  // 4. Orbit Layer (r = 1.21..1.30, y = 0.73..1.37; air-gap >= 0.13 outside cage)
+  // 4. Orbit Layer (r = 1.204..1.280, y = 0.70..1.38; air-gap >= 0.12 outside cage)
+  //    Beveled octagonal bronze-and-gold kite bucklers with recessed dark-bronze center medallions
   const orbitGroup = new THREE.Group();
   orbitGroup.name = 'sf_solar_orbit_group';
   ctx.orbitLayer.add(orbitGroup);
   ctx.parts.sfSolarOrbitGroup = orbitGroup;
 
   const plateGeo = ctx.trackGeo(
-    buildShieldPlateGeo(0.42, SF_SOLAR_PLATE_R, 0.24, 0.036, 8, {
-      taperEnds: 0.56,
-      crestFlare: 0.032,
-      shade: { baseHex: 0x9c681c, rimHex: 0xe0aa3c, metallicSpec: 0.46, aoStrength: 0.22 },
-    }),
+    buildCurvedBeveledBucklerGeo(
+      SF_SOLAR_KITE_PERIM,
+      SF_SOLAR_PLATE_R,
+      SF_SOLAR_PLATE_R,
+      [
+        { scale: 0.56, rOff: 0.016 },
+        { scale: 0.80, rOff: 0.044, spineBoost: 0.008 },
+        { scale: 1.00, rOff: 0.008 },
+        { scale: 0.84, rOff: -0.020 },
+      ],
+      0.014,
+      -0.024,
+      0.0,
+      { baseHex: 0x865416, rimHex: 0xe6b244, metallicSpec: 0.48, aoStrength: 0.28 },
+    ),
   );
-  plateGeo.translate(-SF_SOLAR_PLATE_R, 0, 0);
 
+  // Recessed dark-bronze center medallion seated cleanly inside the buckler basin
   const backingGeo = ctx.trackGeo(
-    buildShieldPlateGeo(0.36, 1.212, 0.19, 0.014, 6, {
-      taperEnds: 0.54,
-      crestFlare: 0.024,
+    buildCurvedBeveledBucklerGeo(
+      SF_SOLAR_KITE_PERIM,
+      SF_SOLAR_PLATE_R,
+      SF_SOLAR_PLATE_R,
+      [
+        { scale: 0.28, rOff: 0.032 },
+        { scale: 0.54, rOff: 0.020 },
+        { scale: 0.52, rOff: 0.014 },
+      ],
+      0.036,
+      0.012,
+      0.01,
+      { baseHex: 0x2e1a08, rimHex: 0x8c581c, metallicSpec: 0.36, aoStrength: 0.34 },
+    ),
+  );
+
+  // Shaded beveled bronze-gold shoulder wing-flanges (zero unshaded flat yellow triangles!)
+  const finsGeo = ctx.trackGeo(
+    sfBuildSunRayFinsGeo(1.236, 0.165, 0.095, 0.112, 0.024, SF_SOLAR_PLATE_R, {
+      baseHex: 0x9c681c,
+      rimHex: 0xe8b648,
+      metallicSpec: 0.50,
+      aoStrength: 0.24,
     }),
   );
-  backingGeo.translate(-SF_SOLAR_PLATE_R, 0, 0);
 
-  const finsGeo = ctx.trackGeo(
-    sfBuildSunRayFinsGeo(1.242, 0.175, 0.115, 0.135, 0.032, SF_SOLAR_PLATE_R),
-  );
+  // Subtle glowing amber-gold solar crest boss nestled in the dark-bronze center medallion
+  const emblemGeo = ctx.trackGeo(buildShieldMedallionGeo(0.062, 0.026, 8, 0.008));
+  emblemGeo.rotateY(Math.PI * 0.5);
+  emblemGeo.translate(0.039, 0.012, 0);
 
   const platePivots: THREE.Object3D[] = [];
   for (let i = 0; i < SF_RIB_COUNT; i++) {
@@ -1390,12 +1479,14 @@ function buildSolarAegisSlot(ctx: GuardianShieldBuildCtx): void {
 
     const plateMesh = new THREE.Mesh(plateGeo, ctx.shadedMat);
     plateMesh.name = `sf_solar_plate_${i}`;
-    const backingMesh = new THREE.Mesh(backingGeo, ctx.darkCoreMat);
-    backingMesh.name = `sf_solar_plate_backing_${i}`;
-    const finsMesh = new THREE.Mesh(finsGeo, ctx.primaryMat);
+    const backingMesh = new THREE.Mesh(backingGeo, ctx.shadedMat);
+    backingMesh.name = `sf_solar_plate_medallion_${i}`;
+    const finsMesh = new THREE.Mesh(finsGeo, ctx.shadedMat);
     finsMesh.name = `sf_solar_plate_fins_${i}`;
+    const emblemMesh = new THREE.Mesh(emblemGeo, ctx.secondaryMat);
+    emblemMesh.name = `sf_solar_plate_emblem_${i}`;
 
-    platePivot.add(plateMesh, backingMesh, finsMesh);
+    platePivot.add(plateMesh, backingMesh, finsMesh, emblemMesh);
     orbitGroup.add(platePivot);
     platePivots.push(platePivot);
   }
@@ -1451,9 +1542,13 @@ function animateSolarAegis(slot: GuardianShieldSlot, ph: ShieldPhaseState, t: nu
       const sa = SF_SIX_SIN[i];
 
       if (isDeploy) {
-        const lift = clamp(dep, 0.15, 1.12);
+        const lift = clamp(dep, 0.15, 1.08);
         const rCur = lerp(0.86, SF_SOLAR_RIB_PIVOT_R, clamp(dep, 0, 1.06));
-        rib.position.set(ca * rCur, SF_SOLAR_RIB_PIVOT_Y - (1 - clamp(dep, 0, 1.04)) * 0.24, sa * rCur);
+        // Keep rib bottom seated above plinth during easeOutBack overshoot (minY strictly >= 0.05)
+        const yCur = lift > 1.0
+          ? SF_SOLAR_RIB_PIVOT_Y + (lift - 1.0) * 0.94
+          : SF_SOLAR_RIB_PIVOT_Y - (1 - clamp(dep, 0, 1.0)) * 0.22;
+        rib.position.set(ca * rCur, yCur, sa * rCur);
         rib.rotation.set(0, -az, 0);
         rib.scale.set(1, lift, 1);
       } else if (isShatter) {
@@ -1585,10 +1680,10 @@ function buildFrostBastionSlot(ctx: GuardianShieldBuildCtx): void {
   ctx.groundLayer.add(groundRunePivot);
   ctx.parts.sfFrostGroundRune = groundRunePivot;
 
-  // 2. Membrane Layer (faceted hexagonal crystal prism dome, r <= 0.915, y = 0.08..1.82)
+  // 2. Membrane Layer (grounded faceted hexagonal crystal bell-prism dome, r <= 0.885, y = 0.024..1.82)
   const prismDomeGeo = ctx.trackGeo(
-    buildShieldDomeGeo(0.88, 0.08, 1.82, 12, 10, {
-      facetPinch: 0.04,
+    buildShieldDomeGeo(0.855, 0.024, 1.82, 12, 10, {
+      facetPinch: 0.035,
       equatorPinch: 0.88,
       flatFaceted: true,
     }),
@@ -1597,7 +1692,7 @@ function buildFrostBastionSlot(ctx: GuardianShieldBuildCtx): void {
   prismDomeMesh.name = 'sf_frost_membrane_prism';
   ctx.membraneLayer.add(prismDomeMesh);
 
-  // 3. Cage Layer (mid-height r = 1.00..1.08, air-gap >= 0.09 outside Frost membrane)
+  // 3. Cage Layer (mid-height r = 1.00..1.08, air-gap >= 0.11 outside Frost membrane)
   const cryoRibGeo = ctx.trackGeo(
     buildShieldArchTubeGeo(SF_FROST_RIB_PTS, SF_FROST_RIB_RADII, 5, {
       bevelAspect: 1.10,
@@ -1621,6 +1716,7 @@ function buildFrostBastionSlot(ctx: GuardianShieldBuildCtx): void {
   );
   cryoRidgeGeo.translate(-SF_FROST_RIB_PIVOT_R, -SF_FROST_RIB_PIVOT_Y, 0);
 
+  // Grounded glacial anchor claw seated directly on cageLayer (flush with ground ring at y = 0.015)
   const clawGeo = ctx.trackGeo(
     buildShieldLoftGeo(SF_FROST_CLAW_RINGS, 5, 0x1a466e, 0x76d0f4, {
       aoStrength: 0.26,
@@ -1628,13 +1724,19 @@ function buildFrostBastionSlot(ctx: GuardianShieldBuildCtx): void {
     }),
   );
   clawGeo.rotateY(Math.PI * 0.5);
-  clawGeo.translate(1.03 - SF_FROST_RIB_PIVOT_R, -SF_FROST_RIB_PIVOT_Y, 0);
 
   const frostRibPivots: THREE.Object3D[] = [];
   for (let i = 0; i < SF_RIB_COUNT; i++) {
     const az = SF_SIX_AZ[i];
     const ca = SF_SIX_COS[i];
     const sa = SF_SIX_SIN[i];
+
+    // Anchored directly on cageLayer like sf_solar_plinth_0..5 so easeOutBack overshoot never dips below ground!
+    const clawMesh = new THREE.Mesh(clawGeo, ctx.shadedMat);
+    clawMesh.name = `sf_frost_claw_${i}`;
+    clawMesh.position.set(ca * 1.03, 0, sa * 1.03);
+    clawMesh.rotation.y = -az;
+    ctx.cageLayer.add(clawMesh);
 
     const ribPivot = new THREE.Group();
     ribPivot.name = `sf_frost_rib_pivot_${i}`;
@@ -1648,10 +1750,8 @@ function buildFrostBastionSlot(ctx: GuardianShieldBuildCtx): void {
     barbMesh.name = `sf_frost_crown_barb_${i}`;
     const ridgeMesh = new THREE.Mesh(cryoRidgeGeo, ctx.primaryMat);
     ridgeMesh.name = `sf_frost_inner_ridge_${i}`;
-    const clawMesh = new THREE.Mesh(clawGeo, ctx.shadedMat);
-    clawMesh.name = `sf_frost_claw_${i}`;
 
-    ribPivot.add(ribMesh, barbMesh, ridgeMesh, clawMesh);
+    ribPivot.add(ribMesh, barbMesh, ridgeMesh);
     ctx.cageLayer.add(ribPivot);
     frostRibPivots.push(ribPivot);
   }
@@ -1807,10 +1907,14 @@ function animateFrostBastion(slot: GuardianShieldSlot, ph: ShieldPhaseState, t: 
         const lockTwist = (1 - dep) * 0.42;
         const azCur = az + lockTwist;
         const rCur = lerp(0.84, SF_FROST_RIB_PIVOT_R, clamp(dep, 0, 1.08));
-        const yCur = SF_FROST_RIB_PIVOT_Y - (1 - clamp(dep, 0, 1.06)) * 0.26;
+        const sCur = clamp(lerp(0.44, 1.0, dep), 0.40, 1.08);
+        // Lift pivot cleanly on overshoot so cryo-spire ribs stay seated above grounded claws (minY >= 0.06)
+        const yCur = sCur > 1.0
+          ? SF_FROST_RIB_PIVOT_Y + (sCur - 1.0) * 0.94
+          : SF_FROST_RIB_PIVOT_Y - (1 - clamp(dep, 0, 1.0)) * 0.24;
         rib.position.set(Math.cos(azCur) * rCur, yCur, Math.sin(azCur) * rCur);
         rib.rotation.set(0, -azCur, 0);
-        rib.scale.setScalar(clamp(lerp(0.44, 1.0, dep), 0.40, 1.08));
+        rib.scale.setScalar(sCur);
       } else if (isShatter) {
         const burstR = SF_FROST_RIB_PIVOT_R + shExp * (0.54 + (i % 2) * 0.16);
         const yCur = Math.max(0.40, SF_FROST_RIB_PIVOT_Y + 0.12 * Math.sin(sh * Math.PI) - sh * sh * 0.22);
@@ -1993,7 +2097,11 @@ const SN_VOID_CHEVRON_CFGS: readonly SnOrbitItemCfg[] = Array.from({ length: 8 }
   };
 });
 
-/** Generates a sculpted meridian arch polyline rising from grounded footing to apex crown. */
+/**
+ * Generates a concentric sculpted meridian arch polyline rising from grounded footing (`yBase`)
+ * along a clean outer barrel (`r ∈ [1.02..1.06]` across `y ∈ [yBase, 1.66]`, keeping `>= +0.12`
+ * radial air-gap outside the Fresnel membrane) and curving smoothly into the apex crown (`yApex`).
+ */
 function snBuildMeridianArchPoints(
   rBase: number,
   rEquator: number,
@@ -2004,20 +2112,26 @@ function snBuildMeridianArchPoints(
   twistSpan = 0,
 ): [number, number, number][] {
   const pts: [number, number, number][] = [];
+  const yShoulder = 1.66;
+  const rShoulder = lerp(rBase, rEquator, 0.25);
+  const splitU = 0.68;
+
   for (let i = 0; i <= segs; i++) {
     const u = i / segs;
     let r: number;
     let y: number;
-    if (u <= 0.5) {
-      const t = u * 2;
-      const bell = Math.sin(t * Math.PI * 0.5);
-      r = lerp(rBase, rEquator, bell);
-      y = lerp(yBase, 1.08, t);
+    if (u <= splitU) {
+      const t = u / splitU;
+      const baseLine = lerp(rBase, rShoulder, t);
+      const barrelBulge = Math.sin(t * Math.PI);
+      r = baseLine + (rEquator - baseLine) * barrelBulge;
+      y = lerp(yBase, yShoulder, t);
     } else {
-      const t = (u - 0.5) * 2;
-      const a = t * Math.PI * 0.5;
-      r = lerp(rApex, rEquator, Math.pow(Math.cos(a), 0.68));
-      y = lerp(1.08, yApex, Math.sin(a));
+      const s = (u - splitU) / (1 - splitU);
+      // Smooth vertical-tangent shoulder arch into horizontal-tangent apex crown (zero kink!)
+      const radEase = s * s * (2.2 - 1.2 * s);
+      r = lerp(rShoulder, rApex, radEase);
+      y = lerp(yShoulder, yApex, Math.sin(s * Math.PI * 0.5));
     }
     const twist = twistSpan * Math.sin(u * Math.PI);
     pts.push([Math.cos(twist) * r, y, Math.sin(twist) * r]);
@@ -2048,41 +2162,77 @@ function snBuildPlasmaArcPoints(
   return pts;
 }
 
-/** Generates a curved diagonal capacitor brace rib hugging the shell at r = 1.032. */
+/**
+ * Generates a full-height structural diagonal capacitor brace rib anchored at the ground ring
+ * (`y = 0.04`), passing cleanly through the equatorial gimbal ring (`y = 1.00`) and curving over
+ * the upper shoulder (`y = 1.66`) directly into the apex conductor crown (`y = 1.90, r = 0.11`).
+ * Zero strut ends terminate in empty mid-air and mid-body radius stays strictly concentric.
+ */
 function snBuildDiagonalBracePoints(
-  rMid: number,
-  yMin: number,
-  yMax: number,
+  rBase: number,
+  rEquator: number,
+  yBase: number,
+  yApex: number,
+  rApex: number,
   arcHalf: number,
   segs: number,
 ): [number, number, number][] {
   const pts: [number, number, number][] = [];
+  const yShoulder = 1.66;
+  const rShoulder = lerp(rBase, rEquator, 0.22);
+  const splitU = 0.72;
+
   for (let i = 0; i <= segs; i++) {
     const u = i / segs;
-    const a = lerp(-arcHalf, arcHalf, u);
-    const y = lerp(yMin, yMax, u);
-    const belly = 1 - Math.abs(u - 0.5) * 0.016;
-    const r = rMid * belly;
+    let r: number;
+    let y: number;
+    let a: number;
+    if (u <= splitU) {
+      const t = u / splitU;
+      const baseLine = lerp(rBase, rShoulder, t);
+      r = baseLine + (rEquator - baseLine) * Math.sin(t * Math.PI);
+      y = lerp(yBase, yShoulder, t);
+      // Passes through azimuth 0 right at the equatorial gimbal ring (y = 1.00, t ≈ 0.59)
+      a = lerp(-arcHalf, arcHalf * 0.68, t);
+    } else {
+      const s = (u - splitU) / (1 - splitU);
+      const radEase = s * s * (2.2 - 1.2 * s);
+      r = lerp(rShoulder, rApex, radEase);
+      y = lerp(yShoulder, yApex, Math.sin(s * Math.PI * 0.5));
+      a = lerp(arcHalf * 0.68, arcHalf * 0.35, s);
+    }
     pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
   }
   return pts;
 }
 
-/** Generates a curved gilt trim rail hugging the upper or lower beveled contour of an eclipse plate. */
-function snBuildPlateTrimPoints(
-  arcSpan: number,
+// Razor-faceted gothic obsidian-and-amethyst crescent-crest ward shield perimeter (azimuth, y)
+const SN_GOTHIC_SHIELD_PERIM: readonly [number, number][] = [
+  [0.000, 0.172],
+  [0.095, 0.224],
+  [0.186, 0.302],
+  [0.236, 0.162],
+  [0.174, -0.048],
+  [0.118, -0.188],
+  [0.000, -0.320],
+  [-0.118, -0.188],
+  [-0.174, -0.048],
+  [-0.236, 0.162],
+  [-0.186, 0.302],
+  [-0.095, 0.224],
+];
+
+/** Generates a curved gilt trim rail hugging the horned gothic crown or lower lancet V-keel of an eclipse plate. */
+function snBuildGothicTrimPoints(
+  profile: readonly [number, number][],
   arcRadius: number,
-  halfHeight: number,
-  signY: number,
-  segs: number,
+  rOff: number,
 ): [number, number, number][] {
   const pts: [number, number, number][] = [];
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs;
-    const a = (u - 0.5) * arcSpan;
-    const env = Math.sin(u * Math.PI);
-    const y = 1.0 + signY * halfHeight * lerp(0.42, 0.96, Math.pow(env, 0.55));
-    const r = arcRadius + 0.032 * env + 0.014;
+  for (let i = 0; i < profile.length; i++) {
+    const a = profile[i][0];
+    const y = 1.0 + profile[i][1];
+    const r = arcRadius + rOff;
     pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
   }
   return pts;
@@ -2124,9 +2274,9 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
   conduitRing.name = 'sn_storm_conduit_ring';
   ctx.groundLayer.add(conduitRing);
 
-  // 2. Membrane Layer: Smooth oblate ionized containment dome (r <= 0.88, y = 0.08..1.82)
+  // 2. Membrane Layer: Grounded ionized bell-dome seated into ground conduit ring (r <= 0.87, y = 0.024..1.82)
   const domeGeo = ctx.trackGeo(
-    buildShieldDomeGeo(0.88, 0.08, 1.82, 24, 14, { equatorPinch: 0.96 }),
+    buildShieldDomeGeo(0.87, 0.024, 1.82, 24, 14, { equatorPinch: 0.94 }),
   );
   const domeMesh = new THREE.Mesh(domeGeo, ctx.membraneMat);
   domeMesh.name = 'sn_storm_membrane';
@@ -2134,8 +2284,9 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
   ctx.parts.snStormMembrane = domeMesh;
 
   // 3. Cage Layer: Twin-gimbal lightning lattice (4 meridian quadrants = 2 orthogonal full arches)
-  const archPts = snBuildMeridianArchPoints(1.025, 1.042, 0.05, 1.94, 0.04, 14, 0);
-  const archRadii = archPts.map((_, idx) => lerp(0.025, 0.019, idx / (archPts.length - 1)));
+  //    Strictly concentric r ∈ [1.01, 1.09] across y ∈ [0.25, 1.65] (air-gap >= +0.13 outside membrane)
+  const archPts = snBuildMeridianArchPoints(1.036, 1.052, 0.04, 1.94, 0.06, 18, 0);
+  const archRadii = archPts.map((_, idx) => lerp(0.024, 0.018, idx / (archPts.length - 1)));
   const archGeo = ctx.trackGeo(
     buildShieldArchTubeGeo(archPts, archRadii, 6, {
       bevelAspect: 1.12,
@@ -2143,38 +2294,45 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
     }),
   );
 
-  const wirePts = snBuildMeridianArchPoints(1.008, 1.014, 0.14, 1.87, 0.05, 12, 0);
+  const wirePts = snBuildMeridianArchPoints(1.020, 1.028, 0.14, 1.88, 0.06, 16, 0);
   const wireGeo = ctx.trackGeo(buildShieldArchTubeGeo(wirePts, 0.0068, 4, { bevelAspect: 1.0 }));
 
   const footingRings: readonly LoftRing[] = [
-    { y: 0.02, rx: 0.052, rz: 0.068, sideFlare: 0.12 },
-    { y: 0.055, rx: 0.044, rz: 0.056 },
+    { y: 0.015, rx: 0.052, rz: 0.068, sideFlare: 0.12 },
+    { y: 0.052, rx: 0.044, rz: 0.056 },
     { y: 0.095, rx: 0.032, rz: 0.040 },
     { y: 0.115, rx: 0.024, rz: 0.030 },
   ];
   const footingGeo = ctx.trackGeo(
     buildShieldLoftGeo(footingRings, 6, 0x324056, 0x76b8ec, { metallicSpec: 0.42 }),
   );
-  footingGeo.translate(1.025, 0, 0);
+  footingGeo.translate(1.036, 0, 0);
 
   const stormArches: THREE.Object3D[] = [];
   for (let i = 0; i < SN_CARDINAL_ANGLES.length; i++) {
     const a = SN_CARDINAL_ANGLES[i];
+
+    // Anchor footing directly on cageLayer flush with ground ring so shatter rotation never dips below y = 0.015
+    const footingMesh = new THREE.Mesh(footingGeo, ctx.shadedMat);
+    footingMesh.name = `sn_storm_arch_footing_${i}`;
+    footingMesh.rotation.y = -a;
+    ctx.cageLayer.add(footingMesh);
+
     const pivot = new THREE.Group();
     pivot.name = `sn_storm_arch_${i}`;
     pivot.rotation.order = 'YXZ';
     pivot.rotation.y = -a;
-    pivot.add(
-      new THREE.Mesh(archGeo, ctx.shadedMat),
-      new THREE.Mesh(wireGeo, ctx.primaryMat),
-      new THREE.Mesh(footingGeo, ctx.shadedMat),
-    );
+    const archMesh = new THREE.Mesh(archGeo, ctx.shadedMat);
+    archMesh.name = `sn_storm_arch_rib_${i}`;
+    const wireMesh = new THREE.Mesh(wireGeo, ctx.primaryMat);
+    wireMesh.name = `sn_storm_arch_wire_${i}`;
+    pivot.add(archMesh, wireMesh);
     ctx.cageLayer.add(pivot);
     stormArches.push(pivot);
   }
   ctx.partLists.snStormArches = stormArches;
 
-  // Equatorial beveled bronze collector ring (r = 1.02..1.07, y = 0.96..1.04)
+  // Equatorial beveled bronze collector ring (r = 1.01..1.072, y = 0.96..1.04)
   const eqPivot = new THREE.Group();
   eqPivot.name = 'sn_storm_eq_ring';
   eqPivot.position.set(0, 1.0, 0);
@@ -2183,30 +2341,50 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
       shade: { baseHex: 0x7c5c28, rimHex: 0xd8a846, metallicSpec: 0.46, aoStrength: 0.24 },
     }),
   );
-  const eqSeamGeo = ctx.trackGeo(buildShieldRingXZGeo(1.004, 1.022, -0.012, 0.024, 24));
-  eqPivot.add(
-    new THREE.Mesh(eqRingGeo, ctx.shadedMat),
-    new THREE.Mesh(eqSeamGeo, ctx.secondaryMat),
-  );
+  const eqSeamGeo = ctx.trackGeo(buildShieldRingXZGeo(1.008, 1.024, -0.012, 0.024, 24));
+  const eqRingMesh = new THREE.Mesh(eqRingGeo, ctx.shadedMat);
+  eqRingMesh.name = 'sn_storm_eq_ring_body';
+  const eqSeamMesh = new THREE.Mesh(eqSeamGeo, ctx.secondaryMat);
+  eqSeamMesh.name = 'sn_storm_eq_ring_seam';
+  eqPivot.add(eqRingMesh, eqSeamMesh);
   ctx.cageLayer.add(eqPivot);
   ctx.parts.snStormEqRing = eqPivot;
 
-  // 4 angled capacitor brace ribs at r = 1.032 (diagonal azimuths)
-  const bracePts = snBuildDiagonalBracePoints(1.032, 0.46, 1.54, 0.32, 10);
+  // 4 Full-Height Diagonal Capacitor Brace Ribs anchored from ground ring (y=0.04) -> equatorial ring -> apex crown
+  const braceArcHalf = 0.34;
+  const bracePts = snBuildDiagonalBracePoints(1.036, 1.050, 0.04, 1.90, 0.11, braceArcHalf, 16);
   const braceGeo = ctx.trackGeo(
-    buildShieldArchTubeGeo(bracePts, 0.016, 6, {
+    buildShieldArchTubeGeo(bracePts, 0.015, 6, {
       bevelAspect: 1.08,
       shade: { baseHex: 0x3a4860, rimHex: 0x8cc8f2, metallicSpec: 0.40 },
     }),
   );
+  const braceFootRings: readonly LoftRing[] = [
+    { y: 0.015, rx: 0.036, rz: 0.046 },
+    { y: 0.050, rx: 0.028, rz: 0.036 },
+    { y: 0.085, rx: 0.018, rz: 0.022 },
+  ];
+  const braceFootGeo = ctx.trackGeo(
+    buildShieldLoftGeo(braceFootRings, 6, 0x324056, 0x76b8ec, { metallicSpec: 0.40 }),
+  );
+  braceFootGeo.translate(Math.cos(-braceArcHalf) * 1.036, 0, Math.sin(-braceArcHalf) * 1.036);
+
   const stormBraces: THREE.Object3D[] = [];
   for (let i = 0; i < SN_DIAGONAL_ANGLES.length; i++) {
     const a = SN_DIAGONAL_ANGLES[i];
+
+    const braceFootMesh = new THREE.Mesh(braceFootGeo, ctx.shadedMat);
+    braceFootMesh.name = `sn_storm_brace_footing_${i}`;
+    braceFootMesh.rotation.y = -a;
+    ctx.cageLayer.add(braceFootMesh);
+
     const pivot = new THREE.Group();
     pivot.name = `sn_storm_brace_${i}`;
     pivot.rotation.order = 'YXZ';
     pivot.rotation.y = -a;
-    pivot.add(new THREE.Mesh(braceGeo, ctx.shadedMat));
+    const braceMesh = new THREE.Mesh(braceGeo, ctx.shadedMat);
+    braceMesh.name = `sn_storm_brace_rib_${i}`;
+    pivot.add(braceMesh);
     ctx.cageLayer.add(pivot);
     stormBraces.push(pivot);
   }
@@ -2246,10 +2424,11 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
     pivot.rotation.order = 'YXZ';
     pivot.position.set(cfg.cos * cfg.r, cfg.y, cfg.sin * cfg.r);
     pivot.rotation.y = -cfg.angle;
-    pivot.add(
-      new THREE.Mesh(coilGeo, ctx.shadedMat),
-      new THREE.Mesh(capGeo, ctx.primaryMat),
-    );
+    const coilMesh = new THREE.Mesh(coilGeo, ctx.shadedMat);
+    coilMesh.name = `sn_storm_node_coil_${i}`;
+    const capMesh = new THREE.Mesh(capGeo, ctx.primaryMat);
+    capMesh.name = `sn_storm_node_cap_${i}`;
+    pivot.add(coilMesh, capMesh);
     ctx.cageLayer.add(pivot);
     stormNodes.push(pivot);
   }
@@ -2289,15 +2468,16 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
   );
   hornGeo.translate(0, -1.93, 0);
 
+  const crownMesh = new THREE.Mesh(crownGeo, ctx.shadedMat);
+  crownMesh.name = 'sn_storm_apex_crown';
+  const apexTipMesh = new THREE.Mesh(apexTipGeo, ctx.primaryMat);
+  apexTipMesh.name = 'sn_storm_apex_tip';
   const hornRight = new THREE.Mesh(hornGeo, ctx.secondaryMat);
+  hornRight.name = 'sn_storm_apex_horn_right';
   const hornLeft = new THREE.Mesh(hornGeo, ctx.secondaryMat);
+  hornLeft.name = 'sn_storm_apex_horn_left';
   hornLeft.rotation.y = Math.PI;
-  apexPivot.add(
-    new THREE.Mesh(crownGeo, ctx.shadedMat),
-    new THREE.Mesh(apexTipGeo, ctx.primaryMat),
-    hornRight,
-    hornLeft,
-  );
+  apexPivot.add(crownMesh, apexTipMesh, hornRight, hornLeft);
   ctx.cageLayer.add(apexPivot);
   ctx.parts.snStormApex = apexPivot;
 
@@ -2309,8 +2489,10 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
   ring0Geo.translate(0, -1.0, 0);
   const ring0Pivot = new THREE.Group();
   ring0Pivot.name = 'sn_storm_plasma_ring_0';
-  ring0Pivot.position.set(0, 1.0, 0);
-  ring0Pivot.add(new THREE.Mesh(ring0Geo, ctx.primaryMat));
+  ring0Pivot.position.set(0, 1.06, 0);
+  const ring0Mesh = new THREE.Mesh(ring0Geo, ctx.primaryMat);
+  ring0Mesh.name = 'sn_storm_plasma_ring_mesh_0';
+  ring0Pivot.add(ring0Mesh);
 
   const ring1Pts = snBuildPlasmaArcPoints(1.254, 0.034, -20 * (Math.PI / 180), 0.032, 36, 2.3);
   const ring1Geo = ctx.trackGeo(
@@ -2319,8 +2501,10 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
   ring1Geo.translate(0, -1.0, 0);
   const ring1Pivot = new THREE.Group();
   ring1Pivot.name = 'sn_storm_plasma_ring_1';
-  ring1Pivot.position.set(0, 1.0, 0);
-  ring1Pivot.add(new THREE.Mesh(ring1Geo, ctx.secondaryMat));
+  ring1Pivot.position.set(0, 1.05, 0);
+  const ring1Mesh = new THREE.Mesh(ring1Geo, ctx.secondaryMat);
+  ring1Mesh.name = 'sn_storm_plasma_ring_mesh_1';
+  ring1Pivot.add(ring1Mesh);
 
   ctx.orbitLayer.add(ring0Pivot, ring1Pivot);
   ctx.partLists.snPlasmaRings = [ring0Pivot, ring1Pivot];
@@ -2362,11 +2546,13 @@ function buildStormDeflectSlot(ctx: GuardianShieldBuildCtx): void {
     pivot.rotation.order = 'YXZ';
     pivot.position.set(Math.cos(cfg.angle) * cfg.r, cfg.y, Math.sin(cfg.angle) * cfg.r);
     pivot.rotation.y = -cfg.angle;
-    pivot.add(
-      new THREE.Mesh(prongBodyGeo, ctx.shadedMat),
-      new THREE.Mesh(prongCollarGeo, ctx.shadedMat),
-      new THREE.Mesh(prongCoreGeo, ctx.primaryMat),
-    );
+    const bodyMesh = new THREE.Mesh(prongBodyGeo, ctx.shadedMat);
+    bodyMesh.name = `sn_storm_prong_body_${i}`;
+    const collarMesh = new THREE.Mesh(prongCollarGeo, ctx.shadedMat);
+    collarMesh.name = `sn_storm_prong_collar_${i}`;
+    const coreMesh = new THREE.Mesh(prongCoreGeo, ctx.primaryMat);
+    coreMesh.name = `sn_storm_prong_core_${i}`;
+    pivot.add(bodyMesh, collarMesh, coreMesh);
     ctx.orbitLayer.add(pivot);
     stormProngs.push(pivot);
   }
@@ -2417,7 +2603,7 @@ function animateStormDeflect(slot: GuardianShieldSlot, ph: ShieldPhaseState, t: 
     0,
   );
 
-  // 4 Gimbal Arch Halves
+  // 4 Gimbal Arch Halves (strictly lifted above footings during shatter, minY >= 0.04!)
   const arches = slot.partLists.snStormArches;
   if (arches) {
     for (let i = 0; i < arches.length; i++) {
@@ -2427,40 +2613,40 @@ function animateStormDeflect(slot: GuardianShieldSlot, ph: ShieldPhaseState, t: 
       const arch = arches[i];
       const radOut = burst * 0.56 + ripple * 0.014;
       const dir = i % 2 === 0 ? 1 : -1;
-      arch.position.set(ca * radOut, burst * 0.68, sa * radOut);
+      arch.position.set(ca * radOut, burst * 0.72, sa * radOut);
       arch.rotation.set(
-        burst * 0.18 * dir,
-        -a + burst * 0.42 * dir,
-        -burst * 0.46,
+        burst * 0.16 * dir,
+        -a + burst * 0.40 * dir,
+        -burst * 0.34,
       );
-      arch.scale.setScalar(lerp(1.0, 0.58, burst));
+      arch.scale.setScalar(lerp(1.0, 0.56, burst));
     }
   }
 
   // Equatorial collector ring
   const eqRing = slot.parts.snStormEqRing;
   if (eqRing) {
-    const eqPulse = 1.0 + ripple * 0.022 * Math.sin(phaseT * 28.0) + burst * 0.46;
-    eqRing.position.set(0, 1.0 + burst * 0.18, 0);
+    const eqPulse = 1.0 + ripple * 0.022 * Math.sin(phaseT * 28.0) + burst * 0.44;
+    eqRing.position.set(0, 1.0 + burst * 0.22, 0);
     eqRing.rotation.set(
-      rippleWobble * 1.4 + burst * 0.34,
+      rippleWobble * 1.4 + burst * 0.24,
       -phaseT * 0.45,
-      rippleWobbleZ * 1.4 - burst * 0.24,
+      rippleWobbleZ * 1.4 - burst * 0.18,
     );
     eqRing.scale.set(eqPulse, lerp(1.0, 0.72, burst), eqPulse);
   }
 
-  // 4 Diagonal capacitor braces
+  // 4 Full-Height Diagonal Capacitor Braces (clean lift during shatter, zero ground penetration!)
   const braces = slot.partLists.snStormBraces;
   if (braces) {
     for (let i = 0; i < braces.length; i++) {
       const a = SN_DIAGONAL_ANGLES[i];
       const brace = braces[i];
-      const radOut = burst * 0.62 + ripple * 0.012;
+      const radOut = burst * 0.60 + ripple * 0.012;
       const dir = i % 2 === 0 ? 1 : -1;
-      brace.position.set(Math.cos(a) * radOut, burst * 0.52, Math.sin(a) * radOut);
-      brace.rotation.set(burst * 0.32 * dir, -a + burst * 0.65 * dir, -burst * 0.42);
-      brace.scale.setScalar(lerp(1.0, 0.45, burst));
+      brace.position.set(Math.cos(a) * radOut, burst * 0.72, Math.sin(a) * radOut);
+      brace.rotation.set(burst * 0.14 * dir, -a + burst * 0.52 * dir, -burst * 0.28);
+      brace.scale.setScalar(lerp(1.0, 0.48, burst));
     }
   }
 
@@ -2491,30 +2677,30 @@ function animateStormDeflect(slot: GuardianShieldSlot, ph: ShieldPhaseState, t: 
     apex.scale.setScalar(lerp(1.0, 0.42, burst));
   }
 
-  // 2 Counter-Rotating Jagged Plasma Arc Rings
+  // 2 Counter-Rotating Jagged Plasma Arc Rings (rise cleanly & cap shatter tilt so minY >= 0.40m across 0..1!)
   const plasmaRings = slot.partLists.snPlasmaRings;
   if (plasmaRings && plasmaRings.length >= 2) {
     const deployR = ph.phase === 'deploying' ? clamp(lerp(0.68, 1.0, ph.deploy), 0.65, 1.05) : 1.0;
     const jitterAmp = 0.022 + ripple * 0.045;
     const r0 = plasmaRings[0];
-    r0.position.set(0, 1.0 + burst * 0.24, 0);
+    r0.position.set(0, 1.06 + burst * 0.26, 0);
     r0.rotation.set(
-      Math.sin(phaseT * 19.0) * jitterAmp + burst * 0.48,
+      Math.sin(phaseT * 19.0) * jitterAmp + burst * 0.20,
       phaseT * 2.45 + deployInv * 2.6,
-      Math.cos(phaseT * 23.0) * jitterAmp - burst * 0.32,
+      Math.cos(phaseT * 23.0) * jitterAmp - burst * 0.16,
     );
-    const s0 = deployR * (1.0 + ripple * 0.025 + burst * 0.48);
-    r0.scale.set(s0, deployR * lerp(1.0, 0.62, burst), s0);
+    const s0 = deployR * (1.0 + ripple * 0.025 + burst * 0.42);
+    r0.scale.set(s0, deployR * lerp(1.0, 0.58, burst), s0);
 
     const r1 = plasmaRings[1];
-    r1.position.set(0, 1.0 - burst * 0.22, 0);
+    r1.position.set(0, 1.05 + burst * 0.20, 0);
     r1.rotation.set(
-      Math.cos(phaseT * 21.0) * jitterAmp - burst * 0.54,
+      Math.cos(phaseT * 21.0) * jitterAmp - burst * 0.20,
       -phaseT * 2.85 - deployInv * 3.0,
-      Math.sin(phaseT * 17.0) * jitterAmp + burst * 0.42,
+      Math.sin(phaseT * 17.0) * jitterAmp + burst * 0.16,
     );
-    const s1 = deployR * (1.0 + ripple * 0.028 + burst * 0.54);
-    r1.scale.set(s1, deployR * lerp(1.0, 0.58, burst), s1);
+    const s1 = deployR * (1.0 + ripple * 0.028 + burst * 0.44);
+    r1.scale.set(s1, deployR * lerp(1.0, 0.56, burst), s1);
   }
 
   // 6 Orbiting Capacitor Spark Prongs
@@ -2567,9 +2753,9 @@ function buildNightlordEclipseSlot(ctx: GuardianShieldBuildCtx): void {
   innerSeal.name = 'sn_void_inner_seal';
   ctx.groundLayer.add(innerSeal);
 
-  // 2. Membrane Layer: Dark-core spherical containment veil (r <= 0.88, y = 0.08..1.82)
+  // 2. Membrane Layer: Grounded dark-core bell containment veil (r <= 0.87, y = 0.024..1.82)
   const domeGeo = ctx.trackGeo(
-    buildShieldDomeGeo(0.88, 0.08, 1.82, 24, 14, { equatorPinch: 0.95 }),
+    buildShieldDomeGeo(0.87, 0.024, 1.82, 24, 14, { equatorPinch: 0.94 }),
   );
   const domeMesh = new THREE.Mesh(domeGeo, ctx.membraneMat);
   domeMesh.name = 'sn_void_membrane';
@@ -2577,43 +2763,51 @@ function buildNightlordEclipseSlot(ctx: GuardianShieldBuildCtx): void {
   ctx.parts.snVoidMembrane = domeMesh;
 
   // 3. Cage Layer: 4 Sweeping Dark-Obsidian Runic Containment Arches + Gold Seams + Anchor Talons
-  const archPts = snBuildMeridianArchPoints(1.035, 1.044, 0.03, 1.92, 0.12, 14, 0.12);
-  const archRadii = archPts.map((_, idx) => lerp(0.026, 0.018, idx / (archPts.length - 1)));
+  //    Strictly concentric r ∈ [1.01, 1.09] across y ∈ [0.25, 1.65] (air-gap >= +0.13 outside membrane)
+  const archPts = snBuildMeridianArchPoints(1.038, 1.052, 0.04, 1.92, 0.12, 18, 0.12);
+  const archRadii = archPts.map((_, idx) => lerp(0.025, 0.018, idx / (archPts.length - 1)));
   const archGeo = ctx.trackGeo(
     buildShieldArchTubeGeo(archPts, archRadii, 6, {
-      bevelAspect: 1.18,
+      bevelAspect: 1.16,
       shade: { baseHex: 0x1a1226, rimHex: 0x8c56d8, metallicSpec: 0.44, aoStrength: 0.28 },
     }),
   );
 
-  const goldSeamPts = snBuildMeridianArchPoints(1.012, 1.015, 0.18, 1.86, 0.13, 12, 0.12);
+  const goldSeamPts = snBuildMeridianArchPoints(1.020, 1.026, 0.16, 1.87, 0.13, 16, 0.12);
   const goldSeamGeo = ctx.trackGeo(
     buildShieldArchTubeGeo(goldSeamPts, 0.0072, 4, { bevelAspect: 1.0 }),
   );
 
   const talonRings: readonly LoftRing[] = [
-    { y: 0.02, rx: 0.044, rz: 0.058, frontCrest: 0.012 },
-    { y: 0.08, rx: 0.038, rz: 0.052, xOff: 0.008 },
-    { y: 0.16, rx: 0.028, rz: 0.038, xOff: 0.004 },
-    { y: 0.24, rx: 0.010, rz: 0.016, xOff: -0.004 },
+    { y: 0.015, rx: 0.044, rz: 0.058, frontCrest: 0.012 },
+    { y: 0.075, rx: 0.038, rz: 0.052, xOff: 0.008 },
+    { y: 0.155, rx: 0.028, rz: 0.038, xOff: 0.004 },
+    { y: 0.235, rx: 0.010, rz: 0.016, xOff: -0.004 },
   ];
   const talonGeo = ctx.trackGeo(
     buildShieldLoftGeo(talonRings, 5, 0x1a1226, 0x8c56d8, { metallicSpec: 0.44, aoStrength: 0.26 }),
   );
-  talonGeo.translate(1.036, 0, 0);
+  talonGeo.translate(1.038, 0, 0);
 
   const voidArches: THREE.Object3D[] = [];
   for (let i = 0; i < SN_DIAGONAL_ANGLES.length; i++) {
     const a = SN_DIAGONAL_ANGLES[i];
+
+    // Anchor talons directly on cageLayer flush with ground rim so shatter rotation never dips below y = 0.015
+    const talonMesh = new THREE.Mesh(talonGeo, ctx.shadedMat);
+    talonMesh.name = `sn_void_arch_talon_${i}`;
+    talonMesh.rotation.y = -a;
+    ctx.cageLayer.add(talonMesh);
+
     const pivot = new THREE.Group();
     pivot.name = `sn_void_arch_${i}`;
     pivot.rotation.order = 'YXZ';
     pivot.rotation.y = -a;
-    pivot.add(
-      new THREE.Mesh(archGeo, ctx.shadedMat),
-      new THREE.Mesh(goldSeamGeo, ctx.secondaryMat),
-      new THREE.Mesh(talonGeo, ctx.shadedMat),
-    );
+    const archMesh = new THREE.Mesh(archGeo, ctx.shadedMat);
+    archMesh.name = `sn_void_arch_rib_${i}`;
+    const seamMesh = new THREE.Mesh(goldSeamGeo, ctx.secondaryMat);
+    seamMesh.name = `sn_void_arch_seam_${i}`;
+    pivot.add(archMesh, seamMesh);
     ctx.cageLayer.add(pivot);
     voidArches.push(pivot);
   }
@@ -2661,57 +2855,85 @@ function buildNightlordEclipseSlot(ctx: GuardianShieldBuildCtx): void {
   const apexCoreGeo = ctx.trackGeo(buildShieldMedallionGeo(0.048, 0.024, 4, 0.020));
   apexCoreGeo.translate(0, 0.018, 0);
 
+  const pedestalMesh = new THREE.Mesh(pedestalGeo, ctx.shadedMat);
+  pedestalMesh.name = 'sn_void_apex_pedestal';
+  const obsHornR = new THREE.Mesh(hornObsidianGeo, ctx.shadedMat);
+  obsHornR.name = 'sn_void_apex_horn_obsidian_right';
   const obsHornL = new THREE.Mesh(hornObsidianGeo, ctx.shadedMat);
+  obsHornL.name = 'sn_void_apex_horn_obsidian_left';
   obsHornL.rotation.y = Math.PI;
+  const goldHornR = new THREE.Mesh(hornGoldGeo, ctx.secondaryMat);
+  goldHornR.name = 'sn_void_apex_horn_gold_right';
   const goldHornL = new THREE.Mesh(hornGoldGeo, ctx.secondaryMat);
+  goldHornL.name = 'sn_void_apex_horn_gold_left';
   goldHornL.rotation.y = Math.PI;
+  const apexCoreMesh = new THREE.Mesh(apexCoreGeo, ctx.primaryMat);
+  apexCoreMesh.name = 'sn_void_apex_core';
 
-  apexPivot.add(
-    new THREE.Mesh(pedestalGeo, ctx.shadedMat),
-    new THREE.Mesh(hornObsidianGeo, ctx.shadedMat),
-    obsHornL,
-    new THREE.Mesh(hornGoldGeo, ctx.secondaryMat),
-    goldHornL,
-    new THREE.Mesh(apexCoreGeo, ctx.primaryMat),
-  );
+  apexPivot.add(pedestalMesh, obsHornR, obsHornL, goldHornR, goldHornL, apexCoreMesh);
   ctx.cageLayer.add(apexPivot);
   ctx.parts.snVoidApex = apexPivot;
 
-  // 4. Orbit Layer: 4 Floating Curved Eclipse-Crescent Shield Plates (r = 1.22..1.30, y = 0.98)
+  // 4. Orbit Layer: 4 Razor-Faceted Gothic Obsidian-and-Amethyst Crescent-Crest Ward Shields (r = 1.21..1.30)
   const plateGeo = ctx.trackGeo(
-    buildShieldPlateGeo(0.56, 1.22, 0.30, 0.042, 8, {
-      taperEnds: 0.44,
-      crestFlare: 0.030,
-      shade: { baseHex: 0x1e142c, rimHex: 0x965ae6, metallicSpec: 0.46, aoStrength: 0.24 },
-    }),
+    buildCurvedBeveledBucklerGeo(
+      SN_GOTHIC_SHIELD_PERIM,
+      1.24,
+      1.24,
+      [
+        { scale: 0.48, rOff: 0.022 },
+        { scale: 0.78, rOff: 0.044, spineBoost: 0.012 },
+        { scale: 1.00, rOff: 0.004 },
+        { scale: 0.82, rOff: -0.024 },
+      ],
+      0.018,
+      -0.028,
+      -0.015,
+      { baseHex: 0x160e24, rimHex: 0x9458e4, metallicSpec: 0.48, aoStrength: 0.30 },
+    ),
   );
-  plateGeo.translate(-1.24, 0, 0);
 
-  const upperTrimPts = snBuildPlateTrimPoints(0.54, 1.22, 0.30, 1, 8);
+  // Gothic gilt horn-crest upper rail & lower lancet V-keel trim
+  const upperTrimPts = snBuildGothicTrimPoints(
+    [[-0.186, 0.302], [-0.095, 0.224], [0.0, 0.172], [0.095, 0.224], [0.186, 0.302]],
+    1.24,
+    0.036,
+  );
   const upperTrimGeo = ctx.trackGeo(
-    buildShieldArchTubeGeo(upperTrimPts, 0.0082, 4, { bevelAspect: 1.0 }),
+    buildShieldArchTubeGeo(upperTrimPts, [0.004, 0.008, 0.009, 0.008, 0.004], 4, { bevelAspect: 1.0 }),
   );
   upperTrimGeo.translate(-1.24, -1.0, 0);
 
-  const lowerTrimPts = snBuildPlateTrimPoints(0.54, 1.22, 0.30, -1, 8);
+  const lowerTrimPts = snBuildGothicTrimPoints(
+    [[-0.174, -0.048], [-0.118, -0.188], [0.0, -0.320], [0.118, -0.188], [0.174, -0.048]],
+    1.24,
+    0.034,
+  );
   const lowerTrimGeo = ctx.trackGeo(
-    buildShieldArchTubeGeo(lowerTrimPts, 0.0082, 4, { bevelAspect: 1.0 }),
+    buildShieldArchTubeGeo(lowerTrimPts, [0.005, 0.008, 0.010, 0.008, 0.005], 4, { bevelAspect: 1.0 }),
   );
   lowerTrimGeo.translate(-1.24, -1.0, 0);
 
-  const crescentPts = snBuildPlateCrescentPoints(1.292, 0.175, 0.14, 10);
+  const crescentPts = snBuildPlateCrescentPoints(1.278, 0.155, 0.115, 10);
   const crescentRadii = crescentPts.map((_, idx) => {
     const u = idx / (crescentPts.length - 1);
-    return lerp(0.0045, 0.0135, Math.sin(u * Math.PI));
+    return lerp(0.004, 0.012, Math.sin(u * Math.PI));
   });
   const crescentGeo = ctx.trackGeo(
     buildShieldArchTubeGeo(crescentPts, crescentRadii, 4, { bevelAspect: 1.0 }),
   );
   crescentGeo.translate(-1.24, -1.0, 0);
 
-  const plateBossGeo = ctx.trackGeo(buildShieldMedallionGeo(0.050, 0.022, 4, 0.010));
-  plateBossGeo.rotateY(Math.PI * 0.5);
-  plateBossGeo.translate(0.060, 0, 0);
+  // Faceted obsidian diamond-shard boss recessed in the gothic ward heart (replaces cartoon 4-point star)
+  const plateBossRings: readonly LoftRing[] = [
+    { y: -0.075, rx: 0.004, rz: 0.004 },
+    { y: 0.000, rx: 0.018, rz: 0.038 },
+    { y: 0.075, rx: 0.004, rz: 0.004 },
+  ];
+  const plateBossGeo = ctx.trackGeo(
+    buildShieldLoftGeo(plateBossRings, 4, 0x201432, 0xa86cf2, { metallicSpec: 0.50 }),
+  );
+  plateBossGeo.translate(0.036, -0.01, 0);
 
   const eclipsePlates: THREE.Object3D[] = [];
   for (let i = 0; i < SN_VOID_PLATE_CFGS.length; i++) {
@@ -2721,35 +2943,63 @@ function buildNightlordEclipseSlot(ctx: GuardianShieldBuildCtx): void {
     pivot.rotation.order = 'YXZ';
     pivot.position.set(Math.cos(cfg.angle) * cfg.r, cfg.y, Math.sin(cfg.angle) * cfg.r);
     pivot.rotation.y = -cfg.angle;
-    pivot.add(
-      new THREE.Mesh(plateGeo, ctx.shadedMat),
-      new THREE.Mesh(upperTrimGeo, ctx.secondaryMat),
-      new THREE.Mesh(lowerTrimGeo, ctx.secondaryMat),
-      new THREE.Mesh(crescentGeo, ctx.primaryMat),
-      new THREE.Mesh(plateBossGeo, ctx.primaryMat),
-    );
+    const bodyMesh = new THREE.Mesh(plateGeo, ctx.shadedMat);
+    bodyMesh.name = `sn_void_plate_body_${i}`;
+    const upperTrimMesh = new THREE.Mesh(upperTrimGeo, ctx.secondaryMat);
+    upperTrimMesh.name = `sn_void_plate_trim_upper_${i}`;
+    const lowerTrimMesh = new THREE.Mesh(lowerTrimGeo, ctx.secondaryMat);
+    lowerTrimMesh.name = `sn_void_plate_trim_lower_${i}`;
+    const crescentMesh = new THREE.Mesh(crescentGeo, ctx.primaryMat);
+    crescentMesh.name = `sn_void_plate_crescent_${i}`;
+    const bossMesh = new THREE.Mesh(plateBossGeo, ctx.shadedMat);
+    bossMesh.name = `sn_void_plate_boss_${i}`;
+    pivot.add(bodyMesh, upperTrimMesh, lowerTrimMesh, crescentMesh, bossMesh);
     ctx.orbitLayer.add(pivot);
     eclipsePlates.push(pivot);
   }
   ctx.partLists.snEclipsePlates = eclipsePlates;
 
-  // 8 Orbiting Angular Void-Sigil Chevrons on twin tilted rings (r = 1.28, y = 0.62 & 1.38)
-  const medallionGeo = ctx.trackGeo(buildShieldMedallionGeo(0.12, 0.052, 4, 0.024));
-  medallionGeo.rotateY(Math.PI * 0.5);
-
-  const chevronPts: [number, number, number][] = [
-    [-0.132, 0.068, 0.004],
-    [-0.062, -0.005, 0.014],
-    [0.0, -0.056, 0.020],
-    [0.062, -0.005, 0.014],
-    [0.132, 0.068, 0.004],
+  // 8 Orbiting Slender Tapered Obsidian-Gold Rune Daggers on twin tilted rings (r = 1.28, y = 0.62 & 1.38)
+  const daggerBladeRings: readonly LoftRing[] = [
+    { y: -0.165, rx: 0.002, rz: 0.002 },
+    { y: -0.095, rx: 0.011, rz: 0.018 },
+    { y: -0.020, rx: 0.014, rz: 0.026 },
+    { y: 0.048, rx: 0.016, rz: 0.030 },
+    { y: 0.072, rx: 0.010, rz: 0.014 },
+    { y: 0.132, rx: 0.003, rz: 0.004 },
   ];
-  const chevronBladeGeo = ctx.trackGeo(
-    buildShieldArchTubeGeo(chevronPts, [0.005, 0.014, 0.019, 0.014, 0.005], 4, {
-      bevelAspect: 1.0,
+  const daggerBladeGeo = ctx.trackGeo(
+    buildShieldLoftGeo(daggerBladeRings, 4, 0x181026, 0x9c62ea, {
+      metallicSpec: 0.50,
+      aoStrength: 0.28,
     }),
   );
-  chevronBladeGeo.rotateY(Math.PI * 0.5);
+
+  // Swept antique-gold gothic dagger crossguard wings
+  const daggerGuardPts: [number, number, number][] = [
+    [0.004, 0.024, -0.072],
+    [0.012, 0.046, -0.034],
+    [0.016, 0.060, 0.000],
+    [0.012, 0.046, 0.034],
+    [0.004, 0.024, 0.072],
+  ];
+  const daggerGuardGeo = ctx.trackGeo(
+    buildShieldArchTubeGeo(daggerGuardPts, [0.004, 0.010, 0.013, 0.010, 0.004], 4, {
+      bevelAspect: 1.05,
+      shade: { baseHex: 0x8e6018, rimHex: 0xe8b64a, metallicSpec: 0.48, aoStrength: 0.22 },
+    }),
+  );
+
+  // Slender glowing central rune fuller seam inlaid along each obsidian dagger blade
+  const daggerRuneRings: readonly LoftRing[] = [
+    { y: -0.140, rx: 0.002, rz: 0.002 },
+    { y: -0.045, rx: 0.015, rz: 0.006 },
+    { y: 0.042, rx: 0.017, rz: 0.007 },
+    { y: 0.064, rx: 0.003, rz: 0.003 },
+  ];
+  const daggerRuneGeo = ctx.trackGeo(
+    buildShieldLoftGeo(daggerRuneRings, 4, 0xa860ff, 0xe8b64a, { bakeColor: false }),
+  );
 
   const voidChevrons: THREE.Object3D[] = [];
   for (let i = 0; i < SN_VOID_CHEVRON_CFGS.length; i++) {
@@ -2760,10 +3010,13 @@ function buildNightlordEclipseSlot(ctx: GuardianShieldBuildCtx): void {
     pivot.position.set(Math.cos(cfg.angle) * cfg.r, cfg.y, Math.sin(cfg.angle) * cfg.r);
     pivot.rotation.y = -cfg.angle;
     const isAlt = i % 2 === 1;
-    pivot.add(
-      new THREE.Mesh(medallionGeo, isAlt ? ctx.secondaryMat : ctx.primaryMat),
-      new THREE.Mesh(chevronBladeGeo, isAlt ? ctx.primaryMat : ctx.secondaryMat),
-    );
+    const daggerMesh = new THREE.Mesh(daggerBladeGeo, ctx.shadedMat);
+    daggerMesh.name = `sn_void_chevron_dagger_${i}`;
+    const guardMesh = new THREE.Mesh(daggerGuardGeo, ctx.shadedMat);
+    guardMesh.name = `sn_void_chevron_guard_${i}`;
+    const runeMesh = new THREE.Mesh(daggerRuneGeo, isAlt ? ctx.secondaryMat : ctx.primaryMat);
+    runeMesh.name = `sn_void_chevron_rune_${i}`;
+    pivot.add(daggerMesh, guardMesh, runeMesh);
     ctx.orbitLayer.add(pivot);
     voidChevrons.push(pivot);
   }
@@ -2812,7 +3065,7 @@ function animateNightlordEclipse(slot: GuardianShieldSlot, ph: ShieldPhaseState,
     0,
   );
 
-  // 4 Sweeping Dark-Obsidian Runic Containment Arches
+  // 4 Sweeping Dark-Obsidian Runic Containment Arches (clean upward lift on shatter, minY >= 0.04!)
   const arches = slot.partLists.snVoidArches;
   if (arches) {
     for (let i = 0; i < arches.length; i++) {
@@ -2820,11 +3073,11 @@ function animateNightlordEclipse(slot: GuardianShieldSlot, ph: ShieldPhaseState,
       const arch = arches[i];
       const dir = i % 2 === 0 ? 1 : -1;
       const radOut = burst * 0.60 + ripple * 0.016;
-      arch.position.set(Math.cos(a) * radOut, burst * 0.68, Math.sin(a) * radOut);
+      arch.position.set(Math.cos(a) * radOut, burst * 0.72, Math.sin(a) * radOut);
       arch.rotation.set(
-        burst * 0.18 * dir,
-        -a + burst * 0.38 * dir,
-        -burst * 0.48,
+        burst * 0.16 * dir,
+        -a + burst * 0.36 * dir,
+        -burst * 0.36,
       );
       arch.scale.setScalar(lerp(1.0, 0.54, burst));
     }
@@ -2876,7 +3129,7 @@ function animateNightlordEclipse(slot: GuardianShieldSlot, ph: ShieldPhaseState,
       const ang = cfg.angle + phaseT * cfg.speed * cfg.dir - deployInv * 1.15 * cfg.dir;
       const r = cfg.r * deployRad + ripple * 0.020 + burst * 0.84;
       const tiltY = Math.sin(ang) * 0.055 * cfg.dir;
-      const y = clamp(cfg.y + tiltY, 0.54, 1.46) + burst * 0.36 * cfg.dir;
+      const y = clamp(cfg.y + tiltY, 0.54, 1.46) + burst * (cfg.dir > 0 ? 0.36 : -0.18);
       chev.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
       chev.rotation.set(
         (phaseT * 1.1 * cfg.dir + ripple * 0.95) * 0.35 + burst * 2.6 * cfg.dir,
