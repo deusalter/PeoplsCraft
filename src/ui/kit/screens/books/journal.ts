@@ -62,6 +62,12 @@ import {
   buildPresetsPages,
 } from './builds';
 import {
+  FORGE_RANK_KEYS,
+  FORGE_SLOT_KEYS,
+  type ForgePlannerSpreadView,
+  forgePlannerPages,
+} from './forgePlanner';
+import {
   MILESTONE_GROUP_KEYS,
   MILESTONE_LIST_VISIBLE,
   type MilestonesSpreadView,
@@ -102,6 +108,8 @@ export { JUKEBOX_LIST_VISIBLE, JUKEBOX_REALM_KEYS, jukeboxPhotoPages } from './j
 export type { JukeboxPhotoView } from './jukebox';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
+export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
+export type { ForgePlannerSpreadView } from './forgePlanner';
 export type { LoadoutSpreadView } from './loadout';
 export { LORE_CATEGORY_KEYS, LORE_LIST_VISIBLE, loreCodexPages } from './lore';
 export type { LoreCodexView } from './lore';
@@ -110,7 +118,7 @@ export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
 export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio';
-export type CrewMode = 'crew' | 'build' | 'presets' | 'milestones' | 'lore';
+export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
 export const SECTIONS: JournalSection[] = ['guide', 'awakening', 'asked', 'standing', 'crew'];
@@ -240,11 +248,12 @@ export interface JournalView {
   atlas?: AtlasSpreadView;
   jukebox?: JukeboxPhotoView;
   crew: CrewPageView[]; member: number;
-  /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Progression Milestones, or Lore Codex spread. */
+  /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
   onCrewMode?(mode: CrewMode): void;
   loadout?: LoadoutSpreadView;
   buildPresets?: BuildPresetsSpreadView;
+  forgePlanner?: ForgePlannerSpreadView;
   milestones?: MilestonesSpreadView;
   lore?: LoreCodexView;
   onSection(s: JournalSection): void;
@@ -779,6 +788,7 @@ const WORN_SLOTS: SilhouetteName[] = ['head', 'body', 'legs', 'trinket', 'trinke
 function crewPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.crewMode === 'build' && v.loadout) return loadoutPages(v.loadout);
   if (v.crewMode === 'presets' && v.buildPresets) return buildPresetsPages(v.buildPresets);
+  if (v.crewMode === 'forge' && v.forgePlanner) return forgePlannerPages(v.forgePlanner);
   if (v.crewMode === 'milestones' && v.milestones) return milestonesPages(v.milestones);
   if (v.crewMode === 'lore' && v.lore) return loreCodexPages(v.lore);
   const w = v.words;
@@ -911,6 +921,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inStudio = sec === 'standing' && v.standingMode === 'studio' && !!v.jukebox;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
+  const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
   const inMilestones = sec === 'crew' && v.crewMode === 'milestones' && !!v.milestones;
   const inLore = sec === 'crew' && v.crewMode === 'lore' && !!v.lore;
 
@@ -923,6 +934,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inStudio ? v.jukebox!.rows.length
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
+    : inForge ? v.forgePlanner!.slots.length
     : inMilestones ? v.milestones!.rows.length
     : inLore ? (v.lore!.activeCategory === 'ledger' ? 0 : v.lore!.entries.length)
     : sec === 'guide' ? v.chapters[v.chapter].steps.length
@@ -938,6 +950,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inStudio ? v.jukebox!.rowIdx
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
+    : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
     : inMilestones ? v.milestones!.rowIdx
     : inLore ? v.lore!.rowIdx
     : sec === 'guide' ? v.step
@@ -1020,6 +1033,15 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inForge && e.key >= '0' && e.key <= '5') {
+          const rk = FORGE_RANK_KEYS[Number(e.key)];
+          if (rk !== undefined) {
+            ui.cue('page');
+            v.forgePlanner!.onSelectRank(rk);
+            ui.focusOn(`fp.rank.${rk}`, true);
+            return true;
+          }
+        }
         if (inLore && e.key >= '1' && e.key <= '4') {
           const cat = LORE_CATEGORY_KEYS[Number(e.key) - 1];
           if (cat) {
@@ -1094,6 +1116,15 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           v.jukebox!.onRealm(next);
           return true;
         }
+        if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const idx = Math.max(0, FORGE_RANK_KEYS.indexOf(v.forgePlanner!.targetRank));
+          const next = FORGE_RANK_KEYS[(idx + dir + FORGE_RANK_KEYS.length) % FORGE_RANK_KEYS.length];
+          ui.cue('page');
+          v.forgePlanner!.onSelectRank(next);
+          ui.focusOn(`fp.rank.${next}`, true);
+          return true;
+        }
         if (inMilestones && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
           const idx = Math.max(0, MILESTONE_GROUP_KEYS.indexOf(v.milestones!.activeGroup));
@@ -1165,6 +1196,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             if (slot) {
               v.buildPresets!.onSelectSlot(slot.id);
               ui.focusOn(`bp.slot.${slot.id}`, true);
+            }
+          } else if (inForge) {
+            const slot = v.forgePlanner!.slots[j];
+            if (slot) {
+              v.forgePlanner!.onSelectSlot(slot.id);
+              ui.focusOn(`fp.slot.${slot.id}`, true);
             }
           } else if (inMilestones) {
             const curScroll = v.milestones!.scroll;

@@ -29,6 +29,7 @@ import {
   type CrewPageView,
   type CrucibleBriefingSpreadView,
   type EncounterGuideView,
+  type ForgePlannerSpreadView,
   type GuideChapterView,
   type GuideMode,
   type JournalSection,
@@ -81,6 +82,16 @@ import {
   worldEventsBriefingModel,
 } from '../models/crucibleBriefing';
 import { type EncounterCategory, encounterGuideModel } from '../models/encounterGuide';
+import {
+  type ForgePlannerSlotId,
+  type ForgeTemperRank,
+  forgePlannerModel,
+  getForgePlannerRev,
+  getForgePlannerState,
+  masterySynergyModel,
+  setForgePlannerRank,
+  setForgePlannerSlot,
+} from '../models/forgePlanner';
 import { journalModel } from '../models/journal';
 import {
   type JukeboxRealm,
@@ -1103,6 +1114,7 @@ function buildPresetsSpreadView(g: PlayGame, bump: () => void): BuildPresetsSpre
       buildTab: tx('ui.books:bld_tab'),
       presetsTab: tx('ui.books:bp_tab'),
       milestonesTab: tx('ui.books:ms_tab'),
+      forgeTab: tx('ui.books:fp_tab'),
       telemetryTitle: tx('ui.books:bp_telemetry_title'),
       saveBtn: tx('ui.books:bp_save'),
       equipBtn: tx('ui.books:bp_equip'),
@@ -1125,6 +1137,10 @@ function buildPresetsSpreadView(g: PlayGame, bump: () => void): BuildPresetsSpre
       kept.crewMode = 'milestones';
       bump();
     },
+    onForgeMode: () => {
+      kept.crewMode = 'forge';
+      bump();
+    },
     onSelectSlot: (id) => {
       kept.bpSlot = id;
       bump();
@@ -1141,6 +1157,134 @@ function buildPresetsSpreadView(g: PlayGame, bump: () => void): BuildPresetsSpre
     onResetTelemetry: () => {
       resetCombatTelemetryState();
       bump();
+    },
+  };
+}
+
+function buildForgePlannerView(g: PlayGame, bump: () => void): ForgePlannerSpreadView {
+  const rev = getForgePlannerRev();
+  if (kept.fpRev !== rev) {
+    const st = getForgePlannerState();
+    kept.fpSlot = st.selectedSlot;
+    kept.fpRank = st.targetRank;
+    kept.fpRev = rev;
+  }
+
+  const fm = forgePlannerModel({
+    inv: g.inv,
+    stats: g.stats,
+    selectedSlot: kept.fpSlot,
+    targetRank: kept.fpRank,
+    onSelectSlot: (slot) => {
+      kept.fpSlot = slot;
+      setForgePlannerSlot(slot);
+      kept.fpRev = getForgePlannerRev();
+      bump();
+    },
+    onSelectRank: (rank) => {
+      kept.fpRank = rank;
+      setForgePlannerRank(rank);
+      kept.fpRev = getForgePlannerRev();
+      bump();
+    },
+  });
+
+  const weaponSlot = fm.slots.find((s) => s.id === 'weapon');
+  const sm = masterySynergyModel({
+    inv: g.inv,
+    weaponKey: weaponSlot?.equipped ? weaponSlot.itemKey : undefined,
+  });
+
+  const rankTransitionText = fm.currentRank === fm.targetRank
+    ? `+${fm.targetRank}`
+    : `+${fm.currentRank} -> +${fm.targetRank}`;
+
+  return {
+    selectedSlot: fm.selectedSlot,
+    slots: fm.slots.map((s) => ({
+      id: s.id,
+      label: s.label,
+      shortLabel: s.shortLabel,
+      itemName: s.itemName,
+      currentRank: s.currentRank,
+      equipped: s.equipped,
+      accent: s.accent,
+    })),
+    targetRank: fm.targetRank,
+    rankLabel: fm.rankLabel,
+    rankTransitionText,
+    statBars: fm.statBars.map((b) => ({
+      key: b.key,
+      label: b.label,
+      currentText: b.currentText,
+      targetText: b.targetText,
+      deltaText: b.deltaText,
+      currentFrac: b.currentFrac,
+      targetFrac: b.targetFrac,
+      positive: b.deltaValue > 0,
+      accent: b.accent,
+    })),
+    catalystMode: fm.catalystMode,
+    catalysts: fm.catalysts.map((c) => ({
+      itemKey: c.itemKey,
+      name: c.name,
+      countText: c.countText,
+      met: c.met,
+    })),
+    allCatalystsMet: fm.allCatalystsMet,
+    resonanceUnlocked: fm.resonanceUnlocked,
+    ascendedUnlocked: fm.ascendedUnlocked,
+    milestoneCallout: fm.milestoneCallout,
+    synergy: {
+      weaponClassLabel: sm.weaponClassLabel,
+      weaponName: sm.weaponName,
+      capstoneTag: tx('ui.books:fp_cap_tag', { perk: sm.capstoneName }),
+      tallyText: sm.tallyText,
+      ownedCount: sm.ownedCount,
+      totalCount: sm.totalCount,
+      summary: sm.synergySummary,
+      pairings: sm.pairings.map((p) => ({
+        id: p.id,
+        role: p.role,
+        roleLabel: p.roleLabel,
+        itemName: p.itemName,
+        reason: p.reason,
+        owned: p.owned,
+        statusLabel: p.statusLabel,
+        accent: p.accent,
+      })),
+    },
+    words: {
+      crewTab: tx('ui.books:bld_tab_crew'),
+      buildTab: tx('ui.books:bld_tab'),
+      presetsTab: tx('ui.books:bp_tab'),
+      forgeTab: tx('ui.books:fp_tab'),
+      synergyTitle: tx('ui.books:fp_synergy_title'),
+      catalystsHead: tx('ui.books:fp_cat_head'),
+      readyTag: tx('ui.books:fp_cat_ready'),
+      needTag: tx('ui.books:fp_cat_need'),
+      equippedTag: tx('ui.books:fp_equipped'),
+      previewTag: tx('ui.books:fp_preview'),
+      baseNote: tx('ui.books:fp_cat_base'),
+      reachedNote: tx('ui.books:fp_cat_done'),
+    },
+    onCrewMode: () => {
+      kept.crewMode = 'crew';
+      bump();
+    },
+    onBuildMode: () => {
+      kept.crewMode = 'build';
+      bump();
+    },
+    onPresetsMode: () => {
+      kept.crewMode = 'presets';
+      bump();
+    },
+    onSelectSlot: (slot) => {
+      fm.onSelectSlot(slot);
+    },
+    onSelectRank: (rank) => {
+      fm.onSelectRank(rank);
     },
   };
 }
@@ -1715,6 +1859,7 @@ const kept = {
   jkRealm: 'sanctuary' as JukeboxRealm, jkRow: 0, jkScroll: 0,
   crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
   bpSlot: 'vanguard' as BuildArchetypeId,
+  fpSlot: 'weapon' as ForgePlannerSlotId, fpRank: 3 as ForgeTemperRank, fpRev: -1,
   msGroup: 'all' as MilestoneGroup, msRow: 0, msScroll: 0,
   loreCat: 'sites' as LoreCategory, loreRow: 0, loreScroll: 0,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
@@ -1760,6 +1905,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const jukebox = buildJukeboxPhotoView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
+  const forgePlanner = buildForgePlannerView(g, bump);
   const milestones = buildMilestonesView(g, bump);
   const lore = buildLoreCodexView(g, bump);
 
@@ -1865,6 +2011,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
     loadout,
     buildPresets,
+    forgePlanner,
     milestones,
     lore,
     words: {
@@ -1908,7 +2055,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getCrucibleBriefingRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

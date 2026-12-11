@@ -52,6 +52,7 @@ export interface BuildPresetsWords {
   readonly buildTab: string;
   readonly presetsTab: string;
   readonly milestonesTab: string;
+  readonly forgeTab?: string;
   readonly telemetryTitle: string;
   readonly saveBtn: string;
   readonly equipBtn: string;
@@ -71,6 +72,7 @@ export interface BuildPresetsSpreadView {
   onCrewMode(): void;
   onBuildMode(): void;
   onMilestonesMode(): void;
+  onForgeMode?(): void;
   onSelectSlot(id: BuildArchetypeKey): void;
   onSaveSlot(id: BuildArchetypeKey): void;
   onEquipSlot(id: BuildArchetypeKey): void;
@@ -160,12 +162,20 @@ export function buildPresetsPages(v: BuildPresetsSpreadView): { left: Node[]; ri
   const sel = slots.find((s) => s.id === v.selectedSlotId) ?? slots[0] ?? null;
 
   // ---- Left Page (126 x 148): 4 Mode Pills + 4 Archetype Loadout Cards + Action Bar ----
-  const left: Node[] = [
-    smallPill('bp.mode.crew', 0, 0, 26, cutSmall(w.crewTab, 22), false, () => v.onCrewMode()),
-    smallPill('bp.mode.build', 28, 0, 27, cutSmall(w.buildTab, 23), false, () => v.onBuildMode()),
-    smallPill('bp.mode.presets', 57, 0, 34, cutSmall(w.presetsTab, 30), true, () => {}, { activeBg: 'ember.dk' }),
-    smallPill('bp.mode.milestones', 93, 0, 33, cutSmall(w.milestonesTab, 29), false, () => v.onMilestonesMode()),
-  ];
+  const hasForge = Boolean(v.onForgeMode && w.forgeTab);
+  const left: Node[] = hasForge
+    ? [
+      smallPill('bp.mode.crew', 0, 0, 25, cutSmall(w.crewTab, 21), false, () => v.onCrewMode()),
+      smallPill('bp.mode.build', 27, 0, 28, cutSmall(w.buildTab, 24), false, () => v.onBuildMode()),
+      smallPill('bp.mode.presets', 57, 0, 37, cutSmall(w.presetsTab, 33), true, () => {}, { activeBg: 'ember.dk' }),
+      smallPill('bp.mode.forge', 96, 0, 30, cutSmall(w.forgeTab!, 26), false, () => v.onForgeMode?.()),
+    ]
+    : [
+      smallPill('bp.mode.crew', 0, 0, 26, cutSmall(w.crewTab, 22), false, () => v.onCrewMode()),
+      smallPill('bp.mode.build', 28, 0, 27, cutSmall(w.buildTab, 23), false, () => v.onBuildMode()),
+      smallPill('bp.mode.presets', 57, 0, 34, cutSmall(w.presetsTab, 30), true, () => {}, { activeBg: 'ember.dk' }),
+      smallPill('bp.mode.milestones', 93, 0, 33, cutSmall(w.milestonesTab, 29), false, () => v.onMilestonesMode()),
+    ];
 
   // y = 14..120: 4 Archetype Loadout Cards (y = 14 + i * 27, h = 25, w = 126)
   slots.forEach((slot, i) => {
