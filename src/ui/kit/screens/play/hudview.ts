@@ -41,6 +41,8 @@ export interface WorldEventHud {
   remainingSec?: number;
   /** Optional short bonus tag (e.g. "+16% Crit"). */
   tag?: string;
+  /** Optional compact wave badge (e.g. "W2/4"). */
+  waveTag?: string;
 }
 
 export interface WeatherHud {
@@ -118,6 +120,8 @@ export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
   domain?: boolean;
   /** Optional localized stagger break tag (defaults to 'BREAK'). */
   staggerLabel?: string;
+  /** Optional localized tactical phase stage pill (e.g. 'P1', 'P2 FURY', 'P3 AWAKENED'). */
+  phaseStageLabel?: string;
 }
 export interface TrackerProgress { frac: number; act?: number }
 
@@ -906,7 +910,8 @@ export function worldEventStrip(x: number, y: number, w: number, ev: WorldEventH
   const theme = WORLD_EVENT_THEMES[ev.id];
   const mark = WORLD_EVENT_MARKS[ev.id];
   const timeText = ev.remainingSec !== undefined ? clock(ev.remainingSec) : '';
-  const readText = [ev.name, timeText, ev.tag ?? ''].filter(Boolean).join(' ');
+  const waveText = ev.waveTag ? cutSmall(ev.waveTag, 32) : '';
+  const readText = [ev.name, waveText, timeText, ev.tag ?? ''].filter(Boolean).join(' ');
   const rem = Math.max(0, Math.min(1, 1 - ev.progress));
   return {
     id: 'world-event',
@@ -937,7 +942,7 @@ export function worldEventStrip(x: number, y: number, w: number, ev: WorldEventH
         }
       });
 
-      // Top row: right-aligned MM:SS timer (SMALL) + cleanly truncated event title (TEXT) + optional bonus tag when room allows
+      // Top row: right-aligned MM:SS timer (SMALL) + optional wave pill + cleanly truncated event title (TEXT)
       const titleX = 12;
       const titleY = h <= 18 ? 1 : 2;
       const timeY = h <= 18 ? 3 : 4;
@@ -945,17 +950,28 @@ export function worldEventStrip(x: number, y: number, w: number, ev: WorldEventH
       const timeX = timeText ? w - 3 - timeW : w - 3;
       if (timeText) s.text(timeText, timeX, timeY, theme.timeCol, false, SMALL);
 
-      const maxTitleW = Math.max(12, timeX - (timeText ? 4 : 0) - titleX);
+      const rightBound = timeText ? timeX - 4 : w - 3;
+      const wavePillW = waveText ? measure(waveText, SMALL) + 4 : 0;
+      const showWave = Boolean(waveText) && rightBound - wavePillW - 4 - titleX >= 36;
+      const titleRight = showWave ? rightBound - wavePillW - 4 : rightBound;
+      const maxTitleW = Math.max(12, titleRight - titleX);
       const title = cut(ev.name, maxTitleW);
       s.text(title, titleX, titleY, 'salt', true);
 
-      // When extra horizontal width is available (e.g. narrow 182px strip), show optional short bonus tag clear of title & timer
-      if (ev.tag && timeText) {
-        const tagW = measure(ev.tag, SMALL);
+      if (showWave) {
+        const pillX = rightBound - wavePillW;
+        const pillY = h <= 18 ? 2 : 3;
+        s.fill(pillX, pillY, wavePillW, 7, 'root.0');
+        s.fill(pillX + 1, pillY + 1, wavePillW - 2, 5, 'root.2');
+        s.text(waveText, pillX + 2, pillY + 1, theme.accentHi, false, SMALL);
+      } else if (ev.tag && timeText) {
+        // When no wave badge is shown and extra horizontal width is available, show optional short bonus tag clear of title & timer
+        const tagClean = cutSmall(ev.tag, 48);
+        const tagW = measure(tagClean, SMALL);
         const titleEnd = titleX + measure(title);
         const tagX = timeX - 5 - tagW;
-        if (tagX >= titleEnd + 5) {
-          s.text(ev.tag, tagX, timeY, 'root.4', false, SMALL);
+        if (tagClean && tagX >= titleEnd + 5) {
+          s.text(tagClean, tagX, timeY, 'root.4', false, SMALL);
         }
       }
 
@@ -988,15 +1004,19 @@ function bossNode(b: HudBar, x: number, y: number, id: string): Node {
   const enraged = rage > 0.05 || phase >= 1;
   const fierce = phase >= 2 || rage >= 0.85;
   const hasPosture = b.posture !== undefined || !!b.staggered;
-  const staggerTag = b.staggerLabel ?? '';
+  const stageText = b.phaseStageLabel ? cutSmall(b.phaseStageLabel, 64) : '';
+  const showPhaseStage = hasPosture && Boolean(stageText);
+  const staggerTag = b.staggerLabel ? cutSmall(b.staggerLabel, 48) : '';
+  const phaseNum = (b.phases ?? 0) >= 2 ? bossPhaseLabel(phase, b.phases!) : '';
   const readText = [
     b.name,
-    (b.phases ?? 0) >= 2 ? bossPhaseLabel(phase, b.phases!) : '',
+    phaseNum,
+    stageText && stageText !== phaseNum ? stageText : '',
     b.staggered ? staggerTag : '',
   ].filter(Boolean).join(' ');
   return {
     ...base,
-    h: hasPosture ? 27 : 22,
+    h: showPhaseStage ? 29 : hasPosture ? 27 : 22,
     id,
     anim: enraged || !!b.staggered || (hasPosture && (b.posture ?? 0) >= 0.85) || undefined,
     read: { text: readText },
@@ -1044,54 +1064,116 @@ function bossNode(b: HudBar, x: number, y: number, id: string): Node {
         const p = Math.max(0, Math.min(1, b.staggered ? 1 : (b.posture ?? 0)));
         const pulse = Math.sin(live.t * 8.5) * 0.5 + 0.5;
         const borderCol: Colour = b.staggered ? (pulse > 0.5 ? 'salt' : 'ember.hi') : 'root.0';
-        // 182x5 cut-corner posture bar frame at y = 22..26
-        s.fill(1, 22, 180, 1, borderCol);
-        s.fill(1, 26, 180, 1, borderCol);
-        s.fill(0, 23, 1, 3, borderCol);
-        s.fill(181, 23, 1, 3, borderCol);
-        s.fill(1, 23, 180, 3, 'root.1');
 
-        const pw = Math.round(p * 180);
-        if (pw > 0) {
-          let top: Colour, mid: Colour, bot: Colour;
-          if (b.staggered) {
-            top = pulse > 0.5 ? 'salt' : 'ember.hi';
-            mid = pulse > 0.5 ? 'ember.hi' : 'ember.lt';
-            bot = 'ember';
-          } else if (p >= 0.75) {
-            top = p >= 0.85 && pulse > 0.5 ? 'salt' : 'ember.hi';
-            mid = 'ember.hi';
-            bot = 'ember.lt';
-          } else if (b.domain) {
-            top = 'cyan.lt';
-            mid = 'violet.lt';
-            bot = 'violet.dk';
-          } else {
-            top = 'ember.hi';
-            mid = 'ember.lt';
-            bot = 'ember';
-          }
-          s.fill(1, 23, pw, 1, top);
-          s.fill(1, 24, pw, 1, mid);
-          s.fill(1, 25, pw, 1, bot);
-          if (!b.staggered && pw > 1 && pw < 180) s.fill(pw, 23, 1, 3, 'salt');
+        let top: Colour, mid: Colour, bot: Colour;
+        if (b.staggered) {
+          top = pulse > 0.5 ? 'salt' : 'ember.hi';
+          mid = pulse > 0.5 ? 'ember.hi' : 'ember.lt';
+          bot = 'ember';
+        } else if (p >= 0.75) {
+          top = p >= 0.85 && pulse > 0.5 ? 'salt' : 'ember.hi';
+          mid = 'ember.hi';
+          bot = 'ember.lt';
+        } else if (b.domain) {
+          top = 'cyan.lt';
+          mid = 'violet.lt';
+          bot = 'violet.dk';
+        } else {
+          top = 'ember.hi';
+          mid = 'ember.lt';
+          bot = 'ember';
         }
 
-        // Quarter gauge notches along the bottom interior edge when not staggered
-        if (!b.staggered) {
-          for (const qx of [46, 91, 136]) s.fill(qx, 25, 1, 1, 'root.0');
+        if (showPhaseStage) {
+          // Phase Stage + Posture Tactical Row (y = 22..28, strictly within h = 29)
+          const stageCol: Colour = phase >= 2 || (b.domain && phase >= 1)
+            ? 'violet.lt'
+            : phase >= 1
+              ? 'blood.lt'
+              : 'ember.hi';
+          const stageBarCol: Colour = phase >= 2 || (b.domain && phase >= 1)
+            ? 'violet.dk'
+            : phase >= 1
+              ? 'blood.dk'
+              : 'ember.dk';
+          const stageW = measure(stageText, SMALL);
+          const phaseW = Math.min(76, Math.max(18, stageW + 8));
+          // Left dark-framed phase pill (x = 0..phaseW - 1, y = 22..28)
+          s.fill(1, 22, phaseW - 2, 1, 'root.0');
+          s.fill(1, 28, phaseW - 2, 1, 'root.0');
+          s.fill(0, 23, 1, 5, 'root.0');
+          s.fill(phaseW - 1, 23, 1, 5, 'root.0');
+          s.fill(1, 23, phaseW - 2, 5, 'root.1');
+          s.fill(1, 23, 1, 5, stageBarCol);
+          s.text(stageText, 4, 23, stageCol, false, SMALL);
+
+          // Right Stagger/Posture progress meter (x = phaseW + 2 .. 181, y = 23..27)
+          const barX = phaseW + 2;
+          const barW = Math.max(16, 182 - barX);
+          const innerW = Math.max(8, barW - 2);
+          s.fill(barX + 1, 23, innerW, 1, borderCol);
+          s.fill(barX + 1, 27, innerW, 1, borderCol);
+          s.fill(barX, 24, 1, 3, borderCol);
+          s.fill(barX + barW - 1, 24, 1, 3, borderCol);
+          s.fill(barX + 1, 24, innerW, 3, 'root.1');
+
+          const pw = Math.round(p * innerW);
+          if (pw > 0) {
+            s.fill(barX + 1, 24, pw, 1, top);
+            s.fill(barX + 1, 25, pw, 1, mid);
+            s.fill(barX + 1, 26, pw, 1, bot);
+            if (!b.staggered && pw > 1 && pw < innerW) s.fill(barX + pw, 24, 1, 3, 'salt');
+          }
+
+          if (!b.staggered) {
+            for (const q of [0.25, 0.5, 0.75]) {
+              s.fill(barX + 1 + Math.round(q * innerW), 26, 1, 1, 'root.0');
+            }
+          } else if (staggerTag) {
+            const breakText = cutSmall(staggerTag, Math.max(12, barW - 8));
+            const tagW = measure(breakText, SMALL);
+            const pillW = Math.min(barW, tagW + 8);
+            const pillX = barX + Math.floor((barW - pillW) / 2);
+            const rimCol: Colour = pulse > 0.5 ? 'salt' : 'ember.hi';
+            s.fill(pillX + 1, 22, pillW - 2, 1, rimCol);
+            s.fill(pillX + 1, 28, pillW - 2, 1, rimCol);
+            s.fill(pillX, 23, 1, 5, rimCol);
+            s.fill(pillX + pillW - 1, 23, 1, 5, rimCol);
+            s.fill(pillX + 1, 23, pillW - 2, 5, 'root.0');
+            s.text(breakText, centreX(breakText, pillX, pillW, SMALL), 23, rimCol, false, SMALL);
+          }
         } else {
-          // Centred dark-backed BREAK micro-tag strictly inside y = 20..26 (within h = 27)
-          const tagW = measure(staggerTag, SMALL);
-          const pillW = tagW + 8;
-          const pillX = Math.floor((182 - pillW) / 2);
-          const rimCol: Colour = pulse > 0.5 ? 'salt' : 'ember.hi';
-          s.fill(pillX + 1, 20, pillW - 2, 1, rimCol);
-          s.fill(pillX + 1, 26, pillW - 2, 1, rimCol);
-          s.fill(pillX, 21, 1, 5, rimCol);
-          s.fill(pillX + pillW - 1, 21, 1, 5, rimCol);
-          s.fill(pillX + 1, 21, pillW - 2, 5, 'root.0');
-          s.text(staggerTag, centreX(staggerTag, pillX, pillW, SMALL), 21, rimCol, false, SMALL);
+          // 182x5 cut-corner posture bar frame at y = 22..26
+          s.fill(1, 22, 180, 1, borderCol);
+          s.fill(1, 26, 180, 1, borderCol);
+          s.fill(0, 23, 1, 3, borderCol);
+          s.fill(181, 23, 1, 3, borderCol);
+          s.fill(1, 23, 180, 3, 'root.1');
+
+          const pw = Math.round(p * 180);
+          if (pw > 0) {
+            s.fill(1, 23, pw, 1, top);
+            s.fill(1, 24, pw, 1, mid);
+            s.fill(1, 25, pw, 1, bot);
+            if (!b.staggered && pw > 1 && pw < 180) s.fill(pw, 23, 1, 3, 'salt');
+          }
+
+          // Quarter gauge notches along the bottom interior edge when not staggered
+          if (!b.staggered) {
+            for (const qx of [46, 91, 136]) s.fill(qx, 25, 1, 1, 'root.0');
+          } else if (staggerTag) {
+            // Centred dark-backed BREAK micro-tag strictly inside y = 20..26 (within h = 27)
+            const tagW = measure(staggerTag, SMALL);
+            const pillW = tagW + 8;
+            const pillX = Math.floor((182 - pillW) / 2);
+            const rimCol: Colour = pulse > 0.5 ? 'salt' : 'ember.hi';
+            s.fill(pillX + 1, 20, pillW - 2, 1, rimCol);
+            s.fill(pillX + 1, 26, pillW - 2, 1, rimCol);
+            s.fill(pillX, 21, 1, 5, rimCol);
+            s.fill(pillX + pillW - 1, 21, 1, 5, rimCol);
+            s.fill(pillX + 1, 21, pillW - 2, 5, 'root.0');
+            s.text(staggerTag, centreX(staggerTag, pillX, pillW, SMALL), 21, rimCol, false, SMALL);
+          }
         }
       }
     },

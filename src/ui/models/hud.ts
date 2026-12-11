@@ -4,16 +4,35 @@ import type { RpgMirror } from '../../client/rpg';
 import { type EdgeMark, type ListenView, listenMarks } from '../../client/skillsight';
 import { hasText, tx } from '../../core/text';
 import { type WeatherKind, isWeatherKind } from '../../data/weather';
-import { type WorldEventId, isWorldEventId, worldEventOf } from '../../data/worldEvents';
+import { type WorldEventId, worldEventOf } from '../../data/worldEvents';
 import type { MobView } from '../../render/mobView';
 import type { Inventory } from '../../sim/inventory';
 import { type ElderBar, elderBar, elderUp } from './elders';
 import { type BuffStripInput, type BuffStripModel, buffStripModel } from './buffStrip';
+import {
+  type BossPhaseStage,
+  type BossTacticalHudModel,
+  type TacticalEncounterHudInput,
+  type TacticalEncounterHudModel,
+  type WorldEventPillModel,
+  normalizeWorldEventId,
+  tacticalEncounterHudModel,
+} from './encounterGuide';
 import { type StateRow, statesModel } from './states';
 import { askPips } from './asks';
 import { type PinnedCraftModel, pinnedCraftModel } from './recipeCodex';
 import { type HeldStrip, bossMarks, heldStrips } from './stones';
 import { type VictoryCardInput, type VictoryCardModel, victoryCardModel } from './victoryCard';
+
+export {
+  type BossPhaseStage,
+  type BossTacticalHudModel,
+  type TacticalEncounterHudInput,
+  type TacticalEncounterHudModel,
+  type WorldEventPillModel,
+  normalizeWorldEventId,
+  tacticalEncounterHudModel,
+};
 
 export interface WorldEventInput {
   readonly active: boolean;
@@ -29,14 +48,16 @@ export interface WorldEventModel {
 }
 
 export function worldEventModel(ev: WorldEventInput | null | undefined): WorldEventModel | null {
-  if (!ev?.active || !isWorldEventId(ev.eventId)) return null;
-  const def = worldEventOf(ev.eventId);
+  if (!ev?.active) return null;
+  const id = normalizeWorldEventId(ev.eventId);
+  if (!id) return null;
+  const def = worldEventOf(id);
   if (!def) return null;
   const progress = Math.max(0, Math.min(1, ev.progress));
   const remainingSec = Math.max(0, Math.ceil((1 - progress) * def.durationSec));
-  const tagKey = 'ui.core:wev.tag.' + ev.eventId;
+  const tagKey = 'ui.core:wev.tag.' + id;
   const tag = hasText(tagKey) ? tx(tagKey) : '';
-  return { id: ev.eventId, progress, remainingSec, tag };
+  return { id, progress, remainingSec, tag };
 }
 
 export interface WeatherHudInput {
@@ -244,7 +265,7 @@ export function compassPipsModel(input: CompassPipsInput): DirectionalCompassPip
     }
   }
 
-  if (input.worldEvent?.active && isWorldEventId(input.worldEvent.eventId)) {
+  if (input.worldEvent?.active && normalizeWorldEventId(input.worldEvent.eventId)) {
     let target: { x: number; z: number; dist: number } | null = null;
     if (input.worldEventPos && (input.worldEventPos.dim ?? dim) === dim) {
       const ex = input.worldEventPos.x;
@@ -342,6 +363,8 @@ export interface HudModel {
   pinnedCraft: PinnedCraftModel | null;
   /** Active combat flasks, timed buffs, and passive aura badge strip. */
   buffStrip: BuffStripModel;
+  /** Active tactical encounter HUD (boss phase/posture bar + world-event pill). */
+  tactical: TacticalEncounterHudModel;
 }
 export type { BuffStripInput, BuffStripModel };
 export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
@@ -349,6 +372,12 @@ export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; 
   dim: number; boss: string | null;
   /** Active dynamic world event sky state, if any. */
   worldEvent?: WorldEventInput | null;
+  /** Optional current world event wave index (1-based) for the tactical HUD pill. */
+  worldEventWave?: number;
+  /** Optional total world event wave count for the tactical HUD pill. */
+  worldEventWaveTotal?: number;
+  /** Optional active boss telemetry for the tactical boss phase/posture bar. */
+  tacticalBoss?: TacticalEncounterHudInput['boss'];
   /** Active biome weather state, if any. */
   weather?: WeatherHudInput | null;
   /** Active combat callout state, if any. */
@@ -389,5 +418,6 @@ export function hudModel(i: HudInput): HudModel {
     combatCallout: combatCalloutModel(i.combatCallout),
     victoryCard: victoryCardModel(i.victoryCard),
     pinnedCraft: i.pinnedCraft !== undefined ? i.pinnedCraft : pinnedCraftModel(i.inv, i.pinnedRecipeId),
-    buffStrip: i.buffStrip ?? buffStripModel({ buffs: i.buffs, rpg: i.rpg, now: i.now, trophyCount: i.trophyCount, wingEquipped: i.wingEquipped, mountActive: i.mountActive, relicCount: i.relicCount }) };
+    buffStrip: i.buffStrip ?? buffStripModel({ buffs: i.buffs, rpg: i.rpg, now: i.now, trophyCount: i.trophyCount, wingEquipped: i.wingEquipped, mountActive: i.mountActive, relicCount: i.relicCount }),
+    tactical: tacticalEncounterHudModel({ boss: i.tacticalBoss ?? null, worldEvent: i.worldEvent ?? null, worldEventWave: i.worldEventWave, worldEventWaveTotal: i.worldEventWaveTotal }) };
 }

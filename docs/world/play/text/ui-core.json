@@ -187,5 +187,13 @@
  "ui.core:bf_l.town": "Hearth Aura",
  "ui.core:bf_l.wing": "Wings Ready",
  "ui.core:bf_l.mount": "Mounted",
- "ui.core:bf_l.relic": "Charm Active ({n})"
+ "ui.core:bf_l.relic": "Charm Active ({n})",
+ "ui.core:tac_p1": "P1",
+ "ui.core:tac_p2": "P2 FURY",
+ "ui.core:tac_p3": "P3 AWAKENED",
+ "ui.core:tac_break": "BREAK",
+ "ui.core:tac_wave": "W{n}/{of}",
+ "ui.core:tac_wev.blood_eclipse": "Blood-Eclipse",
+ "ui.core:tac_wev.solar_flare": "Solar-Flare",
+ "ui.core:tac_wev.astral_convergence": "Astral Rift"
 }
