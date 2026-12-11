@@ -92,6 +92,60 @@ export function weatherHudModel(input: WeatherHudInput | null | undefined): Weat
   };
 }
 
+export type CombatCalloutKind = 'parry' | 'dodge' | 'stagger' | 'resonance';
+
+export const COMBAT_CALLOUT_KINDS: readonly CombatCalloutKind[] = [
+  'parry',
+  'dodge',
+  'stagger',
+  'resonance',
+] as const;
+
+export interface CombatCalloutInput {
+  readonly kind: CombatCalloutKind | string;
+  /** Remaining fraction 0..1 (1 = just triggered, 0 = expired). */
+  readonly remaining: number;
+  /** Optional combo chain count (>= 1). */
+  readonly combo?: number;
+}
+
+export interface CombatCalloutModel {
+  kind: CombatCalloutKind;
+  label: string;
+  shortLabel: string;
+  remaining: number;
+  combo: number;
+}
+
+const COMBAT_CALLOUT_SET: ReadonlySet<string> = new Set(COMBAT_CALLOUT_KINDS);
+
+const COMBAT_CALLOUT_SHORT_TOKEN: Readonly<Record<CombatCalloutKind, string>> = {
+  parry: 'parry',
+  dodge: 'dodge',
+  stagger: 'break',
+  resonance: 'burst',
+};
+
+export function isCombatCalloutKind(s: string): s is CombatCalloutKind {
+  return COMBAT_CALLOUT_SET.has(s);
+}
+
+export function combatCalloutModel(input: CombatCalloutInput | null | undefined): CombatCalloutModel | null {
+  if (!input || !isCombatCalloutKind(input.kind)) return null;
+  if (!Number.isFinite(input.remaining) || !(input.remaining > 0.01)) return null;
+  const kind: CombatCalloutKind = input.kind;
+  const labelKey = 'ui.core:cb.' + kind;
+  const shortKey = 'ui.core:cb_s.' + kind;
+  const rawCombo = input.combo !== undefined && Number.isFinite(input.combo) ? input.combo : 1;
+  return {
+    kind,
+    label: hasText(labelKey) ? tx(labelKey) : titleWords(kind),
+    shortLabel: hasText(shortKey) ? tx(shortKey) : titleWords(COMBAT_CALLOUT_SHORT_TOKEN[kind]),
+    remaining: Math.max(0, Math.min(1, input.remaining)),
+    combo: Math.max(1, Math.min(99, Math.floor(rawCombo))),
+  };
+}
+
 export interface HudModel {
   elderBar: ElderBar | null;
   /** The `elder.up` line under the compass when an older animal's bar first shows (8.8), else null. */
@@ -110,6 +164,8 @@ export interface HudModel {
   worldEvent: WorldEventModel | null;
   /** Active non-clear biome weather state, or null. */
   weather: WeatherHudModel | null;
+  /** Active combat parry / perfect-dodge / stagger-break / resonance-burst callout, or null. */
+  combatCallout: CombatCalloutModel | null;
 }
 export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
   /** The realm the player is in, and the creature key of the one of the eight whose bar shows, or null. */
@@ -117,12 +173,15 @@ export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; 
   /** Active dynamic world event sky state, if any. */
   worldEvent?: WorldEventInput | null;
   /** Active biome weather state, if any. */
-  weather?: WeatherHudInput | null }
+  weather?: WeatherHudInput | null;
+  /** Active combat callout state, if any. */
+  combatCallout?: CombatCalloutInput | null }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
   return { elderBar: elderBar(i.elders, i.x, i.z, i.now), elderUp: elderUp(i.elders, i.x, i.z, i.now), held: heldStrips(i.rpg, i.x, i.z), frames: statesModel({ buffs: i.buffs, rpg: i.rpg, now: i.now }).filter((f) => f.bad && f.icon), listen: listenMarks(i.listen), spots,
     askPips: askPips(i.rpg, i.dim), bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))),
     worldEvent: worldEventModel(i.worldEvent),
-    weather: weatherHudModel(i.weather) };
+    weather: weatherHudModel(i.weather),
+    combatCallout: combatCalloutModel(i.combatCallout) };
 }

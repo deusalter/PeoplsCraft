@@ -6,7 +6,7 @@ import { type Colour, GRADES } from '../../palette';
 import { TOAST_MOST } from '../../parts/notices';
 import { type ChatLine, type CompassMark, type Member, nameTag, ping } from '../../parts/plates';
 import { BODY_STATES } from '../../sample/states';
-import { type HudView, type StateFrame, type WeatherHud, type WorldEventHud, chatBottom, chatWrap, hudParts, TRACKER_H, tracker } from './hudview';
+import { type CombatCalloutHud, type CombatCalloutKind, type HudView, type StateFrame, type WeatherHud, type WorldEventHud, chatBottom, chatWrap, hudParts, TRACKER_H, tracker } from './hudview';
 import type { WeatherKind } from '../../../../data/weather';
 import { CREW, SERVER, seat, strides } from '../../sample/crew';
 import { type Stack, stackGrade, stackName, thing } from '../../sample/play-items';
@@ -84,7 +84,16 @@ export interface HudOpts {
   weather?: Exclude<WeatherKind, 'clear'> | false;
   /** Showcase boss posture / stagger break sub-bar and phase pill on the boss health bar. */
   bossPosture?: { posture: number; staggered?: boolean; phase?: number; phases?: number; domain?: boolean };
+  /** Active combat callout chip preset (`parry`, `dodge`, `stagger`, `resonance`), or false. */
+  combatCallout?: { kind: CombatCalloutKind; combo?: number; remaining?: number } | false;
 }
+
+const MOCK_CALLOUTS: Record<CombatCalloutKind, { label: string; shortLabel: string }> = {
+  parry: { label: 'PARRY CLASH', shortLabel: 'PARRY' },
+  dodge: { label: 'PERFECT DODGE', shortLabel: 'DODGE' },
+  stagger: { label: 'STAGGER BREAK', shortLabel: 'BREAK' },
+  resonance: { label: 'RESONANCE BURST', shortLabel: 'RESONANCE' },
+};
 
 const MOCK_WEATHERS: Record<Exclude<WeatherKind, 'clear'>, WeatherHud> = {
   rain: { kind: 'rain', label: 'Rain', shortLabel: 'Rain', intensity: 0.72, severe: false },
@@ -171,6 +180,15 @@ export function hud(ui: Ui, o: HudOpts): Node[] {
     bars,
     worldEvent: o.worldEvent ? MOCK_WORLD_EVENTS[o.worldEvent] : null,
     weather: o.weather ? MOCK_WEATHERS[o.weather] : null,
+    combatCallout: o.combatCallout
+      ? {
+          kind: o.combatCallout.kind,
+          label: MOCK_CALLOUTS[o.combatCallout.kind].label,
+          shortLabel: MOCK_CALLOUTS[o.combatCallout.kind].shortLabel,
+          remaining: o.combatCallout.remaining ?? 0.72,
+          combo: o.combatCallout.combo ?? 1,
+        } satisfies CombatCalloutHud
+      : null,
     look: lk && said ? { icon: lk.icon, name: lk.name, life: lk.life, hostile: lk.hostile, use: o.prompt !== false ? lk.use : undefined, ...said } : null,
     prompt: null, sight: null,
     crew: o.crew !== false && !first ? FRIENDS : null,

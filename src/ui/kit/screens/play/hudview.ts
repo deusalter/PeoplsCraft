@@ -51,6 +51,18 @@ export interface WeatherHud {
   severe?: boolean;
 }
 
+export type CombatCalloutKind = 'parry' | 'dodge' | 'stagger' | 'resonance';
+
+export interface CombatCalloutHud {
+  kind: CombatCalloutKind;
+  label: string;
+  shortLabel?: string;
+  /** 0..1 remaining decay fraction. */
+  remaining: number;
+  /** Combo chain count (>= 1). */
+  combo?: number;
+}
+
 export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number; accent?: Colour; tag?: string }
 export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
 export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
@@ -86,6 +98,8 @@ export interface HudView {
   worldEvent?: WorldEventHud | null;
   /** Active non-clear biome weather indicator chip seated beside the compass. */
   weather?: WeatherHud | null;
+  /** Active combat feedback callout chip (Parry Clash, Perfect Dodge, Stagger Break, Resonance Burst). */
+  combatCallout?: CombatCalloutHud | null;
   look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
   /** A line in the readout's place when nothing is looked at: "Click to take control". */
   prompt: string | null;
@@ -296,6 +310,154 @@ const WEATHER_THEMES: Readonly<Record<WeatherHud['kind'], { primary: Colour; acc
   dust_squall: { primary: 'ember.lt', accent: 'clay.lt', label: 'ember.lt' },
   petal_drift: { primary: 'rose.lt', accent: 'salt', label: 'rose.lt' },
 };
+
+/** 5 by 5 bespoke micro-emblems for combat callout chips: `#` core, `+` accent rim. */
+const COMBAT_CALLOUT_MARKS: Readonly<Record<CombatCalloutKind, readonly string[]>> = {
+  parry: [
+    '..#..',
+    '.+#+#',
+    '##+##',
+    '.+#+#',
+    '..#..',
+  ],
+  dodge: [
+    '..+#.',
+    '.+#..',
+    '+#...',
+    '.+#..',
+    '..+#.',
+  ],
+  stagger: [
+    '#...#',
+    '.+#+.',
+    '..#..',
+    '.+#+.',
+    '#...#',
+  ],
+  resonance: [
+    '..+..',
+    '.###.',
+    '+###+',
+    '.###.',
+    '..+..',
+  ],
+};
+
+const COMBAT_CALLOUT_THEMES: Readonly<Record<CombatCalloutKind, {
+  accentHi: Colour;
+  accentMid: Colour;
+  markCore: Colour;
+  markRim: Colour;
+  text: Colour;
+  combo: Colour;
+  barTop: Colour;
+}>> = {
+  parry: {
+    accentHi: 'ember.hi',
+    accentMid: 'ember',
+    markCore: 'salt',
+    markRim: 'ember.hi',
+    text: 'ember.hi',
+    combo: 'salt',
+    barTop: 'ember.hi',
+  },
+  dodge: {
+    accentHi: 'cyan.lt',
+    accentMid: 'arm',
+    markCore: 'salt',
+    markRim: 'cyan.lt',
+    text: 'cyan.lt',
+    combo: 'salt',
+    barTop: 'cyan.lt',
+  },
+  stagger: {
+    accentHi: 'rose.lt',
+    accentMid: 'blood',
+    markCore: 'ember.hi',
+    markRim: 'rose.lt',
+    text: 'rose.lt',
+    combo: 'ember.hi',
+    barTop: 'rose.lt',
+  },
+  resonance: {
+    accentHi: 'violet.lt',
+    accentMid: 'violet.dk',
+    markCore: 'cyan.lt',
+    markRim: 'violet.lt',
+    text: 'violet.lt',
+    combo: 'cyan.lt',
+    barTop: 'cyan.lt',
+  },
+};
+
+/**
+ * Compact 13px combat callout HUD chip centred on `cx`: cut-corner dark plate, 2px themed left accent bar,
+ * 5x5 micro-emblem, crisp SMALL label, optional right-aligned `xN` combo badge, and 1px decaying remaining bar.
+ */
+export function combatCalloutChip(cx: number, y: number, c: CombatCalloutHud, maxW = 90): Node {
+  const theme = COMBAT_CALLOUT_THEMES[c.kind];
+  const mark = COMBAT_CALLOUT_MARKS[c.kind];
+  const combo = Math.max(1, Math.floor(c.combo ?? 1));
+  const comboText = combo > 1 ? `x${combo}` : '';
+  const comboW = comboText ? measure(comboText, SMALL) : 0;
+  const textX = 12;
+  const rightPad = comboText ? 3 + comboW + 3 : 3;
+  const availLabel = Math.max(10, maxW - textX - rightPad);
+  let text = c.label;
+  if (measure(text, SMALL) > availLabel) {
+    if (c.shortLabel && measure(c.shortLabel, SMALL) <= availLabel) text = c.shortLabel;
+    else text = cut(c.shortLabel ?? c.label, availLabel, SMALL);
+  }
+  const w = Math.min(maxW, textX + measure(text, SMALL) + rightPad);
+  const x = cx - Math.floor(w / 2);
+  const rem = Math.max(0, Math.min(1, c.remaining));
+  const readText = combo > 1 ? `${c.label} x${combo}` : c.label;
+
+  return {
+    id: 'combat-callout',
+    x,
+    y,
+    w,
+    h: 13,
+    read: { text: readText },
+    paint: (s) => {
+      // Cut-corner dark plate (h = 13)
+      s.fill(1, 0, w - 2, 1, 'root.0');
+      s.fill(1, 12, w - 2, 1, 'root.0');
+      s.fill(0, 1, 1, 11, 'root.0');
+      s.fill(w - 1, 1, 1, 11, 'root.0');
+      s.fill(1, 1, w - 2, 11, 'root.1');
+
+      // 2px themed left accent bar with bright upper glint
+      s.fill(1, 1, 2, 11, theme.accentMid);
+      s.fill(1, 1, 2, 5, theme.accentHi);
+
+      // 5x5 micro-emblem at (5, 3)
+      mark.forEach((row, j) => {
+        for (let i = 0; i < row.length; i++) {
+          const ch = row[i];
+          if (ch === '#') s.fill(5 + i, 3 + j, 1, 1, theme.markCore);
+          else if (ch === '+') s.fill(5 + i, 3 + j, 1, 1, theme.markRim);
+        }
+      });
+
+      // SMALL label + optional xN combo badge
+      s.text(text, textX, 3, theme.text, false, SMALL);
+      if (comboText) {
+        s.text(comboText, w - 3 - comboW, 3, theme.combo, false, SMALL);
+      }
+
+      // 1px decaying remaining bar along y = 11
+      const trackW = Math.max(4, w - 6);
+      s.fill(4, 11, trackW, 1, 'root.2');
+      const fw = Math.round(rem * trackW);
+      if (fw > 0) {
+        s.fill(4, 11, fw, 1, theme.barTop);
+        if (fw > 1 && fw < trackW) s.fill(4 + fw - 1, 11, 1, 1, 'salt');
+      }
+    },
+  };
+}
 
 /**
  * Compact 12px dark-plate weather chip seated beside the compass strip: 7x7 weather glyph + optional SMALL label
@@ -1017,6 +1179,13 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // and the friends' tags.
   const combatNode = !v.fallen && v.mobility ? combatStrip(L(cx), H - 64, v.mobility) : null;
   const heldY = combatNode ? H - 76 : H - 66;
+  const mobBottom = !v.fallen && v.mobility
+    ? Math.floor(H / 2) + 10 + (v.mobility.wing !== null ? 6 : 0) + (v.mobility.dash !== null ? 6 : 0)
+    : 0;
+  const calloutY = Math.max(mobBottom, heldY - 16);
+  const calloutNode = !v.fallen && v.combatCallout
+    ? combatCalloutChip(L(cx), calloutY, v.combatCallout, Math.min(92, narrow ? 88 : 112))
+    : null;
   const placed: Node[] = [];
   const fight = v.bars.some((b) => !b.event);
   if (v.toasts.length && !(fight && !v.covered)) {
@@ -1024,8 +1193,14 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     const evBottom = !narrow && worldEventNode ? worldEventNode.y + worldEventNode.h + 4 : 0;
     const topY = Math.max(statusY + Math.max(1, statusRows) * (STATUS_H + 2) + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0, evBottom);
     const crossY = Math.floor(H / 2) - 4;
-    // what a toast may not cover: the centre column, the world event strip, the crosshair, the name in hand, the combat strip, the pickups
-    const keep: Rect[] = [...(centre ? [centre] : []), ...(worldEventNode ? [worldEventNode] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: heldY, w: 182, h: combatNode ? 22 : 10 }];
+    // what a toast may not cover: the centre column, the world event strip, the crosshair, the combat callout, the name in hand, the combat strip, the pickups
+    const keep: Rect[] = [
+      ...(centre ? [centre] : []),
+      ...(worldEventNode ? [worldEventNode] : []),
+      ...(calloutNode ? [calloutNode] : []),
+      { x: L(cx - 4), y: crossY, w: 9, h: 9 },
+      { x: L(cx - 91), y: heldY, w: 182, h: combatNode ? 22 : 10 },
+    ];
     const feedTop = (narrow ? (combatNode ? 142 : 150) : H - 54) - 4;
     const fits = (r: Rect) => r.y + r.h <= feedTop && !keep.some((k) => meets(r, k, 2));
     const first = v.toasts[0], h0 = toastHeight(first);
@@ -1075,6 +1250,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
       out.push(strip({ x: L(cx - 20), y: my, w: 40, f: v.mobility.dash, tones: ['ember.lt', 'ember', 'ember.dk'], segments: 4, thin: true, onWorld: true }));
     }
   }
+  if (calloutNode) out.push(calloutNode);
   if (combatNode) out.push(combatNode);
   if (v.held) out.push(washedLine(L(cx - Math.floor(measure(v.held.text) / 2)) - 2, heldY, v.held.text, v.held.c, 'held'));
   // Each figure stands 2 right of its mark, its digits centred on the mark's 9 rows.

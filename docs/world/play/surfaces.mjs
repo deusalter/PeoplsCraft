@@ -612,7 +612,9 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'wev.blood_eclipse', 'wev.solar_flare', 'wev.astral_convergence',
   'wev.tag.blood_eclipse', 'wev.tag.solar_flare', 'wev.tag.astral_convergence', 'boss_stagger',
   'wx.rain', 'wx.storm', 'wx.blizzard', 'wx.ashfall', 'wx.rift_squall', 'wx.dust_squall', 'wx.petal_drift',
-  'wx_s.rain', 'wx_s.storm', 'wx_s.blizzard', 'wx_s.ashfall', 'wx_s.rift_squall', 'wx_s.dust_squall', 'wx_s.petal_drift'];
+  'wx_s.rain', 'wx_s.storm', 'wx_s.blizzard', 'wx_s.ashfall', 'wx_s.rift_squall', 'wx_s.dust_squall', 'wx_s.petal_drift',
+  'cb.parry', 'cb.dodge', 'cb.stagger', 'cb.resonance',
+  'cb_s.parry', 'cb_s.dodge', 'cb_s.stagger', 'cb_s.resonance'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], buff_crit: ['{n}'], buff_hp: ['{n}'], buff_arm: ['{n}'], buff_dmg: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
   lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
   lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],
@@ -713,8 +715,22 @@ const UI_BOOKS = {
   'rcp_cat.flasks_alchemy': [], 'rcp_cat.relics_stations': [],
   'rcp_short.weapons': [], 'rcp_short.hero_armor': [], 'rcp_short.wings_mobility': [],
   'rcp_short.flasks_alchemy': [], 'rcp_short.relics_stations': [],
+  bst_title: [], bst_tab: [],
+  'bst_f.all': [], 'bst_f.story': [], 'bst_f.domain': [], 'bst_f.elders': [], 'bst_f.undefeated': [],
+  'bst_head.all': [], 'bst_head.story': [], 'bst_head.domain': [], 'bst_head.elders': [], 'bst_head.undefeated': [],
+  bst_drops: [], bst_rate_pack: [], bst_empty: [], bst_slain: [], bst_active: [],
+  bst_kills: ['{n}'], bst_tier: ['{n}'], bst_trait: ['{matter}', '{weak}'], bst_trait_plain: ['{matter}'],
+  bst_rate_pct: ['{n}'], bst_rate_trophy: [], bst_owned: ['{n}'],
+  'bst_realm.overworld': [], 'bst_realm.hollow': [], 'bst_realm.islands': [],
+  'bst_realm.domain_moonsword': [], 'bst_realm.domain_tempest': [], 'bst_realm.domain_frost': [],
+  'bst_realm.domain_solar': [], 'bst_realm.domain_void': [],
+  'bst_sum.b_colossus': [], 'bst_sum.b_maw': [], 'bst_sum.b_warden': [], 'bst_sum.b_sporemother': [],
+  'bst_sum.b_regent': [], 'bst_sum.b_luminarch': [], 'bst_sum.b_hart': [], 'bst_sum.b_sovereign': [],
+  'bst_sum.b_eclipse': [], 'bst_sum.b_tempest': [], 'bst_sum.b_glacies': [], 'bst_sum.b_ignis': [], 'bst_sum.b_void': [],
+  'bst_sum.elder_shade': [], 'bst_sum.elder_lurker': [], 'bst_sum.elder_gnawer': [], 'bst_sum.elder_knight': [],
+  'bst_sum.elder_stalker': [], 'bst_sum.elder_thorn': [], 'bst_sum.elder_bat': [], 'bst_sum.elder_ray': [], 'bst_sum.elder_shard': [],
 };
-const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc)\./.test(k)));
+const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
 const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
   'point_at', 'ground_unvisited', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'recall_here', 'no_stone', 'way', 'at', 'at_unwalked',

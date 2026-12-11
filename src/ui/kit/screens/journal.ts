@@ -6,6 +6,7 @@ import { BOUNTIES, CHAPTERS, PEOPLES, PRESENT } from '../sample/journal';
 import {
   type AskedRowView,
   type AwakeningCompendiumView,
+  type BestiaryView,
   type BountyRowView,
   type GuideChapterView,
   type GuideMode,
@@ -15,6 +16,13 @@ import {
   type TownBoardView,
   journalScreen,
 } from './books/journal';
+import {
+  BESTIARY_DROPS_VISIBLE,
+  BESTIARY_LIST_VISIBLE,
+  type BestiaryFilterKey,
+  type BestiaryRowView,
+  type BestiaryWords,
+} from './books/bestiary';
 import {
   AWAKENING_LIST_VISIBLE,
   type CompendiumBossTab,
@@ -409,6 +417,7 @@ const SAMPLE_RECIPE_WORDS: RecipeGuideWords = {
   title: 'Recipes',
   tasksTab: 'Tasks',
   recipesTab: 'Recipes',
+  bestiaryTab: 'Bosses',
   readyFilter: 'Ready',
   stationLabel: 'Station',
   readyTag: 'Ready',
@@ -436,6 +445,132 @@ const SAMPLE_RECIPE_WORDS: RecipeGuideWords = {
   },
 };
 
+const SAMPLE_BESTIARY_ITEMS: BestiaryRowView[] = [
+  {
+    id: 'b_colossus', name: 'Vanahar', category: 'story', tier: 1, tierTag: 'T1',
+    realmLabel: 'Living Ground', summonHint: 'Lay a Vanahar Likeness on a Vanahar Altar in the woods.',
+    traitLine: 'Growth, weak: Fire, Edge', auraLine: 'Aura: +12 Max Life',
+    seen: true, defeated: true, kills: 2, killsTag: 'x2', iconKey: 'heartroot',
+    drops: [
+      { itemKey: 'heartroot', name: 'Vanahar Remains', rarity: 3, rateText: '100%', isTrophy: false, owned: 2, ownedText: 'x2' },
+      { itemKey: 'trophy_colossus', name: 'Iron Horn Trophy', rarity: 4, rateText: 'Trophy', isTrophy: true, owned: 1, ownedText: 'x1' },
+      { itemKey: 'oak_log', name: 'Root Timber', rarity: 1, rateText: '100%', isTrophy: false, owned: 18, ownedText: 'x18' },
+      { itemKey: 'iron_bar', name: 'Iron Bar', rarity: 1, rateText: '60%', isTrophy: false, owned: 9, ownedText: 'x9' },
+      { itemKey: 'salve', name: 'Heartwood Salve', rarity: 2, rateText: '45%', isTrophy: false, owned: 5, ownedText: 'x5' },
+      { itemKey: 'blade', name: 'Briar Fang', rarity: 3, rateText: '25%', isTrophy: false, owned: 0, ownedText: '0' },
+    ],
+  },
+  {
+    id: 'b_maw', name: 'Maruhar', category: 'story', tier: 1, tierTag: 'T1',
+    realmLabel: 'Living Ground', summonHint: 'Lay a Maruhar Lure on a desert altar in Sand Country.',
+    traitLine: 'Grit, weak: Weight, Loose', auraLine: 'Aura: +4% Melee',
+    seen: true, defeated: true, kills: 1, killsTag: 'x1', iconKey: 'ember_dust',
+    drops: [
+      { itemKey: 'cinder_bar', name: 'Jalit Ore', rarity: 2, rateText: '100%', isTrophy: false, owned: 6, ownedText: 'x6' },
+      { itemKey: 'trophy_maw', name: 'Serpent Fang Trophy', rarity: 4, rateText: 'Trophy', isTrophy: true, owned: 1, ownedText: 'x1' },
+      { itemKey: 'ember_dust', name: 'Ember Dust', rarity: 2, rateText: '85%', isTrophy: false, owned: 12, ownedText: 'x12' },
+    ],
+  },
+  {
+    id: 'b_warden', name: 'Kankāl', category: 'story', tier: 2, tierTag: 'T2',
+    realmLabel: 'Living Ground', summonHint: 'Ring a Kankāl Bell at the Pale Altar to begin The Turn.',
+    traitLine: 'Pale, weak: Weight, Sun', auraLine: 'Aura: +5 Armour',
+    seen: true, defeated: false, kills: 0, killsTag: '', iconKey: 'warden_bell',
+    drops: [
+      { itemKey: 'warden_bell', name: 'Kankāl Remains', rarity: 3, rateText: '100%', isTrophy: false, owned: 0, ownedText: '0' },
+      { itemKey: 'trophy_warden', name: 'Bone Crest Trophy', rarity: 4, rateText: 'Trophy', isTrophy: true, owned: 0, ownedText: '0' },
+      { itemKey: 'umbrite_bar', name: 'Antar Ore', rarity: 3, rateText: '75%', isTrophy: false, owned: 2, ownedText: 'x2' },
+    ],
+  },
+  {
+    id: 'b_eclipse', name: 'Veiled Eclipse', category: 'domain', tier: 5, tierTag: 'T5',
+    realmLabel: 'Sundered Moon', summonHint: 'Step into the Sundered Moon Domain and break the seal.',
+    traitLine: 'Shade, weak: Sun, Fire', auraLine: 'Aura: +4% Crit',
+    seen: true, defeated: true, kills: 1, killsTag: 'x1', iconKey: 'blade',
+    drops: [
+      { itemKey: 'blade', name: 'Cleft-Moon Greatsword', rarity: 5, rateText: '33%', isTrophy: false, owned: 1, ownedText: 'x1' },
+      { itemKey: 'trophy_eclipse', name: 'Obsidian Blade Trophy', rarity: 5, rateText: 'Trophy', isTrophy: true, owned: 1, ownedText: 'x1' },
+      { itemKey: 'mana_crystal', name: 'Moon Sliver', rarity: 4, rateText: '100%', isTrophy: false, owned: 4, ownedText: 'x4' },
+    ],
+  },
+  {
+    id: 'b_tempest', name: 'Vajra-Jīmūt', category: 'domain', tier: 5, tierTag: 'T5',
+    realmLabel: 'Tempest Eye', summonHint: 'Enter the Tempest Eye Domain above the floating Islands.',
+    traitLine: 'Crystal, weak: Weight, Loose', auraLine: 'Aura: +6% Ranged',
+    seen: true, defeated: false, kills: 0, killsTag: '', iconKey: 'feather',
+    drops: [
+      { itemKey: 'feather', name: 'Vajra Storm Halberd', rarity: 5, rateText: '33%', isTrophy: false, owned: 0, ownedText: '0' },
+      { itemKey: 'trophy_tempest', name: 'Tempest Halberd Trophy', rarity: 5, rateText: 'Trophy', isTrophy: true, owned: 0, ownedText: '0' },
+    ],
+  },
+  {
+    id: 'b_void', name: 'Kāla-Nāsa', category: 'domain', tier: 6, tierTag: 'T6',
+    realmLabel: 'Shattered Night', summonHint: 'Challenge the Void Sovereign inside the Astral Singularity.',
+    traitLine: 'Pale, weak: Sun, Edge', auraLine: 'Aura: +6% All Damage',
+    seen: false, defeated: false, kills: 0, killsTag: '', iconKey: 'flask_voidward',
+    drops: [
+      { itemKey: 'blade', name: 'Null-Edge Reaper', rarity: 6, rateText: '35%', isTrophy: false, owned: 0, ownedText: '0' },
+      { itemKey: 'trophy_void', name: 'Shattered Night Crown', rarity: 6, rateText: 'Trophy', isTrophy: true, owned: 0, ownedText: '0' },
+    ],
+  },
+  {
+    id: 'elder_shade', name: 'Mahātam', category: 'elder', tier: 2, tierTag: 'T2',
+    realmLabel: 'Living Ground', summonHint: 'Stalks deep ruin pits after dusk.',
+    traitLine: 'Shade, weak: Sun, Fire', auraLine: null,
+    seen: true, defeated: true, kills: 1, killsTag: 'x1', iconKey: 'mana_crystal',
+    drops: [
+      { itemKey: 'mana_crystal', name: 'Mahātam Remains', rarity: 3, rateText: '100%', isTrophy: false, owned: 1, ownedText: 'x1' },
+    ],
+  },
+  {
+    id: 'elder_lurker', name: 'Mahākaddam', category: 'elder', tier: 2, tierTag: 'T2',
+    realmLabel: 'Living Ground', summonHint: 'Rises from deep marsh mud near sunken stores.',
+    traitLine: 'Jelly, weak: Fire, Edge', auraLine: null,
+    seen: true, defeated: false, kills: 0, killsTag: '', iconKey: 'spore_sac',
+    drops: [
+      { itemKey: 'spore_sac', name: 'Mahākaddam Remains', rarity: 3, rateText: '100%', isTrophy: false, owned: 0, ownedText: '0' },
+    ],
+  },
+  {
+    id: 'elder_knight', name: 'Mahākavak', category: 'elder', tier: 3, tierTag: 'T3',
+    realmLabel: 'The Hollow', summonHint: 'Guards ancient fungal vaults in the Hollow.',
+    traitLine: 'Fungus, weak: Fire, Edge', auraLine: null,
+    seen: false, defeated: false, kills: 0, killsTag: '', iconKey: 'spore_sac',
+    drops: [
+      { itemKey: 'spore_sac', name: 'Mahākavak Remains', rarity: 4, rateText: '100%', isTrophy: false, owned: 0, ownedText: '0' },
+    ],
+  },
+];
+
+const SAMPLE_BESTIARY_WORDS: BestiaryWords = {
+  title: 'Bestiary',
+  tasksTab: 'Tasks',
+  recipesTab: 'Recipes',
+  bestiaryTab: 'Bosses',
+  filters: {
+    all: 'All',
+    story: 'Story 8',
+    domain: 'Domain 5',
+    elders: 'Elders',
+    undefeated: 'Undefeated',
+  },
+  filterHead: {
+    all: 'All Bosses & Elders',
+    story: 'The Eight Story Bosses',
+    domain: 'Endgame Domain Bosses',
+    elders: 'Older Animals',
+    undefeated: 'Undefeated Foes',
+  },
+  defeatedTally: '4/9',
+  dropsHead: 'Drops',
+  ratePackHead: 'Rate / Pack',
+  emptyFilter: 'No foes remain in this filter.',
+  moreAbove: 'More above',
+  moreBelow: 'More below',
+  slainTag: 'Slain',
+  activeTag: 'Unslain',
+};
+
 function sample(
   name: string,
   title: string,
@@ -449,6 +584,7 @@ function sample(
   const st = {
     chapter: present.chapter, step: present.step, ask: 0, bounty: 0, people: 0, member: 0,
     guideMode, rcpCat: 'weapons' as RecipeGuideCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
+    bstFilter: 'all' as BestiaryFilterKey, bstRow: 0, bstScroll: 0, bstDrop: 0, bstDropScroll: 0,
     awkSpread, awkRow: 0, awkScroll: 0, awkEl: 'all' as CompendiumElementFilter, awkEq: 'root_snare',
     awkBossTab, awkTrophyCat: 'all' as CompendiumTrophyFilter,
   };
@@ -497,6 +633,56 @@ function sample(
         onScroll: (d) => { st.rcpScroll = Math.max(0, Math.min(rcpMaxScroll, st.rcpScroll + d)); ui.invalidate(); },
         onIngredient: (i) => { st.rcpIng = i; ui.invalidate(); },
         onTasksMode: () => { st.guideMode = 'tasks'; ui.invalidate(); },
+        onBestiaryMode: () => { st.guideMode = 'bestiary'; ui.invalidate(); },
+      };
+      const bstItems = SAMPLE_BESTIARY_ITEMS.filter((e) => {
+        if (st.bstFilter === 'story') return e.category === 'story';
+        if (st.bstFilter === 'domain') return e.category === 'domain';
+        if (st.bstFilter === 'elders') return e.category === 'elder';
+        if (st.bstFilter === 'undefeated') return !e.defeated;
+        return true;
+      });
+      const bstLen = bstItems.length;
+      const bstRow = bstLen ? Math.max(0, Math.min(bstLen - 1, st.bstRow)) : 0;
+      const bstMaxScroll = Math.max(0, bstLen - BESTIARY_LIST_VISIBLE);
+      const bstScroll = Math.max(0, Math.min(bstMaxScroll, st.bstScroll));
+      const bstSel = bstItems[bstRow];
+      const bstDropLen = bstSel ? bstSel.drops.length : 0;
+      const bstDrop = bstDropLen ? Math.max(0, Math.min(bstDropLen - 1, st.bstDrop)) : 0;
+      const bstDropMaxScroll = Math.max(0, bstDropLen - BESTIARY_DROPS_VISIBLE);
+      const bstDropScroll = Math.max(0, Math.min(bstDropMaxScroll, st.bstDropScroll));
+      const bstDefeated = bstItems.filter((e) => e.defeated).length;
+      const filter = st.bstFilter;
+      const bestiary: BestiaryView = {
+        filter,
+        row: bstRow,
+        scroll: bstScroll,
+        dropIdx: bstDrop,
+        dropScroll: bstDropScroll,
+        items: bstItems,
+        words: {
+          ...SAMPLE_BESTIARY_WORDS,
+          defeatedTally: st.bstFilter === 'undefeated' ? String(bstLen) : `${bstDefeated}/${bstLen}`,
+        },
+        onFilter: (f) => { st.bstFilter = f; st.bstRow = 0; st.bstScroll = 0; st.bstDrop = 0; st.bstDropScroll = 0; ui.invalidate(); },
+        onRow: (i) => {
+          st.bstRow = bstLen ? Math.max(0, Math.min(bstLen - 1, i)) : 0;
+          if (st.bstRow < st.bstScroll) st.bstScroll = st.bstRow;
+          else if (st.bstRow >= st.bstScroll + BESTIARY_LIST_VISIBLE) st.bstScroll = st.bstRow - BESTIARY_LIST_VISIBLE + 1;
+          st.bstDrop = 0;
+          st.bstDropScroll = 0;
+          ui.invalidate();
+        },
+        onScroll: (d) => { st.bstScroll = Math.max(0, Math.min(bstMaxScroll, st.bstScroll + d)); ui.invalidate(); },
+        onDrop: (i) => {
+          st.bstDrop = bstDropLen ? Math.max(0, Math.min(bstDropLen - 1, i)) : 0;
+          if (st.bstDrop < st.bstDropScroll) st.bstDropScroll = st.bstDrop;
+          else if (st.bstDrop >= st.bstDropScroll + BESTIARY_DROPS_VISIBLE) st.bstDropScroll = st.bstDrop - BESTIARY_DROPS_VISIBLE + 1;
+          ui.invalidate();
+        },
+        onDropScroll: (d) => { st.bstDropScroll = Math.max(0, Math.min(bstDropMaxScroll, st.bstDropScroll + d)); ui.invalidate(); },
+        onTasksMode: () => { st.guideMode = 'tasks'; ui.invalidate(); },
+        onRecipesMode: () => { st.guideMode = 'recipes'; ui.invalidate(); },
       };
       const allSk = SAMPLE_AWAKENING.skills.items.map((sk) => ({
         ...sk,
@@ -538,6 +724,7 @@ function sample(
         guideMode: st.guideMode,
         onGuideMode: (mode) => { st.guideMode = mode; ui.invalidate(); },
         recipes,
+        bestiary,
         awakening,
         awakeningSpread: st.awkSpread,
         awakeningRow: st.awkRow,
@@ -593,6 +780,7 @@ function sample(
 export const SCREENS: NamedScreen[] = [
   sample('journal', 'Journal: the Guide', 'guide'),
   sample('journal-recipes', 'Journal: recipe codex', 'guide', PRESENT, 0, 'bosses', 'recipes'),
+  sample('journal-bestiary', 'Journal: boss bestiary', 'guide', PRESENT, 0, 'bosses', 'bestiary'),
   sample('journal-later', 'Journal: the Guide further on, steps done, present, next and later', 'guide', { chapter: 1, step: 3, have: 0 }),
   sample('journal-awakening', 'Journal: awakening', 'awakening'),
   sample('journal-awakening-skills', 'Journal: awakening active skills', 'awakening', PRESENT, 4),

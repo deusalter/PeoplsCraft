@@ -53,6 +53,7 @@ export interface RecipeGuideWords {
   title: string;
   tasksTab: string;
   recipesTab: string;
+  bestiaryTab?: string;
   readyFilter: string;
   stationLabel: string;
   readyTag: string;
@@ -83,6 +84,7 @@ export interface RecipeCodexView {
   onScroll(d: number): void;
   onIngredient(i: number): void;
   onTasksMode(): void;
+  onBestiaryMode?(): void;
 }
 
 const PW = PAGE_TEXT.w;
@@ -156,9 +158,18 @@ export function recipeCodexPages(v: RecipeCodexView): { left: Node[]; right: Nod
   const tally = `${cnt.craftable}/${cnt.total}`;
   const tallyW = measure(tally);
 
+  const hasBestiary = Boolean(v.onBestiaryMode && w.bestiaryTab);
   const left: Node[] = [
-    pageHeading({ x: 0, y: 0, w: 88, text: cut(w.title, 88) }),
-    smallPill('rcp.mode.tasks', 92, 0, 34, w.tasksTab, false, () => v.onTasksMode()),
+    ...(hasBestiary
+      ? [
+        pageHeading({ x: 0, y: 0, w: 54, text: cut(w.title, 54) }),
+        smallPill('rcp.mode.tasks', 56, 0, 34, w.tasksTab, false, () => v.onTasksMode()),
+        smallPill('rcp.mode.bestiary', 92, 0, 34, w.bestiaryTab!, false, () => v.onBestiaryMode?.()),
+      ]
+      : [
+        pageHeading({ x: 0, y: 0, w: 88, text: cut(w.title, 88) }),
+        smallPill('rcp.mode.tasks', 92, 0, 34, w.tasksTab, false, () => v.onTasksMode()),
+      ]),
     // Row 1: Weapons | Armor | Wings (0..44, 46..82, 84..126)
     smallPill('rcp.cat.weapons', 0, 14, 44, w.catShort.weapons, v.category === 'weapons', () => v.onCategory('weapons'), { tip: w.cats.weapons }),
     smallPill('rcp.cat.hero_armor', 46, 14, 36, w.catShort.hero_armor, v.category === 'hero_armor', () => v.onCategory('hero_armor'), { tip: w.cats.hero_armor }),
