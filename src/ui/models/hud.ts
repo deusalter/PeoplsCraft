@@ -10,6 +10,7 @@ import { type ElderBar, elderBar, elderUp } from './elders';
 import { type StateRow, statesModel } from './states';
 import { askPips } from './asks';
 import { type HeldStrip, bossMarks, heldStrips } from './stones';
+import { type VictoryCardInput, type VictoryCardModel, victoryCardModel } from './victoryCard';
 
 export interface WorldEventInput {
   readonly active: boolean;
@@ -166,6 +167,8 @@ export interface HudModel {
   weather: WeatherHudModel | null;
   /** Active combat parry / perfect-dodge / stagger-break / resonance-burst callout, or null. */
   combatCallout: CombatCalloutModel | null;
+  /** Active Boss Slain or Crucible Trial Cleared victory summary card, or null. */
+  victoryCard: VictoryCardModel | null;
 }
 export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; elders: readonly MobView[]; x: number; z: number; now: number; listen: ListenView;
   /** The realm the player is in, and the creature key of the one of the eight whose bar shows, or null. */
@@ -175,7 +178,9 @@ export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; 
   /** Active biome weather state, if any. */
   weather?: WeatherHudInput | null;
   /** Active combat callout state, if any. */
-  combatCallout?: CombatCalloutInput | null }
+  combatCallout?: CombatCalloutInput | null;
+  /** Active Boss Slain or Crucible Trial Cleared victory card state, if any. */
+  victoryCard?: VictoryCardInput | null }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
@@ -183,5 +188,6 @@ export function hudModel(i: HudInput): HudModel {
     askPips: askPips(i.rpg, i.dim), bossMarks: Math.max(0, Math.min(4, bossMarks(i.rpg, i.boss))),
     worldEvent: worldEventModel(i.worldEvent),
     weather: weatherHudModel(i.weather),
-    combatCallout: combatCalloutModel(i.combatCallout) };
+    combatCallout: combatCalloutModel(i.combatCallout),
+    victoryCard: victoryCardModel(i.victoryCard) };
 }

@@ -43,12 +43,20 @@ import {
   type LoadoutSpreadView,
   loadoutPages,
 } from './loadout';
+import {
+  ATLAS_GROUP_KEYS,
+  ATLAS_LIST_VISIBLE,
+  type AtlasSpreadView,
+  atlasPages,
+} from './atlas';
 
+export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
 export type { BestiaryView } from './bestiary';
 export type { LoadoutSpreadView } from './loadout';
 export type { RecipeCodexView } from './recipes';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary';
+export type StandingMode = 'standing' | 'atlas';
 export type CrewMode = 'crew' | 'build';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -170,6 +178,10 @@ export interface JournalView {
   tonight: string[];
   asked: AskedRowView[]; ask: number;
   peoples: PeopleSpreadView[]; people: number;
+  /** Standing sub-mode: peoples standing or interactive Realm Atlas & Waystone Fast-Travel spread. */
+  standingMode?: StandingMode;
+  onStandingMode?(mode: StandingMode): void;
+  atlas?: AtlasSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster or Hero Build, Flasks, Trophy Auras & Crucible Trials spread. */
   crewMode?: CrewMode;
@@ -662,10 +674,20 @@ function standingSpreads(v: JournalView): number[] { return v.peoples.map((_, i)
 const standingAt = { people: -1, part: 0 };
 
 function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
+  if (v.standingMode === 'atlas' && v.atlas) return atlasPages(v.atlas);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
-  return { left: pages[part * 2] ?? [], right: pages[part * 2 + 1] ?? [] };
+  const left = [...(pages[part * 2] ?? [])];
+  if (part === 0 && v.atlas && v.onStandingMode && left.length > 0 && v.peoples[v.people]) {
+    left.splice(
+      0,
+      1,
+      pageHeading({ x: 0, y: 0, w: PW - 40, text: cut(v.peoples[v.people].name, PW - 40) }),
+      smallPill('jr.standing.atlas', PW - 38, 0, 38, v.atlas.words.atlasTab, false, () => v.onStandingMode?.('atlas')),
+    );
+  }
+  return { left, right: pages[part * 2 + 1] ?? [] };
 }
 
 /** The crew list's columns: the mark of one's own row at 1, the head at 6, the name 3 past the head. */
@@ -784,10 +806,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
 
   const inRecipes = sec === 'guide' && v.guideMode === 'recipes' && !!v.recipes;
   const inBestiary = sec === 'guide' && v.guideMode === 'bestiary' && !!v.bestiary;
+  const inAtlas = sec === 'standing' && v.standingMode === 'atlas' && !!v.atlas;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
 
   const rows = inRecipes ? v.recipes!.items.length
     : inBestiary ? v.bestiary!.items.length
+    : inAtlas ? v.atlas!.rows.length
     : inLoadout ? v.loadout!.trials.rows.length
     : sec === 'guide' ? v.chapters[v.chapter].steps.length
     : sec === 'awakening' ? (v.awakening ? awakeningRowCount(v.awakening, awkSpread) : 0)
@@ -795,6 +819,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : sec === 'crew' ? v.crew.length : 0;
   const chosen = inRecipes ? v.recipes!.row
     : inBestiary ? v.bestiary!.row
+    : inAtlas ? v.atlas!.rowIdx
     : inLoadout ? v.loadout!.trials.selectedIdx
     : sec === 'guide' ? v.step
     : sec === 'awakening' ? awkRow
@@ -814,12 +839,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary ? 1
+  const spreads = inRecipes || inBestiary || inAtlas ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary ? 0
+  const at = inRecipes || inBestiary || inAtlas ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -875,6 +900,14 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           v.bestiary!.onFilter(next);
           return true;
         }
+        if (inAtlas && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const idx = Math.max(0, ATLAS_GROUP_KEYS.indexOf(v.atlas!.activeGroup));
+          const next = ATLAS_GROUP_KEYS[(idx + dir + ATLAS_GROUP_KEYS.length) % ATLAS_GROUP_KEYS.length];
+          ui.cue('page');
+          v.atlas!.onGroup(next);
+          return true;
+        }
         if ((e.key === 'ArrowLeft' || e.key === 'PageUp') && at > 0) { turn(at - 1); return true; }
         if ((e.key === 'ArrowRight' || e.key === 'PageDown') && at < spreads - 1) { turn(at + 1); return true; }
         const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -892,6 +925,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             v.bestiary!.onRow(j);
             const focusIdx = Math.max(0, Math.min(BESTIARY_LIST_VISIBLE - 1, j - nextScroll));
             ui.focusOn(`bst.row.${focusIdx}`, true);
+          } else if (inAtlas) {
+            const curScroll = v.atlas!.scroll;
+            const nextScroll = j < curScroll ? j : j >= curScroll + ATLAS_LIST_VISIBLE ? j - ATLAS_LIST_VISIBLE + 1 : curScroll;
+            v.atlas!.onRow(j);
+            const focusIdx = Math.max(0, Math.min(ATLAS_LIST_VISIBLE - 1, j - nextScroll));
+            ui.focusOn(`jr.atlas.row.${focusIdx}`, true);
           } else if (inLoadout) {
             v.loadout!.trials.onTrial(j);
             ui.focusOn(`bld.trial.${j}`, true);

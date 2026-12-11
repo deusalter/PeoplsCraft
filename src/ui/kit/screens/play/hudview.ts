@@ -63,6 +63,18 @@ export interface CombatCalloutHud {
   combo?: number;
 }
 
+export interface VictoryCardHud {
+  readonly kind: 'boss' | 'trial';
+  readonly headerTag: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly detailLine: string;
+  readonly badge: string;
+  readonly gradeLetter?: 'S' | 'A' | 'B' | 'C' | null;
+  readonly accent: Colour;
+  readonly remaining: number;
+}
+
 export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number; accent?: Colour; tag?: string }
 export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
 export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
@@ -100,6 +112,8 @@ export interface HudView {
   weather?: WeatherHud | null;
   /** Active combat feedback callout chip (Parry Clash, Perfect Dodge, Stagger Break, Resonance Burst). */
   combatCallout?: CombatCalloutHud | null;
+  /** Boss victory or Crucible trial clear celebration card. */
+  victoryCard?: VictoryCardHud | null;
   look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
   /** A line in the readout's place when nothing is looked at: "Click to take control". */
   prompt: string | null;
@@ -454,6 +468,98 @@ export function combatCalloutChip(cx: number, y: number, c: CombatCalloutHud, ma
       if (fw > 0) {
         s.fill(4, 11, fw, 1, theme.barTop);
         if (fw > 1 && fw < trackW) s.fill(4 + fw - 1, 11, 1, 1, 'salt');
+      }
+    },
+  };
+}
+
+/** Normalize text to the exact glyph set supported by SMALL (ASCII uppercase/digits + basic punctuation, zero tofu). */
+function cleanSmall(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\|/g, '/')
+    .replace(/;/g, ',')
+    .replace(/&/g, '+')
+    .replace(/…/g, '...')
+    .replace(/[^A-Za-z0-9 :.,\-+/%'()!?]/g, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+}
+
+/** Truncate text for SMALL font using pure ASCII `...` (SMALL has no Unicode ellipsis glyph). */
+function cutSmall(text: string, maxW: number): string {
+  const clean = cleanSmall(text);
+  if (measure(clean, SMALL) <= maxW) return clean;
+  const dots = '...';
+  const dotsW = measure(dots, SMALL);
+  if (dotsW > maxW) return '';
+  let out = clean;
+  while (out.length > 0 && measure(out.trimEnd(), SMALL) + dotsW > maxW) out = out.slice(0, -1);
+  return out.trimEnd().replace(/[,:\s/-]+$/, '') + dots;
+}
+
+/**
+ * Boss victory / Crucible trial clear celebration card centred on `cx`, `h = 44`:
+ * dark root frame with accent inner trim, left 24x28 medal box with grade/tier badge,
+ * 4 crisp detail rows on the right, and a 2px decaying progress bar along the bottom.
+ */
+export function victoryCardNode(cx: number, y: number, w: number, vc: VictoryCardHud): Node {
+  const h = 44;
+  const x = cx - Math.floor(w / 2);
+  const textX = 36;
+  const textW = Math.max(24, w - textX - 6);
+  const header = cutSmall(vc.headerTag, textW);
+  const title = cut(vc.title, textW);
+  const sub = cutSmall(vc.subtitle, textW);
+  const detail = cutSmall(vc.detailLine, textW);
+  const medalRaw = vc.gradeLetter ?? vc.badge;
+  const medalUseText = measure(medalRaw) <= 20;
+  const medalText = medalUseText ? medalRaw : cutSmall(medalRaw, 20);
+  const rem = Math.max(0, Math.min(1, vc.remaining));
+  const readText = [vc.headerTag, vc.title, vc.subtitle, vc.detailLine].filter(Boolean).join(' ');
+
+  return {
+    id: 'victory-card',
+    x,
+    y,
+    w,
+    h,
+    read: { text: readText },
+    paint: (s) => {
+      // Sculpted dark frame: root.0 outer border, 1px vc.accent inner trim, root.1 interior wash
+      s.fill(1, 0, w - 2, 1, 'root.0');
+      s.fill(1, h - 1, w - 2, 1, 'root.0');
+      s.fill(0, 1, 1, h - 2, 'root.0');
+      s.fill(w - 1, 1, 1, h - 2, 'root.0');
+      s.fill(1, 1, w - 2, h - 2, vc.accent);
+      s.fill(2, 2, w - 4, h - 4, 'root.1');
+
+      // Left medal box (w = 24, h = 28 at x = 6, y = 6)
+      s.fill(6, 6, 24, 28, 'root.0');
+      s.fill(7, 7, 22, 26, 'root.2');
+      s.fill(7, 7, 22, 1, vc.accent);
+      s.fill(7, 32, 22, 1, vc.accent);
+      s.fill(8, 8, 20, 24, 'root.1');
+      if (medalUseText) {
+        s.text(medalText, centreX(medalText, 6, 24), 15, vc.accent, true);
+      } else {
+        s.text(medalText, centreX(medalText, 6, 24, SMALL), 17, vc.accent, false, SMALL);
+      }
+
+      // Right text block (x = 36 .. w - 6)
+      if (header) s.text(header, textX, 4, vc.accent, false, SMALL);
+      if (title) s.text(title, textX, 13, 'salt', true);
+      if (sub) s.text(sub, textX, 24, 'salt', false, SMALL);
+      if (detail) s.text(detail, textX, 32, 'stone.lt', false, SMALL);
+
+      // 2px decay bar along the bottom (y = 40, x = 4, w = w - 8)
+      const trackW = Math.max(8, w - 8);
+      s.fill(4, 40, trackW, 2, 'root.2');
+      const fw = Math.round(trackW * rem);
+      if (fw > 0) {
+        s.fill(4, 40, fw, 2, vc.accent);
+        if (fw > 1 && fw < trackW) s.fill(4 + fw - 1, 40, 1, 2, 'salt');
       }
     },
   };
@@ -1141,32 +1247,89 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     out.push(worldEventNode);
   }
 
-  // The band under the readout: the banner, or else a site's line, one at a time. It is centred in the hotbar's
-  // column, clear of chat's, and stands 4 under the readout's place whether or not the readout shows, so it does not
-  // jump as the look moves; where that would reach the crosshair it stands under the crosshair instead.
+  // The band under the readout: the victory card, banner, or else a site's line, one at a time. It is centred in the
+  // hotbar's column, clear of chat's, and stands 4 under the readout's place whether or not the readout shows, so it
+  // does not jump as the look moves; where that would reach the crosshair it stands under the crosshair instead.
   // Open chat stands on the layer over the HUD, its wash over its whole column: a tag or the banner behind it showed
   // through.
+  const combatNode = !v.fallen && v.mobility ? combatStrip(L(cx), H - 64, v.mobility) : null;
+  const heldY = combatNode ? H - 76 : H - 66;
+  const mobBottom = !v.fallen && v.mobility
+    ? Math.floor(H / 2) + 10 + (v.mobility.wing !== null ? 6 : 0) + (v.mobility.dash !== null ? 6 : 0)
+    : 0;
+  const calloutY = Math.max(mobBottom, heldY - 16);
+  const calloutNode = !v.fallen && v.combatCallout
+    ? combatCalloutChip(L(cx), calloutY, v.combatCallout, Math.min(92, narrow ? 88 : 112))
+    : null;
+
   const openChat: Rect | null = v.entry ? { x: L(4), y: 0, w: chatWrap(W) + 3, h: chatBottom(W, H) } : null;
   const chatR = openChat ? openChat.x + openChat.w : chatNode ? chatNode.x + chatNode.w : -Infinity;
   const bandL = Math.max(L(cx - 91), chatR + 4), bandR = L(cx + 91);
   const bandW = bandR - bandL, bandCx = bandL + Math.floor(bandW / 2);
-  let band: Node | null = null;
-  if (v.banner) {
-    const o = { ...v.banner, most: bandW }, w = bannerWidth(o);
-    band = { ...banner({ ...o, x: bandCx - Math.floor(w / 2), y: 0 }), id: 'banner', read: { text: v.banner.title } };
-  } else if (v.sight) band = washedBlock(bandCx, 0, v.sight, bandW, 'sight');
-  if (band) {
-    const crossTop = Math.floor(H / 2) - 4;
-    band.y = Math.max(st.y + 56, (centre ? centre.y + centre.h : 0) + 4, lookY + READOUT_H + 4);
-    if (step && meets(band, step, 4)) band.y = step.y + step.h + 4;
-    // While bars stand the band keeps out of the 60 units round the crosshair, where the feeder comes up: with no
-    // room for it between the bars and that square it waits (the HUD holds its time), as a region's plate under the
-    // crosshair covered the Mahatam's ground in a fight.
-    if (v.bars.length && band.y + band.h > crossTop + 4 - 30) band = null;
-    else if (band.y + band.h > crossTop - 2) band.y = crossTop + 9 + 4;
+  const showLook = !!(v.look && !named);
+  const crossTop = Math.floor(H / 2) - 4;
+  if (v.victoryCard) {
+    const vcW = Math.min(bandW, narrow ? 176 : 210);
+    if (vcW >= 96) {
+      const vcH = 44;
+      const minAboveY = Math.max(st.y + 18, (centre ? centre.y + centre.h : 0) + 4, showLook ? lookY + READOUT_H + 4 : 0);
+      let vcY = Math.max(st.y + 44, (centre ? centre.y + centre.h : 0) + 4, showLook ? lookY + READOUT_H + 4 : 0);
+      let vcNode: Node | null = victoryCardNode(bandCx, vcY, vcW, v.victoryCard);
+      if (step && meets(vcNode, step, 2)) {
+        const belowStepY = step.y + step.h + 4;
+        if (belowStepY + vcH <= crossTop - 2) {
+          vcY = belowStepY;
+          vcNode = { ...vcNode, y: vcY };
+        } else if (narrow && !v.bars.length && Math.min(vcY, crossTop - 2 - vcH) >= minAboveY) {
+          // On a narrow stage (320x240), the Guide step yields briefly to the celebration card just as it yields to boss bars.
+          const si = out.indexOf(step);
+          if (si >= 0) out.splice(si, 1);
+          step = null;
+        } else {
+          vcY = belowStepY;
+          vcNode = { ...vcNode, y: vcY };
+        }
+      }
+      if (vcNode.y + vcH > crossTop - 2) {
+        if (!v.bars.length) {
+          const clampedY = crossTop - 2 - vcH;
+          const clampedCand = { ...vcNode, y: clampedY };
+          const belowY = crossTop + 13;
+          const lowerLimit = (calloutNode ? calloutNode.y : heldY) - 2;
+          if (clampedY >= minAboveY && !(step && meets(clampedCand, step, 2))) {
+            vcNode = clampedCand;
+          } else if (belowY + vcH <= lowerLimit) {
+            vcNode = { ...vcNode, y: belowY };
+          } else {
+            vcNode = null;
+          }
+        } else {
+          vcNode = null;
+        }
+      }
+      if (vcNode) {
+        out.push(vcNode);
+        centre = span(centre, vcNode);
+      }
+    }
+  } else {
+    let band: Node | null = null;
+    if (v.banner) {
+      const o = { ...v.banner, most: bandW }, w = bannerWidth(o);
+      band = { ...banner({ ...o, x: bandCx - Math.floor(w / 2), y: 0 }), id: 'banner', read: { text: v.banner.title } };
+    } else if (v.sight) band = washedBlock(bandCx, 0, v.sight, bandW, 'sight');
     if (band) {
-      out.push(band);
-      centre = span(centre, band);
+      band.y = Math.max(st.y + 56, (centre ? centre.y + centre.h : 0) + 4, lookY + READOUT_H + 4);
+      if (step && meets(band, step, 4)) band.y = step.y + step.h + 4;
+      // While bars stand the band keeps out of the 60 units round the crosshair, where the feeder comes up: with no
+      // room for it between the bars and that square it waits (the HUD holds its time), as a region's plate under the
+      // crosshair covered the Mahatam's ground in a fight.
+      if (v.bars.length && band.y + band.h > crossTop + 4 - 30) band = null;
+      else if (band.y + band.h > crossTop - 2) band.y = crossTop + 9 + 4;
+      if (band) {
+        out.push(band);
+        centre = span(centre, band);
+      }
     }
   }
 
@@ -1177,15 +1340,6 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // While a great feeder's or an older animal's bar stands, toasts wait, their time not running, unless a window is
   // open: in a fight the bars and the readout pushed the toast down to the crosshair's height, over the animal's body
   // and the friends' tags.
-  const combatNode = !v.fallen && v.mobility ? combatStrip(L(cx), H - 64, v.mobility) : null;
-  const heldY = combatNode ? H - 76 : H - 66;
-  const mobBottom = !v.fallen && v.mobility
-    ? Math.floor(H / 2) + 10 + (v.mobility.wing !== null ? 6 : 0) + (v.mobility.dash !== null ? 6 : 0)
-    : 0;
-  const calloutY = Math.max(mobBottom, heldY - 16);
-  const calloutNode = !v.fallen && v.combatCallout
-    ? combatCalloutChip(L(cx), calloutY, v.combatCallout, Math.min(92, narrow ? 88 : 112))
-    : null;
   const placed: Node[] = [];
   const fight = v.bars.some((b) => !b.event);
   if (v.toasts.length && !(fight && !v.covered)) {
