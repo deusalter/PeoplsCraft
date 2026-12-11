@@ -729,6 +729,13 @@ const UI_BOOKS = {
   'bst_sum.b_eclipse': [], 'bst_sum.b_tempest': [], 'bst_sum.b_glacies': [], 'bst_sum.b_ignis': [], 'bst_sum.b_void': [],
   'bst_sum.elder_shade': [], 'bst_sum.elder_lurker': [], 'bst_sum.elder_gnawer': [], 'bst_sum.elder_knight': [],
   'bst_sum.elder_stalker': [], 'bst_sum.elder_thorn': [], 'bst_sum.elder_bat': [], 'bst_sum.elder_ray': [], 'bst_sum.elder_shard': [],
+  bld_title: [], bld_tab: [], bld_tab_crew: [],
+  bld_no_wpn: [], bld_no_arm: [], bld_no_wing: [], bld_no_rel: [],
+  bld_relics: [], bld_stats: [], bld_flasks: [], bld_trophies: [], bld_no_trophies: [], bld_trials: [],
+  bld_atk: [], bld_def: [], bld_crit: [], bld_spd: [], bld_res: [], bld_hp: [],
+  bld_lv: ['{n}'], bld_wing_sub: ['{sec}', '{spd}'], bld_wing_hover: ['{sec}', '{spd}'], bld_clears: ['{n}'],
+  'bld_tmp.honed': [], 'bld_tmp.tempered': [], 'bld_tmp.resonant': [], 'bld_tmp.ascended': [], 'bld_tmp.star_forged': [],
+  'bld_cap.sunder_edge': [], 'bld_cap.astral_echo': [], 'bld_cap.pierce_cascade': [], 'bld_cap.twin_spirit': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
