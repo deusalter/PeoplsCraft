@@ -773,9 +773,36 @@ const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z
   for (const k of UI_CREW) e('ui.crew', k, 'ui-crew', UI_CREW_SLOTS[k] ? { slots: UI_CREW_SLOTS[k] } : {});
   // -- lane menus: entries here
   {
-    const UI_MENUS = ['worlds', 'play', 'no_world', 'no_world_how', 'delete_ask', 'undone', 'world_line', 'seed', 'type_name', 'try_in', 'try_again', 'resume', 'crew', 'leave', 'leave_server', 'retry', 'leave_unsaved', 'place', 'here', 'alone', 'done', 'preset_own', 'tab.interface', 'tip.resolution', 'tip.adaptive', 'tip.filtering', 'tip.msaa', 'tip.fxaa', 'tip.bloom', 'tip.tonemap', 'mouse.left', 'mouse.right', 'mouse.middle', 'shed', 'lie', 'fell_at', 'address_empty', 'address_bad', 'name_form', 'wait_minute', 'try_n', 'coords', 'tip.coords', 'seed_ground', 'host', 'host_run', 'host_command', 'host_at', 'host_address', 'host_note'];
-    const UI_MENUS_SLOTS = { 'delete_ask': ['{name}'], 'world_line': ['{n}', '{date}', '{seed}'], 'try_in': ['{n}'], 'try_n': ['{n}'], 'place': ['{name}', '{address}'], 'here': ['{n}'], 'shed': ['{n}'], 'lie': ['{x}', '{z}'], 'fell_at': ['{x}', '{z}'] };
-    for (const k of UI_MENUS) e('ui.menus', k, 'ui-menus', UI_MENUS_SLOTS[k] ? { slots: UI_MENUS_SLOTS[k] } : {});
+    const CTL_IDS = [
+      'move', 'jump_glide', 'sprint', 'sneak_slide', 'dash', 'grapple', 'dive_slam', 'updraft', 'mount', 'zipline',
+      'light_combo', 'heavy_art', 'parry', 'skill_cast', 'skill_cycle', 'resonance_ult', 'flask_salve', 'hotbar', 'drop',
+      'interact', 'pack_craft', 'journal', 'world_map', 'codex', 'skills_tree', 'pick_block', 'chat_cmd', 'roster_ping', 'pause_hud',
+    ];
+    const UI_MENUS = [
+      'worlds', 'play', 'no_world', 'no_world_how', 'delete_ask', 'undone', 'world_line', 'seed', 'type_name', 'try_in', 'try_again', 'resume', 'crew', 'leave', 'leave_server', 'retry', 'leave_unsaved', 'place', 'here', 'alone', 'done', 'preset_own', 'tab.interface', 'tip.resolution', 'tip.adaptive', 'tip.filtering', 'tip.msaa', 'tip.fxaa', 'tip.bloom', 'tip.tonemap', 'mouse.left', 'mouse.right', 'mouse.middle', 'shed', 'lie', 'fell_at', 'address_empty', 'address_bad', 'name_form', 'wait_minute', 'try_n', 'coords', 'tip.coords', 'seed_ground', 'host', 'host_run', 'host_command', 'host_at', 'host_address', 'host_note',
+      'ctl_cat.movement', 'ctl_cat.combat', 'ctl_cat.world',
+      'ctl_tab.movement', 'ctl_tab.combat', 'ctl_tab.world',
+      ...CTL_IDS.flatMap((id) => ['ctl.' + id, 'ctl_d.' + id]),
+      'mix_title', 'mix_master', 'mix_ost', 'mix_sfx', 'mix_compact',
+      'gfx_summary', 'gfx_detail',
+      'bty_ready', 'bty_head_ready', 'bty_head_active', 'bty_head_open',
+    ];
+    const UI_MENUS_SLOTS = {
+      'delete_ask': ['{name}'], 'world_line': ['{n}', '{date}', '{seed}'], 'try_in': ['{n}'], 'try_n': ['{n}'], 'place': ['{name}', '{address}'], 'here': ['{n}'], 'shed': ['{n}'], 'lie': ['{x}', '{z}'], 'fell_at': ['{x}', '{z}'],
+      'mix_compact': ['{m}', '{o}', '{s}'],
+      'gfx_summary': ['{preset}', '{dist}', '{fov}'],
+      'gfx_detail': ['{res}', '{fx}', '{total}'],
+      'bty_head_ready': ['{rank}', '{ready}'],
+      'bty_head_active': ['{rank}', '{active}'],
+      'bty_head_open': ['{rank}', '{n}'],
+    };
+    const UI_MENUS_LONG = new Set(CTL_IDS.map((id) => 'ctl_d.' + id));
+    for (const k of UI_MENUS) {
+      e('ui.menus', k, 'ui-menus', {
+        ...(UI_MENUS_SLOTS[k] ? { slots: UI_MENUS_SLOTS[k] } : {}),
+        ...(UI_MENUS_LONG.has(k) ? { limit: 96 } : {}),
+      });
+    }
   }
   // 2.10 (parts 1 and 2)
   for (const k of ['edge', 'weight', 'fire', 'loose', 'fall', 'sun']) e('harm.name', k, 'rpg-harm');

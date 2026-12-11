@@ -23,14 +23,16 @@ import { fit } from '../kit/scale';
 import { STILL } from '../kit/screens/play/common';
 import { TAB_MARKS } from '../kit/art/icons';
 import type { IconSource } from '../kit/surface';
-import { type Binding, type ControlsWords, controlsScreen } from '../kit/screens/menus/controls';
+import type { RpgMirror } from '../../client/rpg';
+import { type ControlCategoryId, audioGraphicsSummaryModel, bountyQuickTrackerModel, controlsSheetModel } from '../models/controlsSheet';
+import { type Binding, type ControlsCategoryTab, type ControlsWords, controlsScreen } from '../kit/screens/menus/controls';
 import { fallScreen } from '../kit/screens/menus/fall';
 import { type JoinField, type ServerAnswer, joinScreen } from '../kit/screens/menus/join';
 import { loadingScreen } from '../kit/screens/menus/loading';
 import { hostScreen } from '../kit/screens/menus/host';
 import { newWorldScreen } from '../kit/screens/menus/new-world';
-import { pauseScreen } from '../kit/screens/menus/pause';
-import { type Setting, type SettingsTab, settingsScreen } from '../kit/screens/menus/settings';
+import { type PauseBountySummary, type PauseStatusSummary, pauseScreen } from '../kit/screens/menus/pause';
+import { type Setting, type SettingsSummary, type SettingsTab, settingsScreen } from '../kit/screens/menus/settings';
 import { titleScreen } from '../kit/screens/menus/title';
 import { type WorldRow, worldsScreen } from '../kit/screens/menus/worlds';
 import { TitleWorld } from '../titleworld';
@@ -40,18 +42,33 @@ import { since } from '../kit/screens/play/common';
 
 // ---- the settings, kept where the game kept them ------------------------------------------------------------------
 
-export interface Settings { preset: string; gfx: GfxSettings; sens: number; sfx: number; music: number; bob: boolean;
-  shake: number; autoJump: boolean; autoTool: boolean; flyToggle: boolean; rawMouse: boolean;
+export interface Settings { preset: string; gfx: GfxSettings; sens: number; sfx: number; music: number;
+  master?: number; sfxBase?: number; musicBase?: number;
+  bob: boolean; shake: number; autoJump: boolean; autoTool: boolean; flyToggle: boolean; rawMouse: boolean;
   /** The interface's scale: 0 for Auto, else a whole number of pixels to the unit. */
   uiScale: number;
   /** Whether the place is written under the compass: off at first (H2). */
   coords: boolean }
 const KEY = 'cairnlight.settings' /* working name kept so saved settings survive the rename */;
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 export function loadSettings(): Settings {
-  const def: Settings = { preset: 'medium', gfx: { ...PRESETS.medium }, sens: 1, sfx: 0.8, music: 0.45, bob: true,
-    shake: 1, autoJump: false, autoTool: true, flyToggle: true, rawMouse: false, uiScale: 0, coords: false };
+  const def: Settings = { preset: 'medium', gfx: { ...PRESETS.medium }, sens: 1, master: 1, sfx: 0.8, music: 0.45,
+    sfxBase: 0.8, musicBase: 0.45, bob: true, shake: 1, autoJump: false, autoTool: true, flyToggle: true,
+    rawMouse: false, uiScale: 0, coords: false };
   let s: Settings = def;
-  try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j) s = { ...def, ...j, gfx: { ...def.gfx, ...(j.gfx || {}) } }; } catch { /* first run */ }
+  let raw: Record<string, unknown> | null = null;
+  try {
+    const j = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (j && typeof j === 'object') { raw = j as Record<string, unknown>; s = { ...def, ...j, gfx: { ...def.gfx, ...(j.gfx || {}) } }; }
+  } catch { /* first run */ }
+  const master = typeof raw?.master === 'number' && Number.isFinite(raw.master) ? clamp01(raw.master) : 1;
+  s.master = master;
+  s.sfxBase = typeof raw?.sfxBase === 'number' && Number.isFinite(raw.sfxBase)
+    ? clamp01(raw.sfxBase)
+    : master > 0 ? clamp01(s.sfx / master) : clamp01(s.sfx);
+  s.musicBase = typeof raw?.musicBase === 'number' && Number.isFinite(raw.musicBase)
+    ? clamp01(raw.musicBase)
+    : master > 0 ? clamp01(s.music / master) : clamp01(s.music);
   // the web menus kept the scale as a fraction to zoom by (0.625 to 2); the drawn interface takes a whole number, and an
   // old fraction is read as Auto
   if (!Number.isInteger(s.uiScale) || s.uiScale < 0) s.uiScale = 0;
@@ -182,8 +199,45 @@ function settingRows(scales: () => number): { key: string; name: string; icon: s
     },
     {
       key: 'sound', name: tx('menu:tab.sound'), icon: 'mark:sound', rows: [
-        tenths((s) => s.sfx, (s, v) => { s.sfx = v; }, 'effects', tx('menu:sfx')),
-        tenths((s) => s.music, (s, v) => { s.music = v; }, 'music', tx('menu:music')),
+        tenths(
+          (s) => s.master ?? 1,
+          (s, v) => {
+            const m = clamp01(v);
+            const sfxB = s.sfxBase ?? s.sfx;
+            const musB = s.musicBase ?? s.music;
+            s.master = m;
+            s.sfxBase = sfxB;
+            s.musicBase = musB;
+            s.sfx = Math.round(clamp01(sfxB * m) * 10) / 10;
+            s.music = Math.round(clamp01(musB * m) * 10) / 10;
+          },
+          'master',
+          tx('ui.menus:mix_master'),
+        ),
+        tenths(
+          (s) => s.sfx,
+          (s, v) => {
+            const val = clamp01(v);
+            s.sfx = val;
+            const m = (s.master ?? 1) === 0 && val > 0 ? 1 : (s.master ?? 1);
+            s.master = m;
+            s.sfxBase = m > 0 ? Math.min(1, val / m) : val;
+          },
+          'effects',
+          tx('menu:sfx'),
+        ),
+        tenths(
+          (s) => s.music,
+          (s, v) => {
+            const val = clamp01(v);
+            s.music = val;
+            const m = (s.master ?? 1) === 0 && val > 0 ? 1 : (s.master ?? 1);
+            s.master = m;
+            s.musicBase = m > 0 ? Math.min(1, val / m) : val;
+          },
+          'music',
+          tx('menu:music'),
+        ),
       ],
     },
     {
@@ -217,8 +271,22 @@ function settingsMenu(ui: Ui, s: Settings, over: 'ground' | 'world', o: { applie
       return { kind: 'choice', key: r.key, label: r.label, values: r.values(s), at: r.at(s), tip: r.tip };
     }),
   }));
+  const ag = audioGraphicsSummaryModel(s);
+  const summary: SettingsSummary = {
+    audioTitle: tx('ui.menus:mix_title'),
+    audioBars: ag.audio.map((bar) => ({
+      key: bar.key,
+      label: bar.label,
+      fraction: bar.fraction,
+      readout: bar.readout,
+      muted: bar.muted,
+    })),
+    gfxLine: ag.graphics.summaryLine,
+    gfxDetail: ag.graphics.detailLine,
+  };
   return settingsScreen({
     tabs: shown, tab: Math.min(settingsTab, shown.length - 1), over, done: tx('ui.menus:done'),
+    summary,
     onTab: (i) => { settingsTab = i; ui.cue('tab'); o.bump(); },
     onChange: (ti, ri, n) => {
       const r = tabs[ti].rows[ri];
@@ -241,23 +309,37 @@ const KEYS: [string, string][] = [['key:press.move', 'key:move'], ['key:press.ju
   ['key:press.hotbar', 'key:hotbar'], ['key:press.drop_item', 'key:drop_item'], ['key:press.drop_stack', 'key:drop_stack'], ['key:press.use_best_salve', 'key:use_best_salve'],
   ['key:press.inventory_and_crafting', 'key:inventory_and_crafting'], ['key:press.guide', 'key:guide'], ['key:press.codex', 'key:codex'], ['key:press.map', 'key:map'], ['key:press.skills', 'key:skills'], ['key:press.command_line', 'key:command_line'],
   ['key:press.roster', 'key:roster'], ['key:press.ping', 'key:ping'], ['key:press.hide_hud', 'key:hide_hud'], ['key:press.debug_overlay', 'key:debug_overlay'], ['key:press.pause', 'key:pause']];
+void KEYS;
 
-/** The caps each row draws. The mouse buttons are caps with the mouse marked; the number row and Esc are fixed. */
-const CAPS: Record<string, Binding['caps']> = {
-  'key:move': ['W', 'A', 'S', 'D'], 'key:jump_swim_up': ['Space'], 'key:sneak': ['Shift'], 'key:sprint': ['R', 'Ctrl'],
-  'key:mine_attack': [{ mouse: 'left' }], 'key:use_place': [{ mouse: 'right' }], 'key:pick_block': [{ mouse: 'middle' }],
-  'key:hotbar': ['1-9'], 'key:drop_item': ['Q'], 'key:drop_stack': ['Ctrl', 'Q'], 'key:use_best_salve': ['H'],
-  'key:inventory_and_crafting': ['E'], 'key:guide': ['G'], 'key:codex': ['K'], 'key:map': ['M'], 'key:skills': ['J'], 'key:command_line': ['T'],
-  'key:roster': ['Tab'], 'key:ping': ['V'], 'key:hide_hud': ['F1'], 'key:debug_overlay': ['F3'], 'key:pause': ['Esc'],
-};
-/** Where the left column ends: the body and the hands on the left, the windows and the rest on the right. */
-const LEFT_ROWS = 11;
+/** Active controls category tab, kept across openings of the controls sheet. */
+let controlsCategory: ControlCategoryId = 'movement';
 
-function controlsMenu(ui: Ui, over: 'ground' | 'world', opening: number, done: () => void): Node {
-  const rows: Binding[] = KEYS.map(([press, does]) => ({ caps: CAPS[does], does: tx(does), tip: tx(press), fixed: does === 'key:hotbar' || does === 'key:pause' }));
+function controlsMenu(ui: Ui, over: 'ground' | 'world', opening: number, done: () => void, bump: () => void): Node {
+  const sheet = controlsSheetModel(controlsCategory);
+  const toBinding = (entry: (typeof sheet.entries)[number]): Binding => ({
+    caps: entry.caps.map((c) => (typeof c === 'string' ? c : { mouse: c.mouse })),
+    does: entry.label,
+    tip: entry.detail,
+    fixed: entry.fixed,
+  });
+  const categories: ControlsCategoryTab[] = sheet.categories.map((c) => ({
+    id: c.id,
+    label: c.shortLabel,
+    count: c.count,
+  }));
+  const activeSummary = sheet.categories.find((c) => c.id === sheet.activeCategory);
   const words: ControlsWords = { title: tx('menu:controls'), done: tx('ui.menus:done'), mouse: { left: tx('ui.menus:mouse.left'), right: tx('ui.menus:mouse.right'), middle: tx('ui.menus:mouse.middle') } };
   return controlsScreen({
-    words, still: true, left: rows.slice(0, LEFT_ROWS), right: rows.slice(LEFT_ROWS), over, listen: null, opening,
+    words, still: true, left: sheet.left.map(toBinding), right: sheet.right.map(toBinding), over, listen: null, opening,
+    categories,
+    activeCategory: sheet.activeCategory,
+    categoryBanner: activeSummary ? activeSummary.label : undefined,
+    onCategory: (id) => {
+      if (id === 'movement' || id === 'combat' || id === 'world') {
+        controlsCategory = id;
+        bump();
+      }
+    },
     onListen: () => {}, onSet: () => {}, onDone: done,
   }, ui);
 }
@@ -410,6 +492,7 @@ export interface MenuGame {
   readonly session: { readonly local: boolean; readonly transport: unknown };
   readonly social: { list(): unknown[] };
   readonly cfg: { settings: Settings; canSave?: boolean; noSave?: string };
+  readonly rpg?: RpgMirror;
   readonly worldName: string;
   readonly lastSave: number;
   readonly deathAt: [number, number, number, number] | null;
@@ -486,7 +569,7 @@ export function createGameMenu(g: MenuGame): GameMenu {
   const build = (ui: Ui): Node => {
     uiNow = ui;
     if (st.on === 'settings') return settingsMenu(ui, g.cfg.settings, 'world', { applied, done: () => show('pause'), bump: () => m.bump() });
-    if (st.on === 'controls') return controlsMenu(ui, 'world', st.opening, () => show('pause'));
+    if (st.on === 'controls') return controlsMenu(ui, 'world', st.opening, () => show('pause'), () => m.bump());
     if (st.on === 'fall') {
       const f = st.fall!, at = g.deathAt;
       const xz = at ? { x: Math.floor(at[1]), z: Math.floor(at[3]) } : null;
@@ -506,6 +589,22 @@ export function createGameMenu(g: MenuGame): GameMenu {
     const unsaved = g.cfg.canSave === false;
     const saved = server ? undefined : unsaved ? { text: noSaveText(g.cfg.noSave).pause, ok: false } : st.saved ?? undefined;
     const addr = server ? where() : '';
+    const ag = audioGraphicsSummaryModel(g.cfg.settings);
+    const status: PauseStatusSummary = {
+      audioLine: ag.audioCompactLine,
+      gfxLine: ag.graphics.summaryLine,
+    };
+    const bty = bountyQuickTrackerModel(g.rpg?.town);
+    const bounties: PauseBountySummary | undefined = bty
+      ? {
+        headline: bty.headline,
+        rows: bty.rows.map((r) => ({
+          title: r.title,
+          progress: r.progressLabel,
+          ready: r.state === 'ready',
+        })),
+      }
+      : undefined;
     return pauseScreen({
       words: {
         title: tx('menu:paused'), back: tx('ui.menus:resume'), settings: tx('menu:settings'), controls: tx('menu:controls'), crew: tx('ui.menus:crew'),
@@ -514,6 +613,8 @@ export function createGameMenu(g: MenuGame): GameMenu {
       world: g.worldName, server, saved, opening: st.opening,
       alone: server ? undefined : tx('ui.menus:alone'),
       crew: server ? { place: addr ? tx('ui.menus:place', { name: g.worldName, address: addr }) : g.worldName, here: tx('ui.menus:here', { n: g.social.list().length }) } : undefined,
+      status,
+      bounties,
       onBack: () => api.close(),
       onSettings: () => { roster(false); show('settings'); },
       onControls: () => { roster(false); show('controls'); },
@@ -801,7 +902,7 @@ export function createTitle(host: PlayHost, o: TitleOptions): TitleApi {
       case 'settings':
         return settingsMenu(ui, o.settings, 'ground', { applied: (scale) => { if (scale) host.root.setScale(o.settings.uiScale || 'auto'); }, done: back, bump: () => m.bump() });
       case 'controls':
-        return controlsMenu(ui, 'ground', st.opening, back);
+        return controlsMenu(ui, 'ground', st.opening, back, () => m.bump());
       default:
         return titleScreen({
           // on a page a server served, the world is already hosted: Join has its row alone
