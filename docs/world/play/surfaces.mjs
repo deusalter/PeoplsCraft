@@ -1073,6 +1073,18 @@ const UI_BOOKS = {
   'vg_wv_n.solar_dawn_wave': [], 'vg_wv_n.glacial_moonlight_arc': [], 'vg_wv_n.tempest_gale_crescent': [], 'vg_wv_n.nightlord_destined_cleave': [],
   'vg_wv_a.solar_dawn_wave': [], 'vg_wv_a.glacial_moonlight_arc': [], 'vg_wv_a.tempest_gale_crescent': [], 'vg_wv_a.nightlord_destined_cleave': [],
   'vg_wv_c.solar_dawn_wave': [], 'vg_wv_c.glacial_moonlight_arc': [], 'vg_wv_c.tempest_gale_crescent': [], 'vg_wv_c.nightlord_destined_cleave': [],
+  zn_tab: [], zn_left_title: [], zn_right_title: [],
+  zn_rf_all: [], zn_rf_active: [], zn_rf_sealed: [],
+  zn_rl_short: ['{n}'], zn_rl_tally: ['{n}'],
+  zn_rl_active: [], zn_rl_sealed: [], zn_rl_sel: [], zn_rl_pick: [], zn_rl_rad: ['{m}'], zn_rl_empty: [],
+  'zn_rl_n.sunforged_sovereign_throne': [], 'zn_rl_n.glacial_astrolabe_lectern': [], 'zn_rl_n.tempest_spire_belltower': [], 'zn_rl_n.nightlord_eclipse_cenotaph': [],
+  'zn_rl_h.sunforged_sovereign_throne': [], 'zn_rl_h.glacial_astrolabe_lectern': [], 'zn_rl_h.tempest_spire_belltower': [], 'zn_rl_h.nightlord_eclipse_cenotaph': [],
+  'zn_rl_a.sunforged_sovereign_throne': [], 'zn_rl_a.glacial_astrolabe_lectern': [], 'zn_rl_a.tempest_spire_belltower': [], 'zn_rl_a.nightlord_eclipse_cenotaph': [],
+  zn_sf_all: [], zn_sf_solar: [], zn_sf_frost: [], zn_sf_storm: [], zn_sf_void: [],
+  zn_sm_tally: ['{n}'], zn_sm_chg: ['{p}'], zn_sm_rad: ['{m}'], zn_sm_empty: [],
+  'zn_sm_n.solar_phoenix_avatar': [], 'zn_sm_n.glacial_leviathan_coil': [], 'zn_sm_n.tempest_wyrm_spiral': [], 'zn_sm_n.nightlord_astral_hand': [],
+  'zn_sm_s.solar_phoenix_avatar': [], 'zn_sm_s.glacial_leviathan_coil': [], 'zn_sm_s.tempest_wyrm_spiral': [], 'zn_sm_s.nightlord_astral_hand': [],
+  'zn_sm_c.solar_phoenix_avatar': [], 'zn_sm_c.glacial_leviathan_coil': [], 'zn_sm_c.tempest_wyrm_spiral': [], 'zn_sm_c.nightlord_astral_hand': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

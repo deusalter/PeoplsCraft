@@ -58,6 +58,7 @@ import type { ArmorySpreadView } from '../kit/screens/books/armory';
 import type { AtelierSpreadView } from '../kit/screens/books/atelier';
 import type { HorizonSpreadView } from '../kit/screens/books/horizon';
 import type { VanguardSpreadView } from '../kit/screens/books/vanguard';
+import type { ZenithSpreadView } from '../kit/screens/books/zenith';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -230,6 +231,16 @@ import {
   setWaveElementFilter,
   skyDocksModel,
 } from '../models/docksWavesGuide';
+import {
+  celestialSummonsModel,
+  citadelRelicsModel,
+  getCitadelSummonsRev,
+  getCitadelSummonsState,
+  selectCelestialSummon,
+  selectCitadelRelic,
+  setCitadelRelicFilter,
+  setSummonElementFilter,
+} from '../models/citadelSummonsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1636,6 +1647,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       armoryTab: tx('ui.books:ar_tab'),
       horizonTab: tx('ui.books:hz_tab'),
       vanguardTab: tx('ui.books:vg_tab'),
+      zenithTab: tx('ui.books:zn_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1704,6 +1716,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onVanguardMode: () => {
       kept.standingMode = 'vanguard';
+      bump();
+    },
+    onZenithMode: () => {
+      kept.standingMode = 'zenith';
       bump();
     },
     onGroup: (grp) => {
@@ -3045,6 +3061,121 @@ function buildVanguardView(g: PlayGame, bump: () => void): VanguardSpreadView {
   };
 }
 
+function buildZenithView(g: PlayGame, bump: () => void): ZenithSpreadView {
+  const st = getCitadelSummonsState();
+  const filter = st.relicFilter;
+  const rm = citadelRelicsModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedRelicId: st.selectedRelicId,
+    onFilter: (f) => {
+      setCitadelRelicFilter(f);
+      bump();
+    },
+    onSelectRelic: (id) => {
+      selectCitadelRelic(id);
+      bump();
+    },
+  });
+  const sm = celestialSummonsModel({
+    flags: g.flags,
+    elementFilter: st.summonFilter,
+    selectedSummonId: st.selectedSummonId,
+    onElementFilter: (el) => {
+      setSummonElementFilter(el);
+      bump();
+    },
+    onSelectSummon: (id) => {
+      selectCelestialSummon(id);
+      bump();
+    },
+  });
+
+  return {
+    relicFilter: rm.filter,
+    relics: rm.entries.map((rl) => ({
+      id: rl.id,
+      name: rl.name,
+      hallLabel: rl.hallLabel,
+      radiusM: rl.radiusM,
+      radiusText: rl.radiusText,
+      auraSummary: rl.auraSummary,
+      active: rl.active,
+      statusLabel: rl.statusLabel,
+      selected: rl.selected,
+      actionLabel: rl.actionLabel,
+      accent: rl.accent,
+    })),
+    relicShortTally: rm.shortTally,
+    relicTally: rm.tallyText,
+    selectedRelicId: rm.selectedRelicId,
+    summonFilter: sm.elementFilter,
+    summons: sm.entries.map((av) => ({
+      id: av.id,
+      element: av.element,
+      name: av.name,
+      blastRadiusM: av.blastRadiusM,
+      blastText: av.blastText,
+      chargePct: av.chargePct,
+      chargeText: av.chargeText,
+      strikeSummary: av.strikeSummary,
+      cueSummary: av.cueSummary,
+      mastered: av.mastered,
+      selected: av.selected,
+      accent: av.accent,
+    })),
+    summonTally: sm.tallyText,
+    selectedSummonId: sm.selectedSummonId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      horizonTab: tx('ui.books:hz_tab'),
+      vanguardTab: tx('ui.books:vg_tab'),
+      zenithTab: tx('ui.books:zn_tab'),
+      leftTitle: tx('ui.books:zn_left_title'),
+      rightTitle: tx('ui.books:zn_right_title'),
+      relicFilters: {
+        all: tx('ui.books:zn_rf_all'),
+        active: tx('ui.books:zn_rf_active'),
+        sealed: tx('ui.books:zn_rf_sealed'),
+      },
+      summonFilters: {
+        all: tx('ui.books:zn_sf_all'),
+        solar: tx('ui.books:zn_sf_solar'),
+        frost: tx('ui.books:zn_sf_frost'),
+        storm: tx('ui.books:zn_sf_storm'),
+        void: tx('ui.books:zn_sf_void'),
+      },
+      emptyRelic: tx('ui.books:zn_rl_empty'),
+      emptySummon: tx('ui.books:zn_sm_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onHorizonMode: () => {
+      kept.standingMode = 'horizon';
+      bump();
+    },
+    onVanguardMode: () => {
+      kept.standingMode = 'vanguard';
+      bump();
+    },
+    onRelicFilter: (f) => {
+      rm.onFilter(f);
+    },
+    onSelectRelic: (id) => {
+      rm.onSelectRelic(id);
+    },
+    onSummonFilter: (el) => {
+      sm.onElementFilter(el);
+    },
+    onSelectSummon: (id) => {
+      sm.onSelectSummon(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -3110,6 +3241,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const armory = buildArmoryView(g, bump);
   const horizon = buildHorizonView(g, bump);
   const vanguard = buildVanguardView(g, bump);
+  const zenith = buildZenithView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -3223,6 +3355,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     armory,
     horizon,
     vanguard,
+    zenith,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -3272,7 +3405,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
