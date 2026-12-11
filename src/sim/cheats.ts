@@ -8,6 +8,7 @@ import { ALL_BOSSES, MOBS } from '../data/mobs';
 import { TRIAL_MODS, TRIAL_TIERS, type TrialModKey, type TrialTierKey } from '../data/trials';
 import { Climate } from '../world/gen/climate';
 import { CAVERN_KINDS, type CavernKind, locateCavern } from '../world/gen/caverns';
+import { SKY_ISLAND_KINDS, type SkyIslandKind, nearestSkyIsland } from '../world/gen/skyIslands';
 import { DUNGEON_KINDS, DUNGEON_SPECS, type DungeonKind, type DungeonPlacement, buildDungeon } from '../world/gen/dungeons';
 import { LANDMARK_KINDS, type LandmarkKind, buildLandmark } from '../world/gen/landmarks';
 import { isLandmarkBlocked, locate, structDim } from '../world/gen/structures';
@@ -321,6 +322,27 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       b.teleport(hit.standX + 0.5, hit.standY, hit.standZ + 0.5);
       sendTp(sim, p, false);
       return `${kind} ${hit.standX} ${hit.standY} ${hit.standZ}`;
+    }
+    case 'skyisland': {
+      const arg = a[1]?.toLowerCase();
+      let kind: SkyIslandKind | undefined;
+      if (arg === undefined) {
+        kind = undefined;
+      } else if (arg === 'wind' || arg === 'wind_shrine') {
+        kind = 'wind_shrine';
+      } else if (arg === 'observatory' || arg === 'aether_observatory') {
+        kind = 'aether_observatory';
+      } else if (arg === 'citadel' || arg === 'celestial_citadel') {
+        kind = 'celestial_citadel';
+      } else {
+        return SKY_ISLAND_KINDS.join(' ');
+      }
+      const hit = nearestSkyIsland(sim.seed, b.x, b.z, kind, 24, sim.gen);
+      if (!hit) return tx('cmd:none_found');
+      if (p.dim !== 0) travel(sim, p, 0);
+      b.teleport(hit.standX + 0.5, hit.standY, hit.standZ + 0.5);
+      sendTp(sim, p, false);
+      return `${hit.kind} ${hit.standX} ${hit.standY} ${hit.standZ}`;
     }
     case 'trial': {
       const sub = a[1];
