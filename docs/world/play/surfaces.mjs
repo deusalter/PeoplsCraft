@@ -1162,6 +1162,19 @@ const UI_BOOKS = {
   'rq_ex_t.solar_verdict_cleave': [], 'rq_ex_t.glacial_shatter_judgment': [], 'rq_ex_t.tempest_thunder_verdict': [], 'rq_ex_t.nightlord_destined_end': [],
   'rq_ex_b.solar_verdict_cleave': [], 'rq_ex_b.glacial_shatter_judgment': [], 'rq_ex_b.tempest_thunder_verdict': [], 'rq_ex_b.nightlord_destined_end': [],
   'rq_ex_f.solar_verdict_cleave': [], 'rq_ex_f.glacial_shatter_judgment': [], 'rq_ex_f.tempest_thunder_verdict': [], 'rq_ex_f.nightlord_destined_end': [],
+  sl_tab: [], sl_left_title: [], sl_right_title: [],
+  sl_pf_all: [], sl_pf_warmed: [], sl_pf_sheltered: [],
+  sl_pv_short: ['{n}'], sl_pv_tally: ['{n}'],
+  sl_pv_warm: [], sl_pv_shelt: [], sl_pv_sel: [], sl_pv_pick: [], sl_pv_rad: ['{m}'], sl_pv_empty: [],
+  'sl_pv_n.dawn_colonnade_gazebo': [], 'sl_pv_n.glacial_crystal_arbor': [], 'sl_pv_n.tempest_wind_pavilion': [], 'sl_pv_n.nightlord_veil_rotunda': [],
+  'sl_pv_c.dawn_colonnade_gazebo': [], 'sl_pv_c.glacial_crystal_arbor': [], 'sl_pv_c.tempest_wind_pavilion': [], 'sl_pv_c.nightlord_veil_rotunda': [],
+  'sl_pv_a.dawn_colonnade_gazebo': [], 'sl_pv_a.glacial_crystal_arbor': [], 'sl_pv_a.tempest_wind_pavilion': [], 'sl_pv_a.nightlord_veil_rotunda': [],
+  sl_ef_all: [], sl_ef_solar: [], sl_ef_frost: [], sl_ef_storm: [], sl_ef_void: [],
+  sl_pw_tally: ['{n}'], sl_pw_rad: ['{m}'], sl_pw_empty: [],
+  'sl_pw_n.solar_flare_ripple': [], 'sl_pw_n.glacial_frost_nova': [], 'sl_pw_n.tempest_sonic_boom': [], 'sl_pw_n.nightlord_abyssal_toll': [],
+  'sl_pw_t.solar_flare_ripple': [], 'sl_pw_t.glacial_frost_nova': [], 'sl_pw_t.tempest_sonic_boom': [], 'sl_pw_t.nightlord_abyssal_toll': [],
+  'sl_pw_w.solar_flare_ripple': [], 'sl_pw_w.glacial_frost_nova': [], 'sl_pw_w.tempest_sonic_boom': [], 'sl_pw_w.nightlord_abyssal_toll': [],
+  'sl_pw_e.solar_flare_ripple': [], 'sl_pw_e.glacial_frost_nova': [], 'sl_pw_e.tempest_sonic_boom': [], 'sl_pw_e.nightlord_abyssal_toll': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

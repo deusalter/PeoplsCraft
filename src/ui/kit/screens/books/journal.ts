@@ -245,6 +245,16 @@ import {
   requiemPages,
   requiemRightFocusId,
 } from './requiem';
+import {
+  PAVILION_FILTER_KEYS,
+  PULSE_FILTER_KEYS,
+  RESONANCE_PULSE_KEYS,
+  SANCTUARY_PAVILION_KEYS,
+  type SolsticeSpreadView,
+  solsticeFocusId,
+  solsticePages,
+  solsticeRightFocusId,
+} from './solstice';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -387,6 +397,16 @@ export {
   requiemRightFocusId,
 } from './requiem';
 export type { RequiemSpreadView } from './requiem';
+export {
+  PAVILION_FILTER_KEYS,
+  PULSE_FILTER_KEYS,
+  RESONANCE_PULSE_KEYS,
+  SANCTUARY_PAVILION_KEYS,
+  solsticeFocusId,
+  solsticePages,
+  solsticeRightFocusId,
+} from './solstice';
+export type { SolsticeSpreadView } from './solstice';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -398,7 +418,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -545,6 +565,7 @@ export interface JournalView {
   readonly wellspring?: WellspringSpreadView;
   readonly chronicle?: ChronicleSpreadView;
   readonly requiem?: RequiemSpreadView;
+  readonly solstice?: SolsticeSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -1063,6 +1084,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'wellspring' && v.wellspring) return wellspringPages(v.wellspring);
   if (v.standingMode === 'chronicle' && v.chronicle) return chroniclePages(v.chronicle);
   if (v.standingMode === 'requiem' && v.requiem) return requiemPages(v.requiem);
+  if (v.standingMode === 'solstice' && v.solstice) return solsticePages(v.solstice);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1251,6 +1273,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inWellspring = sec === 'standing' && v.standingMode === 'wellspring' && !!v.wellspring;
   const inChronicle = sec === 'standing' && v.standingMode === 'chronicle' && !!v.chronicle;
   const inRequiem = sec === 'standing' && v.standingMode === 'requiem' && !!v.requiem;
+  const inSolstice = sec === 'standing' && v.standingMode === 'solstice' && !!v.solstice;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1281,6 +1304,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inWellspring ? Math.max(v.wellspring!.bursts.length, v.wellspring!.fountains.length)
     : inChronicle ? Math.max(v.chronicle!.chains.length, v.chronicle!.towers.length)
     : inRequiem ? Math.max(v.requiem!.executions.length, v.requiem!.monuments.length)
+    : inSolstice ? Math.max(v.solstice!.pulses.length, v.solstice!.pavilions.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1314,6 +1338,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inWellspring ? (v.wellspring!.selectedBurstId ? v.wellspring!.bursts.findIndex((pb) => pb.id === v.wellspring!.selectedBurstId) : -1)
     : inChronicle ? (v.chronicle!.selectedChainId ? v.chronicle!.chains.findIndex((cn) => cn.id === v.chronicle!.selectedChainId) : -1)
     : inRequiem ? (v.requiem!.selectedExecutionId ? v.requiem!.executions.findIndex((ex) => ex.id === v.requiem!.selectedExecutionId) : -1)
+    : inSolstice ? (v.solstice!.selectedPulseId ? v.solstice!.pulses.findIndex((pw) => pw.id === v.solstice!.selectedPulseId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1337,12 +1362,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -2387,6 +2412,82 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inSolstice && e.key === 'Tab') {
+          const curFocus = ui.focused();
+          const onLeft = !curFocus || curFocus.startsWith('sl.tab.') || curFocus.startsWith('sl.pf.') || curFocus.startsWith('sl.pv.');
+          ui.cue('page');
+          ui.focusOn(onLeft ? solsticeRightFocusId(v.solstice!) : solsticeFocusId(v.solstice!), true);
+          return true;
+        }
+        if (inSolstice && e.key >= '1' && e.key <= '4') {
+          const pv = v.solstice!.pavilions[Number(e.key) - 1];
+          if (pv) {
+            ui.cue('page');
+            v.solstice!.onSelectPavilion(pv.id);
+            ui.focusOn(`sl.pv.${pv.id}`, true);
+          }
+          return true;
+        }
+        if (inSolstice && (e.key === 'Enter' || e.key === ' ')) {
+          const curFocus = ui.focused();
+          if (curFocus === 'sl.tab.atlas') {
+            ui.cue('page');
+            v.solstice!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'sl.tab.chronicle') {
+            ui.cue('page');
+            v.solstice!.onChronicleMode();
+            return true;
+          }
+          if (curFocus === 'sl.tab.requiem') {
+            ui.cue('page');
+            v.solstice!.onRequiemMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('sl.pf.')) {
+            const pf = curFocus.slice('sl.pf.'.length) as (typeof PAVILION_FILTER_KEYS)[number];
+            if (PAVILION_FILTER_KEYS.includes(pf)) {
+              ui.cue('page');
+              v.solstice!.onPavilionFilter(pf);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('sl.ef.')) {
+            const ef = curFocus.slice('sl.ef.'.length) as (typeof PULSE_FILTER_KEYS)[number];
+            if (PULSE_FILTER_KEYS.includes(ef)) {
+              ui.cue('page');
+              v.solstice!.onPulseFilter(ef);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('sl.pv.')) {
+            const pvId = curFocus.slice('sl.pv.'.length) as (typeof SANCTUARY_PAVILION_KEYS)[number];
+            if (SANCTUARY_PAVILION_KEYS.includes(pvId)) {
+              ui.cue('page');
+              v.solstice!.onSelectPavilion(pvId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('sl.pw.')) {
+            const pwId = curFocus.slice('sl.pw.'.length) as (typeof RESONANCE_PULSE_KEYS)[number];
+            if (RESONANCE_PULSE_KEYS.includes(pwId)) {
+              ui.cue('page');
+              v.solstice!.onSelectPulse(pwId);
+              return true;
+            }
+          }
+          if (v.solstice!.selectedPulseId) {
+            ui.cue('page');
+            v.solstice!.onSelectPulse(v.solstice!.selectedPulseId);
+            return true;
+          }
+          if (v.solstice!.selectedPavilionId) {
+            ui.cue('page');
+            v.solstice!.onSelectPavilion(v.solstice!.selectedPavilionId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -2706,6 +2807,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.requiem!.onExecutionFilter(next);
           ui.focusOn(`rq.ef.${next}`, true);
+          return true;
+        }
+        if (inSolstice && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('sl.pf.') || curFocus.startsWith('sl.pv.'))) {
+            const idx = Math.max(0, PAVILION_FILTER_KEYS.indexOf(v.solstice!.pavilionFilter));
+            const next = PAVILION_FILTER_KEYS[(idx + dir + PAVILION_FILTER_KEYS.length) % PAVILION_FILTER_KEYS.length];
+            ui.cue('page');
+            v.solstice!.onPavilionFilter(next);
+            ui.focusOn(`sl.pf.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, PULSE_FILTER_KEYS.indexOf(v.solstice!.pulseFilter));
+          const next = PULSE_FILTER_KEYS[(idx + dir + PULSE_FILTER_KEYS.length) % PULSE_FILTER_KEYS.length];
+          ui.cue('page');
+          v.solstice!.onPulseFilter(next);
+          ui.focusOn(`sl.ef.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -3183,6 +3302,45 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(requiemRightFocusId(v.requiem!), true);
+              }
+            }
+          } else if (inSolstice) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('sl.pv.') || curFocus.startsWith('sl.pf.'))) {
+              const pvList = v.solstice!.pavilions;
+              if (pvList.length) {
+                const curIdx = v.solstice!.selectedPavilionId
+                  ? pvList.findIndex((pv) => pv.id === v.solstice!.selectedPavilionId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : pvList.length - 1)
+                    : (curIdx + d + pvList.length) % pvList.length;
+                const pv = pvList[nextIdx];
+                if (pv) {
+                  v.solstice!.onSelectPavilion(pv.id);
+                  ui.focusOn(`sl.pv.${pv.id}`, true);
+                }
+              } else {
+                ui.focusOn(solsticeFocusId(v.solstice!), true);
+              }
+            } else {
+              const pwList = v.solstice!.pulses;
+              if (pwList.length) {
+                const curIdx = v.solstice!.selectedPulseId
+                  ? pwList.findIndex((pw) => pw.id === v.solstice!.selectedPulseId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : pwList.length - 1)
+                    : (curIdx + d + pwList.length) % pwList.length;
+                const pw = pwList[nextIdx];
+                if (pw) {
+                  v.solstice!.onSelectPulse(pw.id);
+                  ui.focusOn(`sl.pw.${pw.id}`, true);
+                }
+              } else {
+                ui.focusOn(solsticeRightFocusId(v.solstice!), true);
               }
             }
           } else if (inLoadout) {
