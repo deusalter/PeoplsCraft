@@ -418,12 +418,33 @@ function buildDaisAnchorCollarGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
     new THREE.Vector2(1.02, -0.14),
   ];
   const src = new THREE.LatheGeometry(pts, 12);
-  return bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, {
-    aoStrength: 0.26,
-    rimPower: 1.65,
-    rimStrength: 0.52,
-    metallicSpec: 0.38,
+  const geo = bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, {
+    aoStrength: 0.28,
+    rimPower: 1.85,
+    rimStrength: 0.24,
+    metallicSpec: 0.26,
   });
+  // Attenuate horizontal top-face rim washout so the dark obsidian dais collar frames the runes crisply
+  const nrm = geo.attributes.normal as THREE.BufferAttribute;
+  const col = geo.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < nrm.count; i++) {
+    const ny = nrm.getY(i);
+    const flatTop = smoothstep(0.60, 0.94, ny);
+    if (flatTop > 0.001) {
+      const targetR = clamp(base[0] * 1.12 + rim[0] * 0.075, 0, 1.35);
+      const targetG = clamp(base[1] * 1.12 + rim[1] * 0.075, 0, 1.35);
+      const targetB = clamp(base[2] * 1.12 + rim[2] * 0.075, 0, 1.35);
+      const blend = flatTop * 0.82;
+      col.setXYZ(
+        i,
+        lerp(col.getX(i), targetR, blend),
+        lerp(col.getY(i), targetG, blend),
+        lerp(col.getZ(i), targetB, blend),
+      );
+    }
+  }
+  col.needsUpdate = true;
+  return geo;
 }
 
 /** Sculpted faceted obsidian splinter shard for orbiting monolith debris. */
@@ -467,12 +488,35 @@ function buildBeveledHaloRingGeo(
   src.translate(0, 0, -depth * 0.5);
   // Orient into XZ horizontal plane so halo rings naturally encircle the vertical obelisk
   src.rotateX(Math.PI * 0.5);
-  return bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, {
-    aoStrength: 0.20,
-    rimPower: 1.60,
-    rimStrength: 0.54,
-    metallicSpec: 0.44,
+  const geo = bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, {
+    aoStrength: 0.26,
+    rimPower: 2.0,
+    rimStrength: 0.14,
+    metallicSpec: 0.18,
   });
+  // Attenuate horizontal top/bottom-face rim washout (nz === 0 on XZ-rotated flat faces)
+  // while keeping crisp beveled-edge and outer-wall rim contrast against glowing inner seams
+  const nrm = geo.attributes.normal as THREE.BufferAttribute;
+  const col = geo.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < nrm.count; i++) {
+    const ny = nrm.getY(i);
+    const flatHoriz = smoothstep(0.50, 0.90, Math.abs(ny));
+    if (flatHoriz > 0.001) {
+      const faceShade = ny >= 0 ? 0.88 : 0.40;
+      const targetR = clamp(base[0] * faceShade + rim[0] * 0.032, 0, 1.35);
+      const targetG = clamp(base[1] * faceShade + rim[1] * 0.032, 0, 1.35);
+      const targetB = clamp(base[2] * faceShade + rim[2] * 0.032, 0, 1.35);
+      const blend = flatHoriz * 0.90;
+      col.setXYZ(
+        i,
+        lerp(col.getX(i), targetR, blend),
+        lerp(col.getY(i), targetG, blend),
+        lerp(col.getZ(i), targetB, blend),
+      );
+    }
+  }
+  col.needsUpdate = true;
+  return geo;
 }
 
 /** Closed circular TubeGeometry in the XZ plane for recessed inner HDR halo energy seams. */
@@ -1206,13 +1250,13 @@ export class MonolithView {
     root.add(veilMesh);
 
     const daisRuneMesh = new THREE.Mesh(this.geos.daisRuneDisc, daisRuneMat);
-    daisRuneMesh.position.y = -6.35;
+    daisRuneMesh.position.y = -7.38;
     daisRuneMesh.frustumCulled = false;
     daisRuneMesh.renderOrder = 8;
     root.add(daisRuneMesh);
 
     const daisAnchorCollar = new THREE.Mesh(vg.daisAnchorCollar, this.sculptedMat);
-    daisAnchorCollar.position.y = -6.22;
+    daisAnchorCollar.position.y = -7.24;
     daisAnchorCollar.frustumCulled = false;
     root.add(daisAnchorCollar);
 
@@ -1661,6 +1705,21 @@ export class MonolithView {
     slot.root.visible = true;
     slot.root.position.set(cand.x, cand.y, cand.z);
     slot.root.scale.setScalar(slot.scale);
+
+    // Seat dais rune ring, anchor collar, and vertical veil base cleanly onto each variant's stepped dais
+    // (hollow_brimstone: obelisk.y = dais+10.5 at scale 1.0 -> +0.12 above step 2 y=3.0;
+    //  rift_astral: obelisk.y = dais+11.5 at scale 1.32 -> preserves crisp +0.12 grounding at y=3.12)
+    if (cand.variant === 'hollow_brimstone') {
+      slot.daisRuneMesh.position.y = -7.38;
+      slot.daisAnchorCollar.position.y = -7.24;
+      slot.veilMesh.position.y = -0.55;
+      slot.veilMesh.scale.set(1, 1.074, 1);
+    } else {
+      slot.daisRuneMesh.position.y = -6.35;
+      slot.daisAnchorCollar.position.y = -6.22;
+      slot.veilMesh.position.y = 0;
+      slot.veilMesh.scale.set(1, 1, 1);
+    }
 
     // Swap pre-baked sculpted geometries when switching between Hollow & Rift variants
     if (slot.variant !== cand.variant) {

@@ -146,6 +146,8 @@ void main() {
   float botFade = smoothstep(0.0, 0.14, h);
   float topFade = 1.0 - smoothstep(0.64, 1.0, h);
   float heartGlow = exp(-abs(h - 0.25) * 9.5);
+  // Attenuate veil opacity across the heart crystal & claw cradle (h = 0.20..0.55) so sculpted core reads razor-sharp
+  float heartWindow = smoothstep(0.14, 0.22, h) * (1.0 - smoothstep(0.50, 0.64, h));
 
   // Grazing Fresnel rim so the beacon silhouette stays crisp without blowing out the interior
   float ndv = abs(dot(normalize(vNormalView), normalize(vViewDir)));
@@ -158,13 +160,13 @@ void main() {
   float runeBand = exp(-abs(fract(h * 5.0 - uTime * 0.16) - 0.5) * 24.0) * (0.45 + 0.55 * flutes);
 
   float filigree = clamp(
-    flutes * 0.42 + spiralA * 0.58 + spiralB * 0.44 + runeBand * 0.72 + heartGlow * 0.55,
+    flutes * 0.42 + spiralA * 0.58 + spiralB * 0.44 + runeBand * 0.72 + heartGlow * 0.30,
     0.0,
     1.0
   );
 
   float prox = clamp(uProximity, 0.0, 1.0);
-  float hueBlend = clamp(spiralB * 0.65 + heartGlow * 0.45 + (1.0 - fresnel) * 0.25, 0.0, 1.0);
+  float hueBlend = clamp(spiralB * 0.65 + heartGlow * 0.40 + (1.0 - fresnel) * 0.25, 0.0, 1.0);
   vec3 accent = mix(uPrimaryColor, uSecondaryColor, hueBlend) * (0.86 + 0.14 * prox + 0.06 * uTier);
   vec3 darkCore = uCoreColor * (0.48 + 0.32 * flutes);
 
@@ -172,8 +174,10 @@ void main() {
   vec3 col = mix(darkCore, accent, smoothstep(0.18, 0.88, energyMask));
   col = clamp(col, vec3(0.0), vec3(1.6));
 
-  float alpha = botFade * topFade * (0.12 + 0.34 * fresnel + 0.28 * filigree + 0.14 * heartGlow);
-  alpha = clamp(alpha * (0.86 + 0.14 * prox), 0.0, 0.74);
+  float alpha = botFade * topFade * (0.08 + 0.32 * fresnel + 0.26 * filigree + 0.06 * heartGlow);
+  float windowAtten = mix(1.0, 0.44 + 0.30 * fresnel, heartWindow);
+  float peakAlpha = mix(0.66, 0.44, heartWindow);
+  alpha = clamp(alpha * windowAtten * (0.86 + 0.14 * prox), 0.0, peakAlpha);
   if (alpha < 0.012) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -353,9 +357,10 @@ function buildUndulatingSlipRingGeo(
   radialFreq: number,
   verticalFreq: number,
   phase: number,
+  tubularSegs = 64,
 ): THREE.BufferGeometry {
   const pts: THREE.Vector3[] = [];
-  const sampleCount = 36;
+  const sampleCount = Math.max(48, tubularSegs);
   for (let i = 0; i < sampleCount; i++) {
     const a = (i / sampleCount) * Math.PI * 2;
     const r = 1.0 + waveRadial * Math.cos(a * radialFreq + phase);
@@ -363,7 +368,7 @@ function buildUndulatingSlipRingGeo(
     pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
   }
   const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-  return new THREE.TubeGeometry(curve, 44, tubeRadius, 6, true);
+  return new THREE.TubeGeometry(curve, tubularSegs, tubeRadius, 6, true);
 }
 
 /** Sculpted gilded degree notch lug seated along armillary rings. */
@@ -399,6 +404,37 @@ function buildAxisFinialGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
   return bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, { aoStrength: 0.18, metallicSpec: 0.46 });
 }
 
+/** Attenuates upward-facing horizontal rim washout on lathe stone/obsidian collars. */
+function attenuateTopFaceRim(
+  geo: THREE.BufferGeometry,
+  base: RGB,
+  rim: RGB,
+  baseScale = 0.85,
+  rimKeep = 0.035,
+  strength = 0.90,
+): THREE.BufferGeometry {
+  const nrm = geo.attributes.normal as THREE.BufferAttribute;
+  const col = geo.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < nrm.count; i++) {
+    const ny = nrm.getY(i);
+    const flatTop = smoothstep(0.36, 0.86, ny);
+    if (flatTop > 0.001) {
+      const targetR = clamp(base[0] * baseScale + rim[0] * rimKeep, 0, 1.35);
+      const targetG = clamp(base[1] * baseScale + rim[1] * rimKeep, 0, 1.35);
+      const targetB = clamp(base[2] * baseScale + rim[2] * rimKeep, 0, 1.35);
+      const blend = flatTop * strength;
+      col.setXYZ(
+        i,
+        lerp(col.getX(i), targetR, blend),
+        lerp(col.getY(i), targetG, blend),
+        lerp(col.getZ(i), targetB, blend),
+      );
+    }
+  }
+  col.needsUpdate = true;
+  return geo;
+}
+
 /** Sculpted floating pedestal chalice ring anchoring the astrolabe beacon veil. */
 function buildPedestalChaliceGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
   const pts: THREE.Vector2[] = [
@@ -411,7 +447,13 @@ function buildPedestalChaliceGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
     new THREE.Vector2(0.76, -0.16),
   ];
   const src = new THREE.LatheGeometry(pts, 12);
-  return bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, { aoStrength: 0.24, metallicSpec: 0.36 });
+  const geo = bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, {
+    aoStrength: 0.30,
+    rimPower: 2.0,
+    rimStrength: 0.16,
+    metallicSpec: 0.16,
+  });
+  return attenuateTopFaceRim(geo, base, rim, 0.84, 0.032, 0.90);
 }
 
 /** Sculpted aerodynamic stone launch-ring collar built via LatheGeometry. */
@@ -427,7 +469,13 @@ function buildLaunchCollarGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
     new THREE.Vector2(0.76, -0.22),
   ];
   const src = new THREE.LatheGeometry(pts, 16);
-  return bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, { aoStrength: 0.24, metallicSpec: 0.34 });
+  const geo = bakeSculptedGeo(toFacetedNonIndexed(src), base, rim, {
+    aoStrength: 0.30,
+    rimPower: 2.0,
+    rimStrength: 0.16,
+    metallicSpec: 0.16,
+  });
+  return attenuateTopFaceRim(geo, base, rim, 0.68, 0.035, 0.90);
 }
 
 /** Sculpted 4-sided aerodynamic wind-chevron mote dart. */
@@ -1043,7 +1091,7 @@ export class SkyShrineView {
       launchCollarTrim: this.trackGeo(
         buildBeveledArmillaryRingGeo(1.18, 0.14, 0.075, 0.028, 28, UPDRAFT_GOLD_BASE, UPDRAFT_GOLD_RIM),
       ),
-      launchThroatGlow: this.trackGeo(buildCircleTubeGeo(0.84, 0.032, 32, 6, true)),
+      launchThroatGlow: this.trackGeo(buildCircleTubeGeo(0.84, 0.032, 48, 6, true)),
       windVanePlate: this.trackGeo(
         buildCurvedPlateGeo(0.46, 0.44, 0.11, 0.048, UPDRAFT_STONE_BASE, UPDRAFT_STONE_RIM, {
           taperBot: 0.62,
@@ -1459,7 +1507,7 @@ export class SkyShrineView {
     collarTrim.frustumCulled = false;
 
     const throatGlow = new THREE.Mesh(this.geos.launchThroatGlow, throatMat);
-    throatGlow.position.y = 0.16;
+    throatGlow.position.y = 0.19;
     throatGlow.frustumCulled = false;
     throatGlow.renderOrder = 8;
 
