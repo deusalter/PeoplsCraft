@@ -617,7 +617,12 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'cb_s.parry', 'cb_s.dodge', 'cb_s.stagger', 'cb_s.resonance',
   'vic_story_boss', 'vic_domain_boss', 'vic_trial_clear', 'vic_aura',
   'vic_boss_meta', 'vic_trial_meta', 'vic_trial_reward', 'vic_trial_reward_items',
-  'pin_head', 'pin_ready'];
+  'pin_head', 'pin_ready',
+  'cmp_v.upgrade', 'cmp_v.sidegrade', 'cmp_v.downgrade', 'cmp_v.equipped', 'cmp_v.new',
+  'cmp_s.atk', 'cmp_s.dps', 'cmp_s.def', 'cmp_s.crit', 'cmp_s.spd', 'cmp_s.hp', 'cmp_s.mana', 'cmp_s.flight', 'cmp_s.res', 'cmp_s.dmg',
+  'bf_t.aura', 'bf_t.town', 'bf_t.wing', 'bf_t.mount', 'bf_t.relic',
+  'bf_n.aura', 'bf_n.town', 'bf_n.wing', 'bf_n.mount', 'bf_n.relic',
+  'bf_l.aura', 'bf_l.town', 'bf_l.wing', 'bf_l.mount', 'bf_l.relic'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], buff_crit: ['{n}'], buff_hp: ['{n}'], buff_arm: ['{n}'], buff_dmg: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
   lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
   lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],
@@ -625,7 +630,8 @@ const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'
   lo_echo_pulse: ['{sec}', '{range}'], lo_echo_dmg: ['{n}'], lo_echo_chain: ['{n}'], lo_echo_heal: ['{n}'], lo_echo_arm: ['{n}'], lo_echo_res: ['{n}'],
   lo_wpn_el: ['{el}'], lo_art_line: ['{art}'], lo_art_stats: ['{mul}', '{cd}', '{cost}'],
   vic_aura: ['{aura}'], vic_boss_meta: ['{n}', '{time}'], vic_trial_meta: ['{waves}', '{time}'],
-  vic_trial_reward: ['{coins}', '{xp}'], vic_trial_reward_items: ['{coins}', '{xp}', '{n}'] };
+  vic_trial_reward: ['{coins}', '{xp}'], vic_trial_reward_items: ['{coins}', '{xp}', '{n}'],
+  'bf_l.aura': ['{n}'], 'bf_l.relic': ['{n}'] };
 /** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
 const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
   'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below',

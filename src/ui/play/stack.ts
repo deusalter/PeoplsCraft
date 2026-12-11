@@ -11,6 +11,7 @@ import type { PlayerStats } from '../../sim/stats';
 import type { Tip, TipLine } from '../kit/node';
 import { GRADES } from '../kit/palette';
 import type { Stack } from '../kit/screens/play/port';
+import { type GearCompareModel, gearCompareModel } from '../models/gearCompare';
 import { STAT_TEXT, type TipModel, tipModel } from '../models/tip';
 
 /** Where a stack stands, as the tooltip's hints and comparisons need to know. */
@@ -61,13 +62,28 @@ export const price = (n: number): string => `{lees} ${n}`;
 const ARMOUR_SLOTS = ['win:slot.head', 'win:slot.body', 'win:slot.legs'];
 const sign = (x: number): string => (x > 0 ? '+' : '');
 
+/** Verdict header + color-coded stat-delta chips from `gearCompareModel`, formatted for dark tooltip plates. */
+function gearDeltaLines(cmp: GearCompareModel): TipLine[] {
+  const out: TipLine[] = [{ text: cmp.verdictLabel.toUpperCase(), c: cmp.verdictTone, rule: true }];
+  if (cmp.verdict === 'equipped') return out;
+  const changed = cmp.deltas.filter((r) => r.delta !== 0);
+  const picks = (changed.length ? changed : cmp.deltas).slice(0, 4);
+  for (const row of picks) {
+    out.push({ text: `${row.label} ${row.formatted}`, c: row.tone });
+  }
+  return out;
+}
+
 /** What a candidate changes against what is worn or held, as lines. */
 function compare(s: Item, c: TipCtx): TipLine[] {
   const inv = c.inv, d = item(s.k), out: TipLine[] = [];
+  const sameSlot = c.kind === 'armor' || c.kind === 'acc' || (c.kind === 'inv' && c.i === inv.sel && !!d.weapon);
+  const cmp = gearCompareModel(s, inv, { sameSlot });
+  const deltaBlock = cmp ? gearDeltaLines(cmp) : [];
   let other: Slot = null;
   if (d.armor && c.kind !== 'armor') {
     other = inv.armor[d.armor.slot];
-    if (!other) return [{ text: tx('tip:slot_empty', { slot: tx(ARMOUR_SLOTS[d.armor.slot]) }), c: 'root.4' }];
+    if (!other) return [...deltaBlock, { text: tx('tip:slot_empty', { slot: tx(ARMOUR_SLOTS[d.armor.slot]) }), c: 'root.4' }];
     const set = d.armor.set, os = item(other.k).armor?.set;
     let worn = 0; for (const a of inv.armor) if (a && item(a.k).armor?.set === set) worn++;
     const after = worn - (os === set ? 1 : 0) + 1;
@@ -83,10 +99,10 @@ function compare(s: Item, c: TipCtx): TipLine[] {
       if (dp) out.push({ text: tx('tip:cmp_dps', { n: sign(dp) + dp }), c: dp > 0 ? 'growth.lt' : 'blood.lt' });
     }
   } else if (d.acc && c.kind !== 'acc') {
-    for (const a of inv.acc) if (a && a.k === s.k) return [{ text: tx('tip:worn'), c: 'blood.lt' }];
-    return [];
+    for (const a of inv.acc) if (a && a.k === s.k) return [...deltaBlock, { text: tx('tip:worn'), c: 'blood.lt' }];
+    return deltaBlock;
   }
-  if (!other) return out;
+  if (!other) return [...deltaBlock, ...out];
   gearStats(s, SA); gearStats(other, SB);
   for (const k in STAT_TEXT) {
     const x = (SA[k] ?? 0) - (SB[k] ?? 0);
@@ -94,7 +110,7 @@ function compare(s: Item, c: TipCtx): TipLine[] {
     const t = STAT_TEXT[k], txt = t[1] ? `${sign(x)}${Math.round(x * 100)}%` : `${sign(x)}${Math.round(x * 10) / 10}`;
     out.push({ text: `${txt} ${tx(t[0])}`, c: x > 0 ? 'growth.lt' : 'blood.lt' });
   }
-  return [{ text: tx('tip:compared', { name: itemName(other) }), c: 'root.4' }, ...(out.length ? out : [{ text: tx('tip:no_difference'), c: 'salt' as const }])];
+  return [...deltaBlock, { text: tx('tip:compared', { name: itemName(other) }), c: 'root.4' }, ...(out.length ? out : [{ text: tx('tip:no_difference'), c: 'salt' as const }])];
 }
 
 /** What Shift and the right button do on this slot now, as the tooltip's last line. */
@@ -180,8 +196,11 @@ export function recipeTip(r: Recipe, inv: Inventory, stats: PlayerStats, flags: 
     most = Math.min(most, Math.floor(have / n));
   }
   if (most > 0 && most < Infinity) lines.push({ text: tx('tip:makes', { n: most * r.n }), c: 'salt' });
-  const m = tipModel({ k: r.out, n: 1 }, 'recipe', { armor: inv.armor, weaponNums: d.weapon ? weaponNums(inv, stats, { k: r.out, n: 1 }) : [0, 0], compare: '', after: '' });
-  lines.push(...noted(m, { k: r.out, n: 1 }).slice(1));
+  const candidate = { k: r.out, n: 1 };
+  const m = tipModel(candidate, 'recipe', { armor: inv.armor, weaponNums: d.weapon ? weaponNums(inv, stats, candidate) : [0, 0], compare: '', after: '' });
+  lines.push(...noted(m, candidate).slice(1));
+  const cmp = gearCompareModel(candidate, inv, { sameSlot: false });
+  if (cmp) lines.push(...gearDeltaLines(cmp));
   if (here) lines.push({ text: tx('win:book.keys'), c: 'root.4' });
   void flags;
   return { lines, frame: g.frame, named: m.named };
