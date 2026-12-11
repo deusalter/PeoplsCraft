@@ -30,13 +30,14 @@
 //        `0.110m`, guaranteed `>= 0.058m` radial clearance inside every collar) telescoping cleanly
 //        inside `[0.05m, 2.24m]` so no vertex ever drops below `y = 0.000`: trembling tip emerge
 //        in anticipation -> explosive center-first wave snap (`easeOutBack`) -> weighted retract.
-//   4. Eclipse Prism Turret (`eclipse_prism_turret`, width ~2.30m, height ~3.55m):
+//   4. Eclipse Prism Turret (`eclipse_prism_turret`, width ~2.30m, height ~3.80m):
 //      - Grounded stepped octagonal obsidian & burnished-gold relay plinth (`minY = 0.000..1.42m`)
 //        supported by 4 swept obsidian-and-gold arc buttresses cradling a scalloped gilt relay
 //        dish inlaid with glowing lavender-gold circuit runes (`ECLIPSE_DISH_RUNE_FRAG`).
 //      - Floating counter-rotating beveled antique-gold & obsidian eclipse gimbal rings
 //        (`rOuter = 0.78m`, `rInner = 0.55m`, `0.149m` radial clearance, zero clipping) framing an
-//        elongated 8-faceted amethyst prism crystal (`<= 1.78` HDR) at `y = 2.45m`.
+//        elongated 8-faceted amethyst prism crystal (`<= 1.78` HDR) at `y = 2.70m` (guaranteed
+//        `>= 0.10m` crown-finial clearance above the `1.52m` gilt dish petals across all angles).
 //      - Anticipation aperture alignment toward `+Z` -> crisp dark-core + HDR-rimmed void beam
 //        discharge rings (`ECLIPSE_VOID_RING_FRAG`, `z = +0.55..+1.35m`, zero gimbal clipping) ->
 //        weighted recovery back to steady surveillance rotation.
@@ -126,7 +127,7 @@ export const DUNGEON_TRAP_SPECS: Readonly<Record<DungeonTrapKind, DungeonTrapSpe
     hazardType: 'Arcane Void Relay Pulse',
     footprintRadius: 1.35,
     approxWidth: 2.3,
-    approxHeight: 3.55,
+    approxHeight: 3.8,
     cycleSeconds: 3.4,
     maxHdr: 1.78,
   },
@@ -162,6 +163,10 @@ const FROST_MAX_HDR = 1.74;
 const ECLIPSE_MAX_HDR = 1.78;
 
 const PENDULUM_MAX_SWING_RAD = 0.34;
+const PENDULUM_TRAIL_PHI_START = 0.14;
+const PENDULUM_TRAIL_ARC_SPAN = 0.54;
+const PENDULUM_TRAIL_PIER_SAFE_ANGLE = 0.51;
+const ECLIPSE_GIMBAL_PIVOT_Y = 2.7;
 const EMBER_PETAL_COUNT = 4;
 const EMBER_SPARK_COUNT = 6;
 const FROST_SPIKE_COUNT = 9;
@@ -1221,41 +1226,49 @@ function buildRawCrescentBand(
 
 /**
  * Builds a UV-mapped curved annular motion-trail ribbon trailing behind the pendulum blade
- * in XY plane (`phi in [0, arcSpan]`, `u = 0` at blade edge -> `u = 1` at trailing tail,
- * `v = 0` at inner radius -> `v = 1` at outer cutting rim).
+ * in XY plane (`phi in [phiStart, phiStart + arcSpan]`, `u = 0` behind trailing horn -> `u = 1`
+ * at trailing tail, `v = 0` at inner spine -> `v = 1` at outer cutting rim), with twin flank
+ * Z-offsets (`±flankOffsetZ`) so the ribbon cleanly clears the opaque crescent blade body.
  */
 function buildUvPendulumTrailRibbon(
   rInner: number,
   rOuter: number,
   arcSpan: number,
-  arcSegs = 20,
+  arcSegs = 22,
   radSegs = 4,
+  phiStart = PENDULUM_TRAIL_PHI_START,
+  flankOffsetZ = 0.022,
 ): THREE.BufferGeometry {
   const pos: number[] = [];
   const uvs: number[] = [];
   const idx: number[] = [];
   const stride = radSegs + 1;
+  const zOffsets = flankOffsetZ > 0 ? [-flankOffsetZ, flankOffsetZ] : [0];
 
-  for (let i = 0; i <= arcSegs; i++) {
-    const u = i / arcSegs;
-    const phi = u * arcSpan;
-    const sP = Math.sin(phi);
-    const cP = Math.cos(phi);
-    for (let j = 0; j <= radSegs; j++) {
-      const v = j / radSegs;
-      const r = lerp(rInner, rOuter, v);
-      // Trails behind in -X direction when swinging right (+theta)
-      pos.push(-sP * r, -cP * r, 0);
-      uvs.push(u, v);
+  for (let f = 0; f < zOffsets.length; f++) {
+    const zOff = zOffsets[f];
+    const baseVert = pos.length / 3;
+    for (let i = 0; i <= arcSegs; i++) {
+      const u = i / arcSegs;
+      const phi = phiStart + u * arcSpan;
+      const sP = Math.sin(phi);
+      const cP = Math.cos(phi);
+      for (let j = 0; j <= radSegs; j++) {
+        const v = j / radSegs;
+        const r = lerp(rInner, rOuter, v);
+        // Trails behind in -X direction when swinging right (+theta)
+        pos.push(-sP * r, -cP * r, zOff);
+        uvs.push(u, v);
+      }
     }
-  }
 
-  for (let i = 0; i < arcSegs; i++) {
-    const rowA = i * stride;
-    const rowB = (i + 1) * stride;
-    for (let j = 0; j < radSegs; j++) {
-      idx.push(rowA + j, rowB + j, rowA + j + 1);
-      idx.push(rowA + j + 1, rowB + j, rowB + j + 1);
+    for (let i = 0; i < arcSegs; i++) {
+      const rowA = baseVert + i * stride;
+      const rowB = baseVert + (i + 1) * stride;
+      for (let j = 0; j < radSegs; j++) {
+        idx.push(rowA + j, rowB + j, rowA + j + 1);
+        idx.push(rowA + j + 1, rowB + j, rowB + j + 1);
+      }
     }
   }
 
@@ -1407,29 +1420,33 @@ void main() {
 const PENDULUM_TRAIL_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uIntensity;
+uniform float uMaxU;
 uniform vec3 uCoreDark;
 uniform vec3 uRimBright;
 varying vec2 vUv;
 
 void main() {
-  // vUv.x: 0 at blade edge -> 1 at trailing tail
+  // vUv.x: 0 behind trailing blade horn -> 1 at trailing tail (clipped cleanly at uMaxU before piers)
   // vUv.y: 0 at inner blade spine -> 1 at outer razor edge
-  float tailFade = pow(clamp(1.0 - vUv.x, 0.0, 1.0), 1.65);
-  float leadSoft = smoothstep(0.0, 0.06, vUv.x);
-  float innerSoft = smoothstep(0.0, 0.24, vUv.y);
-  float outerSharp = 1.0 - smoothstep(0.92, 1.0, vUv.y);
+  if (uMaxU <= 0.02 || vUv.x > uMaxU) discard;
+  float uNorm = clamp(vUv.x / uMaxU, 0.0, 1.0);
+  float tailFade = pow(clamp(1.0 - uNorm, 0.0, 1.0), 1.55);
+  float leadSoft = smoothstep(0.0, 0.05, uNorm);
+  float innerSoft = smoothstep(0.0, 0.22, vUv.y);
+  float outerSharp = 1.0 - smoothstep(0.93, 1.0, vUv.y);
 
-  // Dark-core interior framed by razor-hot HDR crimson-amber outer rim
-  float rimBand = smoothstep(0.58, 0.90, vUv.y) * (1.0 - smoothstep(0.93, 1.0, vUv.y));
-  float streak = 0.82 + 0.18 * sin(vUv.x * 18.0 - uTime * 9.0 + vUv.y * 6.0);
+  // Dark-core interior framed by razor-hot HDR crimson-gold outer rim & subtle inner spine highlight
+  float rimBand = smoothstep(0.56, 0.88, vUv.y) * (1.0 - smoothstep(0.94, 1.0, vUv.y));
+  float innerRim = smoothstep(0.08, 0.22, vUv.y) * (1.0 - smoothstep(0.24, 0.38, vUv.y)) * 0.42;
+  float streak = 0.84 + 0.16 * sin(uNorm * 18.0 - uTime * 9.5 + vUv.y * 6.0);
 
-  vec3 col = mix(uCoreDark, uRimBright, clamp(rimBand * 1.15 + (1.0 - vUv.x) * 0.25, 0.0, 1.0));
-  col *= streak * (0.72 + 0.35 * uIntensity);
+  vec3 col = mix(uCoreDark, uRimBright, clamp(rimBand * 1.22 + innerRim + (1.0 - uNorm) * 0.28, 0.0, 1.0));
+  col *= streak * (0.76 + 0.32 * uIntensity);
   col = min(col, vec3(1.8));
 
-  float alpha = tailFade * leadSoft * innerSoft * outerSharp * uIntensity * 0.88;
+  float alpha = tailFade * leadSoft * innerSoft * outerSharp * uIntensity * 0.78;
   if (alpha < 0.015) discard;
-  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
 }
 `;
 
@@ -1463,7 +1480,7 @@ void main() {
 }
 `;
 
-// Kind 1: Ember Brazier Jet — sculpted swirling crimson-gold flame plume column
+// Kind 1: Ember Brazier Jet — sculpted swirling crimson-orange flame plume column
 const EMBER_JET_PLUME_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uPhase;
@@ -1475,25 +1492,29 @@ varying vec2 vUv;
 
 void main() {
   // vUv.x: circumference [0..1], vUv.y: nozzle base 0 -> plume tip 1
-  float scrollY = vUv.y * 5.4 - uTime * (4.8 + uIsCore * 1.8) + uPhase;
-  float waveA = sin(vUv.x * 18.84955 + scrollY * 1.35 + sin(vUv.y * 9.0 - uTime * 3.0));
-  float waveB = cos(vUv.x * 31.4159 - scrollY * 1.85 + uPhase * 1.4);
-  float turb = 0.5 + 0.32 * waveA + 0.18 * waveB;
+  float scrollY = vUv.y * 5.6 - uTime * (5.2 + uIsCore * 1.9) + uPhase;
+  float waveA = sin(vUv.x * 18.84955 + scrollY * 1.35 + sin(vUv.y * 8.5 - uTime * 3.2));
+  float waveB = cos(vUv.x * 31.4159 - scrollY * 1.9 + uPhase * 1.4);
+  float waveC = sin(vUv.x * 12.56637 + vUv.y * 7.5 - uTime * 4.1 + uPhase * 0.7);
+  float turb = clamp(0.5 + 0.28 * waveA + 0.16 * waveB + 0.08 * waveC, 0.0, 1.0);
 
-  float baseFade = smoothstep(0.0, 0.12, vUv.y);
-  float tipMask = 1.0 - smoothstep(0.55, 1.0, vUv.y + (0.45 - turb) * 0.34);
-  float ribbon = smoothstep(0.18, 0.82, turb + (1.0 - vUv.y) * 0.34);
+  float baseFade = smoothstep(0.0, 0.11, vUv.y);
+  float tipMask = 1.0 - smoothstep(0.48, 0.98, vUv.y + (0.50 - turb) * 0.36);
+  float ribbon = smoothstep(0.14, 0.86, turb + (1.0 - vUv.y) * 0.28);
 
-  // Dark crimson volcanic base core -> incandescent gold-amber HDR edges
-  vec3 darkCore = vec3(0.24, 0.04, 0.02);
-  vec3 midFire = mix(darkCore, uFlameDeep, smoothstep(0.08, 0.56, ribbon));
-  vec3 col = mix(midFire, uFlameBright, smoothstep(0.46, 0.92, ribbon * (1.0 - vUv.y * 0.35) + uIsCore * 0.22));
-  col *= (0.78 + 0.32 * uErupt);
+  // Volcanic crimson-orange ember base -> vibrant vermilion-orange outer flame -> golden-amber inner core wisps
+  vec3 emberGlow = mix(vec3(0.46, 0.07, 0.02), vec3(0.86, 0.16, 0.03), smoothstep(0.06, 0.52, vUv.y));
+  vec3 midFire = mix(emberGlow, uFlameDeep, smoothstep(0.12, 0.62, ribbon));
+  float hotRidge = smoothstep(0.56, 0.96, ribbon * (1.0 - vUv.y * 0.42) + uIsCore * (0.14 * (1.0 - vUv.y * 0.50)));
+  vec3 col = mix(midFire, uFlameBright, hotRidge);
+  col *= (0.82 + 0.24 * uErupt);
   col = min(col, vec3(1.8));
 
-  float alpha = baseFade * tipMask * (0.48 + 0.44 * ribbon) * uErupt * mix(0.84, 0.94, uIsCore);
+  // Tie alpha tightly to ribbon near the upper tip so wisps fade cleanly through crimson ember glow (zero dark soot!)
+  float ribbonOpacity = mix(0.36 + 0.58 * ribbon, pow(ribbon, 1.35), smoothstep(0.32, 0.88, vUv.y));
+  float alpha = baseFade * tipMask * ribbonOpacity * uErupt * mix(0.84, 0.90, uIsCore);
   if (alpha < 0.02) discard;
-  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
 }
 `;
 
@@ -1589,21 +1610,24 @@ void main() {
   float ripple = 0.025 * sin(ang * 6.0 - uTime * 6.0 + uPhase);
   float rr = r + ripple;
 
-  // Dark abyssal void core surrounded by sharp HDR amethyst-gold corona ring
-  float ringRadius = mix(0.74, 0.62, uApertureMode);
-  float ringWidth = mix(0.11, 0.14, uApertureMode);
-  float mainRing = 1.0 - smoothstep(ringWidth * 0.35, ringWidth, abs(rr - ringRadius));
-  float innerGold = 1.0 - smoothstep(0.025, 0.065, abs(rr - (ringRadius - 0.08)));
-  float darkCoreMask = (1.0 - smoothstep(ringRadius - 0.16, ringRadius - 0.02, rr)) * mix(0.35, 0.88, uApertureMode);
+  // Crisp abyssal void framing annulus + narrow HDR amethyst-gold corona ring (clear center window so prism shines!)
+  float ringRadius = mix(0.79, 0.72, uApertureMode);
+  float ringWidth = mix(0.068, 0.088, uApertureMode);
+  float mainRing = 1.0 - smoothstep(ringWidth * 0.28, ringWidth, abs(rr - ringRadius));
+  float innerGold = 1.0 - smoothstep(0.016, 0.044, abs(rr - (ringRadius - 0.055)));
+  float darkInnerBand = (1.0 - smoothstep(0.04, 0.13, abs(rr - (ringRadius - 0.09)))) * mix(0.74, 0.92, uApertureMode);
+  float darkOuterRim = (1.0 - smoothstep(0.02, 0.08, abs(rr - (ringRadius + 0.058)))) * 0.72;
+  float darkCoreMask = clamp(darkInnerBand + darkOuterRim, 0.0, 1.0);
 
-  vec3 voidCore = vec3(0.06, 0.02, 0.13);
-  vec3 rimCol = mix(uVoidRim, uGoldEdge, clamp(innerGold * 0.85, 0.0, 1.0));
-  vec3 col = mix(voidCore, rimCol, clamp(mainRing + innerGold * 0.8, 0.0, 1.0));
-  col *= (0.76 + 0.34 * uPulse);
+  vec3 voidCore = vec3(0.03, 0.01, 0.08);
+  vec3 rimCol = mix(uVoidRim, uGoldEdge, clamp(innerGold * 0.92, 0.0, 1.0));
+  float brightWeight = clamp(mainRing * 0.95 + innerGold * 0.90, 0.0, 1.0);
+  vec3 col = mix(voidCore, rimCol, smoothstep(0.18, 0.82, brightWeight));
+  col *= (0.78 + 0.30 * uPulse);
   col = min(col, vec3(1.8));
 
-  float edgeFade = 1.0 - smoothstep(0.90, 1.0, r);
-  float alpha = edgeFade * clamp(mainRing * 0.92 + innerGold * 0.85 + darkCoreMask * 0.72, 0.0, 1.0) * uPulse;
+  float edgeFade = 1.0 - smoothstep(0.92, 1.0, r);
+  float alpha = edgeFade * clamp(mainRing * 0.94 + innerGold * 0.90 + darkCoreMask * 0.84, 0.0, 1.0) * uPulse;
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
 }
@@ -2025,8 +2049,16 @@ function buildPendulumArchGeos(): PendulumArchGeos {
     ),
   );
 
-  // Curved sweeping motion-trail ribbon (`PENDULUM_TRAIL_FRAG`)
-  const pendulumTrail = buildUvPendulumTrailRibbon(2.02, 2.47, 0.36, 20, 4);
+  // Curved sweeping motion-trail ribbon (`PENDULUM_TRAIL_FRAG`) starting cleanly behind the trailing crescent horn
+  const pendulumTrail = buildUvPendulumTrailRibbon(
+    2.02,
+    2.47,
+    PENDULUM_TRAIL_ARC_SPAN,
+    22,
+    4,
+    PENDULUM_TRAIL_PHI_START,
+    0.022,
+  );
 
   return {
     staticMesh: mergeSculptedGeos(staticParts, true),
@@ -2294,27 +2326,34 @@ function buildEmberBrazierGeos(): EmberBrazierGeos {
   transformGeo(throatDisk, 0, 0.59, 0);
   ensureNonIndexedValid(throatDisk);
 
-  // 4. Sculpted Swirling Flame Plume Outer Shell & Inner Core (pivot at y = 0.72m -> tip at 3.42m!)
+  // 4. Sculpted Swirling Flame Plume Outer Shell & Slimmer 9-Ring Golden-Amber Core (pivot at y = 0.72m -> tip at 3.42m!)
   const flameOuter = buildUvFlameColumn(
     [
-      { y: 0.0, r: 0.36, v: 0.0 },
-      { y: 0.42, r: 0.44, v: 0.16 },
-      { y: 1.05, r: 0.42, v: 0.39 },
-      { y: 1.72, r: 0.34, v: 0.64 },
-      { y: 2.3, r: 0.22, v: 0.85 },
-      { y: 2.7, r: 0.06, v: 1.0 },
+      { y: 0.0, r: 0.34, v: 0.0 },
+      { y: 0.28, r: 0.42, v: 0.104 },
+      { y: 0.62, r: 0.44, v: 0.23 },
+      { y: 0.98, r: 0.41, v: 0.363 },
+      { y: 1.36, r: 0.36, v: 0.504 },
+      { y: 1.74, r: 0.29, v: 0.644 },
+      { y: 2.1, r: 0.21, v: 0.778 },
+      { y: 2.42, r: 0.12, v: 0.896 },
+      { y: 2.7, r: 0.03, v: 1.0 },
     ],
-    18,
+    20,
   );
   const flameCore = buildUvFlameColumn(
     [
-      { y: 0.0, r: 0.21, v: 0.0 },
-      { y: 0.45, r: 0.24, v: 0.19 },
-      { y: 1.15, r: 0.2, v: 0.49 },
-      { y: 1.85, r: 0.13, v: 0.78 },
-      { y: 2.36, r: 0.03, v: 1.0 },
+      { y: 0.0, r: 0.15, v: 0.0 },
+      { y: 0.24, r: 0.19, v: 0.108 },
+      { y: 0.52, r: 0.2, v: 0.234 },
+      { y: 0.82, r: 0.185, v: 0.369 },
+      { y: 1.14, r: 0.155, v: 0.514 },
+      { y: 1.44, r: 0.12, v: 0.649 },
+      { y: 1.74, r: 0.082, v: 0.784 },
+      { y: 2.0, r: 0.044, v: 0.901 },
+      { y: 2.22, r: 0.014, v: 1.0 },
     ],
-    14,
+    16,
   );
 
   // 5. Rising Faceted Ember Spark
@@ -2552,20 +2591,45 @@ function buildFrostPortcullisGeos(): FrostPortcullisGeos {
     );
   }
 
-  // Subtle luminous frost core vein embedded inside the fluted crystal edges
-  const spikeGlowCore = bakeLuminousGeo(
-    buildRawTurnedLoft(
-      [
-        { y: 0.12, rx: 0.048 },
-        { y: 0.66, rx: 0.044 },
-        { y: 1.32, rx: 0.024 },
-        { y: 1.78, rx: 0.003 },
-      ],
-      6,
-    ),
-    [0.72, 0.9, 0.9],
-    [0.24, 0.66, 0.88],
-  );
+  // 3 Proud Luminous Cryo-Vein Ribs tracing the 3 twisted outer fluted spear ridges (`rx > body`, maxR <= 0.130m < 0.168m socket!)
+  const cryoVeinParts: THREE.BufferGeometry[] = [];
+  const veinRings: readonly {
+    y: number;
+    rx: number;
+    rz: number;
+    fluteAmp: number;
+    twist: number;
+    outOffset: number;
+  }[] = [
+    { y: 0.08, rx: 0.098, rz: 0.096, fluteAmp: 0.02, twist: 0.0, outOffset: 0.006 },
+    { y: 0.28, rx: 0.108, rz: 0.102, fluteAmp: 0.04, twist: 0.0, outOffset: 0.006 },
+    { y: 0.56, rx: 0.102, rz: 0.096, fluteAmp: 0.07, twist: 0.12, outOffset: 0.006 },
+    { y: 1.04, rx: 0.08, rz: 0.074, fluteAmp: 0.08, twist: 0.24, outOffset: 0.005 },
+    { y: 1.48, rx: 0.046, rz: 0.042, fluteAmp: 0.06, twist: 0.34, outOffset: 0.004 },
+    { y: 1.78, rx: 0.014, rz: 0.013, fluteAmp: 0.02, twist: 0.38, outOffset: 0.002 },
+  ];
+  const veinHalfW = [0.011, 0.013, 0.012, 0.01, 0.007, 0.003];
+  const veinHalfT = [0.01, 0.012, 0.011, 0.009, 0.006, 0.003];
+  for (let k = 0; k < 3; k++) {
+    const baseAng = (k / 3) * TAU;
+    const pts: (readonly [number, number, number])[] = [];
+    for (let r = 0; r < veinRings.length; r++) {
+      const vr = veinRings[r];
+      const ang = baseAng + vr.twist;
+      const flute = 1 + vr.fluteAmp;
+      const px = Math.sin(ang) * (vr.rx * flute + vr.outOffset);
+      const pz = Math.cos(ang) * (vr.rz * flute + vr.outOffset);
+      pts.push([px, vr.y, pz]);
+    }
+    cryoVeinParts.push(
+      bakeLuminousGeo(
+        buildRawSweptRib(pts, veinHalfW, veinHalfT),
+        [0.72, 0.9, 0.9],
+        [0.24, 0.66, 0.88],
+      ),
+    );
+  }
+  const spikeGlowCore = mergeSculptedGeos(cryoVeinParts, false);
 
   return {
     staticMesh: mergeSculptedGeos(staticParts, true),
@@ -2775,7 +2839,7 @@ function buildEclipseTurretGeos(): EclipseTurretGeos {
     0,
     0,
   );
-  // 4 cardinal pointed eclipse finials (top finial reaches localY = +1.07m -> world y = 3.52m!)
+  // 4 cardinal pointed eclipse finials (top finial reaches localY = +1.08m -> world y = 3.78m, minY >= 1.62m > 1.52m dish petals!)
   const finialAngles = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5];
   for (let f = 0; f < 4; f++) {
     const ang = finialAngles[f];
@@ -3123,7 +3187,8 @@ export class DungeonTrapsView {
         uniforms: {
           uTime: { value: 0 },
           uIntensity: { value: 0 },
-          uCoreDark: { value: new THREE.Color(0.28, 0.05, 0.04) },
+          uMaxU: { value: 1 },
+          uCoreDark: { value: new THREE.Color(0.24, 0.04, 0.03) },
           uRimBright: { value: new THREE.Color(PENDULUM_MAX_HDR, 0.88, 0.24) },
         },
       }),
@@ -3209,8 +3274,8 @@ export class DungeonTrapsView {
           uPhase: { value: 0 },
           uErupt: { value: 0 },
           uIsCore: { value: 0 },
-          uFlameDeep: { value: new THREE.Color(1.48, 0.34, 0.08) },
-          uFlameBright: { value: new THREE.Color(EMBER_MAX_HDR, 1.08, 0.28) },
+          uFlameDeep: { value: new THREE.Color(1.42, 0.22, 0.04) },
+          uFlameBright: { value: new THREE.Color(EMBER_MAX_HDR, 0.76, 0.14) },
         },
       }),
     );
@@ -3233,8 +3298,8 @@ export class DungeonTrapsView {
           uPhase: { value: 0 },
           uErupt: { value: 0 },
           uIsCore: { value: 1 },
-          uFlameDeep: { value: new THREE.Color(1.56, 0.56, 0.14) },
-          uFlameBright: { value: new THREE.Color(EMBER_MAX_HDR, 1.32, 0.44) },
+          uFlameDeep: { value: new THREE.Color(1.54, 0.42, 0.08) },
+          uFlameBright: { value: new THREE.Color(EMBER_MAX_HDR, 1.08, 0.22) },
         },
       }),
     );
@@ -3385,7 +3450,7 @@ export class DungeonTrapsView {
 
     const gimbalOuterPivot = new THREE.Group();
     gimbalOuterPivot.name = 'gimbalOuterPivot';
-    gimbalOuterPivot.position.set(0, 2.45, 0);
+    gimbalOuterPivot.position.set(0, ECLIPSE_GIMBAL_PIVOT_Y, 0);
     const gOuterMesh = new THREE.Mesh(cg.gimbalOuter, this.sharedStaticMat);
     gOuterMesh.name = 'eclipseGimbalOuter';
     gOuterMesh.frustumCulled = false;
@@ -3393,7 +3458,7 @@ export class DungeonTrapsView {
 
     const gimbalInnerPivot = new THREE.Group();
     gimbalInnerPivot.name = 'gimbalInnerPivot';
-    gimbalInnerPivot.position.set(0, 2.45, 0);
+    gimbalInnerPivot.position.set(0, ECLIPSE_GIMBAL_PIVOT_Y, 0);
     const gInnerMesh = new THREE.Mesh(cg.gimbalInner, this.sharedStaticMat);
     gInnerMesh.name = 'eclipseGimbalInner';
     gInnerMesh.frustumCulled = false;
@@ -3409,7 +3474,7 @@ export class DungeonTrapsView {
     );
     const prismCorePivot = new THREE.Group();
     prismCorePivot.name = 'prismCorePivot';
-    prismCorePivot.position.set(0, 2.45, 0);
+    prismCorePivot.position.set(0, ECLIPSE_GIMBAL_PIVOT_Y, 0);
     const prismMesh = new THREE.Mesh(cg.prismCore, eclipsePrismMat);
     prismMesh.name = 'eclipseAmethystPrism';
     prismMesh.frustumCulled = false;
@@ -3420,7 +3485,7 @@ export class DungeonTrapsView {
 
     const voidBeamPivot = new THREE.Group();
     voidBeamPivot.name = 'voidBeamPivot';
-    voidBeamPivot.position.set(0, 2.45, 0);
+    voidBeamPivot.position.set(0, ECLIPSE_GIMBAL_PIVOT_Y, 0);
 
     const eclipseApertureMat = this.trackMat(
       new THREE.ShaderMaterial({
@@ -3436,8 +3501,8 @@ export class DungeonTrapsView {
           uPhase: { value: 0 },
           uPulse: { value: 0 },
           uApertureMode: { value: 1 },
-          uVoidRim: { value: new THREE.Color(1.36, 0.56, ECLIPSE_MAX_HDR) },
-          uGoldEdge: { value: new THREE.Color(ECLIPSE_MAX_HDR, 1.36, 0.48) },
+          uVoidRim: { value: new THREE.Color(1.22, 0.28, ECLIPSE_MAX_HDR) },
+          uGoldEdge: { value: new THREE.Color(ECLIPSE_MAX_HDR, 1.24, 0.34) },
         },
       }),
     );
@@ -3461,8 +3526,8 @@ export class DungeonTrapsView {
           uPhase: { value: 0 },
           uPulse: { value: 0 },
           uApertureMode: { value: 0 },
-          uVoidRim: { value: new THREE.Color(1.42, 0.62, ECLIPSE_MAX_HDR) },
-          uGoldEdge: { value: new THREE.Color(ECLIPSE_MAX_HDR, 1.4, 0.52) },
+          uVoidRim: { value: new THREE.Color(1.28, 0.32, ECLIPSE_MAX_HDR) },
+          uGoldEdge: { value: new THREE.Color(ECLIPSE_MAX_HDR, 1.28, 0.36) },
         },
       }),
     );
@@ -3486,8 +3551,8 @@ export class DungeonTrapsView {
           uPhase: { value: 0 },
           uPulse: { value: 0 },
           uApertureMode: { value: 0 },
-          uVoidRim: { value: new THREE.Color(1.26, 0.52, ECLIPSE_MAX_HDR) },
-          uGoldEdge: { value: new THREE.Color(1.66, 1.24, 0.44) },
+          uVoidRim: { value: new THREE.Color(1.12, 0.24, ECLIPSE_MAX_HDR) },
+          uGoldEdge: { value: new THREE.Color(1.66, 1.16, 0.32) },
         },
       }),
     );
@@ -3864,14 +3929,17 @@ export class DungeonTrapsView {
     const speedNorm = Math.abs(signedVel);
     const dirSign = signedVel >= 0 ? 1 : -1;
 
-    // Trail ribbon strictly stays behind the blade inside [-0.34, +0.34] (zero pier clipping!)
-    const trailIntensity = smoothstep(0.14, 0.85, speedNorm) * lerp(0.74, 1.0, armed);
-    slot.pendulumTrailPivot.visible = trailIntensity > 0.02;
+    // Trail ribbon streams cleanly behind the trailing crescent horn while staying inside pier inner clearance (`|angle| <= 0.51 rad`)
+    const trailIntensity = smoothstep(0.05, 0.42, speedNorm) * lerp(0.78, 1.0, armed);
+    const maxAllowedPhi = PENDULUM_TRAIL_PIER_SAFE_ANGLE + dirSign * theta;
+    const maxU = clamp((maxAllowedPhi - PENDULUM_TRAIL_PHI_START) / PENDULUM_TRAIL_ARC_SPAN, 0, 1);
+    slot.pendulumTrailPivot.visible = trailIntensity > 0.02 && maxU > 0.03;
     slot.pendulumTrailPivot.rotation.set(0, 0, theta);
     slot.pendulumTrailPivot.scale.set(dirSign, 1, 1);
 
     slot.pendulumTrailMat.uniforms.uTime.value = time;
     slot.pendulumTrailMat.uniforms.uIntensity.value = trailIntensity;
+    slot.pendulumTrailMat.uniforms.uMaxU.value = maxU;
 
     // Crimson-amber blade rune edge flares sharply during kinetic whip (strictly <= 1.75 HDR)
     const pulse = 0.92 + 0.08 * Math.sin(time * 4.0 + basePhase);
@@ -4200,7 +4268,7 @@ export class DungeonTrapsView {
 
     slot.gimbalOuterPivot.rotation.set(outerRotX, outerRotY, outerRotZ, 'YXZ');
     slot.gimbalInnerPivot.rotation.set(innerRotX, innerRotY, innerRotZ, 'YXZ');
-    slot.prismCorePivot.position.set(0, 2.45 + prismBobY, prismRecoilZ);
+    slot.prismCorePivot.position.set(0, ECLIPSE_GIMBAL_PIVOT_Y + prismBobY, prismRecoilZ);
     slot.prismCorePivot.rotation.set(0.08 * Math.sin(time * 1.7 + basePhase), prismSpinY, 0);
 
     // Update void aperture & pulse ring meshes strictly in front of gimbal (`z = +0.55..+1.35m`)

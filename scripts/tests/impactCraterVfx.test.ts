@@ -1116,3 +1116,228 @@ test('ImpactCraterVfxView: Zero-Allocation 16-Slot Pooling, spawnCrater() + sync
   assert.equal(view.activeCount(), 0, 'activeCount() stays 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children stays empty after post-dispose calls');
 });
+
+// ============================================================================
+// Suite 4 — BA2 Regression Audit: 0 Unnamed Meshes, Smooth Shockwave Fade,
+//           Conformed Shard Cleavage Seams, Sculpted >= 10,000 Tris, & Fit
+// ============================================================================
+
+test('ImpactCraterVfxView: BA2 Regression Audit (0 unnamed meshes, smooth shockwave fade u=0.16..0.34, conformed shard cleavage seams, >= 10,000 total sculpted tris, glacial contrast & molten wedge seating)', () => {
+  const scene = new THREE.Scene();
+  const view = new ImpactCraterVfxView(scene);
+
+  // 4A. Zero unnamed meshes across the entire 16-slot pool & valid UV attributes on every ShaderMaterial mesh
+  const allPoolMeshes = collectMeshes(view.group);
+  const unnamedMeshes: string[] = [];
+  for (const mesh of allPoolMeshes) {
+    if (!mesh.name || mesh.name.trim().length === 0) {
+      unnamedMeshes.push(`${mesh.parent?.name || '<root>'}/${mesh.type}`);
+    }
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const mat of mats) {
+      if (mat instanceof THREE.ShaderMaterial) {
+        const uv = mesh.geometry.attributes.uv as THREE.BufferAttribute | undefined;
+        const pos = mesh.geometry.attributes.position as THREE.BufferAttribute | undefined;
+        assert.ok(
+          uv && pos && uv.count === pos.count,
+          `ShaderMaterial mesh "${mesh.name}" must provide matching UV attribute`,
+        );
+      }
+    }
+  }
+  assert.deepEqual(
+    unnamedMeshes,
+    [],
+    `expected 0 unnamed meshes across all 4 crater archetypes (found ${unnamedMeshes.length}: ${unnamedMeshes.slice(0, 8).join(', ')})`,
+  );
+
+  // 4B. Sculpted triangle count >= 10,000 total across the 4 archetypes & >= 40 tris per rim wedge
+  const auditDuration = 3.2;
+  for (let i = 0; i < IMPACT_CRATER_KINDS.length; i++) {
+    view.spawnCrater(IMPACT_CRATER_KINDS[i], i * 9.0, 0, 0, { duration: auditDuration });
+  }
+  advanceToAge(view, 0, auditDuration * 0.16, 0.04);
+
+  let totalSculptedTris = 0;
+  const wedgePatterns = [
+    /^mg_molten_wedge_body_\d+$/,
+    /^mg_glacial_spire_body_\d+$/,
+    /^tv_slab_body_\d+$/,
+    /^tv_nv_monolith_tooth_\d+$/,
+  ];
+  let wedgesChecked = 0;
+
+  for (const kind of IMPACT_CRATER_KINDS) {
+    const slotRoot = findSingleActiveSlot(view, kind);
+    const visibleMeshes = collectVisibleMeshes(slotRoot);
+    const kindTris = countTriangles(visibleMeshes);
+    totalSculptedTris += kindTris;
+    assert.ok(
+      kindTris >= 2000,
+      `${kind}: expected >= 2,000 sculpted triangles at peak eruption u=0.16 (got ${kindTris})`,
+    );
+
+    for (const mesh of visibleMeshes) {
+      if (wedgePatterns.some((re) => re.test(mesh.name))) {
+        const wTris = countTriangles([mesh]);
+        assert.ok(
+          wTris >= 40,
+          `${kind}: rim wedge "${mesh.name}" must be multi-tiered sculpted geometry (>= 40 tris, got ${wTris})`,
+        );
+        wedgesChecked++;
+      }
+    }
+  }
+  assert.equal(wedgesChecked, 9 + 8 + 8 + 8, 'expected to audit all 33 primary sculpted rim wedges across all 4 archetypes');
+  assert.ok(
+    totalSculptedTris >= 10000,
+    `expected >= 10,000 total sculpted triangles across the 4 crater archetypes (got ${totalSculptedTris})`,
+  );
+
+  // 4C. Nightlord void shard cleavage seam bounding radius <= shard rock bounding radius (no floating loops!)
+  const nightlordSlot = findSingleActiveSlot(view, 'nightlord_void_fissure');
+  let shardsChecked = 0;
+  for (let i = 0; i < 8; i++) {
+    const rock = nightlordSlot.getObjectByName(`tv_nv_shard_rock_${i}`);
+    const seam = nightlordSlot.getObjectByName(`tv_nv_shard_seam_${i}`);
+    assert.ok(rock instanceof THREE.Mesh, `missing tv_nv_shard_rock_${i}`);
+    assert.ok(seam instanceof THREE.Mesh, `missing tv_nv_shard_seam_${i}`);
+
+    rock.geometry.computeBoundingSphere();
+    seam.geometry.computeBoundingSphere();
+    const rockBS = rock.geometry.boundingSphere;
+    const seamBS = seam.geometry.boundingSphere;
+    assert.ok(rockBS && seamBS, `shard ${i}: bounding spheres must be computable`);
+    assert.ok(
+      seamBS.radius <= rockBS.radius + 1e-4,
+      `tv_nv_shard_${i}: cleavage seam boundingSphere.radius (${seamBS.radius.toFixed(4)}) `
+      + `must stay <= rock boundingSphere.radius (${rockBS.radius.toFixed(4)})`,
+    );
+
+    const maxOriginRadius = (geo: THREE.BufferGeometry): number => {
+      const p = geo.attributes.position as THREE.BufferAttribute;
+      let maxR = 0;
+      for (let v = 0; v < p.count; v++) {
+        const r = Math.hypot(p.getX(v), p.getY(v), p.getZ(v));
+        if (r > maxR) maxR = r;
+      }
+      return maxR;
+    };
+    const rockMaxR = maxOriginRadius(rock.geometry);
+    const seamMaxR = maxOriginRadius(seam.geometry);
+    assert.ok(
+      seamMaxR <= rockMaxR + 1e-4,
+      `tv_nv_shard_${i}: cleavage seam max origin radius (${seamMaxR.toFixed(4)}) `
+      + `must stay <= rock max origin radius (${rockMaxR.toFixed(4)})`,
+    );
+    shardsChecked++;
+  }
+  assert.equal(shardsChecked, 8, 'expected to audit all 8 levitating nightlord void shards');
+
+  // 4D. Molten obsidian wedge core sits flush inside basalt wedge (no detached back triangle)
+  const moltenSlot = findSingleActiveSlot(view, 'molten_caldera_slam');
+  for (let i = 0; i < 9; i++) {
+    const body = moltenSlot.getObjectByName(`mg_molten_wedge_body_${i}`);
+    const obs = moltenSlot.getObjectByName(`mg_molten_wedge_obsidian_${i}`);
+    assert.ok(body instanceof THREE.Mesh, `missing mg_molten_wedge_body_${i}`);
+    assert.ok(obs instanceof THREE.Mesh, `missing mg_molten_wedge_obsidian_${i}`);
+    body.geometry.computeBoundingBox();
+    obs.geometry.computeBoundingBox();
+    const bBox = body.geometry.boundingBox!;
+    const oBox = obs.geometry.boundingBox!;
+    const obsMinZ = oBox.min.z + obs.position.z;
+    const obsMaxZ = oBox.max.z + obs.position.z;
+    assert.ok(
+      obsMinZ >= bBox.min.z - 0.01 && obsMaxZ <= bBox.max.z + 0.01,
+      `mg_molten_wedge_${i}: obsidian inlay Z range [${obsMinZ.toFixed(3)}, ${obsMaxZ.toFixed(3)}] `
+      + `must sit flush inside basalt body Z range [${bBox.min.z.toFixed(3)}, ${bBox.max.z.toFixed(3)}]`,
+    );
+  }
+
+  // 4E. Glacial chromatic separation: deep royal sapphire primary vs icy cyan secondary
+  const glacialSpec = getSpec('glacial_shatter_burst');
+  assert.ok(
+    glacialSpec.primaryHdr[0] <= 0.14 && glacialSpec.primaryHdr[1] <= 0.58 && glacialSpec.primaryHdr[2] >= 1.50,
+    `glacial_shatter_burst primaryHdr must be deep royal sapphire (got [${glacialSpec.primaryHdr.join(', ')}])`,
+  );
+  assert.ok(
+    glacialSpec.secondaryHdr[1] - glacialSpec.primaryHdr[1] >= 0.80,
+    `glacial_shatter_burst secondaryHdr green (${glacialSpec.secondaryHdr[1]}) must cleanly separate from royal sapphire primaryHdr green (${glacialSpec.primaryHdr[1]})`,
+  );
+
+  // 4F. Smooth shockwave opacity fade across u = 0.16..0.34 on ALL 4 archetypes (no hard 1-frame pop-off)
+  const shockMeshNamesByKind: Record<ImpactCraterKind, readonly string[]> = {
+    molten_caldera_slam: ['mg_molten_shockwave_ring'],
+    glacial_shatter_burst: ['mg_glacial_shock_ring'],
+    tempest_thunder_crater: ['tv_shock_outer', 'tv_shock_inner'],
+    nightlord_void_fissure: ['tv_nv_void_shock'],
+  };
+
+  for (const kind of IMPACT_CRATER_KINDS) {
+    view.clear();
+    const dur = getSpec(kind).defaultDuration;
+    view.spawnCrater(kind, 0, 0, 0, { duration: dur });
+    const slotRoot = findSingleActiveSlot(view, kind);
+
+    const shockMeshes = shockMeshNamesByKind[kind].map((name) => {
+      const m = slotRoot.getObjectByName(name);
+      assert.ok(m instanceof THREE.Mesh, `${kind}: missing shockwave mesh "${name}"`);
+      assert.ok(
+        m.material instanceof THREE.ShaderMaterial,
+        `${kind}: shockwave mesh "${name}" must use dedicated ShaderMaterial (not flat MeshBasicMaterial)`,
+      );
+      return m;
+    });
+
+    const sampleUs = [0.16, 0.19, 0.22, 0.25, 0.28, 0.31, 0.34, 0.38];
+    const traces: number[][] = shockMeshes.map(() => []);
+    let age = 0;
+
+    for (const uTarget of sampleUs) {
+      age = advanceToAge(view, age, dur * uTarget, 0.02);
+      for (let mi = 0; mi < shockMeshes.length; mi++) {
+        const mesh = shockMeshes[mi];
+        const effOp = mesh.visible ? getEffectiveOpacity(mesh.material as THREE.Material) : 0;
+        traces[mi].push(effOp);
+      }
+    }
+
+    for (let mi = 0; mi < shockMeshes.length; mi++) {
+      const name = shockMeshes[mi].name;
+      const trace = traces[mi];
+      // Active and visible at u = 0.16
+      assert.ok(
+        trace[0] >= 0.45,
+        `${kind}/${name}: expected strong visible shockwave at u=0.16 (got opacity=${trace[0].toFixed(4)})`,
+      );
+      // Smooth monotonic fade from u = 0.16 to u = 0.34 without any hard jump
+      for (let s = 1; s <= 6; s++) {
+        const prev = trace[s - 1];
+        const curr = trace[s];
+        const drop = prev - curr;
+        assert.ok(
+          curr < prev - 0.005,
+          `${kind}/${name}: shockwave opacity must strictly decrease from u=${sampleUs[s - 1]} (${prev.toFixed(4)}) `
+          + `to u=${sampleUs[s]} (${curr.toFixed(4)})`,
+        );
+        assert.ok(
+          drop <= 0.24,
+          `${kind}/${name}: shockwave opacity drop (${drop.toFixed(4)}) from u=${sampleUs[s - 1]} to u=${sampleUs[s]} `
+          + `must be smooth without hard 1-frame pop-off`,
+        );
+      }
+      // Still softly fading (not popped to 0 prematurely) at u = 0.34, then cleanly dissolved by u = 0.38
+      assert.ok(
+        trace[6] > 0.005 && trace[6] < 0.18,
+        `${kind}/${name}: expected soft residual tail at u=0.34 (got ${trace[6].toFixed(4)})`,
+      );
+      assert.ok(
+        trace[7] <= 0.002,
+        `${kind}/${name}: expected shockwave cleanly dissolved by u=0.38 (got ${trace[7].toFixed(4)})`,
+      );
+    }
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});

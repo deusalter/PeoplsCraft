@@ -1705,3 +1705,167 @@ test('DungeonTrapsView meets 120-frame budget across 8 active traps (< 300ms), r
   assert.deepEqual([...view.getActiveIds()], [], 'post-dispose calls must keep getActiveIds() empty');
   assert.equal(view.group.parent, null, 'post-dispose calls must not re-attach group to scene');
 });
+
+// ----------------------------------------------------------------------------
+// 9. Regression Audits: Eclipse Gimbal Dish Clearance & Pendulum Trail Visibility
+// ----------------------------------------------------------------------------
+
+test('eclipse_prism_turret outer gimbal crown finial maintains >= 1.58m local minY (>= 0.06m clearance above 1.52m gilt dish petals) across all cyclePhases and outerRotZ angles', () => {
+  const groundY = 64.0;
+  const view = new DungeonTrapsView();
+  const id = 'eclipse-clearance-reg';
+
+  view.setTrap(makeTrap(id, 'eclipse_prism_turret', 0, groundY, 0, { armed: 1, cyclePhase: 0.32 }));
+  view.update(1 / 60, 1.0);
+  view.group.updateMatrixWorld(true);
+
+  let staticMesh: THREE.Mesh | null = null;
+  let gimbalOuterPivot: THREE.Object3D | null = null;
+  let gimbalOuterMesh: THREE.Mesh | null = null;
+
+  view.group.traverse((obj) => {
+    if (!isEffectivelyVisible(obj, view.group)) return;
+    if (obj instanceof THREE.Mesh && obj.name === 'eclipseTurretStatic') staticMesh = obj;
+    if (obj.name === 'gimbalOuterPivot') gimbalOuterPivot = obj;
+    if (obj instanceof THREE.Mesh && obj.name === 'eclipseGimbalOuter') gimbalOuterMesh = obj;
+  });
+
+  assert.ok(staticMesh !== null, 'eclipse_prism_turret must expose visible eclipseTurretStatic mesh');
+  assert.ok(gimbalOuterPivot !== null, 'eclipse_prism_turret must expose visible gimbalOuterPivot');
+  assert.ok(gimbalOuterMesh !== null, 'eclipse_prism_turret must expose visible eclipseGimbalOuter mesh');
+
+  const dishBox = computeMeshExactWorldBox(staticMesh);
+  const dishTopRelY = dishBox.max.y - groundY;
+  assert.ok(
+    dishTopRelY <= 1.53,
+    `eclipse_prism_turret gilt relay dish maxY must stay <= 1.53m (got ${dishTopRelY.toFixed(4)}m)`,
+  );
+
+  // Sweep 24 deterministic cycle phases (including exact 0.32 where outerRotZ = Math.PI)
+  let worstPhaseMinY = Number.POSITIVE_INFINITY;
+  for (let i = 0; i <= 24; i++) {
+    const phase = i === 24 ? 0.32 : (i / 24) * 0.999;
+    view.setTrap(makeTrap(id, 'eclipse_prism_turret', 0, groundY, 0, { armed: 1, cyclePhase: phase }));
+    view.update(1 / 60, 1.0 + i * 0.05);
+    view.group.updateMatrixWorld(true);
+
+    const gimbalBox = computeMeshExactWorldBox(gimbalOuterMesh);
+    const relMinY = gimbalBox.min.y - groundY;
+    const clearance = relMinY - dishTopRelY;
+    if (relMinY < worstPhaseMinY) worstPhaseMinY = relMinY;
+
+    assert.ok(
+      relMinY >= 1.58,
+      `eclipse_prism_turret outer gimbal finial dipped below 1.58m at phase=${phase.toFixed(3)} (minY=${relMinY.toFixed(4)}m)`,
+    );
+    assert.ok(
+      clearance >= 0.06,
+      `eclipse_prism_turret outer gimbal finial clearance above dish petals (${dishTopRelY.toFixed(4)}m) dropped below 0.06m at phase=${phase.toFixed(3)} (clearance=${clearance.toFixed(4)}m)`,
+    );
+  }
+
+  // Direct full 360-deg outerRotZ sweep including exact Math.PI (crown finial straight down)
+  const pivotRef: THREE.Object3D = gimbalOuterPivot;
+  let worstAngleMinY = Number.POSITIVE_INFINITY;
+  for (let s = 0; s < 16; s++) {
+    const rotZ = (s / 16) * Math.PI * 2;
+    pivotRef.rotation.set(0, 0, rotZ, 'YXZ');
+    view.group.updateMatrixWorld(true);
+
+    const gimbalBox = computeMeshExactWorldBox(gimbalOuterMesh);
+    const relMinY = gimbalBox.min.y - groundY;
+    const clearance = relMinY - dishTopRelY;
+    if (relMinY < worstAngleMinY) worstAngleMinY = relMinY;
+
+    assert.ok(
+      relMinY >= 1.58,
+      `eclipse_prism_turret outer gimbal finial dipped below 1.58m at outerRotZ=${rotZ.toFixed(3)} (minY=${relMinY.toFixed(4)}m)`,
+    );
+    assert.ok(
+      clearance >= 0.06,
+      `eclipse_prism_turret outer gimbal finial clearance above dish petals dropped below 0.06m at outerRotZ=${rotZ.toFixed(3)} (clearance=${clearance.toFixed(4)}m)`,
+    );
+  }
+
+  assert.ok(worstPhaseMinY >= 1.58 && worstAngleMinY >= 1.58);
+  view.dispose();
+});
+
+test('swinging_pendulum_arch motion-trail ribbon extends visibly beyond the opaque crescent blade half-width without clipping the basalt piers', () => {
+  const groundY = 64.0;
+  const view = new DungeonTrapsView();
+  const id = 'pendulum-trail-reg';
+
+  for (const phase of [0.25, 0.35, 0.46]) {
+    view.setTrap(makeTrap(id, 'swinging_pendulum_arch', 0, groundY, 0, { armed: 1, cyclePhase: phase }));
+    view.update(1 / 60, 1.0);
+    view.group.updateMatrixWorld(true);
+
+    let bladeMesh: THREE.Mesh | null = null;
+    let trailMesh: THREE.Mesh | null = null;
+    view.group.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      if (!isEffectivelyVisible(obj, view.group)) return;
+      if (obj.name === 'pendulumGuillotineBody') bladeMesh = obj;
+      if (obj.name === 'pendulumMotionTrail') trailMesh = obj;
+    });
+
+    assert.ok(bladeMesh !== null, `phase=${phase}: pendulumGuillotineBody must be visible`);
+    assert.ok(trailMesh !== null, `phase=${phase}: pendulumMotionTrail must be visible`);
+
+    const bladePos = (bladeMesh as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+    let bladeHalfWidth = 0;
+    for (let i = 0; i < bladePos.count; i++) {
+      const absX = Math.abs(bladePos.getX(i));
+      if (absX > bladeHalfWidth) bladeHalfWidth = absX;
+    }
+    assert.ok(bladeHalfWidth > 0.35, `expected crescent blade half-width > 0.35m (got ${bladeHalfWidth.toFixed(4)}m)`);
+
+    const tMesh = trailMesh as THREE.Mesh;
+    const tMat = tMesh.material as THREE.ShaderMaterial;
+    const uIntensity = Number(tMat.uniforms.uIntensity?.value ?? 0);
+    const uMaxU = Number(tMat.uniforms.uMaxU?.value ?? 1);
+    assert.ok(
+      uIntensity > 0.35,
+      `phase=${phase}: pendulumMotionTrail uIntensity must be bold (> 0.35, got ${uIntensity.toFixed(4)})`,
+    );
+    assert.ok(
+      uMaxU > 0.5,
+      `phase=${phase}: pendulumMotionTrail uMaxU must expose active slash arc (> 0.5, got ${uMaxU.toFixed(4)})`,
+    );
+
+    const trailPos = tMesh.geometry.attributes.position as THREE.BufferAttribute;
+    const trailUv = tMesh.geometry.attributes.uv as THREE.BufferAttribute;
+    const vWorld = new THREE.Vector3();
+    let maxActiveLocalAbsX = 0;
+    let maxActiveWorldAbsX = 0;
+    let activeVertsBeyondBlade = 0;
+
+    for (let i = 0; i < trailPos.count; i++) {
+      const u = trailUv.getX(i);
+      if (u > uMaxU + 1e-4) continue;
+      const lx = Math.abs(trailPos.getX(i));
+      if (lx > maxActiveLocalAbsX) maxActiveLocalAbsX = lx;
+      if (lx > bladeHalfWidth + 0.05) activeVertsBeyondBlade++;
+
+      vWorld.fromBufferAttribute(trailPos, i).applyMatrix4(tMesh.matrixWorld);
+      const wx = Math.abs(vWorld.x);
+      if (wx > maxActiveWorldAbsX) maxActiveWorldAbsX = wx;
+    }
+
+    assert.ok(
+      maxActiveLocalAbsX > bladeHalfWidth + 0.35,
+      `phase=${phase}: active trail ribbon must extend > 0.35m beyond crescent blade half-width (${bladeHalfWidth.toFixed(4)}m), got ${maxActiveLocalAbsX.toFixed(4)}m`,
+    );
+    assert.ok(
+      activeVertsBeyondBlade >= 20,
+      `phase=${phase}: expected >= 20 active trail vertices clearly outside opaque blade half-width (got ${activeVertsBeyondBlade})`,
+    );
+    assert.ok(
+      maxActiveWorldAbsX < 1.3,
+      `phase=${phase}: active trail ribbon must stay clear of basalt piers at |x|=1.32m (got max |worldX|=${maxActiveWorldAbsX.toFixed(4)}m)`,
+    );
+  }
+
+  view.dispose();
+});

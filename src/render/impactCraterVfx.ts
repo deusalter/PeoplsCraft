@@ -80,9 +80,9 @@ export const IMPACT_CRATER_SPECS: readonly ImpactCraterSpec[] = [
     subtitle: 'Crystalline Frost Spire Petals, Star-Fracture & Ice Splinters',
     defaultRadius: 2.15,
     defaultDuration: 3.2,
-    primaryHdr: [0.22, 1.18, 1.62],
-    secondaryHdr: [0.42, 1.44, 1.56],
-    darkCoreRgb: [0.03, 0.06, 0.12],
+    primaryHdr: [0.10, 0.52, 1.55],
+    secondaryHdr: [0.36, 1.48, 1.66],
+    darkCoreRgb: [0.025, 0.045, 0.11],
   },
   {
     key: 'tempest_thunder_crater',
@@ -90,9 +90,9 @@ export const IMPACT_CRATER_SPECS: readonly ImpactCraterSpec[] = [
     subtitle: 'Storm-Slate Rim, Cobalt-Gold Fissures & Vertical Thunderbolts',
     defaultRadius: 2.20,
     defaultDuration: 3.0,
-    primaryHdr: [0.22, 0.96, 1.64],
-    secondaryHdr: [1.48, 1.08, 0.22],
-    darkCoreRgb: [0.04, 0.05, 0.10],
+    primaryHdr: [0.20, 0.90, 1.62],
+    secondaryHdr: [1.48, 1.04, 0.20],
+    darkCoreRgb: [0.035, 0.045, 0.095],
   },
   {
     key: 'nightlord_void_fissure',
@@ -100,8 +100,8 @@ export const IMPACT_CRATER_SPECS: readonly ImpactCraterSpec[] = [
     subtitle: 'Obsidian Eclipse Chasm, Levitating Shards & Violet-Gold Rift Flames',
     defaultRadius: 2.25,
     defaultDuration: 3.4,
-    primaryHdr: [1.24, 0.32, 1.64],
-    secondaryHdr: [1.50, 0.96, 0.22],
+    primaryHdr: [0.92, 0.22, 1.64],
+    secondaryHdr: [1.48, 0.94, 0.20],
     darkCoreRgb: [0.025, 0.012, 0.055],
   },
 ];
@@ -356,6 +356,7 @@ function buildCraterRingXZGeo(
   const ringVerts = closed ? sides : sides + 1;
 
   const pos: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
 
   for (let s = 0; s < ringVerts; s++) {
@@ -373,6 +374,12 @@ function buildCraterRingXZGeo(
       ca * rm, yTop, sa * rm,
       ca * ro, y0, sa * ro,
       ca * rm, y0 + height * 0.14, sa * rm,
+    );
+    uvs.push(
+      0.0, u,
+      ridgeBias, u,
+      1.0, u,
+      ridgeBias, u,
     );
   }
 
@@ -393,6 +400,7 @@ function buildCraterRingXZGeo(
 
   const indexed = new THREE.BufferGeometry();
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   indexed.setIndex(idx);
   const geo = indexed.toNonIndexed();
   indexed.dispose();
@@ -407,8 +415,10 @@ function buildCraterRingXZGeo(
 }
 
 /**
- * Builds branching radial zig-zag fissure fracture veins in XZ (`y >= yBase >= 0.008`)
- * radiating from `innerR` out to `outerR` with secondary forked spurs.
+ * Builds organic tapering radial fissure fracture veins in XZ (`y >= yBase >= 0.008`)
+ * with 5-point beveled chasm cross-sections (dark outer char/obsidian margins cradling
+ * a blazing inner core ridge), graceful needle-tip termination, staggered forked spurs,
+ * and smooth `(across, along)` UV coordinates for dark-core + HDR-spine fissure shading.
  */
 function buildCraterFissureBranchesGeo(
   branchCount: number,
@@ -425,39 +435,92 @@ function buildCraterFissureBranchesGeo(
   } = {},
 ): THREE.BufferGeometry {
   const y0 = Math.max(0.008, yBase);
-  const yTop = y0 + Math.max(0.004, height);
+  const hMax = Math.max(0.004, height);
   const zigAmp = opts.zigAmp ?? 0.12;
   const aOff = opts.angleOffset ?? 0;
   const withForks = opts.withForks ?? true;
   const pos: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
 
-  const pushSegment = (
-    x0: number, z0: number, hw0: number,
-    x1: number, z1: number, hw1: number,
+  /** Emits a multi-segment tapered crack polyline ending in a razor needle apex. */
+  const pushTaperedCrack = (
+    pts: readonly [number, number][],
+    rootHalfWidth: number,
+    heightScale: number,
+    alongStart: number,
   ): void => {
-    const dx = x1 - x0;
-    const dz = z1 - z0;
-    const len = Math.hypot(dx, dz) || 1;
-    const nx = -dz / len;
-    const nz = dx / len;
-    const b = pos.length / 3;
-    pos.push(
-      x0 + nx * hw0, y0, z0 + nz * hw0,
-      x0, yTop, z0,
-      x0 - nx * hw0, y0, z0 - nz * hw0,
-      x1 + nx * hw1, y0, z1 + nz * hw1,
-      x1, yTop, z1,
-      x1 - nx * hw1, y0, z1 - nz * hw1,
-    );
+    const nPts = pts.length;
+    if (nPts < 2) return;
+    const baseVertex = pos.length / 3;
+    const sliceCount = nPts - 1; // last point is needle apex
+
+    for (let k = 0; k < sliceCount; k++) {
+      const tLocal = k / (nPts - 1);
+      const tAlong = lerp(alongStart, 1.0, tLocal);
+      const [px, pz] = pts[k];
+      const [nxPt, nzPt] = pts[Math.min(nPts - 1, k + 1)];
+      const [prx, prz] = pts[Math.max(0, k - 1)];
+      const tx = nxPt - prx;
+      const tz = nzPt - prz;
+      const tLen = Math.hypot(tx, tz) || 1;
+      const perpX = -tz / tLen;
+      const perpZ = tx / tLen;
+
+      const taper = Math.pow(Math.max(0.02, 1.0 - tLocal), 1.32);
+      const hwOuter = Math.max(0.003, rootHalfWidth * taper);
+      const hwInner = hwOuter * 0.44;
+      const yCrest = y0 + hMax * heightScale * (0.28 + 0.72 * Math.pow(1.0 - tLocal, 0.65));
+      const yBevel = y0 + (yCrest - y0) * 0.56;
+
+      // 5-vertex beveled profile: dark outer left -> bevel left -> hot crest -> bevel right -> dark outer right
+      pos.push(
+        px + perpX * hwOuter, y0, pz + perpZ * hwOuter,
+        px + perpX * hwInner, yBevel, pz + perpZ * hwInner,
+        px, yCrest, pz,
+        px - perpX * hwInner, yBevel, pz - perpZ * hwInner,
+        px - perpX * hwOuter, y0, pz - perpZ * hwOuter,
+      );
+      uvs.push(
+        0.0, tAlong,
+        0.48, tAlong,
+        1.0, tAlong,
+        0.48, tAlong,
+        0.0, tAlong,
+      );
+    }
+
+    // Needle apex point
+    const [endX, endZ] = pts[nPts - 1];
+    const apexIdx = pos.length / 3;
+    pos.push(endX, y0 + 0.002, endZ);
+    uvs.push(0.55, 1.0);
+
+    // Connect consecutive 5-vertex slices (4 bevel strips = 8 tris per segment)
+    for (let k = 0; k < sliceCount - 1; k++) {
+      const a = baseVertex + k * 5;
+      const b = baseVertex + (k + 1) * 5;
+      for (let s = 0; s < 4; s++) {
+        idx.push(a + s, a + s + 1, b + s, a + s + 1, b + s + 1, b + s);
+      }
+    }
+
+    // Taper final slice smoothly to sharp needle apex (4 tris)
+    const lastSlice = baseVertex + (sliceCount - 1) * 5;
+    for (let s = 0; s < 4; s++) {
+      idx.push(lastSlice + s, lastSlice + s + 1, apexIdx);
+    }
+
+    // Root cap (3 tris)
     idx.push(
-      b + 0, b + 1, b + 3, b + 1, b + 4, b + 3,
-      b + 1, b + 2, b + 4, b + 2, b + 5, b + 4,
-      b + 0, b + 2, b + 1,
-      b + 3, b + 4, b + 5,
+      baseVertex + 0, baseVertex + 4, baseVertex + 1,
+      baseVertex + 1, baseVertex + 4, baseVertex + 3,
+      baseVertex + 1, baseVertex + 3, baseVertex + 2,
     );
   };
 
+  const mainSegs = 6;
+  const spanR = outerR - innerR;
   for (let i = 0; i < branchCount; i++) {
     const baseA = aOff + (i / branchCount) * TAU;
     const ca = Math.cos(baseA);
@@ -466,31 +529,61 @@ function buildCraterFissureBranchesGeo(
     const pz = ca;
     const sign = i % 2 === 0 ? 1 : -1;
 
-    const r1 = lerp(innerR, outerR, 0.36);
-    const r2 = lerp(innerR, outerR, 0.70);
-    const p0x = ca * innerR;
-    const p0z = sa * innerR;
-    const p1x = ca * r1 + px * sign * zigAmp * 0.65;
-    const p1z = sa * r1 + pz * sign * zigAmp * 0.65;
-    const p2x = ca * r2 - px * sign * zigAmp * 0.55;
-    const p2z = sa * r2 - pz * sign * zigAmp * 0.55;
-    const p3x = ca * outerR + px * sign * zigAmp * 0.25;
-    const p3z = sa * outerR + pz * sign * zigAmp * 0.25;
-
-    pushSegment(p0x, p0z, halfWidth * 1.15, p1x, p1z, halfWidth * 0.92);
-    pushSegment(p1x, p1z, halfWidth * 0.92, p2x, p2z, halfWidth * 0.62);
-    pushSegment(p2x, p2z, halfWidth * 0.62, p3x, p3z, halfWidth * 0.16);
+    const mainPts: [number, number][] = [];
+    for (let k = 0; k <= mainSegs; k++) {
+      const u = k / mainSegs;
+      const rad = lerp(innerR, outerR, u);
+      const env = Math.sin(u * Math.PI);
+      const meander = (
+        Math.sin(u * Math.PI * 2.15 + i * 1.3) * 0.72
+        + Math.cos(u * Math.PI * 3.6 + i * 2.1) * 0.28
+      ) * zigAmp * env * sign;
+      mainPts.push([ca * rad + px * meander, sa * rad + pz * meander]);
+    }
+    pushTaperedCrack(mainPts, halfWidth * 1.18, 1.0, 0.0);
 
     if (withForks) {
-      const forkA = baseA + sign * 0.34;
-      const fx = p1x + Math.cos(forkA) * (outerR - innerR) * 0.44;
-      const fz = p1z + Math.sin(forkA) * (outerR - innerR) * 0.44;
-      pushSegment(p1x, p1z, halfWidth * 0.58, fx, fz, halfWidth * 0.12);
+      // Primary fork launching from segment 2 (~33% radius)
+      const f1Root = mainPts[2];
+      const f1Angle = baseA + sign * 0.40;
+      const f1Ca = Math.cos(f1Angle);
+      const f1Sa = Math.sin(f1Angle);
+      const f1Len = spanR * 0.44;
+      const f1Pts: [number, number][] = [f1Root];
+      for (let k = 1; k <= 3; k++) {
+        const u = k / 3;
+        const jitter = Math.sin(u * Math.PI * 1.8 + i) * zigAmp * 0.28 * Math.sin(u * Math.PI) * -sign;
+        f1Pts.push([
+          f1Root[0] + f1Ca * f1Len * u - f1Sa * jitter,
+          f1Root[1] + f1Sa * f1Len * u + f1Ca * jitter,
+        ]);
+      }
+      pushTaperedCrack(f1Pts, halfWidth * 0.62, 0.78, 0.34);
+
+      // Secondary opposite spur launching from segment 3 (~50% radius)
+      const f2Root = mainPts[3];
+      const f2Angle = baseA - sign * 0.36;
+      const f2Ca = Math.cos(f2Angle);
+      const f2Sa = Math.sin(f2Angle);
+      const f2Len = spanR * 0.30;
+      const f2Pts: [number, number][] = [
+        f2Root,
+        [
+          f2Root[0] + f2Ca * f2Len * 0.52 + f2Sa * zigAmp * 0.14 * sign,
+          f2Root[1] + f2Sa * f2Len * 0.52 - f2Ca * zigAmp * 0.14 * sign,
+        ],
+        [
+          f2Root[0] + f2Ca * f2Len,
+          f2Root[1] + f2Sa * f2Len,
+        ],
+      ];
+      pushTaperedCrack(f2Pts, halfWidth * 0.44, 0.64, 0.52);
     }
   }
 
   const indexed = new THREE.BufferGeometry();
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   indexed.setIndex(idx);
   const geo = indexed.toNonIndexed();
   indexed.dispose();
@@ -505,8 +598,10 @@ function buildCraterFissureBranchesGeo(
 }
 
 /**
- * Builds a ground-hinged jagged upheaved basalt wedge / frost spire petal rooted flush at `y = 0.004`,
- * leaning outward along `+Z` (so rotating around X never pushes its base below floor `y = 0`!).
+ * Builds a ground-hinged multi-tiered chiseled upheaved basalt/ice/obsidian rim cluster
+ * (`>= 62` tris core, `96` tris with integrated asymmetric flank shoulder crag) rooted flush
+ * at `y = 0.004` with all base vertices strictly `z <= 0`, leaning outward along `+Z` so
+ * positive X-hinge tilt never pushes any vertex below floor `y = 0`!
  */
 function buildCraterRimWedgeGeo(
   width: number,
@@ -516,53 +611,136 @@ function buildCraterRimWedgeGeo(
   opts: {
     skewX?: number;
     crestSharpness?: number;
+    includeShoulder?: boolean;
     shade?: { baseHex: number; rimHex: number; metallicSpec?: number };
   } = {},
 ): THREE.BufferGeometry {
   const hw = width * 0.5;
   const sk = opts.skewX ?? 0;
   const sharp = opts.crestSharpness ?? 0.32;
+  const includeShoulder = opts.includeShoulder ?? true;
   const yBase = 0.004;
-  const yMid = yBase + height * 0.48;
-  const yTop = yBase + height;
 
-  const positions = [
-    // Flat ground-contact base ring (all vertices at y = 0.004, z <= 0 for safe outward hinge tilt!)
-    -hw, yBase, 0,                             // 0: base left inner
-    hw, yBase, 0,                              // 1: base right inner
-    hw * 0.86, yBase, -depth,                  // 2: base right outer
-    -hw * 0.86, yBase, -depth,                 // 3: base left outer
-    // Mid fracture bevel waist
-    -hw * 0.78 + sk * 0.4, yMid, leanOutZ * 0.48,              // 4: mid left inner
-    hw * 0.78 + sk * 0.4, yMid, leanOutZ * 0.48,               // 5: mid right inner
-    hw * 0.56 + sk * 0.4, yMid * 0.88, leanOutZ * 0.42 - depth * 0.62,  // 6: mid right outer
-    -hw * 0.56 + sk * 0.4, yMid * 0.88, leanOutZ * 0.42 - depth * 0.62, // 7: mid left outer
-    // Chiseled jagged crest ridge
-    sk - hw * sharp, yTop * 0.92, leanOutZ * 0.92 - depth * 0.16, // 8: left crest tooth
-    sk + hw * sharp * 0.35, yTop, leanOutZ - depth * 0.08,        // 9: main jagged apex
-    sk + hw * sharp, yTop * 0.88, leanOutZ * 0.88 - depth * 0.22, // 10: right crest tooth
+  const pos: number[] = [];
+  const idx: number[] = [];
+
+  // 8-point faceted octagonal cross-section (clockwise from +Y so side quads face outward)
+  // uX in [-1..1] scales by hw, uZ in [-1..0] scales by depth (base ring strictly z <= 0!)
+  const profX = [0.96, 0.52, -0.52, -0.96, -0.88, -0.34, 0.34, 0.88];
+  const profZ = [-0.16, 0.00, 0.00, -0.16, -0.78, -1.00, -1.00, -0.78];
+
+  const ringSpecs = [
+    // Ring 0: ground-rooted flared basalt/crystal skirt (strictly y = 0.004, z <= 0)
+    { yFrac: 0.00, wMul: 1.00, dMul: 1.00, leanFrac: 0.00, skFrac: 0.00, stepJit: 0.00 },
+    // Ring 1: lower stepped fracture ledge / bevel plinth
+    { yFrac: 0.25, wMul: 0.90, dMul: 0.86, leanFrac: 0.21, skFrac: 0.20, stepJit: 0.035 },
+    // Ring 2: proud mid-body faceted shoulder & cleavage waist
+    { yFrac: 0.54, wMul: 0.78, dMul: 0.66, leanFrac: 0.49, skFrac: 0.50, stepJit: 0.045 },
+    // Ring 3: upper tapered chiseled crown collar with tooth steps
+    { yFrac: 0.80, wMul: 0.46 + sharp * 0.48, dMul: 0.36, leanFrac: 0.78, skFrac: 0.82, stepJit: 0.055 },
   ];
 
-  const indices = [
-    // Inner fractured face
-    0, 1, 5, 0, 5, 4,
-    // Outer sloped stone back
-    2, 3, 7, 2, 7, 6,
-    // Left flank
-    3, 0, 4, 3, 4, 7,
-    // Right flank
-    1, 2, 6, 1, 6, 5,
-    // Upper tapered crown faces
-    4, 5, 9, 4, 9, 8, 5, 10, 9,
-    7, 4, 8, 5, 6, 10,
-    6, 7, 8, 6, 8, 9, 6, 9, 10,
-    // Base cap
-    0, 3, 2, 0, 2, 1,
-  ];
+  const sides = 8;
+  const asymSign = sk >= 0 ? 1 : -1;
+  for (let r = 0; r < ringSpecs.length; r++) {
+    const rs = ringSpecs[r];
+    for (let s = 0; s < sides; s++) {
+      const asym = r === 0 ? 1.0 : (1.0 + ((s % 2 === 0 ? 1 : -1) * 0.05 + (profX[s] * asymSign > 0 ? 0.05 : -0.04)));
+      const vx = profX[s] * hw * rs.wMul * asym + sk * rs.skFrac;
+      const vz = profZ[s] * depth * rs.dMul + leanOutZ * rs.leanFrac;
+      const yStep = r === 0
+        ? 0
+        : (s === 0 || s === 3 ? 0.85 : s === 5 || s === 6 ? -0.65 : 0.25) * rs.stepJit * height * (s < 4 ? 1 : 0.7);
+      const vy = r === 0 ? yBase : Math.max(yBase + 0.02, yBase + height * rs.yFrac + yStep);
+      pos.push(vx, vy, vz);
+    }
+  }
+
+  // Main jagged crown apex (lifted slightly asymmetrically along skewX)
+  const apexIdx = pos.length / 3;
+  pos.push(
+    sk + hw * sharp * 0.24 * asymSign,
+    yBase + height,
+    leanOutZ - depth * 0.12,
+  );
+  // Base center for grounded bottom cap
+  const baseCenterIdx = pos.length / 3;
+  pos.push(0, yBase, -depth * 0.50);
+
+  // Main body side quads (3 * 8 * 2 = 48 tris)
+  for (let r = 0; r < ringSpecs.length - 1; r++) {
+    const a = r * sides;
+    const b = (r + 1) * sides;
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      idx.push(a + s, b + s, a + sn, a + sn, b + s, b + sn);
+    }
+  }
+  // Crown cap fan (8 tris)
+  const topRing = (ringSpecs.length - 1) * sides;
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    idx.push(apexIdx, topRing + sn, topRing + s);
+  }
+  // Base cap fan (8 tris)
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    idx.push(baseCenterIdx, s, sn);
+  }
+
+  // Integrated asymmetric flank shoulder crag (3 rings x 6 sides = 36 extra tris -> 100 tris total!)
+  if (includeShoulder) {
+    const shSide = -asymSign; // balance main wedge skew on opposite flank
+    const shW = hw * 0.50;
+    const shH = height * 0.48;
+    const shD = depth * 0.72;
+    const shX0 = shSide * hw * 0.62;
+    const shZ0 = -depth * 0.10; // keeps entire sub-spur base strictly z <= -0.10*depth <= 0!
+    const shLeanZ = leanOutZ * 0.36;
+    const shLeanX = shSide * hw * 0.24;
+
+    const shProfX = [1.00, 0.46, -0.46, -1.00, -0.52, 0.52];
+    const shProfZ = [-0.22, 0.00, 0.00, -0.22, -1.00, -1.00];
+    const shSides = 6;
+    const shBaseV = pos.length / 3;
+    const shRings = [
+      { yF: 0.00, wM: 1.00, dM: 1.00, lF: 0.00 },
+      { yF: 0.46, wM: 0.80, dM: 0.76, lF: 0.44 },
+      { yF: 0.82, wM: 0.46, dM: 0.42, lF: 0.80 },
+    ];
+    for (let r = 0; r < shRings.length; r++) {
+      const sr = shRings[r];
+      for (let s = 0; s < shSides; s++) {
+        const vx = shX0 + shProfX[s] * shW * sr.wM + shLeanX * sr.lF;
+        const vz = shZ0 + shProfZ[s] * shD * sr.dM + shLeanZ * sr.lF;
+        const vy = r === 0 ? yBase : yBase + shH * sr.yF + (s % 2 === 0 ? 0.015 : -0.01) * shH;
+        pos.push(vx, vy, vz);
+      }
+    }
+    const shApex = pos.length / 3;
+    pos.push(shX0 + shLeanX * 1.08, yBase + shH, shZ0 - shD * 0.20 + shLeanZ);
+    const shBotC = pos.length / 3;
+    pos.push(shX0, yBase, shZ0 - shD * 0.48);
+
+    for (let r = 0; r < shRings.length - 1; r++) {
+      const a = shBaseV + r * shSides;
+      const b = shBaseV + (r + 1) * shSides;
+      for (let s = 0; s < shSides; s++) {
+        const sn = (s + 1) % shSides;
+        idx.push(a + s, b + s, a + sn, a + sn, b + s, b + sn);
+      }
+    }
+    const shTopRing = shBaseV + (shRings.length - 1) * shSides;
+    for (let s = 0; s < shSides; s++) {
+      const sn = (s + 1) % shSides;
+      idx.push(shApex, shTopRing + sn, shTopRing + s);
+      idx.push(shBotC, shBaseV + s, shBaseV + sn);
+    }
+  }
 
   const indexed = new THREE.BufferGeometry();
-  indexed.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  indexed.setIndex(indices);
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(idx);
   const geo = indexed.toNonIndexed();
   indexed.dispose();
   geo.computeVertexNormals();
@@ -576,35 +754,72 @@ function buildCraterRimWedgeGeo(
 }
 
 /**
- * Builds an irregular chiseled obsidian/basalt/ice debris boulder normalized to bounding radius `~radius`.
+ * Builds an irregular multi-faceted chiseled obsidian/basalt/ice debris boulder (36 tris,
+ * 3 beveled latitude rings x 6 sides) normalized to bounding radius `~radius`.
  */
 function buildCraterShardBoulderGeo(
   radius: number,
   seed: number,
   shade?: { baseHex: number; rimHex: number; metallicSpec?: number },
 ): THREE.BufferGeometry {
-  const s1 = Math.sin(seed * 12.7) * 0.22;
-  const s2 = Math.cos(seed * 19.3) * 0.20;
-  const s3 = Math.sin(seed * 7.1 + 1.4) * 0.18;
-
+  const sides = 6;
   const r = radius;
-  const positions = [
-    s1 * r, r * (0.95 + s2 * 0.15), s3 * r,                  // 0: top irregular ridge
-    r * (0.88 + s1 * 0.2), r * 0.14, r * (0.36 + s2 * 0.2),  // 1: equatorial facet A
-    r * (0.28 - s2 * 0.2), -r * 0.08, r * (0.90 + s3 * 0.18),// 2: equatorial facet B
-    -r * (0.76 + s3 * 0.2), r * 0.18, r * (0.48 - s1 * 0.2), // 3: equatorial facet C
-    -r * (0.86 - s1 * 0.2), -r * 0.12, -r * (0.42 + s2 * 0.2),// 4: equatorial facet D
-    r * (0.18 + s2 * 0.2), r * 0.10, -r * (0.88 - s3 * 0.2), // 5: equatorial facet E
-    r * (0.74 - s3 * 0.2), -r * 0.16, -r * (0.44 - s1 * 0.2),// 6: equatorial facet F
-    -s2 * r * 0.5, -r * (0.84 + s1 * 0.15), -s1 * r * 0.5,   // 7: bottom keel
+  const pos: number[] = [];
+  const idx: number[] = [];
+
+  const s1 = Math.sin(seed * 12.7) * 0.16;
+  const s2 = Math.cos(seed * 19.3) * 0.14;
+  const s3 = Math.sin(seed * 7.1 + 1.4) * 0.14;
+
+  // 0: chiseled top apex
+  pos.push(s1 * r * 0.6, r * (0.94 + s2 * 0.12), s3 * r * 0.6);
+
+  // 3 sculpted latitude tiers (upper bevel shoulder, equatorial cleavage band, lower keel shoulder)
+  const tiers = [
+    { yBase: 0.54, radMul: 0.66, twist: 0.18 },
+    { yBase: 0.04, radMul: 0.94, twist: 0.00 },
+    { yBase: -0.48, radMul: 0.64, twist: -0.22 },
   ];
-  const indices = [
-    0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 1, 6,
-    7, 1, 2, 7, 2, 3, 7, 3, 4, 7, 4, 5, 7, 5, 6, 7, 6, 1,
-  ];
+  for (let ti = 0; ti < tiers.length; ti++) {
+    const tr = tiers[ti];
+    for (let s = 0; s < sides; s++) {
+      const a = (s / sides) * TAU + tr.twist;
+      const hash = Math.sin(seed * 9.1 + s * 2.7 + ti * 4.3);
+      const hashY = Math.cos(seed * 5.7 + s * 3.1 + ti * 2.9);
+      const rad = r * tr.radMul * (0.90 + 0.16 * hash);
+      const vy = r * (tr.yBase + 0.09 * hashY);
+      pos.push(Math.cos(a) * rad, vy, Math.sin(a) * rad);
+    }
+  }
+
+  // Bottom keel apex
+  const botIdx = pos.length / 3;
+  pos.push(-s2 * r * 0.5, -r * (0.86 + s1 * 0.12), -s1 * r * 0.5);
+
+  // Top cap (6 tris, outward normal)
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    idx.push(0, 1 + sn, 1 + s);
+  }
+  // 2 side bands between the 3 tiers (2 * 6 * 2 = 24 tris)
+  for (let ti = 0; ti < tiers.length - 1; ti++) {
+    const a = 1 + ti * sides;
+    const b = 1 + (ti + 1) * sides;
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      idx.push(a + s, a + sn, b + s, a + sn, b + sn, b + s);
+    }
+  }
+  // Bottom cap (6 tris, outward normal)
+  const lastTier = 1 + (tiers.length - 1) * sides;
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    idx.push(botIdx, lastTier + s, lastTier + sn);
+  }
+
   const indexed = new THREE.BufferGeometry();
-  indexed.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  indexed.setIndex(indices);
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(idx);
   const geo = indexed.toNonIndexed();
   indexed.dispose();
   geo.computeVertexNormals();
@@ -711,6 +926,227 @@ function evalCraterPhase(u: number): {
   };
 }
 
+/**
+ * Evaluates a consistent smooth shockwave expansion & fade-out curve across `u = 0.00..0.38`
+ * for all 4 crater archetypes — eliminates hard 1-frame pop-off and giant lingering rings.
+ */
+function evalCraterShockwave(u: number): {
+  readonly shockU: number;
+  readonly expand: number;
+  readonly opacity: number;
+  readonly visible: boolean;
+} {
+  const shockU = clamp(u / 0.38, 0, 1);
+  const expand = easeOutExpo(shockU);
+  const attack = lerp(0.74, 1.0, smoothstep(0.0, 0.09, shockU));
+  const fadeOut = Math.pow(clamp(1.0 - smoothstep(0.20, 1.0, shockU), 0, 1), 1.15);
+  const opacity = 0.88 * attack * fadeOut;
+  return {
+    shockU,
+    expand,
+    opacity,
+    visible: opacity > 0.002,
+  };
+}
+
+// ============================================================================
+// 1.5. Dark-Core + HDR-Rimmed NormalBlending Shader Materials (Clamped <= 1.80)
+// ============================================================================
+
+const CRATER_UV_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const CRATER_SHOCK_FRAG = /* glsl */ `
+uniform vec3 uCoreColor;
+uniform vec3 uColor;
+uniform vec3 uRimColor;
+uniform float uOpacity;
+uniform float uTime;
+uniform float uArcFreq;
+uniform float uArcSpeed;
+uniform float uMaxHdr;
+varying vec2 vUv;
+void main() {
+  float r = clamp(vUv.x, 0.0, 1.0);
+  float innerFade = smoothstep(0.0, 0.26, r);
+  float outerFade = 1.0 - smoothstep(0.68, 1.0, r);
+  float radialMask = innerFade * outerFade;
+  float crest = pow(clamp(1.0 - abs(r - 0.54) * 2.45, 0.0, 1.0), 1.9);
+  float ang = vUv.y * 6.2831853 * uArcFreq;
+  float arcWave = 0.76 + 0.24 * sin(ang + uTime * uArcSpeed) * cos(ang * 0.5 - uTime * uArcSpeed * 0.65);
+  vec3 col = mix(uCoreColor, uColor, smoothstep(0.08, 0.68, crest * arcWave));
+  col = mix(col, uRimColor, smoothstep(0.54, 0.96, crest) * arcWave * 0.68);
+  col = min(col, vec3(uMaxHdr));
+  float alpha = radialMask * (0.24 + 0.76 * crest * arcWave) * clamp(uOpacity, 0.0, 1.0);
+  if (alpha < 0.006) discard;
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
+}
+`;
+
+const CRATER_FISSURE_FRAG = /* glsl */ `
+uniform vec3 uCoreColor;
+uniform vec3 uColor;
+uniform vec3 uRimColor;
+uniform float uOpacity;
+uniform float uTime;
+uniform float uPulseSpeed;
+uniform float uMaxHdr;
+varying vec2 vUv;
+void main() {
+  float across = clamp(vUv.x, 0.0, 1.0);
+  float along = clamp(vUv.y, 0.0, 1.0);
+  float tipFade = 1.0 - smoothstep(0.72, 1.0, along);
+  float edgeSoft = smoothstep(0.0, 0.14, across);
+  float spine = smoothstep(0.30, 0.88, across);
+  float hotRidge = pow(across, 2.8) * (0.35 + 0.65 * tipFade);
+  float flow = 0.86 + 0.14 * sin(uTime * uPulseSpeed - along * 7.5 + across * 2.0);
+  vec3 col = mix(uCoreColor, uColor * flow, spine * (0.38 + 0.62 * tipFade));
+  col = mix(col, uRimColor, hotRidge * 0.52);
+  col = min(col, vec3(uMaxHdr));
+  float alpha = edgeSoft * (0.38 + 0.62 * tipFade) * clamp(uOpacity, 0.0, 1.0);
+  if (alpha < 0.008) discard;
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+}
+`;
+
+const CRATER_RIFT_FLAME_VERT = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vNormalV;
+varying vec3 vViewPos;
+void main() {
+  vUv = uv;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vViewPos = -mv.xyz;
+  vNormalV = normalize(normalMatrix * normal);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+const CRATER_RIFT_FLAME_FRAG = /* glsl */ `
+uniform vec3 uCoreColor;
+uniform vec3 uColor;
+uniform vec3 uRimColor;
+uniform float uOpacity;
+uniform float uTime;
+uniform float uMaxHdr;
+varying vec2 vUv;
+varying vec3 vNormalV;
+varying vec3 vViewPos;
+void main() {
+  vec3 N = normalize(vNormalV);
+  vec3 V = normalize(vViewPos);
+  float ndv = abs(dot(N, V));
+  float fresnel = pow(clamp(1.0 - ndv, 0.0, 1.0), 1.55);
+  float h = clamp(vUv.y, 0.0, 1.0);
+  float flute = clamp(vUv.x, 0.0, 1.0);
+  float flicker = 0.86 + 0.14 * sin(uTime * 8.5 - h * 9.0 + flute * 4.0);
+  float glowLift = smoothstep(0.14, 0.72, h);
+  float rimMask = clamp(fresnel * 0.88 + flute * 0.34, 0.0, 1.0);
+  float mainMix = clamp(glowLift * (0.28 + 0.72 * rimMask) + fresnel * 0.24, 0.0, 1.0);
+  vec3 col = mix(uCoreColor, uColor * flicker, mainMix);
+  float tipRimMask = smoothstep(0.46, 0.94, h) * smoothstep(0.28, 0.92, rimMask);
+  col = mix(col, uRimColor * flicker, tipRimMask * 0.78);
+  col = min(col, vec3(uMaxHdr));
+  float baseFade = smoothstep(0.0, 0.14, h);
+  float tipFade = 1.0 - smoothstep(0.66, 1.0, h);
+  float alpha = baseFade * tipFade * (0.36 + 0.64 * max(rimMask, 1.0 - h * 0.45)) * clamp(uOpacity, 0.0, 1.0);
+  if (alpha < 0.008) discard;
+  gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
+}
+`;
+
+function createCraterShockMat(
+  core: RGB,
+  mainHdr: RGB,
+  rimHdr: RGB,
+  arcFreq: number,
+  arcSpeed: number,
+): THREE.ShaderMaterial {
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: CRATER_UV_VERT,
+    fragmentShader: CRATER_SHOCK_FRAG,
+    uniforms: {
+      uCoreColor: { value: new THREE.Color(clamp(core[0], 0, 1), clamp(core[1], 0, 1), clamp(core[2], 0, 1)) },
+      uColor: { value: new THREE.Color() },
+      uRimColor: { value: new THREE.Color() },
+      uOpacity: { value: 0.0 },
+      uTime: { value: 0.0 },
+      uArcFreq: { value: arcFreq },
+      uArcSpeed: { value: arcSpeed },
+      uMaxHdr: { value: 1.72 },
+    },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  setCraterHDR(mat.uniforms.uColor.value as THREE.Color, mainHdr[0], mainHdr[1], mainHdr[2], 1.70);
+  setCraterHDR(mat.uniforms.uRimColor.value as THREE.Color, rimHdr[0], rimHdr[1], rimHdr[2], 1.72);
+  return mat;
+}
+
+function createCraterFissureMat(
+  core: RGB,
+  mainHdr: RGB,
+  rimHdr: RGB,
+  pulseSpeed: number,
+): THREE.ShaderMaterial {
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: CRATER_UV_VERT,
+    fragmentShader: CRATER_FISSURE_FRAG,
+    uniforms: {
+      uCoreColor: { value: new THREE.Color(clamp(core[0], 0, 1), clamp(core[1], 0, 1), clamp(core[2], 0, 1)) },
+      uColor: { value: new THREE.Color() },
+      uRimColor: { value: new THREE.Color() },
+      uOpacity: { value: 0.92 },
+      uTime: { value: 0.0 },
+      uPulseSpeed: { value: pulseSpeed },
+      uMaxHdr: { value: 1.72 },
+    },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  setCraterHDR(mat.uniforms.uColor.value as THREE.Color, mainHdr[0], mainHdr[1], mainHdr[2], 1.70);
+  setCraterHDR(mat.uniforms.uRimColor.value as THREE.Color, rimHdr[0], rimHdr[1], rimHdr[2], 1.72);
+  return mat;
+}
+
+function createCraterRiftFlameMat(
+  core: RGB,
+  mainHdr: RGB,
+  rimHdr: RGB,
+): THREE.ShaderMaterial {
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: CRATER_RIFT_FLAME_VERT,
+    fragmentShader: CRATER_RIFT_FLAME_FRAG,
+    uniforms: {
+      uCoreColor: { value: new THREE.Color(clamp(core[0], 0, 1), clamp(core[1], 0, 1), clamp(core[2], 0, 1)) },
+      uColor: { value: new THREE.Color() },
+      uRimColor: { value: new THREE.Color() },
+      uOpacity: { value: 0.90 },
+      uTime: { value: 0.0 },
+      uMaxHdr: { value: 1.70 },
+    },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  setCraterHDR(mat.uniforms.uColor.value as THREE.Color, mainHdr[0], mainHdr[1], mainHdr[2], 1.66);
+  setCraterHDR(mat.uniforms.uRimColor.value as THREE.Color, rimHdr[0], rimHdr[1], rimHdr[2], 1.68);
+  return mat;
+}
+
 // ============================================================================
 // 2. Pooled Slot State & Builder Context
 // ============================================================================
@@ -726,6 +1162,11 @@ interface ImpactCraterSlot {
   readonly primaryMat: THREE.MeshBasicMaterial;
   readonly secondaryMat: THREE.MeshBasicMaterial;
   readonly darkCoreMat: THREE.MeshBasicMaterial;
+  readonly shockMat: THREE.ShaderMaterial;
+  readonly shockSecondaryMat: THREE.ShaderMaterial | null;
+  readonly fissurePrimaryMat: THREE.ShaderMaterial;
+  readonly fissureSecondaryMat: THREE.ShaderMaterial;
+  readonly riftFlameMat: THREE.ShaderMaterial | null;
   readonly parts: Record<string, THREE.Object3D>;
   readonly partLists: Record<string, THREE.Object3D[]>;
   active: boolean;
@@ -753,6 +1194,11 @@ interface ImpactCraterBuildCtx {
   readonly primaryMat: THREE.MeshBasicMaterial;
   readonly secondaryMat: THREE.MeshBasicMaterial;
   readonly darkCoreMat: THREE.MeshBasicMaterial;
+  readonly shockMat: THREE.ShaderMaterial;
+  readonly shockSecondaryMat: THREE.ShaderMaterial | null;
+  readonly fissurePrimaryMat: THREE.ShaderMaterial;
+  readonly fissureSecondaryMat: THREE.ShaderMaterial;
+  readonly riftFlameMat: THREE.ShaderMaterial | null;
   readonly trackGeo: <T extends THREE.BufferGeometry>(g: T) => T;
   readonly parts: Record<string, THREE.Object3D>;
   readonly partLists: Record<string, THREE.Object3D[]>;
@@ -909,14 +1355,14 @@ function mgBuildEmberFinGeo(
   leanOutZ: number,
   skewX: number,
 ): THREE.BufferGeometry {
-  const hw = width * 0.24;
+  const hw = width * 0.22;
   const y0 = 0.010;
   const yMid = y0 + height * 0.36;
-  const yTip = y0 + height * 0.70;
-  const zBackBase = -depth * 0.92;
-  const zMidBack = leanOutZ * 0.30 - depth * 0.68;
-  const zMidFront = leanOutZ * 0.28 - depth * 0.44;
-  const zTip = leanOutZ * 0.56 - depth * 0.36;
+  const yTip = y0 + height * 0.68;
+  const zBackBase = -depth * 0.94;
+  const zMidBack = leanOutZ * 0.35 - depth * 0.72;
+  const zMidFront = leanOutZ * 0.35 - depth * 0.46;
+  const zTip = leanOutZ * 0.68 - depth * 0.34;
 
   const positions = [
     -hw, y0, zBackBase * 0.85,                       // 0: base left
@@ -1069,7 +1515,20 @@ function mgSafeWedgeTiltX(
 // ============================================================================
 
 function buildMoltenCalderaSlot(ctx: ImpactCraterBuildCtx): void {
-  const { groundLayer, rimLayer, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo, parts, partLists } = ctx;
+  const {
+    groundLayer,
+    rimLayer,
+    shadedMat,
+    primaryMat,
+    secondaryMat,
+    darkCoreMat,
+    shockMat,
+    fissurePrimaryMat,
+    fissureSecondaryMat,
+    trackGeo,
+    parts,
+    partLists,
+  } = ctx;
 
   // --- groundLayer: strictly staggered vertical tiers (0.006, 0.010, 0.015, 0.020, 0.026) ---
   // Tier 1 (y = 0.006): Charred dark volcanic caldera chasm disc
@@ -1095,14 +1554,14 @@ function buildMoltenCalderaSlot(ctx: ImpactCraterBuildCtx): void {
   groundLayer.add(perimeterRing);
   parts.mgPerimeterRing = perimeterRing;
 
-  // Tier 3 (y = 0.015): 7-branch ember-magma fracture chasm (primaryMat deep molten orange-crimson)
+  // Tier 3 (y = 0.015): 7-branch tapering ember-magma fracture chasm (dark char margin + glowing molten spine)
   const outerFissures = new THREE.Mesh(
-    trackGeo(buildCraterFissureBranchesGeo(7, 0.08, 0.96, 0.044, 0.015, 0.010, {
+    trackGeo(buildCraterFissureBranchesGeo(7, 0.08, 0.96, 0.048, 0.015, 0.010, {
       zigAmp: 0.13,
       angleOffset: 0.16,
       withForks: true,
     })),
-    primaryMat,
+    fissurePrimaryMat,
   );
   outerFissures.name = 'mg_molten_outer_fissures';
   groundLayer.add(outerFissures);
@@ -1110,12 +1569,12 @@ function buildMoltenCalderaSlot(ctx: ImpactCraterBuildCtx): void {
 
   // Tier 4 (y = 0.020): Tighter inner glowing magma core fissures + central caldera vent ring (non-overlapping radii)
   const innerFissures = new THREE.Mesh(
-    trackGeo(buildCraterFissureBranchesGeo(7, 0.17, 0.58, 0.024, 0.020, 0.008, {
+    trackGeo(buildCraterFissureBranchesGeo(7, 0.16, 0.60, 0.028, 0.020, 0.008, {
       zigAmp: 0.08,
       angleOffset: 0.16,
       withForks: false,
     })),
-    secondaryMat,
+    fissureSecondaryMat,
   );
   innerFissures.name = 'mg_molten_inner_fissures';
   groundLayer.add(innerFissures);
@@ -1133,14 +1592,14 @@ function buildMoltenCalderaSlot(ctx: ImpactCraterBuildCtx): void {
   groundLayer.add(coreVentRing);
   parts.mgCoreVentRing = coreVentRing;
 
-  // Tier 5 (y = 0.026): Expanding radial molten shockwave ring
+  // Tier 5 (y = 0.026): Sleek expanding radial molten shockwave ring with soft radial fade & dedicated shockMat
   const shockRing = new THREE.Mesh(
-    trackGeo(buildCraterRingXZGeo(0.84, 1.00, 0.026, 0.014, 32, {
+    trackGeo(buildCraterRingXZGeo(0.88, 1.02, 0.026, 0.012, 32, {
       crestFreq: 8,
-      crestAmp: 0.05,
-      ridgeBias: 0.62,
+      crestAmp: 0.04,
+      ridgeBias: 0.56,
     })),
-    primaryMat,
+    shockMat,
   );
   shockRing.name = 'mg_molten_shockwave_ring';
   groundLayer.add(shockRing);
@@ -1170,18 +1629,18 @@ function buildMoltenCalderaSlot(ctx: ImpactCraterBuildCtx): void {
     basaltBody.name = `mg_molten_wedge_body_${i}`;
     pivot.add(basaltBody);
 
-    // Recessed dark-obsidian fracture face hugging the inner caldera-facing cleavage
+    // Flush-seated dark-obsidian fracture inlay matching basalt slope (zero detached triangle!)
     const obsidianFace = new THREE.Mesh(
       trackGeo(buildCraterRimWedgeGeo(
-        cfg.width * 0.64,
-        cfg.height * 0.85,
-        cfg.depth * 0.54,
-        cfg.leanOutZ * 0.84,
-        { skewX: cfg.skewX * 0.82, crestSharpness: cfg.crestSharpness * 0.9 },
+        cfg.width * 0.56,
+        cfg.height * 0.72,
+        cfg.depth * 0.88,
+        cfg.leanOutZ * 0.72,
+        { skewX: cfg.skewX * 0.72, crestSharpness: cfg.crestSharpness * 0.85, includeShoulder: false },
       )),
       darkCoreMat,
     );
-    obsidianFace.position.z = -cfg.depth * 0.34;
+    obsidianFace.position.z = -cfg.depth * 0.06;
     obsidianFace.name = `mg_molten_wedge_obsidian_${i}`;
     pivot.add(obsidianFace);
 
@@ -1261,18 +1720,17 @@ function animateMoltenCaldera(slot: ImpactCraterSlot, u: number, t: number): voi
     coreVentRing.scale.set(ventScale, 1.0, ventScale);
   }
 
-  // Expanding radial molten shockwave ring (0.35 -> 1.28 * slot.radius during 0..0.14, then cools cleanly)
+  // Smoothly expanding & fading radial molten shockwave ring (u = 0.0..0.38, zero 1-frame pop-off)
+  const shock = evalCraterShockwave(u);
   const shockRing = slot.parts.mgShockRing;
   if (shockRing) {
-    const shockU = clamp(u / 0.22, 0, 1);
-    const shockRadiusRatio = lerp(0.35, 1.28, easeOutExpo(clamp(u / 0.14, 0, 1)));
+    const shockRadiusRatio = lerp(0.34, 1.30, shock.expand);
     const localShockXZ = shockRadiusRatio / Math.max(0.2, groundExpand);
-    const shockFade = 1.0 - smoothstep(0.48, 1.0, shockU);
-    shockRing.visible = shockFade > 0.02;
+    shockRing.visible = shock.visible;
     shockRing.scale.set(localShockXZ, 1.0, localShockXZ);
   }
 
-  // --- Chromatic HDR & Material Opacity Choreography (strictly <= 1.65 default / <= 1.75 max) ---
+  // --- Chromatic HDR & Material Opacity Choreography (strictly <= 1.66 default / <= 1.75 max) ---
   const eruptBoost = ph.phaseIndex === 0
     ? lerp(1.04, 0.99, smoothstep(0.45, 1.0, u / 0.14))
     : ph.phaseIndex === 1
@@ -1286,20 +1744,72 @@ function animateMoltenCaldera(slot: ImpactCraterSlot, u: number, t: number): voi
     slot.primaryRgb[0] * pScale,
     slot.primaryRgb[1] * pScale,
     slot.primaryRgb[2] * pScale,
-    1.65,
+    1.66,
   );
   setCraterHDR(
     slot.secondaryMat.color,
     slot.secondaryRgb[0] * sScale,
     slot.secondaryRgb[1] * sScale,
     slot.secondaryRgb[2] * sScale,
-    1.64,
+    1.66,
   );
 
   slot.shadedMat.opacity = clamp(ph.visibility, 0, 1);
   slot.darkCoreMat.opacity = clamp(ph.visibility * 0.96, 0, 0.96);
   slot.primaryMat.opacity = clamp(ph.visibility * (0.86 + 0.08 * pulse), 0, 0.94);
   slot.secondaryMat.opacity = clamp(ph.visibility * (0.80 + 0.10 * pulse), 0, 0.90);
+
+  // Sync dedicated pooled shockwave & fissure ShaderMaterials (zero allocations)
+  setCraterHDR(
+    slot.shockMat.uniforms.uColor.value as THREE.Color,
+    slot.primaryRgb[0] * pScale,
+    slot.primaryRgb[1] * pScale,
+    slot.primaryRgb[2] * pScale,
+    1.66,
+  );
+  setCraterHDR(
+    slot.shockMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * sScale,
+    slot.secondaryRgb[1] * sScale,
+    slot.secondaryRgb[2] * sScale,
+    1.68,
+  );
+  slot.shockMat.uniforms.uOpacity.value = clamp(shock.opacity * ph.visibility, 0, 0.90);
+  slot.shockMat.uniforms.uTime.value = t;
+
+  setCraterHDR(
+    slot.fissurePrimaryMat.uniforms.uColor.value as THREE.Color,
+    slot.primaryRgb[0] * pScale,
+    slot.primaryRgb[1] * pScale,
+    slot.primaryRgb[2] * pScale,
+    1.66,
+  );
+  setCraterHDR(
+    slot.fissurePrimaryMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * sScale,
+    slot.secondaryRgb[1] * sScale,
+    slot.secondaryRgb[2] * sScale,
+    1.66,
+  );
+  slot.fissurePrimaryMat.uniforms.uOpacity.value = clamp(ph.visibility * (0.90 + 0.06 * pulse), 0, 0.96);
+  slot.fissurePrimaryMat.uniforms.uTime.value = t;
+
+  setCraterHDR(
+    slot.fissureSecondaryMat.uniforms.uColor.value as THREE.Color,
+    slot.secondaryRgb[0] * sScale,
+    slot.secondaryRgb[1] * sScale,
+    slot.secondaryRgb[2] * sScale,
+    1.66,
+  );
+  setCraterHDR(
+    slot.fissureSecondaryMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * sScale * 1.03,
+    slot.secondaryRgb[1] * sScale * 1.03,
+    slot.secondaryRgb[2] * sScale * 1.03,
+    1.68,
+  );
+  slot.fissureSecondaryMat.uniforms.uOpacity.value = clamp(ph.visibility * (0.86 + 0.08 * pulse), 0, 0.94);
+  slot.fissureSecondaryMat.uniforms.uTime.value = t;
 
   // --- Rim Layer: 9 upheaved basalt rim wedges (anchored at y = 0.004, retract Y to 0.08 on sink) ---
   slot.rimLayer.scale.set(1, 1, 1);
@@ -1409,7 +1919,20 @@ function animateMoltenCaldera(slot: ImpactCraterSlot, u: number, t: number): voi
 // ============================================================================
 
 function buildGlacialShatterSlot(ctx: ImpactCraterBuildCtx): void {
-  const { groundLayer, rimLayer, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo, parts, partLists } = ctx;
+  const {
+    groundLayer,
+    rimLayer,
+    shadedMat,
+    primaryMat,
+    secondaryMat,
+    darkCoreMat,
+    shockMat,
+    fissurePrimaryMat,
+    fissureSecondaryMat,
+    trackGeo,
+    parts,
+    partLists,
+  } = ctx;
 
   // --- groundLayer: strictly staggered vertical tiers (0.006, 0.010, 0.016, 0.022, 0.028) ---
   // Tier 1 (y = 0.006): Deep dark cryo-abyss chasm disc
@@ -1435,27 +1958,27 @@ function buildGlacialShatterSlot(ctx: ImpactCraterBuildCtx): void {
   groundLayer.add(hexBaseRing);
   parts.mgGlacialHexRing = hexBaseRing;
 
-  // Tier 3 (y = 0.016): Faceted 6-point sapphire-cyan star-fracture seal (primaryMat deep sapphire)
+  // Tier 3 (y = 0.016): Faceted 6-point royal-sapphire star-fracture seal (dark cryo margins + sapphire spine)
   const starSeal = new THREE.Mesh(
-    trackGeo(buildCraterFissureBranchesGeo(6, 0.06, 0.96, 0.038, 0.016, 0.010, {
+    trackGeo(buildCraterFissureBranchesGeo(6, 0.06, 0.96, 0.044, 0.016, 0.010, {
       zigAmp: 0.08,
       angleOffset: 0,
       withForks: true,
     })),
-    primaryMat,
+    fissurePrimaryMat,
   );
   starSeal.name = 'mg_glacial_star_seal';
   groundLayer.add(starSeal);
   parts.mgGlacialStarSeal = starSeal;
 
-  // Tier 4 (y = 0.022): Rotated inner 6-point ice-cyan crystal fractures + central hex core ring
+  // Tier 4 (y = 0.022): Rotated inner 6-point icy-cyan crystal fractures + central hex core ring
   const innerStar = new THREE.Mesh(
-    trackGeo(buildCraterFissureBranchesGeo(6, 0.15, 0.64, 0.022, 0.022, 0.008, {
+    trackGeo(buildCraterFissureBranchesGeo(6, 0.15, 0.64, 0.026, 0.022, 0.008, {
       zigAmp: 0.05,
       angleOffset: Math.PI / 6,
       withForks: true,
     })),
-    secondaryMat,
+    fissureSecondaryMat,
   );
   innerStar.name = 'mg_glacial_inner_star';
   groundLayer.add(innerStar);
@@ -1473,14 +1996,14 @@ function buildGlacialShatterSlot(ctx: ImpactCraterBuildCtx): void {
   groundLayer.add(cryoCoreRing);
   parts.mgGlacialCoreRing = cryoCoreRing;
 
-  // Tier 5 (y = 0.028): Expanding frost-shatter shock ring (secondaryMat)
+  // Tier 5 (y = 0.028): Sleek expanding frost-shatter shock ring (dedicated shockMat with radial fade)
   const frostShockRing = new THREE.Mesh(
-    trackGeo(buildCraterRingXZGeo(0.84, 1.00, 0.028, 0.015, 18, {
+    trackGeo(buildCraterRingXZGeo(0.88, 1.02, 0.028, 0.012, 24, {
       crestFreq: 6,
-      crestAmp: 0.08,
-      ridgeBias: 0.64,
+      crestAmp: 0.06,
+      ridgeBias: 0.58,
     })),
-    secondaryMat,
+    shockMat,
   );
   frostShockRing.name = 'mg_glacial_shock_ring';
   groundLayer.add(frostShockRing);
@@ -1511,18 +2034,18 @@ function buildGlacialShatterSlot(ctx: ImpactCraterBuildCtx): void {
     iceBody.name = `mg_glacial_spire_body_${i}`;
     pivot.add(iceBody);
 
-    // Dark cryo core bevel recessed on the inner crystal facet
+    // Flush-seated dark cryo core inlay matching crystal petal slope (zero detached core triangle)
     const cryoCore = new THREE.Mesh(
       trackGeo(buildCraterRimWedgeGeo(
-        cfg.width * 0.56,
-        cfg.height * 0.80,
-        cfg.depth * 0.50,
-        cfg.leanOutZ * 0.82,
-        { skewX: cfg.skewX * 0.84, crestSharpness: 0.14 },
+        cfg.width * 0.52,
+        cfg.height * 0.74,
+        cfg.depth * 0.86,
+        cfg.leanOutZ * 0.74,
+        { skewX: cfg.skewX * 0.74, crestSharpness: 0.14, includeShoulder: false },
       )),
       darkCoreMat,
     );
-    cryoCore.position.z = -cfg.depth * 0.36;
+    cryoCore.position.z = -cfg.depth * 0.06;
     cryoCore.name = `mg_glacial_spire_core_${i}`;
     pivot.add(cryoCore);
 
@@ -1613,46 +2136,97 @@ function animateGlacialShatter(slot: ImpactCraterSlot, u: number, t: number): vo
     coreRing.rotation.y = t * 0.35;
   }
 
-  // Expanding frost-shatter shock ring snapping outward on eruption (0..0.14)
+  // Smoothly expanding & fading frost-shatter shock ring (u = 0.0..0.38, zero 1-frame pop-off)
+  const shock = evalCraterShockwave(u);
   const frostShock = slot.parts.mgGlacialShockRing;
   if (frostShock) {
-    const shockU = clamp(u / 0.20, 0, 1);
-    const shockRadiusRatio = lerp(0.32, 1.26, easeOutExpo(clamp(u / 0.14, 0, 1)));
+    const shockRadiusRatio = lerp(0.32, 1.28, shock.expand);
     const localShockXZ = shockRadiusRatio / Math.max(0.2, groundExpand);
-    const shockFade = 1.0 - smoothstep(0.45, 1.0, shockU);
-    frostShock.visible = shockFade > 0.02;
+    frostShock.visible = shock.visible;
     frostShock.scale.set(localShockXZ, 1.0, localShockXZ);
-    frostShock.rotation.y = shockU * 0.32;
+    frostShock.rotation.y = shock.shockU * 0.36;
   }
 
-  // --- Chromatic Sapphire-Cyan HDR & Opacity (strictly <= 1.65, deeply saturated, zero whiteout) ---
+  // --- Chromatic Royal-Sapphire vs Icy-Cyan HDR & Opacity (strictly <= 1.70, zero whiteout) ---
   const cryoPulse = ph.phaseIndex === 0
     ? lerp(1.02, 0.97, smoothstep(0.45, 1.0, u / 0.14))
     : ph.phaseIndex === 1
       ? lerp(0.95, 0.84, ph.smolder) + 0.05 * shimmer
       : lerp(0.84, 0.18, ph.sink);
   const pScale = clamp(cryoPulse, 0.15, 1.02);
-  const sScale = clamp(cryoPulse * (0.94 + 0.06 * shimmer), 0.15, 1.02);
+  const sScale = clamp(cryoPulse * (0.95 + 0.06 * shimmer), 0.15, 1.02);
 
   setCraterHDR(
     slot.primaryMat.color,
     slot.primaryRgb[0] * pScale,
     slot.primaryRgb[1] * pScale,
     slot.primaryRgb[2] * pScale,
-    1.65,
+    1.68,
   );
   setCraterHDR(
     slot.secondaryMat.color,
     slot.secondaryRgb[0] * sScale,
     slot.secondaryRgb[1] * sScale,
     slot.secondaryRgb[2] * sScale,
-    1.63,
+    1.70,
   );
 
   slot.shadedMat.opacity = clamp(ph.visibility, 0, 1);
   slot.darkCoreMat.opacity = clamp(ph.visibility * 0.95, 0, 0.95);
   slot.primaryMat.opacity = clamp(ph.visibility * (0.86 + 0.08 * shimmer), 0, 0.94);
   slot.secondaryMat.opacity = clamp(ph.visibility * (0.80 + 0.10 * shimmer), 0, 0.90);
+
+  // Sync dedicated pooled shockwave & royal-sapphire / icy-cyan fissure ShaderMaterials
+  setCraterHDR(
+    slot.shockMat.uniforms.uColor.value as THREE.Color,
+    slot.primaryRgb[0] * pScale,
+    slot.primaryRgb[1] * pScale,
+    slot.primaryRgb[2] * pScale,
+    1.68,
+  );
+  setCraterHDR(
+    slot.shockMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * sScale,
+    slot.secondaryRgb[1] * sScale,
+    slot.secondaryRgb[2] * sScale,
+    1.70,
+  );
+  slot.shockMat.uniforms.uOpacity.value = clamp(shock.opacity * ph.visibility, 0, 0.90);
+  slot.shockMat.uniforms.uTime.value = t;
+
+  setCraterHDR(
+    slot.fissurePrimaryMat.uniforms.uColor.value as THREE.Color,
+    slot.primaryRgb[0] * pScale,
+    slot.primaryRgb[1] * pScale,
+    slot.primaryRgb[2] * pScale,
+    1.68,
+  );
+  setCraterHDR(
+    slot.fissurePrimaryMat.uniforms.uRimColor.value as THREE.Color,
+    lerp(slot.primaryRgb[0], slot.secondaryRgb[0], 0.35) * pScale,
+    lerp(slot.primaryRgb[1], slot.secondaryRgb[1], 0.35) * pScale,
+    lerp(slot.primaryRgb[2], slot.secondaryRgb[2], 0.35) * pScale,
+    1.68,
+  );
+  slot.fissurePrimaryMat.uniforms.uOpacity.value = clamp(ph.visibility * (0.92 + 0.05 * shimmer), 0, 0.96);
+  slot.fissurePrimaryMat.uniforms.uTime.value = t;
+
+  setCraterHDR(
+    slot.fissureSecondaryMat.uniforms.uColor.value as THREE.Color,
+    slot.secondaryRgb[0] * sScale,
+    slot.secondaryRgb[1] * sScale,
+    slot.secondaryRgb[2] * sScale,
+    1.70,
+  );
+  setCraterHDR(
+    slot.fissureSecondaryMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * sScale * 1.02,
+    slot.secondaryRgb[1] * sScale * 1.02,
+    slot.secondaryRgb[2] * sScale * 1.02,
+    1.70,
+  );
+  slot.fissureSecondaryMat.uniforms.uOpacity.value = clamp(ph.visibility * (0.86 + 0.08 * shimmer), 0, 0.94);
+  slot.fissureSecondaryMat.uniforms.uTime.value = t;
 
   // --- Rim Layer: 8 sculpted crystalline frost-ice spire petals (anchored at y = 0.004) ---
   slot.rimLayer.scale.set(1, 1, 1);
@@ -1984,30 +2558,108 @@ function tvBuildObsidianFinGeo(
 }
 
 /**
- * Builds a jagged diagonal mineral cleavage seam belt wrapping around a chiseled obsidian boulder.
- * Strictly contained within bounding radius ~1.06 * radius so it never lowers boulder minY.
+ * Ray-intersects a closed non-indexed BufferGeometry from the local origin `(0, 0, 0)` along
+ * unit direction `(dx, dy, dz)` using Möller–Trumbore intersection, returning the exact
+ * surface distance `tHit` along the ray.
  */
-function tvBuildCleavageSeamGeo(radius: number, seed: number): THREE.BufferGeometry {
-  const segs = 8;
-  const rInner = radius * 0.82;
-  const rOuter = radius * 1.04;
-  const bandH = radius * 0.16;
+function tvRaycastBoulderSurface(
+  pos: THREE.BufferAttribute,
+  dx: number,
+  dy: number,
+  dz: number,
+): number {
+  let bestT = Infinity;
+  const count = pos.count;
+  for (let i = 0; i + 2 < count; i += 3) {
+    const v0x = pos.getX(i);
+    const v0y = pos.getY(i);
+    const v0z = pos.getZ(i);
+    const e1x = pos.getX(i + 1) - v0x;
+    const e1y = pos.getY(i + 1) - v0y;
+    const e1z = pos.getZ(i + 1) - v0z;
+    const e2x = pos.getX(i + 2) - v0x;
+    const e2y = pos.getY(i + 2) - v0y;
+    const e2z = pos.getZ(i + 2) - v0z;
+
+    // h = D x e2
+    const hx = dy * e2z - dz * e2y;
+    const hy = dz * e2x - dx * e2z;
+    const hz = dx * e2y - dy * e2x;
+    const a = e1x * hx + e1y * hy + e1z * hz;
+    if (Math.abs(a) < 1e-7) continue;
+
+    const f = 1 / a;
+    // s = O - v0 = -v0
+    const sx = -v0x;
+    const sy = -v0y;
+    const sz = -v0z;
+    const u = f * (sx * hx + sy * hy + sz * hz);
+    if (u < -1e-4 || u > 1.0001) continue;
+
+    // q = s x e1
+    const qx = sy * e1z - sz * e1y;
+    const qy = sz * e1x - sx * e1z;
+    const qz = sx * e1y - sy * e1x;
+    const v = f * (dx * qx + dy * qy + dz * qz);
+    if (v < -1e-4 || u + v > 1.0001) continue;
+
+    const t = f * (e2x * qx + e2y * qy + e2z * qz);
+    if (t > 1e-4 && t < bestT) bestT = t;
+  }
+  return bestT;
+}
+
+/**
+ * Builds a tightly conformed diagonal mineral cleavage-seam strip ray-projected directly onto
+ * the exact sculpted facets of `boulderGeo` (24 circumferential segments). Every vertex sits
+ * flush against the rock surface and strictly inside `boulderGeo`'s bounding radius so ZERO
+ * disconnected wireframe loops hover in mid-air around the floating shards.
+ */
+function tvBuildCleavageSeamGeo(
+  boulderGeo: THREE.BufferGeometry,
+  seed: number,
+): THREE.BufferGeometry {
+  const bPos = boulderGeo.attributes.position as THREE.BufferAttribute;
+  let boulderMaxR = 0;
+  for (let i = 0; i < bPos.count; i++) {
+    const r = Math.hypot(bPos.getX(i), bPos.getY(i), bPos.getZ(i));
+    if (r > boulderMaxR) boulderMaxR = r;
+  }
+  const maxAllowedR = Math.max(0.1, boulderMaxR * 0.985);
+  const segs = 24;
+  const tiltAmp = 0.34;
+  const bandHalfAng = 0.088;
   const pos: number[] = [];
   const idx: number[] = [];
 
+  const sampleDir = (a: number, yShift: number): [number, number, number] => {
+    const jag = 0.05 * Math.cos(a * 3 + seed * 1.7);
+    const vy = Math.sin(a + seed) * tiltAmp + jag + yShift;
+    const horiz = Math.sqrt(Math.max(0.04, 1 - vy * vy));
+    const dx = Math.cos(a) * horiz;
+    const dz = Math.sin(a) * horiz;
+    const len = Math.hypot(dx, vy, dz) || 1;
+    return [dx / len, vy / len, dz / len];
+  };
+
   for (let s = 0; s < segs; s++) {
     const a = (s / segs) * TAU;
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-    const tiltY = Math.sin(a + seed) * radius * 0.34;
-    const jag = 1 + 0.09 * Math.cos(a * 3 + seed * 1.7);
-    const ro = rOuter * jag;
-    const ri = rInner * jag;
+    const [tx, ty, tz] = sampleDir(a, bandHalfAng);
+    const [mx, my, mz] = sampleDir(a, 0);
+    const [bx, by, bz] = sampleDir(a, -bandHalfAng);
+
+    const hitT = tvRaycastBoulderSurface(bPos, tx, ty, tz);
+    const hitM = tvRaycastBoulderSurface(bPos, mx, my, mz);
+    const hitB = tvRaycastBoulderSurface(bPos, bx, by, bz);
+
+    const rT = Math.min((Number.isFinite(hitT) ? hitT : boulderMaxR * 0.72) * 0.992, maxAllowedR * 0.985);
+    const rM = Math.min((Number.isFinite(hitM) ? hitM : boulderMaxR * 0.74) * 1.008, maxAllowedR);
+    const rB = Math.min((Number.isFinite(hitB) ? hitB : boulderMaxR * 0.72) * 0.992, maxAllowedR * 0.985);
 
     pos.push(
-      ca * ri, tiltY + bandH, sa * ri,
-      ca * ro, tiltY, sa * ro,
-      ca * ri, tiltY - bandH, sa * ri,
+      tx * rT, ty * rT, tz * rT,
+      mx * rM, my * rM, mz * rM,
+      bx * rB, by * rB, bz * rB,
     );
   }
 
@@ -2027,11 +2679,102 @@ function tvBuildCleavageSeamGeo(radius: number, seed: number): THREE.BufferGeome
   const geo = indexed.toNonIndexed();
   indexed.dispose();
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
   return geo;
 }
 
 /**
- * Builds a sculpted curled jagged 5-flute rift flame tongue rising strictly from yStart >= 0.022 to yEnd.
+ * Builds a sleek tapered crescent-horned eclipse rune arc in XZ (`y >= yBase >= 0.022`)
+ * that narrows smoothly from a chiseled beveled belly to razor horned tips with subtle
+ * engraved rune serrations and `(across, along)` UV coordinates for dark-core + gold-HDR shading.
+ */
+function tvBuildTaperedEclipseCrescentGeo(
+  innerR: number,
+  outerR: number,
+  yBase: number,
+  height: number,
+  angleStart: number,
+  angleEnd: number,
+  segs = 22,
+): THREE.BufferGeometry {
+  const y0 = Math.max(0.008, yBase);
+  const hMax = Math.max(0.004, height);
+  const baseHalfW = Math.max(0.01, (outerR - innerR) * 0.5);
+  const midRBase = (innerR + outerR) * 0.5;
+
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  const idx: number[] = [];
+
+  // Start horn needle apex (u = 0)
+  const rStart = midRBase - baseHalfW * 0.12;
+  pos.push(Math.cos(angleStart) * rStart, y0 + 0.0015, Math.sin(angleStart) * rStart);
+  uvs.push(0.55, 1.0);
+
+  // Intermediate 3-vertex beveled slices (u = 1/segs .. (segs-1)/segs)
+  const innerSlices = segs - 1;
+  for (let s = 1; s < segs; s++) {
+    const u = s / segs;
+    const a = lerp(angleStart, angleEnd, u);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const env = Math.pow(Math.sin(u * Math.PI), 0.72);
+    const runeTooth = 1.0 + 0.16 * Math.pow(Math.max(0, Math.cos(u * Math.PI * 5)), 3);
+    const hw = Math.max(0.003, baseHalfW * env);
+    const rMid = midRBase + Math.sin(u * Math.PI) * 0.018;
+    const ri = Math.max(0.05, rMid - hw * 0.92);
+    const ro = rMid + hw * 1.08 * runeTooth;
+    const yCrest = y0 + hMax * (0.28 + 0.72 * env);
+    const alongTip = Math.abs(u - 0.5) * 2.0; // 0 at crescent belly, 1 at horned tips
+
+    pos.push(
+      ca * ri, y0, sa * ri,
+      ca * rMid, yCrest, sa * rMid,
+      ca * ro, y0, sa * ro,
+    );
+    uvs.push(
+      0.0, alongTip,
+      1.0, alongTip,
+      0.0, alongTip,
+    );
+  }
+
+  // End horn needle apex (u = 1)
+  const endApexIdx = pos.length / 3;
+  const rEnd = midRBase - baseHalfW * 0.12;
+  pos.push(Math.cos(angleEnd) * rEnd, y0 + 0.0015, Math.sin(angleEnd) * rEnd);
+  uvs.push(0.55, 1.0);
+
+  // Connect start horn apex to first slice (vertex 1,2,3)
+  idx.push(0, 2, 1, 0, 3, 2);
+
+  // Connect consecutive 3-vertex slices
+  for (let s = 0; s < innerSlices - 1; s++) {
+    const a = 1 + s * 3;
+    const b = 1 + (s + 1) * 3;
+    idx.push(
+      a + 0, a + 1, b + 0, a + 1, b + 1, b + 0,
+      a + 1, a + 2, b + 1, a + 2, b + 2, b + 1,
+    );
+  }
+
+  // Connect last slice to end horn apex
+  const lastSlice = 1 + (innerSlices - 1) * 3;
+  idx.push(lastSlice + 0, lastSlice + 1, endApexIdx, lastSlice + 1, lastSlice + 2, endApexIdx);
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  indexed.setIndex(idx);
+  const geo = indexed.toNonIndexed();
+  indexed.dispose();
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Builds a sculpted curled jagged 5-flute rift flame tongue rising strictly from yStart >= 0.022 to yEnd
+ * with `(fluteRidge, heightFrac)` UV coordinates for dark-core obsidian-violet -> HDR amethyst/gold tip shading.
  */
 function tvBuildRiftFlameGeo(
   yStart: number,
@@ -2044,6 +2787,7 @@ function tvBuildRiftFlameGeo(
   const y0 = Math.max(0.022, yStart);
   const sides = 5;
   const pos: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
@@ -2058,9 +2802,11 @@ function tvBuildRiftFlameGeo(
 
     for (let s = 0; s < sides; s++) {
       const a = twist + (s / sides) * TAU;
-      const flute = s % 2 === 0 ? 1.18 : 0.72;
+      const isOuterFlute = s % 2 === 0;
+      const flute = isOuterFlute ? 1.18 : 0.72;
       const r = ringR * flute;
       pos.push(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r);
+      uvs.push(isOuterFlute ? 1.0 : 0.18, u);
     }
   }
 
@@ -2068,6 +2814,7 @@ function tvBuildRiftFlameGeo(
   const tipCx = Math.sin(Math.PI * 1.65 + seed) * curlAmp * 1.06;
   const tipCz = Math.cos(Math.PI * 1.35 + seed * 1.4) * curlAmp * 0.90;
   pos.push(tipCx, yEnd + 0.02, tipCz);
+  uvs.push(0.88, 1.0);
 
   for (let i = 0; i < segs; i++) {
     const a = i * sides;
@@ -2085,6 +2832,7 @@ function tvBuildRiftFlameGeo(
 
   const indexed = new THREE.BufferGeometry();
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   indexed.setIndex(idx);
   const geo = indexed.toNonIndexed();
   indexed.dispose();
@@ -2103,7 +2851,19 @@ function tvBuildRiftFlameGeo(
  *   cobalt/gold edge arcs) + 6 vertical arcing thunderbolts (with 3 high-voltage forked spurs).
  */
 function buildTempestThunderSlot(ctx: ImpactCraterBuildCtx): void {
-  const { groundLayer, rimLayer, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo } = ctx;
+  const {
+    groundLayer,
+    rimLayer,
+    shadedMat,
+    primaryMat,
+    secondaryMat,
+    darkCoreMat,
+    shockMat,
+    shockSecondaryMat,
+    fissurePrimaryMat,
+    fissureSecondaryMat,
+    trackGeo,
+  } = ctx;
 
   // --- Ground Layer (tiers strictly spaced >= 0.004 apart, never coplanar) ---
   const floorDisc = new THREE.Mesh(
@@ -2131,13 +2891,13 @@ function buildTempestThunderSlot(ctx: ImpactCraterBuildCtx): void {
 
   const cobaltVeins = new THREE.Mesh(
     trackGeo(
-      buildCraterFissureBranchesGeo(8, 0.08, 0.96, 0.036, 0.015, 0.010, {
+      buildCraterFissureBranchesGeo(8, 0.08, 0.96, 0.042, 0.015, 0.010, {
         zigAmp: 0.14,
         angleOffset: 0.12,
         withForks: true,
       }),
     ),
-    primaryMat,
+    fissurePrimaryMat,
   );
   cobaltVeins.name = 'tv_cobalt_veins';
   groundLayer.add(cobaltVeins);
@@ -2145,41 +2905,43 @@ function buildTempestThunderSlot(ctx: ImpactCraterBuildCtx): void {
 
   const goldVeins = new THREE.Mesh(
     trackGeo(
-      buildCraterFissureBranchesGeo(8, 0.10, 0.88, 0.025, 0.020, 0.007, {
+      buildCraterFissureBranchesGeo(8, 0.10, 0.88, 0.028, 0.020, 0.007, {
         zigAmp: 0.13,
         angleOffset: 0.12 + Math.PI / 8,
         withForks: true,
       }),
     ),
-    secondaryMat,
+    fissureSecondaryMat,
   );
   goldVeins.name = 'tv_gold_veins';
   groundLayer.add(goldVeins);
   ctx.parts.tvGoldVeins = goldVeins;
 
+  // Sleek razor-crisp outer radial shockwave arc framing the sculpted storm-slate slabs
   const shockOuter = new THREE.Mesh(
     trackGeo(
-      buildCraterRingXZGeo(0.82, 1.02, 0.026, 0.008, 32, {
+      buildCraterRingXZGeo(0.93, 1.04, 0.026, 0.007, 36, {
         crestFreq: 12,
-        crestAmp: 0.035,
-        ridgeBias: 0.46,
+        crestAmp: 0.03,
+        ridgeBias: 0.54,
       }),
     ),
-    primaryMat,
+    shockMat,
   );
   shockOuter.name = 'tv_shock_outer';
   groundLayer.add(shockOuter);
   ctx.parts.tvShockOuter = shockOuter;
 
+  // Sleek inner storm-gold radial shockwave arc with soft radial fade
   const shockInner = new THREE.Mesh(
     trackGeo(
-      buildCraterRingXZGeo(0.62, 0.72, 0.030, 0.006, 24, {
+      buildCraterRingXZGeo(0.68, 0.74, 0.030, 0.005, 28, {
         crestFreq: 8,
-        crestAmp: 0.045,
-        ridgeBias: 0.50,
+        crestAmp: 0.035,
+        ridgeBias: 0.52,
       }),
     ),
-    secondaryMat,
+    shockSecondaryMat ?? shockMat,
   );
   shockInner.name = 'tv_shock_inner';
   groundLayer.add(shockInner);
@@ -2203,25 +2965,29 @@ function buildTempestThunderSlot(ctx: ImpactCraterBuildCtx): void {
       ),
       shadedMat,
     );
+    mainSlab.name = `tv_slab_body_${i}`;
     pivot.add(mainSlab);
 
     const charredBevel = new THREE.Mesh(
       trackGeo(
-        buildCraterRimWedgeGeo(sp.width * 0.82, sp.height * 0.64, sp.depth * 0.76, sp.leanOutZ * 0.55, {
-          skewX: -sp.skewX * 0.8,
-          crestSharpness: 0.42,
+        buildCraterRimWedgeGeo(sp.width * 0.80, sp.height * 0.62, sp.depth * 0.76, sp.leanOutZ * 0.60, {
+          skewX: -sp.skewX * 0.75,
+          crestSharpness: 0.40,
+          includeShoulder: false,
           shade: { baseHex: 0x1b2030, rimHex: 0xb09652, metallicSpec: 0.42 },
         }),
       ),
       shadedMat,
     );
     charredBevel.position.set(0, 0, -0.025);
+    charredBevel.name = `tv_slab_bevel_${i}`;
     pivot.add(charredBevel);
 
     const edgeArc = new THREE.Mesh(
       trackGeo(tvBuildSlabEdgeArcGeo(sp.width, sp.height, sp.leanOutZ, sp.skewX, 0.34)),
       sp.useGoldArc ? secondaryMat : primaryMat,
     );
+    edgeArc.name = `tv_slab_arc_${i}`;
     pivot.add(edgeArc);
 
     rimLayer.add(pivot);
@@ -2240,6 +3006,7 @@ function buildTempestThunderSlot(ctx: ImpactCraterBuildCtx): void {
       trackGeo(buildCraterArcBoltGeo(0.02, bs.height, bs.jagAmp, bs.halfThick, 10, bs.seed)),
       bs.isGold ? secondaryMat : primaryMat,
     );
+    boltMesh.name = `tv_bolt_core_${i}`;
     pivot.add(boltMesh);
 
     if (bs.hasSpur) {
@@ -2257,6 +3024,7 @@ function buildTempestThunderSlot(ctx: ImpactCraterBuildCtx): void {
         secondaryMat,
       );
       spurMesh.rotation.y = 1.15;
+      spurMesh.name = `tv_bolt_spur_${i}`;
       pivot.add(spurMesh);
     }
 
@@ -2309,23 +3077,22 @@ function animateTempestThunder(slot: ImpactCraterSlot, u: number, t: number): vo
     goldVeins.scale.set(s, 1.0, s);
   }
 
+  // Smoothly expanding & fading outer/inner plasma shockwave arcs (u = 0.0..0.38, zero pop-off)
+  const shock = evalCraterShockwave(u);
   const shockOuter = slot.parts.tvShockOuter;
   if (shockOuter) {
-    const eruptRace = lerp(0.26, 1.18, phase.erupt);
-    const smolderPulse = 1.0 + 0.055 * Math.sin(t * 11.5 + ph) * (1.0 - phase.sink);
-    const s = R * eruptRace * smolderPulse * lerp(1.0, 1.06, phase.sink);
+    const s = R * lerp(0.32, 1.24, shock.expand);
+    shockOuter.visible = shock.visible;
     shockOuter.scale.set(s, 1.0, s);
     shockOuter.rotation.y = t * 0.55 + ph;
   }
 
   const shockInner = slot.parts.tvShockInner;
   if (shockInner) {
-    const ripple = phase.phaseIndex === 0
-      ? lerp(0.22, 1.06, phase.erupt)
-      : lerp(0.74, 1.12, (t * 0.85 + ph * 0.2) % 1.0);
-    const s = R * ripple * lerp(1.0, 0.80, phase.sink);
+    const s = R * lerp(0.24, 1.04, shock.expand);
+    shockInner.visible = shock.visible;
     shockInner.scale.set(s, 1.0, s);
-    shockInner.rotation.y = -t * 0.90 + ph;
+    shockInner.rotation.y = -t * 0.85 + ph;
   }
 
   // Rim layer: 8 storm-slate slabs
@@ -2434,6 +3201,77 @@ function animateTempestThunder(slot: ImpactCraterSlot, u: number, t: number): vo
   slot.darkCoreMat.opacity = 0.96 * vis;
   slot.primaryMat.opacity = (phase.phaseIndex === 0 ? 0.96 : 0.90) * vis;
   slot.secondaryMat.opacity = (phase.phaseIndex === 0 ? 0.92 : 0.86) * vis;
+
+  // Sync dedicated pooled shockwave & fissure ShaderMaterials
+  setCraterHDR(
+    slot.shockMat.uniforms.uColor.value as THREE.Color,
+    slot.primaryRgb[0] * flash,
+    slot.primaryRgb[1] * flash,
+    slot.primaryRgb[2] * flash,
+    TV_MAX_DEFAULT_HDR,
+  );
+  setCraterHDR(
+    slot.shockMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * goldFlicker,
+    slot.secondaryRgb[1] * goldFlicker,
+    slot.secondaryRgb[2] * goldFlicker,
+    TV_MAX_DEFAULT_HDR,
+  );
+  slot.shockMat.uniforms.uOpacity.value = clamp(shock.opacity * vis, 0, 0.88);
+  slot.shockMat.uniforms.uTime.value = t;
+
+  if (slot.shockSecondaryMat) {
+    setCraterHDR(
+      slot.shockSecondaryMat.uniforms.uColor.value as THREE.Color,
+      slot.secondaryRgb[0] * goldFlicker,
+      slot.secondaryRgb[1] * goldFlicker,
+      slot.secondaryRgb[2] * goldFlicker,
+      TV_MAX_DEFAULT_HDR,
+    );
+    setCraterHDR(
+      slot.shockSecondaryMat.uniforms.uRimColor.value as THREE.Color,
+      slot.primaryRgb[0] * flash,
+      slot.primaryRgb[1] * flash,
+      slot.primaryRgb[2] * flash,
+      TV_MAX_DEFAULT_HDR,
+    );
+    slot.shockSecondaryMat.uniforms.uOpacity.value = clamp(shock.opacity * 0.86 * vis, 0, 0.84);
+    slot.shockSecondaryMat.uniforms.uTime.value = t;
+  }
+
+  setCraterHDR(
+    slot.fissurePrimaryMat.uniforms.uColor.value as THREE.Color,
+    slot.primaryRgb[0] * flash,
+    slot.primaryRgb[1] * flash,
+    slot.primaryRgb[2] * flash,
+    TV_MAX_DEFAULT_HDR,
+  );
+  setCraterHDR(
+    slot.fissurePrimaryMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * goldFlicker * 0.92,
+    slot.secondaryRgb[1] * goldFlicker * 0.92,
+    slot.secondaryRgb[2] * goldFlicker * 0.92,
+    TV_MAX_DEFAULT_HDR,
+  );
+  slot.fissurePrimaryMat.uniforms.uOpacity.value = clamp((phase.phaseIndex === 0 ? 0.95 : 0.90) * vis, 0, 0.96);
+  slot.fissurePrimaryMat.uniforms.uTime.value = t;
+
+  setCraterHDR(
+    slot.fissureSecondaryMat.uniforms.uColor.value as THREE.Color,
+    slot.secondaryRgb[0] * goldFlicker,
+    slot.secondaryRgb[1] * goldFlicker,
+    slot.secondaryRgb[2] * goldFlicker,
+    TV_MAX_DEFAULT_HDR,
+  );
+  setCraterHDR(
+    slot.fissureSecondaryMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * goldFlicker * 1.04,
+    slot.secondaryRgb[1] * goldFlicker * 1.04,
+    slot.secondaryRgb[2] * goldFlicker * 1.04,
+    TV_MAX_DEFAULT_HDR,
+  );
+  slot.fissureSecondaryMat.uniforms.uOpacity.value = clamp((phase.phaseIndex === 0 ? 0.92 : 0.86) * vis, 0, 0.94);
+  slot.fissureSecondaryMat.uniforms.uTime.value = t;
 }
 
 /**
@@ -2448,7 +3286,19 @@ function animateTempestThunder(slot: ImpactCraterSlot, u: number, t: number): vo
  *   radially clear of the monoliths), and 6 sculpted violet-gold rift flames with pitch-ink bases.
  */
 function buildNightlordVoidSlot(ctx: ImpactCraterBuildCtx): void {
-  const { groundLayer, rimLayer, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo } = ctx;
+  const {
+    groundLayer,
+    rimLayer,
+    shadedMat,
+    primaryMat,
+    secondaryMat,
+    darkCoreMat,
+    shockMat,
+    fissurePrimaryMat,
+    fissureSecondaryMat,
+    riftFlameMat,
+    trackGeo,
+  } = ctx;
 
   // --- Ground Layer (tiers strictly spaced >= 0.004 apart, never coplanar) ---
   const chasmDisc = new THREE.Mesh(
@@ -2488,63 +3338,53 @@ function buildNightlordVoidSlot(ctx: ImpactCraterBuildCtx): void {
   groundLayer.add(scarArcGroup);
   ctx.parts.tvNvScarArcs = scarArcGroup;
 
-  // Branching amethyst abyssal fissure veins (y = 0.016)
+  // Branching amethyst abyssal fissure veins (y = 0.016, pitch-obsidian margins + royal-amethyst spine)
   const amethystVeins = new THREE.Mesh(
     trackGeo(
-      buildCraterFissureBranchesGeo(6, 0.12, 0.94, 0.038, 0.016, 0.010, {
+      buildCraterFissureBranchesGeo(6, 0.12, 0.94, 0.042, 0.016, 0.010, {
         zigAmp: 0.15,
         angleOffset: 0.24,
         withForks: true,
       }),
     ),
-    primaryMat,
+    fissurePrimaryMat,
   );
   amethystVeins.name = 'tv_nv_amethyst_veins';
   groundLayer.add(amethystVeins);
   ctx.parts.tvNvAmethystVeins = amethystVeins;
 
-  // Tarnished-gold sundered eclipse sigil ring (2 non-overlapping crescent arcs at y = 0.022)
+  // Sculpted tapered crescent-horned eclipse sigil runes (dark-obsidian bevel + tarnished-gold HDR spine)
   const eclipseSigil = new THREE.Group();
   eclipseSigil.name = 'tv_nv_eclipse_sigil';
   const sigilCrescentA = new THREE.Mesh(
     trackGeo(
-      buildCraterRingXZGeo(0.45, 0.56, 0.022, 0.004, 16, {
-        crestFreq: 6,
-        crestAmp: 0.065,
-        ridgeBias: 0.50,
-        angleStart: 0.18,
-        angleEnd: Math.PI - 0.20,
-      }),
+      tvBuildTaperedEclipseCrescentGeo(0.47, 0.545, 0.022, 0.0055, 0.16, Math.PI - 0.18, 22),
     ),
-    secondaryMat,
+    fissureSecondaryMat,
   );
+  sigilCrescentA.name = 'tv_nv_eclipse_sigil_a';
   const sigilCrescentB = new THREE.Mesh(
     trackGeo(
-      buildCraterRingXZGeo(0.45, 0.56, 0.022, 0.004, 16, {
-        crestFreq: 6,
-        crestAmp: 0.065,
-        ridgeBias: 0.50,
-        angleStart: Math.PI + 0.18,
-        angleEnd: TAU - 0.20,
-      }),
+      tvBuildTaperedEclipseCrescentGeo(0.47, 0.545, 0.022, 0.0055, Math.PI + 0.16, TAU - 0.18, 22),
     ),
-    secondaryMat,
+    fissureSecondaryMat,
   );
+  sigilCrescentB.name = 'tv_nv_eclipse_sigil_b';
   eclipseSigil.add(sigilCrescentA);
   eclipseSigil.add(sigilCrescentB);
   groundLayer.add(eclipseSigil);
   ctx.parts.tvNvEclipseSigil = eclipseSigil;
 
-  // Expanding violet void-shock rim (y = 0.027)
+  // Sleek dark-core obsidian + royal-amethyst HDR-rimmed shockwave ring (y = 0.027, smooth fade u=0..0.38)
   const voidShock = new THREE.Mesh(
     trackGeo(
-      buildCraterRingXZGeo(0.84, 1.04, 0.027, 0.007, 32, {
+      buildCraterRingXZGeo(0.93, 1.04, 0.027, 0.007, 36, {
         crestFreq: 9,
-        crestAmp: 0.04,
-        ridgeBias: 0.42,
+        crestAmp: 0.032,
+        ridgeBias: 0.52,
       }),
     ),
-    primaryMat,
+    shockMat,
   );
   voidShock.name = 'tv_nv_void_shock';
   groundLayer.add(voidShock);
@@ -2568,12 +3408,14 @@ function buildNightlordVoidSlot(ctx: ImpactCraterBuildCtx): void {
       ),
       shadedMat,
     );
+    tooth.name = `tv_nv_monolith_tooth_${i}`;
     pivot.add(tooth);
 
     const fractureFin = new THREE.Mesh(
       trackGeo(tvBuildObsidianFinGeo(ms.height, ms.depth, ms.leanOutZ, ms.skewX)),
       primaryMat,
     );
+    fractureFin.name = `tv_nv_monolith_fin_${i}`;
     pivot.add(fractureFin);
 
     rimLayer.add(pivot);
@@ -2581,7 +3423,7 @@ function buildNightlordVoidSlot(ctx: ImpactCraterBuildCtx): void {
   }
   ctx.partLists.tvNvMonoliths = monoliths;
 
-  // --- Rim Layer: 8 Levitating Beveled Obsidian Debris Shards (3 distinct boulder shapes) ---
+  // --- Rim Layer: 8 Levitating Beveled Obsidian Debris Shards (3 distinct boulder shapes + conformed mineral seams) ---
   const boulderGeos: readonly THREE.BufferGeometry[] = [
     trackGeo(
       buildCraterShardBoulderGeo(1.0, 1.7, {
@@ -2606,9 +3448,9 @@ function buildNightlordVoidSlot(ctx: ImpactCraterBuildCtx): void {
     ),
   ];
   const seamGeos: readonly THREE.BufferGeometry[] = [
-    trackGeo(tvBuildCleavageSeamGeo(1.0, 1.7)),
-    trackGeo(tvBuildCleavageSeamGeo(1.0, 4.3)),
-    trackGeo(tvBuildCleavageSeamGeo(1.0, 8.9)),
+    trackGeo(tvBuildCleavageSeamGeo(boulderGeos[0], 1.7)),
+    trackGeo(tvBuildCleavageSeamGeo(boulderGeos[1], 4.3)),
+    trackGeo(tvBuildCleavageSeamGeo(boulderGeos[2], 8.9)),
   ];
 
   const shards: THREE.Object3D[] = [];
@@ -2618,12 +3460,14 @@ function buildNightlordVoidSlot(ctx: ImpactCraterBuildCtx): void {
     pivot.name = `tv_nv_shard_${i}`;
 
     const rock = new THREE.Mesh(boulderGeos[ss.geoIdx], shadedMat);
+    rock.name = `tv_nv_shard_rock_${i}`;
     pivot.add(rock);
 
     const seam = new THREE.Mesh(
       seamGeos[ss.geoIdx],
       ss.isGoldSeam ? secondaryMat : primaryMat,
     );
+    seam.name = `tv_nv_shard_seam_${i}`;
     pivot.add(seam);
 
     rimLayer.add(pivot);
@@ -2631,7 +3475,8 @@ function buildNightlordVoidSlot(ctx: ImpactCraterBuildCtx): void {
   }
   ctx.partLists.tvNvShards = shards;
 
-  // --- Rim Layer: 6 Violet-Gold Rift Flames with Pitch-Ink Dark Bases ---
+  // --- Rim Layer: 6 Dark-Core Obsidian-Violet -> Glowing Amethyst/Gold HDR-Rimmed Rift Flames ---
+  const flameMat = riftFlameMat ?? primaryMat;
   const flames: THREE.Object3D[] = [];
   for (let i = 0; i < TV_VOID_FLAME_SPECS.length; i++) {
     const fs = TV_VOID_FLAME_SPECS[i];
@@ -2640,26 +3485,29 @@ function buildNightlordVoidSlot(ctx: ImpactCraterBuildCtx): void {
 
     const darkRoot = new THREE.Mesh(
       trackGeo(
-        tvBuildRiftFlameGeo(0.024, fs.height * 0.42, fs.baseR * 1.18, fs.curlAmp * 0.45, 5, fs.seed + 0.5),
+        tvBuildRiftFlameGeo(0.024, fs.height * 0.34, fs.baseR * 1.10, fs.curlAmp * 0.40, 6, fs.seed + 0.5),
       ),
       darkCoreMat,
     );
+    darkRoot.name = `tv_nv_flame_root_${i}`;
     pivot.add(darkRoot);
 
     const violetTongue = new THREE.Mesh(
       trackGeo(
-        tvBuildRiftFlameGeo(0.030, fs.height, fs.baseR, fs.curlAmp, 8, fs.seed),
+        tvBuildRiftFlameGeo(0.030, fs.height, fs.baseR, fs.curlAmp, 10, fs.seed),
       ),
-      primaryMat,
+      flameMat,
     );
+    violetTongue.name = `tv_nv_flame_tongue_${i}`;
     pivot.add(violetTongue);
 
     const goldTongue = new THREE.Mesh(
       trackGeo(
-        tvBuildRiftFlameGeo(0.042, fs.height * 0.74, fs.baseR * 0.58, fs.curlAmp * 1.18, 7, fs.seed + 2.4),
+        tvBuildRiftFlameGeo(0.042, fs.height * 0.78, fs.baseR * 0.54, fs.curlAmp * 1.18, 8, fs.seed + 2.4),
       ),
-      secondaryMat,
+      flameMat,
     );
+    goldTongue.name = `tv_nv_flame_wisp_${i}`;
     pivot.add(goldTongue);
 
     rimLayer.add(pivot);
@@ -2712,11 +3560,12 @@ function animateNightlordVoid(slot: ImpactCraterSlot, u: number, t: number): voi
     eclipseSigil.rotation.y = -t * 0.42 + ph;
   }
 
+  // Smoothly expanding & fading obsidian-amethyst void shockwave ring (u = 0.0..0.38, zero pop-off)
+  const shock = evalCraterShockwave(u);
   const voidShock = slot.parts.tvNvVoidShock;
   if (voidShock) {
-    const shockExpand = lerp(0.24, 1.16, phase.erupt);
-    const shockWave = 1.0 + 0.04 * Math.sin(t * 6.5 + ph) * (1.0 - phase.sink);
-    const s = R * shockExpand * shockWave * lerp(1.0, 1.08, phase.sink);
+    const s = R * lerp(0.30, 1.24, shock.expand);
+    voidShock.visible = shock.visible;
     voidShock.scale.set(s, 1.0, s);
     voidShock.rotation.y = t * 0.28 + ph;
   }
@@ -2868,6 +3717,77 @@ function animateNightlordVoid(slot: ImpactCraterSlot, u: number, t: number): voi
   slot.darkCoreMat.opacity = 0.97 * vis;
   slot.primaryMat.opacity = (phase.phaseIndex === 0 ? 0.95 : 0.90) * vis;
   slot.secondaryMat.opacity = (phase.phaseIndex === 0 ? 0.92 : 0.86) * vis;
+
+  // Sync dedicated pooled shockwave, fissure/eclipse-sigil, & rift-flame ShaderMaterials
+  setCraterHDR(
+    slot.shockMat.uniforms.uColor.value as THREE.Color,
+    slot.primaryRgb[0] * voidPulse,
+    slot.primaryRgb[1] * voidPulse,
+    slot.primaryRgb[2] * voidPulse,
+    TV_MAX_DEFAULT_HDR,
+  );
+  setCraterHDR(
+    slot.shockMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * goldPulse * 0.85,
+    slot.secondaryRgb[1] * goldPulse * 0.85,
+    slot.secondaryRgb[2] * goldPulse * 0.85,
+    TV_MAX_DEFAULT_HDR,
+  );
+  slot.shockMat.uniforms.uOpacity.value = clamp(shock.opacity * vis, 0, 0.88);
+  slot.shockMat.uniforms.uTime.value = t;
+
+  setCraterHDR(
+    slot.fissurePrimaryMat.uniforms.uColor.value as THREE.Color,
+    slot.primaryRgb[0] * voidPulse,
+    slot.primaryRgb[1] * voidPulse,
+    slot.primaryRgb[2] * voidPulse,
+    TV_MAX_DEFAULT_HDR,
+  );
+  setCraterHDR(
+    slot.fissurePrimaryMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * goldPulse * 0.72,
+    slot.secondaryRgb[1] * goldPulse * 0.72,
+    slot.secondaryRgb[2] * goldPulse * 0.72,
+    TV_MAX_DEFAULT_HDR,
+  );
+  slot.fissurePrimaryMat.uniforms.uOpacity.value = clamp((phase.phaseIndex === 0 ? 0.95 : 0.90) * vis, 0, 0.96);
+  slot.fissurePrimaryMat.uniforms.uTime.value = t;
+
+  setCraterHDR(
+    slot.fissureSecondaryMat.uniforms.uColor.value as THREE.Color,
+    slot.secondaryRgb[0] * goldPulse,
+    slot.secondaryRgb[1] * goldPulse,
+    slot.secondaryRgb[2] * goldPulse,
+    TV_MAX_DEFAULT_HDR,
+  );
+  setCraterHDR(
+    slot.fissureSecondaryMat.uniforms.uRimColor.value as THREE.Color,
+    slot.secondaryRgb[0] * goldPulse * 1.04,
+    slot.secondaryRgb[1] * goldPulse * 1.04,
+    slot.secondaryRgb[2] * goldPulse * 1.04,
+    TV_MAX_DEFAULT_HDR,
+  );
+  slot.fissureSecondaryMat.uniforms.uOpacity.value = clamp((phase.phaseIndex === 0 ? 0.92 : 0.86) * vis, 0, 0.94);
+  slot.fissureSecondaryMat.uniforms.uTime.value = t;
+
+  if (slot.riftFlameMat) {
+    setCraterHDR(
+      slot.riftFlameMat.uniforms.uColor.value as THREE.Color,
+      slot.primaryRgb[0] * voidPulse,
+      slot.primaryRgb[1] * voidPulse,
+      slot.primaryRgb[2] * voidPulse,
+      TV_MAX_DEFAULT_HDR,
+    );
+    setCraterHDR(
+      slot.riftFlameMat.uniforms.uRimColor.value as THREE.Color,
+      slot.secondaryRgb[0] * goldPulse,
+      slot.secondaryRgb[1] * goldPulse,
+      slot.secondaryRgb[2] * goldPulse,
+      TV_MAX_DEFAULT_HDR,
+    );
+    slot.riftFlameMat.uniforms.uOpacity.value = clamp((phase.phaseIndex === 0 ? 0.94 : 0.88) * vis, 0, 0.94);
+    slot.riftFlameMat.uniforms.uTime.value = t;
+  }
 }
 
 // ============================================================================
@@ -2960,6 +3880,47 @@ export class ImpactCraterVfxView {
           side: THREE.DoubleSide,
         }));
 
+        const shockArcFreq = kind === 'tempest_thunder_crater' ? 12
+          : kind === 'nightlord_void_fissure' ? 9
+            : kind === 'glacial_shatter_burst' ? 6 : 8;
+        const shockArcSpeed = kind === 'tempest_thunder_crater' ? 9.5
+          : kind === 'nightlord_void_fissure' ? 5.0 : 6.2;
+        const shockMat = trackMat(createCraterShockMat(
+          spec.darkCoreRgb,
+          spec.primaryHdr,
+          spec.secondaryHdr,
+          shockArcFreq,
+          shockArcSpeed,
+        ));
+        const shockSecondaryMat = kind === 'tempest_thunder_crater'
+          ? trackMat(createCraterShockMat(
+            spec.darkCoreRgb,
+            spec.secondaryHdr,
+            spec.primaryHdr,
+            8,
+            -8.2,
+          ))
+          : null;
+        const fissurePrimaryMat = trackMat(createCraterFissureMat(
+          spec.darkCoreRgb,
+          spec.primaryHdr,
+          spec.secondaryHdr,
+          kind === 'tempest_thunder_crater' ? 11.0 : 5.4,
+        ));
+        const fissureSecondaryMat = trackMat(createCraterFissureMat(
+          spec.darkCoreRgb,
+          spec.secondaryHdr,
+          spec.secondaryHdr,
+          kind === 'tempest_thunder_crater' ? 13.0 : 6.0,
+        ));
+        const riftFlameMat = kind === 'nightlord_void_fissure'
+          ? trackMat(createCraterRiftFlameMat(
+            spec.darkCoreRgb,
+            spec.primaryHdr,
+            spec.secondaryHdr,
+          ))
+          : null;
+
         const parts: Record<string, THREE.Object3D> = {};
         const partLists: Record<string, THREE.Object3D[]> = {};
         const ctx: ImpactCraterBuildCtx = {
@@ -2972,6 +3933,11 @@ export class ImpactCraterVfxView {
           primaryMat,
           secondaryMat,
           darkCoreMat,
+          shockMat,
+          shockSecondaryMat,
+          fissurePrimaryMat,
+          fissureSecondaryMat,
+          riftFlameMat,
           trackGeo,
           parts,
           partLists,
@@ -3002,7 +3968,11 @@ export class ImpactCraterVfxView {
         });
         rimLayer.traverse((o) => {
           if (o instanceof THREE.Mesh) {
-            o.renderOrder = (o.material === primaryMat || o.material === secondaryMat) ? 55 : 45;
+            const isEmissiveAccent =
+              o.material === primaryMat
+              || o.material === secondaryMat
+              || o.material === riftFlameMat;
+            o.renderOrder = isEmissiveAccent ? 55 : 45;
           }
         });
 
@@ -3020,6 +3990,11 @@ export class ImpactCraterVfxView {
           primaryMat,
           secondaryMat,
           darkCoreMat,
+          shockMat,
+          shockSecondaryMat,
+          fissurePrimaryMat,
+          fissureSecondaryMat,
+          riftFlameMat,
           parts,
           partLists,
           active: false,

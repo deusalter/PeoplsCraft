@@ -111,6 +111,11 @@ import {
   type BiomeRuinEntry,
   type BiomeRuinKind,
 } from './render/biomeRuinsView';
+import {
+  DungeonTrapsView,
+  type DungeonTrapEntry,
+  type DungeonTrapKind,
+} from './render/dungeonTrapsView';
 import { BossTrophyGallery, buildSanctuaryTrophyPlacements, collectOwnedTrophyIds } from './render/trophyView';
 import { RELIQUARY_KEYS, ReliquaryGalleryView, type ReliquaryEntry, type ReliquaryKey } from './render/relicPedestalView';
 import { TemperAuraView } from './render/temperAura';
@@ -131,6 +136,10 @@ import {
   EchoResonanceVfxView,
   type EchoResonanceKind,
 } from './render/echoResonanceVfx';
+import {
+  ImpactCraterVfxView,
+  type ImpactCraterKind,
+} from './render/impactCraterVfx';
 import { FirstPersonOffhandView, type FirstPersonOffhandState } from './render/firstPersonOffhand';
 import { floorNear } from './sim/boss';
 import { elementOfSkill, elementOfWeapon } from './data/synergy';
@@ -534,6 +543,29 @@ const BIOME_RUIN_SLOT_SPECS: readonly (readonly [string, BiomeRuinKind])[] = [
   ['sky_ruin_glacial', 'glacial_observatory_dome'],
   ['sky_ruin_sunstone', 'sunstone_aqueduct_arch'],
 ];
+type MutableDungeonTrapEntry = {
+  id: string;
+  kind: DungeonTrapKind;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+  armed: number;
+};
+const DUNGEON_TRAP_SYNC_INTERVAL = 0.4;
+const DUNGEON_TRAP_MOVE_SQ = 16; // resync immediately on >= 4-block movement
+const DUNGEON_TRAP_MAX_CANDIDATES = 1024;
+const DUNGEON_TRAP_SLOT_SPECS: readonly (readonly [string, DungeonTrapKind])[] = [
+  ['ow_trap_pendulum', 'swinging_pendulum_arch'],
+  ['ow_trap_ember', 'ember_brazier_jet'],
+  ['ow_trap_frost', 'frost_spike_portcullis'],
+  ['ow_trap_eclipse', 'eclipse_prism_turret'],
+  ['hollow_trap_ember', 'ember_brazier_jet'],
+  ['hollow_trap_pendulum', 'swinging_pendulum_arch'],
+  ['sky_trap_frost', 'frost_spike_portcullis'],
+  ['sky_trap_eclipse', 'eclipse_prism_turret'],
+];
 type MutableWeaponInfusionEntry = {
   id: string;
   kind: WeaponInfusionKind;
@@ -645,6 +677,19 @@ export class Game {
     frost_valkyrie_echo: -1e9,
     tempest_drake_echo: -1e9,
     nightlord_reaper_echo: -1e9,
+  };
+  private impactCraters: ImpactCraterVfxView;
+  private readonly impactCraterOpts: { radius: number; yaw: number; duration: number; colorHex: number | undefined } = {
+    radius: 2.2,
+    yaw: 0,
+    duration: 3.2,
+    colorHex: undefined,
+  };
+  private readonly lastImpactCraterAt: Record<ImpactCraterKind, number> = {
+    molten_caldera_slam: -1e9,
+    glacial_shatter_burst: -1e9,
+    tempest_thunder_crater: -1e9,
+    nightlord_void_fissure: -1e9,
   };
   private readonly handInfusionLocalMat = new THREE.Matrix4();
   private readonly handInfusionWorldMat = new THREE.Matrix4();
@@ -926,6 +971,25 @@ export class Game {
   private readonly brCandSurf = new Uint16Array(BIOME_RUIN_MAX_CANDIDATES);
   private readonly brCandSlope = new Uint8Array(BIOME_RUIN_MAX_CANDIDATES);
   private readonly brCandFlat2 = new Uint8Array(BIOME_RUIN_MAX_CANDIDATES);
+  private dungeonTraps: DungeonTrapsView;
+  private readonly dungeonTrapEntryPool: MutableDungeonTrapEntry[] = DUNGEON_TRAP_SLOT_SPECS.map(([id, kind]) => ({
+    id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, armed: 0,
+  }));
+  private readonly dungeonTrapEntries: DungeonTrapEntry[] = [];
+  private dungeonTrapSyncT = 0;
+  private dungeonTrapLastX = NaN;
+  private dungeonTrapLastZ = NaN;
+  private dungeonTrapLastDim = -1;
+  private dungeonTrapLastAnchorSig = -1;
+  private dungeonTrapArrivalX = 0;
+  private dungeonTrapArrivalY = 64;
+  private dungeonTrapArrivalZ = 0;
+  private readonly dtCandX = new Int32Array(DUNGEON_TRAP_MAX_CANDIDATES);
+  private readonly dtCandY = new Int32Array(DUNGEON_TRAP_MAX_CANDIDATES);
+  private readonly dtCandZ = new Int32Array(DUNGEON_TRAP_MAX_CANDIDATES);
+  private readonly dtCandSurf = new Uint16Array(DUNGEON_TRAP_MAX_CANDIDATES);
+  private readonly dtCandSlope = new Uint8Array(DUNGEON_TRAP_MAX_CANDIDATES);
+  private readonly dtCandFlat2 = new Uint8Array(DUNGEON_TRAP_MAX_CANDIDATES);
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
   private readonly weatherAnchors: WaystoneAnchor[] = [];
   resCharge = 0; concerto = 0;
@@ -1084,13 +1148,14 @@ export class Game {
     this.weaponInfusions = new WeaponInfusionVfxView(this.gfx.scene);
     this.handWeaponInfusion = new WeaponInfusionVfxView(this.gfx.handScene);
     this.echoResonance = new EchoResonanceVfxView(this.gfx.scene);
+    this.impactCraters = new ImpactCraterVfxView(this.gfx.scene);
     this.statusAuras = new StatusAuraVfxView(this.gfx.scene);
     this.photoPresetActive = this.lastPhotoState.preset !== 'dawn_crest';
     this.photoFovActive = this.lastPhotoState.fov !== 62;
     this.pedestals = new PedestalView(this.models);
     this.stationView = new StationView(this.gfx.scene);
     this.altarView = new AltarView(this.gfx.scene);
-    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene); this.shrineMonuments = new ShrineMonumentsView(this.gfx.scene); this.ritualBanners = new RitualBannersView(this.gfx.scene); this.guardianStatues = new GuardianStatuesView(this.gfx.scene); this.awakeningOrbs = new AwakeningOrbsView(this.gfx.scene); this.townMarket = new TownMarketView(this.gfx.scene, { maxStalls: 8 }); this.biomeRuins = new BiomeRuinsView(this.gfx.scene, { maxRuins: 16 });
+    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene); this.shrineMonuments = new ShrineMonumentsView(this.gfx.scene); this.ritualBanners = new RitualBannersView(this.gfx.scene); this.guardianStatues = new GuardianStatuesView(this.gfx.scene); this.awakeningOrbs = new AwakeningOrbsView(this.gfx.scene); this.townMarket = new TownMarketView(this.gfx.scene, { maxStalls: 8 }); this.biomeRuins = new BiomeRuinsView(this.gfx.scene, { maxRuins: 16 }); this.dungeonTraps = new DungeonTrapsView(this.gfx.scene, { maxTraps: 16 });
     this.trophyGallery = new BossTrophyGallery(this.gfx.scene);
     this.reliquaryGallery = new ReliquaryGalleryView(this.gfx.scene);
     this.pool = cfg.pool;
@@ -1183,11 +1248,11 @@ export class Game {
         } else this.domainShift.endDomain(this.domAudio());
       },
       onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
-      onMoonsword: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.moonswordView.active; const prevPhase = this.mswPhase; this.mswPhase = mobId > 0 ? phase : 1; this.moonswordView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.mswAtk = this.onDomainBossAttack('void_rift', this.mswAtk, mobId, atkState, x, y, z, yaw, 0xdd55cc); this.onDomainBossSync('b_eclipse', was, mobId, prevPhase, phase, x, y, z, 0xdd55cc, 0xffd27a); },
-      onTempest: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.tempestView.active; const prevPhase = this.tmpPhase; this.tmpPhase = mobId > 0 ? phase : 1; this.tempestView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.tmpAtk = this.onDomainBossAttack('lance_grid', this.tmpAtk, mobId, atkState, x, y, z, yaw, 0x55e8ff); this.onDomainBossSync('b_tempest', was, mobId, prevPhase, phase, x, y, z, 0x55e8ff, 0xfff0a0); },
-      onSolar: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.solarView.active; const prevPhase = this.solPhase; this.solPhase = mobId > 0 ? phase : 1; this.solarView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.solAtk = this.onDomainBossAttack('judgement_pillar', this.solAtk, mobId, atkState, x, y, z, yaw, 0xffbf33); this.onDomainBossSync('b_ignis', was, mobId, prevPhase, phase, x, y, z, 0xffbf33, 0xff5a22); },
-      onFrost: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.frostView.active; const prevPhase = this.frsPhase; this.frsPhase = mobId > 0 ? phase : 1; this.frostView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.frsAtk = this.onDomainBossAttack('lance_grid', this.frsAtk, mobId, atkState, x, y, z, yaw, 0x66e8ff); this.onDomainBossSync('b_glacies', was, mobId, prevPhase, phase, x, y, z, 0x66e8ff, 0xc8f4ff); },
-      onVoid: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.voidView.active; const prevPhase = this.vdbPhase; this.vdbPhase = mobId > 0 ? phase : 1; this.voidView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.vdbAtk = this.onDomainBossAttack('void_rift', this.vdbAtk, mobId, atkState, x, y, z, yaw, 0xa64dff); this.onDomainBossSync('b_void', was, mobId, prevPhase, phase, x, y, z, 0xa64dff, 0xff62d8); },
+      onMoonsword: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.moonswordView.active; const prevPhase = this.mswPhase; this.mswPhase = mobId > 0 ? phase : 1; this.moonswordView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.mswAtk = this.onDomainBossAttack('void_rift', this.mswAtk, mobId, atkState, x, y, z, yaw, 0xdd55cc, 'b_eclipse'); this.onDomainBossSync('b_eclipse', was, mobId, prevPhase, phase, x, y, z, 0xdd55cc, 0xffd27a); },
+      onTempest: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.tempestView.active; const prevPhase = this.tmpPhase; this.tmpPhase = mobId > 0 ? phase : 1; this.tempestView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.tmpAtk = this.onDomainBossAttack('lance_grid', this.tmpAtk, mobId, atkState, x, y, z, yaw, 0x55e8ff, 'b_tempest'); this.onDomainBossSync('b_tempest', was, mobId, prevPhase, phase, x, y, z, 0x55e8ff, 0xfff0a0); },
+      onSolar: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.solarView.active; const prevPhase = this.solPhase; this.solPhase = mobId > 0 ? phase : 1; this.solarView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.solAtk = this.onDomainBossAttack('judgement_pillar', this.solAtk, mobId, atkState, x, y, z, yaw, 0xffbf33, 'b_ignis'); this.onDomainBossSync('b_ignis', was, mobId, prevPhase, phase, x, y, z, 0xffbf33, 0xff5a22); },
+      onFrost: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.frostView.active; const prevPhase = this.frsPhase; this.frsPhase = mobId > 0 ? phase : 1; this.frostView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.frsAtk = this.onDomainBossAttack('lance_grid', this.frsAtk, mobId, atkState, x, y, z, yaw, 0x66e8ff, 'b_glacies'); this.onDomainBossSync('b_glacies', was, mobId, prevPhase, phase, x, y, z, 0x66e8ff, 0xc8f4ff); },
+      onVoid: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { const was = this.voidView.active; const prevPhase = this.vdbPhase; this.vdbPhase = mobId > 0 ? phase : 1; this.voidView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); this.vdbAtk = this.onDomainBossAttack('void_rift', this.vdbAtk, mobId, atkState, x, y, z, yaw, 0xa64dff, 'b_void'); this.onDomainBossSync('b_void', was, mobId, prevPhase, phase, x, y, z, 0xa64dff, 0xff62d8); },
       onUlt: (kind, x, y, z, dx, dz, color, slot) => {
         const k = Math.max(0, Math.min(3, kind)) as UltKind;
         const isLocal = slot === undefined ? true : slot === this.slot;
@@ -1200,6 +1265,8 @@ export class Game {
         this.spawnSpellCircle(ultCircle, x, isLocal ? this.player.y : y, z, 3.3, 4.0, ultYaw, 1.0);
         const ultEcho = this.resolveCastElementEchoKind(castEl);
         this.triggerEchoResonance(ultEcho, x, isLocal ? this.player.y : y, z, ultYaw, 1.35, 3.0, color > 0 ? color : undefined, false, 0.75);
+        const ultCrater = this.resolveCastElementCraterKind(castEl);
+        this.triggerImpactCrater(ultCrater, x, isLocal ? this.player.y : y, z, 3.1, ultYaw, 3.6, color > 0 ? color : undefined, false, 0.45);
         const ultInf = this.resolveCastElementInfusionKind(castEl);
         if (isLocal) this.grantWeaponInfusionBuff(ultInf, 14.0);
         this.triggerWorldWeaponInfusionBurst(ultInf, x + dx * 1.35, y + 0.65, z + dz * 1.35, ultYaw, 1.55, 0.14, 1.05, 1.0, color > 0 ? color : undefined);
@@ -1234,6 +1301,18 @@ export class Game {
         const heavyYaw = dx * dx + dz * dz > 1e-4 ? Math.atan2(dx, dz) : this.player.yaw + Math.PI;
         this.grantWeaponInfusionBuff(heavyInf, 8.0);
         this.triggerWorldWeaponInfusionBurst(heavyInf, fx, Math.max(fy - 0.35, y), fz, heavyYaw, 1.32, 0.12, 0.85, 0.95, color > 0 ? color : undefined);
+        this.triggerImpactCrater(
+          this.resolveInfusionCraterKind(heavyInf),
+          fx,
+          fy,
+          fz,
+          clamp(fRad * 1.12, 1.65, 2.8),
+          heavyYaw,
+          2.8,
+          color > 0 ? color : undefined,
+          false,
+          0.45,
+        );
       },
       onActiveSkill: (skillKey, x, y, z, dx, dy, dz, color) => {
         this.artView.spawnSkill(skillKey, x, y, z, dx, dy, dz, color);
@@ -1247,7 +1326,10 @@ export class Game {
         } else if (skillKey === 'gale_vault') {
           this.triggerMobilityVfx('wing_launch_burst', x, nearPlayer ? this.player.y : floorNear(this.world, x, z, y), z, skillYaw, 1.85, skillCol);
         } else if (skillKey === 'sky_breaker') {
-          this.triggerMobilityVfx('dive_slam_crater', x, floorNear(this.world, x, z, y), z, skillYaw, 2.35, skillCol);
+          const gy = floorNear(this.world, x, z, y);
+          this.triggerMobilityVfx('dive_slam_crater', x, gy, z, skillYaw, 2.35, skillCol);
+          const sbEl = this.castElementOfKey(skillKey, elementOfSkill(skillKey));
+          this.triggerImpactCrater(this.resolveCastElementCraterKind(sbEl), x, gy, z, 2.45, skillYaw, 3.1, skillCol, true, 0.4);
         } else if (
           skillKey === 'shadow_step' || skillKey === 'shadow_swap' || skillKey === 'lunar_rift'
           || /(blink|warp)/i.test(skillKey)
@@ -1291,6 +1373,7 @@ export class Game {
         const rxEl = this.resolveReactionCastElement(kind);
         const rxYaw = Math.atan2(p.x - x, p.z - z);
         this.triggerEchoResonance(this.resolveCastElementEchoKind(rxEl), x, y, z, rxYaw, 1.12, 2.4, color > 0 ? color : undefined, false, 0.9);
+        this.triggerImpactCrater(this.resolveCastElementCraterKind(rxEl), x, y, z, 2.35, rxYaw, 2.9, color > 0 ? color : undefined, false, 0.45);
         const rxInf = this.resolveCastElementInfusionKind(rxEl);
         this.grantWeaponInfusionBuff(rxInf, 10.0);
         this.triggerWorldWeaponInfusionBurst(rxInf, x, y + 0.35, z, rxYaw, 1.35, 0.13, 0.95, 1.0, color > 0 ? color : undefined);
@@ -1300,7 +1383,9 @@ export class Game {
         this.combatJuice.triggerCamPunch(0.28, dx * 0.25, -0.2, 2.2);
         if (style === 'blade_plunge') {
           const plungeYaw = dx * dx + dz * dz > 1e-4 ? Math.atan2(dx, dz) : this.player.yaw + Math.PI;
-          this.triggerMobilityVfx('dive_slam_crater', x, floorNear(this.world, x, z, y), z, plungeYaw, 1.95, color > 0 ? color : undefined);
+          const gy = floorNear(this.world, x, z, y);
+          this.triggerMobilityVfx('dive_slam_crater', x, gy, z, plungeYaw, 1.95, color > 0 ? color : undefined);
+          this.triggerImpactCrater(this.resolvePlayerCraterKind('molten_caldera_slam'), x, gy, z, 2.05, plungeYaw, 2.8, color > 0 ? color : undefined, true, 0.35);
         }
       },
       onConcerto: (charge) => { this.concerto = charge; },
@@ -1331,7 +1416,10 @@ export class Game {
         this.combatJuice.triggerHitStop(44);
         this.combatJuice.triggerCamPunch(0.55, 0, -0.8, -3.2);
         this.spawnGroundSlamVfx(x, y, z, Math.max(3.2, r || 4.5), color || 0xffd27a);
-        this.triggerMobilityVfx('dive_slam_crater', x, floorNear(this.world, x, z, y), z, this.player.yaw + Math.PI, clamp((r || 4.5) * 0.55, 1.9, 3.6), color > 0 ? color : undefined);
+        const gy = floorNear(this.world, x, z, y);
+        const diveYaw = this.player.yaw + Math.PI;
+        this.triggerMobilityVfx('dive_slam_crater', x, gy, z, diveYaw, clamp((r || 4.5) * 0.55, 1.9, 3.6), color > 0 ? color : undefined);
+        this.triggerImpactCrater(this.resolvePlayerCraterKind('molten_caldera_slam'), x, gy, z, clamp((r || 4.5) * 0.58, 2.0, 3.8), diveYaw, 3.4, color > 0 ? color : undefined, true, 0.35);
       },
       onTrial: (state, tierIdx, wave, totalWaves, x, y, z, radius, modMask, colorHex) => {
         const wasActive = this.trialActive;
@@ -1545,11 +1633,13 @@ export class Game {
           this.lastHitAt = this.time;
         } else if (ev[1] === BURST.slamRing) {
           this.spawnGroundSlamVfx(ev[2], ev[3], ev[4], ev[5], ev[6]);
+          const slamCol = this.resolveSlamColor(ev[6]);
           this.bossHazardView.spawn('seismic_slam', ev[2], ev[3], ev[4], {
             radius: clamp(ev[5] || 3.5, 1.5, 10),
             duration: 1.8,
-            color: this.resolveSlamColor(ev[6]),
+            color: slamCol,
           });
+          this.triggerImpactCrater(this.resolveSlamCraterKind(), ev[2], ev[3], ev[4], clamp((ev[5] || 3.5) * 0.68, 1.8, 4.2), 0, 3.0, slamCol, false, 0.35);
         } else if (ev[1] === BURST.eruption) {
           this.spawnGroundSlamVfx(ev[2], ev[3], ev[4], 5.2, ev[6] || 0xff7a22);
           this.bossHazardView.spawn('seismic_slam', ev[2], ev[3], ev[4], {
@@ -1557,6 +1647,7 @@ export class Game {
             duration: 2.0,
             color: ev[6] || 0xff7a22,
           });
+          this.triggerImpactCrater('molten_caldera_slam', ev[2], ev[3], ev[4], 3.2, 0, 3.4, ev[6] || 0xff7a22, false, 0.35);
         }
       }
       if (domainEnded && this.batchHasLevelUp) hasVictory = true;
@@ -1711,7 +1802,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.guardianStatues.clear(); this.resetGuardianStatueSync(m.pos[0], m.pos[1], m.pos[2]); this.awakeningOrbs.clear(); this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.pos[0], m.pos[1], m.pos[2]); this.townMarket.clear(); this.resetTownMarketSync(); this.biomeRuins.clear(); this.resetBiomeRuinSync(m.pos[0], m.pos[1], m.pos[2]); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.guardianStatues.clear(); this.resetGuardianStatueSync(m.pos[0], m.pos[1], m.pos[2]); this.awakeningOrbs.clear(); this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.pos[0], m.pos[1], m.pos[2]); this.townMarket.clear(); this.resetTownMarketSync(); this.biomeRuins.clear(); this.resetBiomeRuinSync(m.pos[0], m.pos[1], m.pos[2]); this.dungeonTraps.clear(); this.resetDungeonTrapSync(m.pos[0], m.pos[1], m.pos[2]); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -1723,7 +1814,7 @@ export class Game {
     const wasReady = this.everReady;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.resetRitualBannerSync(m.x, m.y, m.z); this.guardianStatues.clear(); this.resetGuardianStatueSync(m.x, m.y, m.z); this.awakeningOrbs.clear(); this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.x, m.y, m.z); this.townMarket.clear(); this.resetTownMarketSync(); this.biomeRuins.clear(); this.resetBiomeRuinSync(m.x, m.y, m.z); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.resetRitualBannerSync(m.x, m.y, m.z); this.guardianStatues.clear(); this.resetGuardianStatueSync(m.x, m.y, m.z); this.awakeningOrbs.clear(); this.awakeningOrbs.clearHeroPosition(); this.resetAwakeningOrbSync(m.x, m.y, m.z); this.townMarket.clear(); this.resetTownMarketSync(); this.biomeRuins.clear(); this.resetBiomeRuinSync(m.x, m.y, m.z); this.dungeonTraps.clear(); this.resetDungeonTrapSync(m.x, m.y, m.z); this.weaponInfusions.clear(); this.handWeaponInfusion.clear(); this.resetWeaponInfusions(); this.echoResonance.clear(); this.resetEchoResonanceState(); this.impactCraters.clear(); this.resetImpactCraterState(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); this.reliquaryGallery.clear(); this.reliquaryMask = -1; if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; }
@@ -1849,6 +1940,7 @@ export class Game {
     this.weaponInfusions.dispose();
     this.handWeaponInfusion.dispose();
     this.echoResonance.dispose();
+    this.impactCraters.dispose();
     this.statusAuras.dispose();
     this.fpOffhand.dispose();
     this.weatherView.dispose();
@@ -1859,7 +1951,7 @@ export class Game {
     this.trialView.dispose();
     this.stationView.dispose();
     this.altarView.dispose();
-    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose(); this.shrineMonuments.dispose(); this.ritualBanners.dispose(); this.guardianStatues.dispose(); this.awakeningOrbs.dispose(); this.townMarket.dispose(); this.biomeRuins.dispose();
+    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose(); this.shrineMonuments.dispose(); this.ritualBanners.dispose(); this.guardianStatues.dispose(); this.awakeningOrbs.dispose(); this.townMarket.dispose(); this.biomeRuins.dispose(); this.dungeonTraps.dispose();
     this.trophyGallery.dispose();
     this.reliquaryGallery.dispose();
     this.deathFx.dispose();
@@ -2304,7 +2396,9 @@ export class Game {
         const scKind = this.resolveBossSpellCircle(bossKey);
         if (scKind) this.spawnSpellCircle(scKind, x, gy, z, 4.4, 4.6, 0, 1.0, true);
         const bossEcho = this.resolveBossEchoResonanceKind(bossKey);
-        this.triggerEchoResonance(bossEcho, x, gy, z, Math.atan2(this.player.x - x, this.player.z - z), 1.6, 3.2, colorHex, true, 0.75);
+        const bossYaw = Math.atan2(this.player.x - x, this.player.z - z);
+        this.triggerEchoResonance(bossEcho, x, gy, z, bossYaw, 1.6, 3.2, colorHex, true, 0.75);
+        this.triggerImpactCrater(this.resolveBossCraterKind(bossKey), x, gy, z, 3.5, bossYaw, 3.8, colorHex, true, 0.35);
       }
     } else if (wasActive) {
       const lastPos = this.domainBossPos.get(bossKey);
@@ -2321,6 +2415,18 @@ export class Game {
           colorHex,
           accentHex,
         });
+        this.triggerImpactCrater(
+          this.resolveBossCraterKind(bossKey),
+          sx,
+          gy,
+          sz,
+          4.0,
+          Math.atan2(this.player.x - sx, this.player.z - sz),
+          4.4,
+          colorHex,
+          true,
+          0.25,
+        );
         if (VOID_BOSS_KEYS.has(bossKey) || this.isVoidWeapon(this.inv.held()?.k ?? '')) {
           this.triggerCombatFinisher('void_execute', sx, gy + 1.4, sz, undefined, 2.6, colorHex);
         }
@@ -2427,6 +2533,18 @@ export class Game {
       colorHex: col,
       accentHex: acc,
     });
+    this.triggerImpactCrater(
+      this.resolveBossCraterKind(def?.key),
+      x,
+      gy,
+      z,
+      3.85,
+      Math.atan2(this.player.x - x, this.player.z - z),
+      4.4,
+      col,
+      true,
+      0.25,
+    );
     if ((def && VOID_BOSS_KEYS.has(def.key)) || this.isVoidWeapon(this.inv.held()?.k ?? '')) {
       this.triggerCombatFinisher('void_execute', x, gy + 1.4, z, undefined, 2.6, col);
     }
@@ -2461,7 +2579,9 @@ export class Game {
     const scKind = this.resolveBossSpellCircle(bossDef?.key);
     if (scKind) this.spawnSpellCircle(scKind, x, gy, z, 4.4, 4.6, 0, 1.0, true);
     const phaseEcho = this.resolveBossEchoResonanceKind(bossDef?.key);
-    this.triggerEchoResonance(phaseEcho, x, gy, z, Math.atan2(this.player.x - x, this.player.z - z), 1.55, 3.2, col, true, 0.75);
+    const phaseYaw = Math.atan2(this.player.x - x, this.player.z - z);
+    this.triggerEchoResonance(phaseEcho, x, gy, z, phaseYaw, 1.55, 3.2, col, true, 0.75);
+    this.triggerImpactCrater(this.resolveBossCraterKind(bossDef?.key), x, gy, z, 3.4, phaseYaw, 3.8, col, true, 0.35);
     this.triggerCombatFinisher('riposte_break', x, gy, z, undefined, 2.2, col);
     this.recordTelemetryEvent('stagger');
     this.player.shake(0.32);
@@ -2482,6 +2602,7 @@ export class Game {
     z: number,
     yaw: number,
     color: number,
+    bossKey?: string,
   ): number {
     if (mobId <= 0) return 0;
     if (atkState >= 2 && atkState <= 5 && atkState !== prevAtk) {
@@ -2491,6 +2612,7 @@ export class Game {
       const hz = dist < 24 ? p.z : z + Math.cos(yaw) * 4;
       const hy = floorNear(this.world, hx, hz, dist < 24 ? p.y : y);
       this.bossHazardView.spawn(kind, hx, hy, hz, { radius: 2.6, yaw, duration: 2.1, color });
+      this.triggerImpactCrater(this.resolveBossCraterKind(bossKey), hx, hy, hz, 2.55, yaw, 3.0, color, true, 0.55);
     }
     return atkState;
   }
@@ -2519,11 +2641,13 @@ export class Game {
       const gy = floorNear(w, lx, lz, p.y);
       const rad = clamp(b.ay > 0.05 ? b.ay * 16 : Math.max(3.5, boss.hw * 3.5), 1.8, 10);
       this.bossHazardView.spawn('seismic_slam', lx, gy, lz, { radius: rad, duration: 2.0, color: col });
+      this.triggerImpactCrater(this.resolveBossCraterKind(key), lx, gy, lz, clamp(rad * 0.72, 2.0, 4.2), boss.yaw, 3.2, col, true, 0.65);
       this.lastBossHazardAt = this.time;
     } else if (b.kind === 'vortex') {
       const gy = floorNear(w, boss.x, boss.z, p.y);
       const rad = clamp(Math.max(4.0, b.ay * 14), 2.5, 10);
       this.bossHazardView.spawn('seismic_slam', boss.x, gy, boss.z, { radius: rad, duration: 2.3, color: col });
+      this.triggerImpactCrater(this.resolveBossCraterKind(key), boss.x, gy, boss.z, clamp(rad * 0.65, 2.2, 4.2), boss.yaw, 3.4, col, true, 0.65);
       this.lastBossHazardAt = this.time;
     } else if (b.kind === 'judgementPillars' || b.kind === 'solarOrbital') {
       const gy = floorNear(w, p.x, p.z, p.y);
@@ -2704,8 +2828,11 @@ export class Game {
     if (p.slammed > 0 && p.wing) {
       p.shake(0.36);
       const rad = 2.6 + p.wing.tier * 0.35;
-      this.spawnGroundSlamVfx(p.x, p.y, p.z, rad, p.wing.color);
-      this.triggerMobilityVfx('dive_slam_crater', p.x, p.y, p.z, p.yaw + Math.PI, clamp(rad * 0.72, 1.85, 3.2), p.wing.color);
+      const slamYaw = p.yaw + Math.PI;
+      const gy = floorNear(this.world, p.x, p.z, p.y);
+      this.spawnGroundSlamVfx(p.x, gy, p.z, rad, p.wing.color);
+      this.triggerMobilityVfx('dive_slam_crater', p.x, gy, p.z, slamYaw, clamp(rad * 0.72, 1.85, 3.2), p.wing.color);
+      this.triggerImpactCrater(this.resolvePlayerCraterKind('molten_caldera_slam'), p.x, gy, p.z, clamp(rad * 0.74, 1.85, 3.4), slamYaw, 3.1, p.wing.color, true, 0.35);
       for (let i = 0; i < 28; i++) {
         const ang = (i / 28) * Math.PI * 2;
         this.particles.spawn(p.x + Math.cos(ang) * 0.6, p.y + 0.22, p.z + Math.sin(ang) * 0.6,
@@ -2955,6 +3082,7 @@ export class Game {
       this.mobilityVfx.update(vdt);
       this.spellCircles.update(vdt, this.time);
       this.echoResonance.update(vdt, this.time);
+      this.impactCraters.update(vdt, this.time);
       this.updateWorldWeaponInfusions(vdt, p.x, p.y, p.z);
       this.syncBossHazards(activeBoss);
       this.bossHazardView.update(vdt, this.time);
@@ -3068,6 +3196,7 @@ export class Game {
       this.updateAwakeningOrbs(vdt, p.x, p.y, p.z);
       this.updateTownMarket(vdt, p.x, p.y, p.z);
       this.updateBiomeRuins(vdt, p.x, p.y, p.z);
+      this.updateDungeonTraps(vdt, p.x, p.y, p.z);
       if (this.dim === 0) this.reliquaryGallery.update(vdt, this.time, p.x, p.y, p.z);
     }
     const domainCine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, activeFov);
@@ -6584,6 +6713,87 @@ export class Game {
     this.echoResonance.spawnEcho(kind, x, gy, z, opts);
   }
 
+  // ---- ImpactCraterVfxView (Sculpted 3D Elemental Impact Craters & Ground-Shatter VFX) ------------
+
+  private resetImpactCraterState(): void {
+    this.lastImpactCraterAt.molten_caldera_slam = -1e9;
+    this.lastImpactCraterAt.glacial_shatter_burst = -1e9;
+    this.lastImpactCraterAt.tempest_thunder_crater = -1e9;
+    this.lastImpactCraterAt.nightlord_void_fissure = -1e9;
+  }
+
+  private resolveCastElementCraterKind(castEl: CastAuraElement): ImpactCraterKind {
+    if (castEl === 'frost') return 'glacial_shatter_burst';
+    if (castEl === 'lightning') return 'tempest_thunder_crater';
+    if (castEl === 'void') return 'nightlord_void_fissure';
+    return 'molten_caldera_slam';
+  }
+
+  private resolveInfusionCraterKind(inf: WeaponInfusionKind): ImpactCraterKind {
+    if (inf === 'frost_rime') return 'glacial_shatter_burst';
+    if (inf === 'storm_arc') return 'tempest_thunder_crater';
+    if (inf === 'void_eclipse') return 'nightlord_void_fissure';
+    return 'molten_caldera_slam';
+  }
+
+  private resolveBossCraterKind(bossKey?: string): ImpactCraterKind {
+    switch (bossKey) {
+      case 'b_glacies': case 'b_warden': case 'b_sporemother':
+        return 'glacial_shatter_burst';
+      case 'b_tempest': case 'b_regent': case 'b_seraph': case 'b_harrier': case 'b_luminarch':
+        return 'tempest_thunder_crater';
+      case 'b_void': case 'b_eclipse': case 'b_abyssal': case 'b_hart':
+        return 'nightlord_void_fissure';
+      default:
+        return 'molten_caldera_slam';
+    }
+  }
+
+  private resolvePlayerCraterKind(fallback: ImpactCraterKind): ImpactCraterKind {
+    const heldKey = this.inv.held()?.k ?? '';
+    const wInf = this.resolveWeaponInfusionKind(heldKey);
+    if (wInf) return this.resolveInfusionCraterKind(wInf);
+    if (this.activeSkill) {
+      const sInf = this.resolveSkillInfusionKind(this.activeSkill);
+      if (sInf) return this.resolveInfusionCraterKind(sInf);
+    }
+    return fallback;
+  }
+
+  private resolveSlamCraterKind(): ImpactCraterKind {
+    if (this.voidView.active || this.moonswordView.active) return 'nightlord_void_fissure';
+    if (this.frostView.active) return 'glacial_shatter_burst';
+    if (this.tempestView.active) return 'tempest_thunder_crater';
+    if (this.solarView.active) return 'molten_caldera_slam';
+    const boss = this.ents.boss();
+    if (boss) return this.resolveBossCraterKind(boss.def.key);
+    return this.resolvePlayerCraterKind('molten_caldera_slam');
+  }
+
+  private triggerImpactCrater(
+    kind: ImpactCraterKind,
+    x: number,
+    y: number,
+    z: number,
+    radius = 2.2,
+    yaw = 0,
+    duration = 3.2,
+    colorHex?: number,
+    grounded = false,
+    cooldown = 0.45,
+  ): void {
+    if (!this.ready) return;
+    if (this.time - this.lastImpactCraterAt[kind] < cooldown) return;
+    this.lastImpactCraterAt[kind] = this.time;
+    const gy = grounded ? y : floorNear(this.world, x, z, y);
+    const opts = this.impactCraterOpts;
+    opts.radius = clamp(radius, 0.8, 5.2);
+    opts.yaw = Number.isFinite(yaw) ? yaw : 0;
+    opts.duration = clamp(duration, 1.2, 6.0);
+    opts.colorHex = colorHex !== undefined && colorHex > 0 ? colorHex : undefined;
+    this.impactCraters.spawnCrater(kind, x, gy, z, opts);
+  }
+
   // ---- WeaponInfusionVfxView (First-Person Blade Aura & World Combat / Forge / Shrine Bursts) -----
 
   private resetWeaponInfusions(): void {
@@ -7500,6 +7710,494 @@ export class Game {
     if (pickB >= 0) {
       const wx = candX[pickB], wz = candZ[pickB];
       this.pushBiomeRuinEntry(7, wx, candY[pickB], wz, Math.atan2(cx - wx, cz - wz), 1.0);
+    }
+  }
+
+  private isNearBiomeRuin(wx: number, wz: number, minDistSq: number): boolean {
+    const list = this.biomeRuinEntries;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const dx = wx + 0.5 - e.x;
+      const dz = wz + 0.5 - e.z;
+      if (dx * dx + dz * dz < minDistSq) return true;
+    }
+    return false;
+  }
+
+  private findBiomeRuinByKind(kind: BiomeRuinKind): BiomeRuinEntry | null {
+    const list = this.biomeRuinEntries;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].kind === kind) return list[i];
+    }
+    return null;
+  }
+
+  // ---- DungeonTrapsView (Ancient Vault, Crucible & Ruin Guardian Trap Mechanisms) -----------------
+
+  private resetDungeonTrapSync(ax: number, ay: number, az: number): void {
+    this.dungeonTrapEntries.length = 0;
+    this.dungeonTrapSyncT = 0;
+    this.dungeonTrapLastX = NaN;
+    this.dungeonTrapLastZ = NaN;
+    this.dungeonTrapLastDim = -1;
+    this.dungeonTrapLastAnchorSig = -1;
+    this.dungeonTrapArrivalX = ax;
+    this.dungeonTrapArrivalY = ay;
+    this.dungeonTrapArrivalZ = az;
+  }
+
+  private sampleDungeonTrapColumn(wx: number, wz: number): number {
+    const sy = this.sampleShrineMonumentColumn(wx, wz);
+    if (sy < 0 || this.hasAdjacentDoor(wx, sy, wz)) return -1;
+    if (this.sampleShrineMonumentFootprint(wx, sy, wz, 1) < 0) return -1;
+    return sy;
+  }
+
+  private pushDungeonTrapEntry(
+    slotIdx: number,
+    wx: number,
+    sy: number,
+    wz: number,
+    yaw: number,
+    scale = 1.0,
+  ): void {
+    const slot = this.dungeonTrapEntryPool[slotIdx];
+    slot.x = wx + 0.5;
+    slot.y = sy + 1;
+    slot.z = wz + 0.5;
+    slot.yaw = yaw;
+    slot.scale = scale;
+    slot.armed = 0;
+    this.dungeonTrapEntries.push(slot);
+  }
+
+  /**
+   * Zero-allocation deterministic Dungeon Trap placement & live proximity-reactive update.
+   * Overworld (`dim === 0`): 4 distinct trap kinds flanking Crucible / Biome Ruins / Void Rift
+   * approaches strictly outside Sanctuary town plaza (`>= 22m` from `worldSpawn`).
+   * The Hollow (`dim === 1`): `ember_brazier_jet` & `swinging_pendulum_arch` on cavern floors.
+   * Sky Islands (`dim === 2`): `frost_spike_portcullis` & `eclipse_prism_turret` outside arrival pad (`sy >= 24`).
+   */
+  private updateDungeonTraps(vdt: number, px: number, py: number, pz: number): void {
+    this.dungeonTrapSyncT -= vdt;
+    const dx = px - this.dungeonTrapLastX;
+    const dz = pz - this.dungeonTrapLastZ;
+    const moved = !Number.isFinite(dx) || !Number.isFinite(dz) || dx * dx + dz * dz >= DUNGEON_TRAP_MOVE_SQ;
+    const dimChanged = this.dungeonTrapLastDim !== this.dim;
+    const anchorSig =
+      (this.wayfarerEntries.length & 15) |
+      ((this.portalGatewayEntries.length & 15) << 4) |
+      ((this.shrineMonumentEntries.length & 15) << 8) |
+      ((this.guardianStatueEntries.length & 15) << 12) |
+      ((this.townMarketEntries.length & 15) << 16) |
+      ((this.biomeRuinEntries.length & 15) << 20);
+    const anchorsChanged = anchorSig !== this.dungeonTrapLastAnchorSig;
+
+    if (!dimChanged && !moved && !anchorsChanged && this.dungeonTrapSyncT > 0) {
+      this.dungeonTraps.update(vdt, this.time, px, py, pz);
+      return;
+    }
+
+    this.dungeonTrapSyncT = DUNGEON_TRAP_SYNC_INTERVAL;
+    this.dungeonTrapLastX = px;
+    this.dungeonTrapLastZ = pz;
+    this.dungeonTrapLastDim = this.dim;
+    this.dungeonTrapLastAnchorSig = anchorSig;
+
+    this.dungeonTrapEntries.length = 0;
+    if (this.dim === 0) {
+      this.rebuildOverworldDungeonTraps();
+    } else if (this.dim === 1) {
+      this.rebuildHollowDungeonTraps();
+    } else if (this.dim === 2) {
+      this.rebuildSkyDungeonTraps(px, pz);
+    }
+    this.dungeonTraps.syncTraps(this.dungeonTrapEntries, vdt, this.time, px, py, pz);
+  }
+
+  private rebuildOverworldDungeonTraps(): void {
+    const w = this.world;
+    const sx = Math.floor(this.worldSpawn[0]);
+    const sz = Math.floor(this.worldSpawn[1]);
+    const spawnTop = w.topY(sx, sz);
+    const spawnY = spawnTop > 2 ? spawnTop : Math.floor(this.player.y);
+
+    const candX = this.dtCandX;
+    const candY = this.dtCandY;
+    const candZ = this.dtCandZ;
+    const candSurf = this.dtCandSurf;
+    const candSlope = this.dtCandSlope;
+    const candFlat2 = this.dtCandFlat2;
+    let nCand = 0;
+
+    // Strictly outside Sanctuary town plaza (>= 22m from worldSpawn), cleanly clear of all other landmarks
+    for (let dz = -56; dz <= 56 && nCand < DUNGEON_TRAP_MAX_CANDIDATES; dz += 3) {
+      for (let dx = -56; dx <= 56 && nCand < DUNGEON_TRAP_MAX_CANDIDATES; dx += 3) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 22 * 22 || d2 > 58 * 58) continue;
+        const wx = sx + dx;
+        const wz = sz + dz;
+        if (this.isNearWayfarerStructure(wx, wz, 7 * 7)) continue;
+        if (this.isNearPortalGateway(wx, wz, 6.5 * 6.5)) continue;
+        if (this.isNearShrineMonument(wx, wz, 7 * 7)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 5 * 5)) continue;
+        if (this.isNearRitualBanner(wx, wz, 4 * 4)) continue;
+        if (this.isNearTownMarket(wx, wz, 8 * 8)) continue;
+        if (this.isNearReliquary(wx, wz, 7 * 7)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 7 * 7)) continue;
+
+        const sy = this.sampleDungeonTrapColumn(wx, wz);
+        if (sy < 0) continue;
+        const slope = this.sampleShrineMonumentFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candSlope[nCand] = slope;
+        candFlat2[nCand] = this.sampleShrineMonumentFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    const minSepSq = 14 * 14;
+    let pick0 = -1;
+    let pick1 = -1;
+    let pick2 = -1;
+    let pick3 = -1;
+
+    // 1. Swinging Pendulum Arch flanking the Crucible / Sunstone Ruin approach
+    const crucibleAnchor =
+      this.findPortalGatewayByKind('crucible_trial_gate') ??
+      this.findBiomeRuinByKind('sunstone_aqueduct_arch');
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = 0;
+      if (crucibleAnchor) {
+        const adist = Math.hypot(wx + 0.5 - crucibleAnchor.x, wz + 0.5 - crucibleAnchor.z);
+        score += 36 - Math.abs(adist - 9.5) * 2.2;
+      } else {
+        score += (dx >= 0 && dz >= 0 ? 22 : dx >= 0 || dz >= 0 ? 6 : 0) - Math.abs(dist - 30) * 0.6;
+      }
+      if (surf === B.stone_bricks || surf === B.stone || surf === B.sandstone || surf === B.grass) score += 10;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 14;
+      score -= Math.abs(sy - spawnY) * 0.65;
+      score += hash01(wx, sy, wz, this.seed ^ 5107) * 1.5;
+      if (score > bestScore) { bestScore = score; pick0 = i; }
+    }
+    if (pick0 >= 0) {
+      const wx = candX[pick0], wz = candZ[pick0];
+      this.pushDungeonTrapEntry(0, wx, candY[pick0], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+
+    // 2. Ember Brazier Jet flanking the Basalt Forge Ruin / Hollow Caldera approach
+    const emberAnchor =
+      this.findBiomeRuinByKind('basalt_forge_monolith') ??
+      this.findPortalGatewayByKind('hollow_caldera_gate');
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pick0 >= 0) {
+        const sdx = wx - candX[pick0], sdz = wz - candZ[pick0];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = 0;
+      if (emberAnchor) {
+        const adist = Math.hypot(wx + 0.5 - emberAnchor.x, wz + 0.5 - emberAnchor.z);
+        score += 36 - Math.abs(adist - 9.0) * 2.2;
+      } else {
+        score += (dx <= 0 && dz >= 0 ? 22 : dx <= 0 || dz >= 0 ? 6 : 0) - Math.abs(dist - 32) * 0.55;
+      }
+      if (surf === B.stone || surf === B.scoria || surf === B.deepstone || surf === B.gravel) score += 14;
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 12;
+      score -= Math.abs(sy - spawnY) * 0.6;
+      score += hash01(wx, sy, wz, this.seed ^ 5147) * 1.5;
+      if (score > bestScore) { bestScore = score; pick1 = i; }
+    }
+    if (pick1 >= 0) {
+      const wx = candX[pick1], wz = candZ[pick1];
+      this.pushDungeonTrapEntry(1, wx, candY[pick1], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+
+    // 3. Frost Spike Portcullis flanking the Glacial Observatory Ruin / Skyrift approach
+    const frostAnchor =
+      this.findBiomeRuinByKind('glacial_observatory_dome') ??
+      this.findPortalGatewayByKind('skyrift_citadel_gate');
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pick0 >= 0) {
+        const sdx = wx - candX[pick0], sdz = wz - candZ[pick0];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      if (pick1 >= 0) {
+        const sdx = wx - candX[pick1], sdz = wz - candZ[pick1];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = 0;
+      if (frostAnchor) {
+        const adist = Math.hypot(wx + 0.5 - frostAnchor.x, wz + 0.5 - frostAnchor.z);
+        score += 36 - Math.abs(adist - 9.0) * 2.2;
+      } else {
+        score += (dx >= 0 && dz <= 0 ? 22 : dx >= 0 || dz <= 0 ? 6 : 0) - Math.abs(dist - 33) * 0.55;
+      }
+      if (surf === B.snowy_grass || surf === B.snow || surf === B.stone) score += 14;
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 12;
+      score += Math.min(14, Math.max(-4, (sy - spawnY) * 1.2));
+      score += hash01(wx, sy, wz, this.seed ^ 5189) * 1.5;
+      if (score > bestScore) { bestScore = score; pick2 = i; }
+    }
+    if (pick2 >= 0) {
+      const wx = candX[pick2], wz = candZ[pick2];
+      this.pushDungeonTrapEntry(2, wx, candY[pick2], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+
+    // 4. Eclipse Prism Turret flanking the Nightlord Void Rift / Void Spire Ruin approach
+    const voidAnchor =
+      this.findPortalGatewayByKind('nightlord_void_rift') ??
+      this.findBiomeRuinByKind('void_spire_obelisk');
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pick0 >= 0) {
+        const sdx = wx - candX[pick0], sdz = wz - candZ[pick0];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      if (pick1 >= 0) {
+        const sdx = wx - candX[pick1], sdz = wz - candZ[pick1];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      if (pick2 >= 0) {
+        const sdx = wx - candX[pick2], sdz = wz - candZ[pick2];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = 0;
+      if (voidAnchor) {
+        const adist = Math.hypot(wx + 0.5 - voidAnchor.x, wz + 0.5 - voidAnchor.z);
+        score += 36 - Math.abs(adist - 9.5) * 2.2;
+      } else {
+        score += (dx <= 0 && dz <= 0 ? 22 : dx <= 0 || dz <= 0 ? 6 : 0) - Math.abs(dist - 34) * 0.55;
+      }
+      if (surf === B.stone || surf === B.deepstone || surf === B.gloomstone) score += 14;
+      if (candSlope[i] === 0) score += 14;
+      if (candFlat2[i] === 1) score += 12;
+      score += Math.min(12, Math.max(-6, sy - spawnY)) * 1.0;
+      score += hash01(wx, sy, wz, this.seed ^ 5231) * 1.5;
+      if (score > bestScore) { bestScore = score; pick3 = i; }
+    }
+    if (pick3 >= 0) {
+      const wx = candX[pick3], wz = candZ[pick3];
+      this.pushDungeonTrapEntry(3, wx, candY[pick3], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+  }
+
+  private rebuildHollowDungeonTraps(): void {
+    const w = this.world;
+    let ax = Math.floor(this.dungeonTrapArrivalX);
+    let ay = Math.floor(this.dungeonTrapArrivalY);
+    let az = Math.floor(this.dungeonTrapArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 1) {
+        ax = Math.floor(g[2]);
+        ay = Math.floor(g[3]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+
+    const candX = this.dtCandX;
+    const candY = this.dtCandY;
+    const candZ = this.dtCandZ;
+    const candSurf = this.dtCandSurf;
+    let nCand = 0;
+
+    for (let dz = -32; dz <= 32 && nCand < DUNGEON_TRAP_MAX_CANDIDATES; dz += 2) {
+      for (let dx = -32; dx <= 32 && nCand < DUNGEON_TRAP_MAX_CANDIDATES; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 10 * 10 || d2 > 32 * 32) continue;
+        const wx = ax + dx;
+        const wz = az + dz;
+        if (this.isNearPortalGateway(wx, wz, 6.0 * 6.0)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 5.0 * 5.0)) continue;
+        if (this.isNearRitualBanner(wx, wz, 4.0 * 4.0)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 6.5 * 6.5)) continue;
+
+        const sy = this.sampleHollowGuardianStatueColumn(wx, wz, ay);
+        if (sy < 31) continue;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    // 1. Ember Brazier Jet on volcanic Hollow cavern floor
+    let pickA = -1;
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dist = Math.hypot(wx - ax, wz - az);
+      const surf = candSurf[i];
+      let score = 26 - Math.abs(dist - 15) * 1.15 - Math.abs(sy - ay) * 1.8;
+      if (surf === B.scoria || surf === B.deepstone || surf === B.stone) score += 12;
+      score += hash01(wx, sy, wz, this.seed ^ 5279) * 1.5;
+      if (score > bestScore) { bestScore = score; pickA = i; }
+    }
+    if (pickA >= 0) {
+      const wx = candX[pickA], wz = candZ[pickA];
+      this.pushDungeonTrapEntry(4, wx, candY[pickA], wz, Math.atan2(ax - wx, az - wz), 1.0);
+    }
+
+    // 2. Swinging Pendulum Arch spanning opposite Hollow cavern vault approach (>= 10m separation)
+    let pickB = -1;
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pickA >= 0) {
+        const sdx = wx - candX[pickA], sdz = wz - candZ[pickA];
+        if (sdx * sdx + sdz * sdz < 10 * 10) continue;
+      }
+      const dist = Math.hypot(wx - ax, wz - az);
+      const surf = candSurf[i];
+      let score = 26 - Math.abs(dist - 18) * 1.1 - Math.abs(sy - ay) * 1.8;
+      if (pickA >= 0) {
+        const dot = (wx - ax) * (candX[pickA] - ax) + (wz - az) * (candZ[pickA] - az);
+        if (dot < 0) score += 14;
+      }
+      if (surf === B.deepstone || surf === B.gloomstone || surf === B.stone) score += 10;
+      score += hash01(wx, sy, wz, this.seed ^ 5309) * 1.5;
+      if (score > bestScore) { bestScore = score; pickB = i; }
+    }
+    if (pickB >= 0) {
+      const wx = candX[pickB], wz = candZ[pickB];
+      this.pushDungeonTrapEntry(5, wx, candY[pickB], wz, Math.atan2(ax - wx, az - wz), 1.0);
+    }
+  }
+
+  private rebuildSkyDungeonTraps(px: number, pz: number): void {
+    const w = this.world;
+    let ax = Math.floor(this.dungeonTrapArrivalX);
+    let az = Math.floor(this.dungeonTrapArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 2) {
+        ax = Math.floor(g[2]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+    const cx = Math.hypot(px - ax, pz - az) <= 96 ? ax : Math.round(px / 32) * 32;
+    const cz = Math.hypot(px - ax, pz - az) <= 96 ? az : Math.round(pz / 32) * 32;
+    const padExclSq = 13 * 13;
+
+    const candX = this.dtCandX;
+    const candY = this.dtCandY;
+    const candZ = this.dtCandZ;
+    const candSurf = this.dtCandSurf;
+    const candSlope = this.dtCandSlope;
+    const candFlat2 = this.dtCandFlat2;
+    let nCand = 0;
+
+    for (let dz = -36; dz <= 36 && nCand < DUNGEON_TRAP_MAX_CANDIDATES; dz += 2) {
+      for (let dx = -36; dx <= 36 && nCand < DUNGEON_TRAP_MAX_CANDIDATES; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 15 * 15 || d2 > 36 * 36) continue;
+        const wx = cx + dx;
+        const wz = cz + dz;
+        const adx = wx - ax;
+        const adz = wz - az;
+        if (adx * adx + adz * adz < padExclSq || wx * wx + wz * wz < padExclSq) continue;
+        if (this.isNearWayfarerStructure(wx, wz, 7.5 * 7.5)) continue;
+        if (this.isNearPortalGateway(wx, wz, 7.5 * 7.5)) continue;
+        if (this.isNearShrineMonument(wx, wz, 7.5 * 7.5)) continue;
+        if (this.isNearGuardianStatue(wx, wz, 5.5 * 5.5)) continue;
+        if (this.isNearRitualBanner(wx, wz, 4.5 * 4.5)) continue;
+        if (this.isNearBiomeRuin(wx, wz, 7.5 * 7.5)) continue;
+
+        const sy = this.sampleDungeonTrapColumn(wx, wz);
+        if (sy < 24) continue;
+        const slope = this.sampleShrineMonumentFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candSlope[nCand] = slope;
+        candFlat2[nCand] = this.sampleShrineMonumentFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    // 1. Frost Spike Portcullis on prime Sky Island terrace (strictly outside arrival pad & sy >= 24)
+    let pickA = -1;
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dist = Math.hypot(wx - cx, wz - cz);
+      const surf = candSurf[i];
+      let score = 30 - Math.abs(dist - 21) * 1.1;
+      if (surf === B.skyturf || surf === B.snow || surf === B.stone_bricks || surf === B.stone) score += 10;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 14;
+      score += hash01(wx, sy, wz, this.seed ^ 5347) * 1.5;
+      if (score > bestScore) { bestScore = score; pickA = i; }
+    }
+    if (pickA >= 0) {
+      const wx = candX[pickA], wz = candZ[pickA];
+      this.pushDungeonTrapEntry(6, wx, candY[pickA], wz, Math.atan2(cx - wx, cz - wz), 1.0);
+    }
+
+    // 2. Eclipse Prism Turret on opposite flanking Sky Island terrace (sy >= 24, >= 12m separation)
+    let pickB = -1;
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pickA >= 0) {
+        const sdx = wx - candX[pickA], sdz = wz - candZ[pickA];
+        if (sdx * sdx + sdz * sdz < 12 * 12) continue;
+      }
+      const dist = Math.hypot(wx - cx, wz - cz);
+      const surf = candSurf[i];
+      let score = 30 - Math.abs(dist - 23) * 1.05;
+      if (pickA >= 0) {
+        const dot = (wx - cx) * (candX[pickA] - cx) + (wz - cz) * (candZ[pickA] - cz);
+        if (dot < 0) score += 16;
+      }
+      if (surf === B.skyturf || surf === B.stone_bricks || surf === B.stone || surf === B.sandstone) score += 10;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 14;
+      score += hash01(wx, sy, wz, this.seed ^ 5393) * 1.5;
+      if (score > bestScore) { bestScore = score; pickB = i; }
+    }
+    if (pickB >= 0) {
+      const wx = candX[pickB], wz = candZ[pickB];
+      this.pushDungeonTrapEntry(7, wx, candY[pickB], wz, Math.atan2(cx - wx, cz - wz), 1.0);
     }
   }
 
