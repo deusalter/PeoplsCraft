@@ -1049,6 +1049,18 @@ const UI_BOOKS = {
   'ar_fm_n.solar_phalanx_blades': [], 'ar_fm_n.glacial_crystal_swords': [], 'ar_fm_n.tempest_arc_drones': [], 'ar_fm_n.nightlord_eclipse_daggers': [],
   'ar_fm_q.solar_phalanx_blades': [], 'ar_fm_q.glacial_crystal_swords': [], 'ar_fm_q.tempest_arc_drones': [], 'ar_fm_q.nightlord_eclipse_daggers': [],
   'ar_fm_c.solar_phalanx_blades': [], 'ar_fm_c.glacial_crystal_swords': [], 'ar_fm_c.tempest_arc_drones': [], 'ar_fm_c.nightlord_eclipse_daggers': [],
+  hz_tab: [], hz_left_title: [], hz_right_title: [],
+  hz_bf_all: [], hz_bf_lit: [], hz_bf_unlit: [],
+  hz_bc_short: ['{n}'], hz_bc_tally: ['{n}'],
+  hz_bc_active: [], hz_bc_dark: [], hz_bc_sel: [], hz_bc_pick: [], hz_bc_rad: ['{m}'], hz_bc_empty: [],
+  'hz_bc_n.dawn_lighthouse_beacon': [], 'hz_bc_n.frost_aurora_spire': [], 'hz_bc_n.sky_citadel_orrery': [], 'hz_bc_n.eclipse_omen_monolith': [],
+  'hz_bc_z.dawn_lighthouse_beacon': [], 'hz_bc_z.frost_aurora_spire': [], 'hz_bc_z.sky_citadel_orrery': [], 'hz_bc_z.eclipse_omen_monolith': [],
+  'hz_bc_p.dawn_lighthouse_beacon': [], 'hz_bc_p.frost_aurora_spire': [], 'hz_bc_p.sky_citadel_orrery': [], 'hz_bc_p.eclipse_omen_monolith': [],
+  hz_nf_all: [], hz_nf_solar: [], hz_nf_frost: [], hz_nf_storm: [], hz_nf_void: [],
+  hz_nv_tally: ['{n}'], hz_nv_chg: ['{s}'], hz_nv_rad: ['{m}'], hz_nv_empty: [],
+  'hz_nv_n.solar_corona_nova': [], 'hz_nv_n.glacial_absolute_zero': [], 'hz_nv_n.tempest_maelstrom_surge': [], 'hz_nv_n.nightlord_eclipse_domain': [],
+  'hz_nv_p.solar_corona_nova': [], 'hz_nv_p.glacial_absolute_zero': [], 'hz_nv_p.tempest_maelstrom_surge': [], 'hz_nv_p.nightlord_eclipse_domain': [],
+  'hz_nv_c.solar_corona_nova': [], 'hz_nv_c.glacial_absolute_zero': [], 'hz_nv_c.tempest_maelstrom_surge': [], 'hz_nv_c.nightlord_eclipse_domain': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
