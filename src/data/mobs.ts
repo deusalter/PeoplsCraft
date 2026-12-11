@@ -199,55 +199,165 @@ const boss = (key: string, name: string, hp: number, dmg: number, def: number, h
 M.push(
   boss('b_colossus', 'Vanahar', 420, 12, 4, 1.7, 5.8, 150, colossus, [['heartroot', 1, 6, 9], ['mossheart_sprig', 0.33, 1, 1], ['salve', 1, 3, 5], ['iron_bar', 1, 4, 8]], {
     n: 1, move: 'walk', stomp: 0.12, cast: 4.05, title: '', intro: tx('eight.intro:b_colossus'), phases: [
-      { below: 1, speed: 2.8, cd: [1.3, 2.0], attacks: [{ t: 'slam', radius: 6, dmg: 14, windup: 0.85, leap: true }, { t: 'charge', speed: 12, dmg: 12, windup: 0.75, dur: 1.15 }] },
-      { below: 0.5, speed: 3.8, cd: [0.85, 1.35], say: tx('eight.phase:b_colossus.1'), enter: { t: 'slam', radius: 7.5, dmg: 16, windup: 0.65, ring: ['rootspike', 12], waves: 2, leap: true },
-        attacks: [{ t: 'slam', radius: 7, dmg: 16, windup: 0.65, ring: ['rootspike', 12], waves: 2, leap: true }, { t: 'charge', speed: 15, dmg: 14, windup: 0.55, dur: 1.0, dashes: 2 }, { t: 'rain', proj: 'rootspike', n: 9, radius: 7.5, dmg: 12 }, { t: 'ring', proj: 'rootspike', n: 12, dmg: 14, waves: 2 }] },
+      { below: 1, speed: 2.8, cd: [1.3, 2.0], attacks: [
+        { t: 'slam', radius: 6, dmg: 14, windup: 0.92, leap: true },
+        { t: 'charge', speed: 12, dmg: 12, windup: 0.82, dur: 1.15 },
+        { t: 'volley', proj: 'rootspike', n: 5, spread: 0.45, dmg: 11, bursts: 2, gap: 0.34 },
+      ] },
+      { below: 0.5, speed: 3.8, cd: [0.95, 1.45], say: tx('eight.phase:b_colossus.1'), enter: { t: 'slam', radius: 7.5, dmg: 16, windup: 0.72, ring: ['rootspike', 12], waves: 2, leap: true },
+        attacks: [
+          { t: 'slam', radius: 7, dmg: 16, windup: 0.72, ring: ['rootspike', 12], waves: 2, leap: true },
+          { t: 'charge', speed: 15, dmg: 14, windup: 0.62, dur: 1.0, dashes: 2 },
+          { t: 'rain', proj: 'rootspike', n: 9, radius: 7.5, dmg: 12 },
+          { t: 'ring', proj: 'rootspike', n: 12, dmg: 14, waves: 2 },
+        ] },
     ] }),
   boss('b_maw', 'Maruhar', 900, 20, 8, 1.2, 2.2, 320, maw, [['scorched_core', 1, 6, 9], ['maw_fang', 0.33, 1, 1], ['gold_bar', 1, 5, 10], ['salve', 1, 3, 6]], {
     n: 2, move: 'burrow', segments: 12, seg: mawSeg, title: '', intro: tx('eight.intro:b_maw'), phases: [
-      { below: 1, speed: 10, cd: [1.3, 2.0], attacks: [{ t: 'burrow', dmg: 22 }, { t: 'volley', proj: 'sandball', n: 5, spread: 0.6, dmg: 14, bursts: 2, gap: 0.3 }] },
-      { below: 0.45, speed: 13.5, cd: [0.8, 1.3], say: tx('eight.phase:b_maw.1'), enter: { t: 'summon', mob: 'dune_mite', n: 2 },
-        attacks: [{ t: 'burrow', dmg: 26, ring: ['sandball', 14] }, { t: 'volley', proj: 'sandball', n: 7, spread: 0.8, dmg: 16, bursts: 3, gap: 0.24 }, { t: 'ring', proj: 'sandball', n: 14, dmg: 16, waves: 2 }] },
+      { below: 1, speed: 10, cd: [1.3, 2.0], attacks: [
+        { t: 'burrow', dmg: 22 },
+        { t: 'charge', speed: 19, dmg: 18, windup: 0.68, dur: 1.05 },
+        { t: 'volley', proj: 'sandball', n: 5, spread: 0.6, dmg: 14, bursts: 2, gap: 0.3 },
+      ] },
+      { below: 0.45, speed: 13.5, cd: [0.85, 1.35], say: tx('eight.phase:b_maw.1'), enter: { t: 'summon', mob: 'dune_mite', n: 2 },
+        attacks: [
+          { t: 'burrow', dmg: 26, ring: ['sandball', 14] },
+          { t: 'vortex', proj: 'sandball', radius: 13, pull: 10, dur: 2.5, dmg: 16 },
+          { t: 'charge', speed: 22, dmg: 20, windup: 0.56, dur: 0.95, dashes: 2 },
+          { t: 'volley', proj: 'sandball', n: 7, spread: 0.78, dmg: 16, bursts: 3, gap: 0.24 },
+        ] },
     ] }),
   boss('b_warden', 'Kankāl', 1500, 26, 12, 1.3, 5.6, 600, warden, [['warden_sigil', 1, 6, 9], ['wardens_aegis', 0.33, 1, 1], ['lumenite', 1, 4, 8], ['greater_salve', 1, 2, 4]], {
     n: 3, move: 'hover', cast: 3.85, spin: [0.7, 1.1], castSound: 'bell', title: '', intro: tx('eight.intro:b_warden'), phases: [
-      { below: 1, speed: 3.8, cd: [1.15, 1.8], attacks: [{ t: 'volley', proj: 'wardenorb', n: 3, spread: 0.32, dmg: 20, bursts: 2, gap: 0.32 }, { t: 'teleport' }, { t: 'ring', proj: 'wardenorb', n: 12, dmg: 18, waves: 2 }] },
-      { below: 0.6, speed: 4.5, cd: [0.8, 1.3], say: tx('eight.phase:b_warden.1'), attacks: [{ t: 'spiral', proj: 'wardenorb', arms: 3, dur: 2.8, dmg: 18, spin: 1.7, counter: true }, { t: 'volley', proj: 'wardenorb', n: 5, spread: 0.5, dmg: 22, bursts: 3, gap: 0.24 }, { t: 'ring', proj: 'wardenorb', n: 14, dmg: 19, waves: 2 }, { t: 'teleport', ringAfter: ['wardenorb', 10] }] },
-      { below: 0.25, speed: 5.4, cd: [0.5, 0.9], say: tx('eight.phase:b_warden.2'), enter: { t: 'summon', mob: 'gloomshade', n: 2 },
-        attacks: [{ t: 'rain', proj: 'wardenorb', n: 12, radius: 8.5, dmg: 22 }, { t: 'spiral', proj: 'wardenorb', arms: 4, dur: 2.8, dmg: 20, spin: -2.1, counter: true }, { t: 'volley', proj: 'wardenorb', n: 5, spread: 0.55, dmg: 22, bursts: 3, gap: 0.22 }, { t: 'teleport', ringAfter: ['wardenorb', 14] }, { t: 'ring', proj: 'wardenorb', n: 18, dmg: 20, waves: 2 }] },
+      { below: 1, speed: 3.8, cd: [1.15, 1.8], attacks: [
+        { t: 'teleport' },
+        { t: 'crossGrid', proj: 'wardenorb', spacing: 4.4, dmg: 20, waves: 1 },
+        { t: 'volley', proj: 'wardenorb', n: 3, spread: 0.32, dmg: 20, bursts: 2, gap: 0.32 },
+      ] },
+      { below: 0.6, speed: 4.5, cd: [0.85, 1.35], say: tx('eight.phase:b_warden.1'), attacks: [
+        { t: 'lanceWall', proj: 'wardenorb', n: 7, dmg: 20, waves: 1 },
+        { t: 'crossGrid', proj: 'wardenorb', spacing: 4.0, dmg: 21, waves: 2 },
+        { t: 'spiral', proj: 'wardenorb', arms: 3, dur: 2.8, dmg: 18, spin: 1.7, counter: true },
+        { t: 'teleport', ringAfter: ['wardenorb', 10] },
+      ] },
+      { below: 0.25, speed: 5.4, cd: [0.55, 0.95], say: tx('eight.phase:b_warden.2'), enter: { t: 'summon', mob: 'gloomshade', n: 2 },
+        attacks: [
+          { t: 'crossGrid', proj: 'wardenorb', spacing: 3.8, dmg: 22, waves: 2 },
+          { t: 'lanceWall', proj: 'wardenorb', n: 9, dmg: 21, waves: 2 },
+          { t: 'rain', proj: 'wardenorb', n: 12, radius: 8.5, dmg: 22 },
+          { t: 'spiral', proj: 'wardenorb', arms: 4, dur: 2.8, dmg: 20, spin: -2.1, counter: true },
+          { t: 'teleport', ringAfter: ['wardenorb', 14] },
+        ] },
     ] }),
   boss('b_sporemother', 'Guhamāt', 2600, 34, 16, 2.3, 5.6, 1100, sporemother, [['queen_spore', 1, 6, 9], ['mycelial_crown', 0.33, 1, 1], ['umbrite_bar', 1, 6, 12], ['greater_salve', 1, 3, 5]], {
     n: 4, move: 'hover', cast: 2.55, spin: [0.8, 0.8], title: '', intro: tx('eight.intro:b_sporemother'), phases: [
-      { below: 1, speed: 2.0, cd: [1.2, 1.85], attacks: [{ t: 'rain', proj: 'sporebomb', n: 9, radius: 9, dmg: 28 }, { t: 'summon', mob: 'sporeling', n: 2 }, { t: 'ring', proj: 'sporebomb', n: 14, dmg: 24, waves: 2 }] },
-      { below: 0.55, speed: 2.8, cd: [0.8, 1.3], say: tx('eight.phase:b_sporemother.1'), attacks: [{ t: 'spiral', proj: 'sporebomb', arms: 4, dur: 3.2, dmg: 26, spin: 1.4, counter: true }, { t: 'slam', radius: 7.5, dmg: 32, windup: 0.68, ring: ['sporebomb', 12], leap: true }, { t: 'ring', proj: 'sporebomb', n: 18, dmg: 26, waves: 2 }, { t: 'rain', proj: 'sporebomb', n: 13, radius: 10, dmg: 30 }, { t: 'charge', speed: 14, dmg: 34, windup: 0.65, dur: 1.0, dashes: 2 }] },
-      { below: 0.2, speed: 6.2, cd: [0.55, 0.95], say: tx('eight.phase:b_sporemother.2'), attacks: [{ t: 'charge', speed: 16, dmg: 40, windup: 0.6, dur: 1.1, dashes: 2 }, { t: 'slam', radius: 8, dmg: 36, windup: 0.55, ring: ['sporebomb', 16], waves: 2, leap: true }, { t: 'ring', proj: 'sporebomb', n: 18, dmg: 26, waves: 3 }, { t: 'spiral', proj: 'sporebomb', arms: 5, dur: 2.8, dmg: 28, spin: -1.9, counter: true }] },
+      { below: 1, speed: 2.0, cd: [1.2, 1.85], attacks: [
+        { t: 'rain', proj: 'sporebomb', n: 9, radius: 9, dmg: 28 },
+        { t: 'summon', mob: 'sporeling', n: 2 },
+        { t: 'ring', proj: 'sporebomb', n: 14, dmg: 24, waves: 2 },
+      ] },
+      { below: 0.55, speed: 2.8, cd: [0.85, 1.35], say: tx('eight.phase:b_sporemother.1'), attacks: [
+        { t: 'gravityWell', proj: 'sporebomb', radius: 14, pull: 12, dmg: 30 },
+        { t: 'slam', radius: 7.5, dmg: 32, windup: 0.68, ring: ['sporebomb', 12], leap: true },
+        { t: 'spiral', proj: 'sporebomb', arms: 4, dur: 3.0, dmg: 26, spin: 1.4, counter: true },
+        { t: 'rain', proj: 'sporebomb', n: 13, radius: 10, dmg: 30 },
+      ] },
+      { below: 0.2, speed: 6.2, cd: [0.6, 1.0], say: tx('eight.phase:b_sporemother.2'), attacks: [
+        { t: 'charge', speed: 16, dmg: 38, windup: 0.6, dur: 1.05, dashes: 2 },
+        { t: 'gravityWell', proj: 'sporebomb', radius: 16, pull: 14, dmg: 34 },
+        { t: 'slam', radius: 8, dmg: 36, windup: 0.58, ring: ['sporebomb', 16], waves: 2, leap: true },
+        { t: 'spiral', proj: 'sporebomb', arms: 5, dur: 2.8, dmg: 28, spin: -1.9, counter: true },
+      ] },
     ] }),
   boss('b_regent', 'Jīmūt', 3800, 42, 18, 1.5, 3.0, 1800, regent, [['storm_plume', 1, 6, 9], ['tempest_feather', 0.33, 1, 1], ['noctrium_bar', 1, 6, 12], ['greater_salve', 1, 3, 6]], {
     n: 5, move: 'fly', cast: 2.6, title: '', intro: tx('eight.intro:b_regent'), phases: [
-      { below: 1, speed: 8.8, cd: [1.15, 1.8], attacks: [{ t: 'charge', speed: 24, dmg: 40, windup: 0.6, dur: 1.15 }, { t: 'volley', proj: 'lightning', n: 5, spread: 0.5, dmg: 30, bursts: 2, gap: 0.26 }] },
-      { below: 0.6, speed: 10.5, cd: [0.8, 1.3], say: tx('eight.phase:b_regent.1'), attacks: [{ t: 'rain', proj: 'lightning', n: 14, radius: 10, dmg: 36 }, { t: 'ring', proj: 'lightning', n: 16, dmg: 30, waves: 2 }, { t: 'charge', speed: 28, dmg: 44, windup: 0.5, dur: 1.0, dashes: 2 }] },
-      { below: 0.25, speed: 12.2, cd: [0.5, 0.9], say: tx('eight.phase:b_regent.2'), attacks: [{ t: 'spiral', proj: 'lightning', arms: 4, dur: 2.8, dmg: 32, spin: 2.4, counter: true }, { t: 'charge', speed: 32, dmg: 48, windup: 0.42, dur: 0.9, dashes: 3 }, { t: 'ring', proj: 'lightning', n: 18, dmg: 32, waves: 2 }, { t: 'rain', proj: 'lightning', n: 18, radius: 11, dmg: 38 }] },
+      { below: 1, speed: 8.8, cd: [1.15, 1.8], attacks: [
+        { t: 'charge', speed: 24, dmg: 40, windup: 0.6, dur: 1.15 },
+        { t: 'volley', proj: 'lightning', n: 5, spread: 0.5, dmg: 30, bursts: 2, gap: 0.26 },
+        { t: 'vortex', proj: 'lightning', radius: 13, pull: 10, dur: 2.4, dmg: 30 },
+      ] },
+      { below: 0.6, speed: 10.5, cd: [0.85, 1.35], say: tx('eight.phase:b_regent.1'), attacks: [
+        { t: 'vortex', proj: 'lightning', radius: 15, pull: 13, dur: 2.7, dmg: 34 },
+        { t: 'charge', speed: 28, dmg: 44, windup: 0.5, dur: 1.0, dashes: 2 },
+        { t: 'rain', proj: 'lightning', n: 14, radius: 10, dmg: 36 },
+        { t: 'ring', proj: 'lightning', n: 16, dmg: 30, waves: 2 },
+      ] },
+      { below: 0.25, speed: 12.2, cd: [0.55, 0.95], say: tx('eight.phase:b_regent.2'), attacks: [
+        { t: 'charge', speed: 32, dmg: 48, windup: 0.44, dur: 0.9, dashes: 3 },
+        { t: 'vortex', proj: 'lightning', radius: 16, pull: 15, dur: 2.8, dmg: 38 },
+        { t: 'spiral', proj: 'lightning', arms: 4, dur: 2.8, dmg: 32, spin: 2.4, counter: true },
+        { t: 'rain', proj: 'lightning', n: 18, radius: 11, dmg: 38 },
+      ] },
     ] }),
   boss('b_luminarch', 'Ratan', 5400, 50, 22, 1.7, 5.6, 2800, luminarch, [['prism_heart', 1, 6, 9], ['prism_core', 0.33, 1, 1], ['aether_bar', 1, 6, 12], ['greater_salve', 1, 4, 6]], {
     n: 6, move: 'hover', cast: 2.8, spin: [0.5, 2.5], title: '', intro: tx('eight.intro:b_luminarch'), phases: [
-      { below: 1, speed: 5.0, cd: [1.1, 1.75], attacks: [{ t: 'beam', proj: 'prismray', dmg: 40, windup: 0.8, dur: 1.7, beams: 1 }, { t: 'volley', proj: 'prismray', n: 5, spread: 0.45, dmg: 36, bursts: 3, gap: 0.22 }, { t: 'ring', proj: 'prismray', n: 16, dmg: 34, waves: 2 }, { t: 'teleport' }] },
-      { below: 0.6, speed: 6.2, cd: [0.75, 1.25], say: tx('eight.phase:b_luminarch.1'), attacks: [{ t: 'spiral', proj: 'prismray', arms: 4, dur: 3.2, dmg: 36, spin: 1.9, counter: true }, { t: 'beam', proj: 'prismray', dmg: 44, windup: 0.65, dur: 2.1, beams: 2 }, { t: 'ring', proj: 'prismray', n: 18, dmg: 34, waves: 3 }, { t: 'teleport' }] },
-      { below: 0.25, speed: 7.4, cd: [0.5, 0.85], say: tx('eight.phase:b_luminarch.2'), enter: { t: 'summon', mob: 'shardling', n: 2 },
-        attacks: [{ t: 'rain', proj: 'prismray', n: 18, radius: 11, dmg: 42 }, { t: 'beam', proj: 'prismray', dmg: 48, windup: 0.5, dur: 2.3, beams: 4 }, { t: 'spiral', proj: 'prismray', arms: 5, dur: 2.8, dmg: 36, spin: -2.4, counter: true }, { t: 'ring', proj: 'prismray', n: 20, dmg: 36, waves: 3 }, { t: 'teleport' }] },
+      { below: 1, speed: 5.0, cd: [1.1, 1.75], attacks: [
+        { t: 'beam', proj: 'prismray', dmg: 40, windup: 0.8, dur: 1.7, beams: 1 },
+        { t: 'lanceWall', proj: 'prismray', n: 7, dmg: 36, waves: 1 },
+        { t: 'volley', proj: 'prismray', n: 5, spread: 0.45, dmg: 36, bursts: 3, gap: 0.22 },
+        { t: 'teleport' },
+      ] },
+      { below: 0.6, speed: 6.2, cd: [0.8, 1.3], say: tx('eight.phase:b_luminarch.1'), attacks: [
+        { t: 'beam', proj: 'prismray', dmg: 44, windup: 0.65, dur: 2.1, beams: 2 },
+        { t: 'crossGrid', proj: 'prismray', spacing: 4.0, dmg: 38, waves: 2 },
+        { t: 'lanceWall', proj: 'prismray', n: 9, dmg: 38, waves: 2 },
+        { t: 'teleport', ringAfter: ['prismray', 12] },
+      ] },
+      { below: 0.25, speed: 7.4, cd: [0.55, 0.9], say: tx('eight.phase:b_luminarch.2'), enter: { t: 'summon', mob: 'shardling', n: 2 },
+        attacks: [
+          { t: 'beam', proj: 'prismray', dmg: 48, windup: 0.55, dur: 2.3, beams: 4 },
+          { t: 'lanceWall', proj: 'prismray', n: 11, dmg: 40, waves: 2 },
+          { t: 'crossGrid', proj: 'prismray', spacing: 3.6, dmg: 40, waves: 2 },
+          { t: 'spiral', proj: 'prismray', arms: 5, dur: 2.8, dmg: 36, spin: -2.4, counter: true },
+          { t: 'teleport', ringAfter: ['prismray', 16] },
+        ] },
     ] }),
   boss('b_hart', 'Kuranga', 7200, 60, 26, 1.25, 3.9, 4000, hart, [['eclipse_ember', 1, 6, 9], ['eclipse_shard', 0.33, 1, 1], ['prism_bar', 1, 6, 12], ['moon_sliver', 1, 4, 8]], {
     n: 7, move: 'walk', gallop: true, cast: 4.3, head: [2.4, 2.2, 4.7, 0.9], title: '', intro: tx('eight.intro:b_hart'), phases: [
-      { below: 1, speed: 7.8, cd: [1.05, 1.65], attacks: [{ t: 'charge', speed: 26, dmg: 58, windup: 0.55, dur: 1.0 }, { t: 'slam', radius: 7, dmg: 50, windup: 0.55, ring: ['moonblade', 14], leap: true }, { t: 'volley', proj: 'moonblade', n: 5, spread: 0.5, dmg: 44, bursts: 2, gap: 0.24 }] },
-      { below: 0.6, speed: 9.5, cd: [0.75, 1.2], say: tx('eight.phase:b_hart.1'), enter: { t: 'charge', speed: 30, dmg: 62, windup: 0.45, dur: 0.9, dashes: 2 },
-        attacks: [{ t: 'teleport' }, { t: 'charge', speed: 30, dmg: 62, windup: 0.42, dur: 0.9, dashes: 2 }, { t: 'slam', radius: 8, dmg: 52, windup: 0.5, ring: ['moonblade', 14], waves: 2, leap: true }, { t: 'ring', proj: 'moonblade', n: 18, dmg: 44, waves: 2 }, { t: 'rain', proj: 'moonblade', n: 14, radius: 9.5, dmg: 48 }] },
-      { below: 0.25, speed: 11.2, cd: [0.45, 0.85], say: tx('eight.phase:b_hart.2'), attacks: [{ t: 'charge', speed: 34, dmg: 66, windup: 0.35, dur: 0.85, dashes: 3 }, { t: 'teleport' }, { t: 'spiral', proj: 'moonblade', arms: 5, dur: 2.8, dmg: 44, spin: 2.6, counter: true }, { t: 'slam', radius: 9, dmg: 56, windup: 0.48, ring: ['moonblade', 18], waves: 2, leap: true }] },
+      { below: 1, speed: 7.8, cd: [1.05, 1.65], attacks: [
+        { t: 'charge', speed: 26, dmg: 58, windup: 0.55, dur: 1.0 },
+        { t: 'slam', radius: 7, dmg: 50, windup: 0.58, ring: ['moonblade', 14], leap: true },
+        { t: 'volley', proj: 'moonblade', n: 5, spread: 0.5, dmg: 44, bursts: 2, gap: 0.24 },
+      ] },
+      { below: 0.6, speed: 9.5, cd: [0.8, 1.25], say: tx('eight.phase:b_hart.1'), enter: { t: 'charge', speed: 30, dmg: 62, windup: 0.45, dur: 0.9, dashes: 2 },
+        attacks: [
+          { t: 'voidRifts', proj: 'moonblade', count: 3, dmg: 48 },
+          { t: 'teleport' },
+          { t: 'charge', speed: 30, dmg: 62, windup: 0.44, dur: 0.9, dashes: 2 },
+          { t: 'slam', radius: 8, dmg: 52, windup: 0.52, ring: ['moonblade', 14], waves: 2, leap: true },
+          { t: 'rain', proj: 'moonblade', n: 14, radius: 9.5, dmg: 48 },
+        ] },
+      { below: 0.25, speed: 11.2, cd: [0.5, 0.9], say: tx('eight.phase:b_hart.2'), attacks: [
+        { t: 'charge', speed: 34, dmg: 66, windup: 0.38, dur: 0.85, dashes: 3 },
+        { t: 'voidRifts', proj: 'moonblade', count: 4, dmg: 52 },
+        { t: 'teleport' },
+        { t: 'slam', radius: 9, dmg: 56, windup: 0.5, ring: ['moonblade', 18], waves: 2, leap: true },
+        { t: 'spiral', proj: 'moonblade', arms: 5, dur: 2.8, dmg: 44, spin: 2.6, counter: true },
+      ] },
     ] }),
   boss('b_sovereign', 'Nihān', 11000, 72, 30, 1.9, 6.8, 8000, sovereign, [['cairn_heart', 1, 1, 1], ['sovereign_light', 1, 1, 1], ['cairn_edge', 0.5, 1, 1], ['cairn_bow', 0.5, 1, 1], ['cairn_staff', 0.5, 1, 1], ['cairn_totem', 0.5, 1, 1], ['eclipse_bar', 1, 8, 14]], {
     n: 8, move: 'hover', cast: 4.25, spin: [0.9, 1.4], title: '', intro: tx('eight.intro:b_sovereign'), phases: [
-      { below: 1, speed: 4.8, cd: [1.1, 1.65], attacks: [{ t: 'volley', proj: 'cairnstar', n: 5, spread: 0.5, dmg: 54, bursts: 3, gap: 0.24 }, { t: 'slam', radius: 8, dmg: 64, windup: 0.72, ring: ['cairnstar', 14], waves: 2, leap: true }, { t: 'ring', proj: 'cairnstar', n: 18, dmg: 50, waves: 2 }] },
-      { below: 0.66, speed: 6.0, cd: [0.75, 1.2], say: tx('eight.phase:b_sovereign.1'), attacks: [{ t: 'spiral', proj: 'cairnstar', arms: 5, dur: 3.2, dmg: 50, spin: 1.7, counter: true }, { t: 'beam', proj: 'cairnstar', dmg: 60, windup: 0.65, dur: 2.1, beams: 2 }, { t: 'slam', radius: 8.5, dmg: 66, windup: 0.64, ring: ['cairnstar', 16], waves: 2, leap: true }, { t: 'rain', proj: 'cairnstar', n: 18, radius: 11, dmg: 58 }, { t: 'ring', proj: 'cairnstar', n: 20, dmg: 52, waves: 2 }, { t: 'teleport' }] },
-      { below: 0.33, speed: 7.5, cd: [0.45, 0.85], say: tx('eight.phase:b_sovereign.2'), enter: { t: 'summon', mob: 'moonspawn', n: 2 },
-        attacks: [{ t: 'charge', speed: 26, dmg: 76, windup: 0.45, dur: 1.0, dashes: 2 }, { t: 'spiral', proj: 'cairnstar', arms: 6, dur: 3.0, dmg: 52, spin: -2.3, counter: true }, { t: 'beam', proj: 'cairnstar', dmg: 66, windup: 0.48, dur: 2.4, beams: 4 }, { t: 'slam', radius: 9, dmg: 68, windup: 0.58, ring: ['cairnstar', 16], waves: 2, leap: true }, { t: 'rain', proj: 'cairnstar', n: 24, radius: 12, dmg: 60 }, { t: 'teleport' }, { t: 'ring', proj: 'cairnstar', n: 22, dmg: 54, waves: 3 }] },
+      { below: 1, speed: 4.8, cd: [1.1, 1.65], attacks: [
+        { t: 'judgementPillars', proj: 'cairnstar', count: 3, dmg: 58 },
+        { t: 'slam', radius: 8, dmg: 64, windup: 0.72, ring: ['cairnstar', 14], waves: 2, leap: true },
+        { t: 'volley', proj: 'cairnstar', n: 5, spread: 0.5, dmg: 54, bursts: 3, gap: 0.24 },
+      ] },
+      { below: 0.66, speed: 6.0, cd: [0.8, 1.25], say: tx('eight.phase:b_sovereign.1'), attacks: [
+        { t: 'beam', proj: 'cairnstar', dmg: 60, windup: 0.65, dur: 2.1, beams: 2 },
+        { t: 'solarOrbital', proj: 'cairnstar', count: 3, dmg: 56 },
+        { t: 'judgementPillars', proj: 'cairnstar', count: 4, dmg: 62 },
+        { t: 'slam', radius: 8.5, dmg: 66, windup: 0.64, ring: ['cairnstar', 16], waves: 2, leap: true },
+        { t: 'teleport', ringAfter: ['cairnstar', 14] },
+      ] },
+      { below: 0.33, speed: 7.5, cd: [0.5, 0.9], say: tx('eight.phase:b_sovereign.2'), enter: { t: 'summon', mob: 'moonspawn', n: 2 },
+        attacks: [
+          { t: 'beam', proj: 'cairnstar', dmg: 66, windup: 0.52, dur: 2.4, beams: 4 },
+          { t: 'judgementPillars', proj: 'cairnstar', count: 5, dmg: 66 },
+          { t: 'solarOrbital', proj: 'cairnstar', count: 4, dmg: 60 },
+          { t: 'charge', speed: 26, dmg: 76, windup: 0.48, dur: 1.0, dashes: 2 },
+          { t: 'slam', radius: 9, dmg: 68, windup: 0.6, ring: ['cairnstar', 16], waves: 2, leap: true, floorBurn: 4.2 },
+          { t: 'teleport', ringAfter: ['cairnstar', 16] },
+        ] },
     ] }),
 );
 

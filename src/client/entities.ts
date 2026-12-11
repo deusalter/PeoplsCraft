@@ -33,6 +33,16 @@ const TELEGRAPH: Record<string, number> = {
   vortex: 0xffc84a, lanceWall: 0x6af4ff, crossGrid: 0xffe06a, gravityWell: 0xd82a7a, voidRifts: 0xd82a7a, judgementPillars: 0xffd24a, solarOrbital: 0xffe478,
 };
 
+/** Boss-themed windup mote colour for signature arena attacks, falling back to generic TELEGRAPH by attack kind. */
+const telegraphColor = (kind: string, key: string): number => {
+  if (kind === 'vortex') return key === 'b_maw' ? 0xff8c24 : key === 'b_regent' ? 0xfff0a0 : key === 'b_harrier' ? 0xffc64a : (BOSS_BOLT_COL[key] ?? 0xffc84a);
+  if (kind === 'gravityWell') return key === 'b_sporemother' ? 0x4ae6b8 : key === 'b_abyssal' ? 0xd82a7a : (BOSS_BOLT_COL[key] ?? 0xd82a7a);
+  if (kind === 'voidRifts') return key === 'b_hart' ? 0xc864f8 : key === 'b_abyssal' ? 0xd82a7a : (BOSS_BOLT_COL[key] ?? 0xd82a7a);
+  if (kind === 'judgementPillars' || kind === 'solarOrbital') return key === 'b_sovereign' ? 0xffd27a : (TELEGRAPH[kind] ?? 0xffd24a);
+  if (kind === 'lanceWall' || kind === 'crossGrid') return BOSS_BOLT_COL[key] ?? TELEGRAPH[kind] ?? 0x6af4ff;
+  return TELEGRAPH[kind] ?? 0xffffff;
+};
+
 const BOSS_PROJS: ReadonlySet<ProjDef> = new Set([
   PROJECTILES.rootspike, PROJECTILES.sandball, PROJECTILES.wardenorb, PROJECTILES.sporebomb,
   PROJECTILES.lightning, PROJECTILES.prismray, PROJECTILES.moonblade, PROJECTILES.cairnstar,
@@ -243,7 +253,7 @@ export class EntityStore implements Bodies, Ghosts {
         if (v.age < 1.4 && d.boss.move !== 'hover' && d.boss.move !== 'fly') for (let i = 0; i < 4; i++) { const an = R() * 6.283, r = v.hw * (0.6 + R() * 0.8); ps.spawn(v.px + Math.cos(an) * r, v.py + 0.1, v.pz + Math.sin(an) * r, Math.cos(an) * 2, 1 + R() * 2, Math.sin(an) * 2, 0.8, 0.22, 0xc8b89a, 0, 3); }
         const f = b.fxm, cx = v.px, cz = v.pz;
         if (f & FXM.weaveDust) { const gy = groundY(w, cx, cz, g.player.y + 10); if (R() < dt * 14) ps.spawn(cx, gy + 0.1, cz, (R() - 0.5) * 3, 2 + R() * 2, (R() - 0.5) * 3, 0.6, 0.16, 0xe4d39a, 0, 10); }
-        if (f & FXM.telegraph && R() < dt * 40) { const an = R() * 6.283, r = v.hw + 1.5; ps.spawn(cx + Math.cos(an) * r, v.py + R() * v.h, cz + Math.sin(an) * r, -Math.cos(an) * 3, 0.5, -Math.sin(an) * 3, 0.4, 0.14, TELEGRAPH[b.kind] ?? 0xffffff, 1, 0); }
+        if (f & FXM.telegraph && (ps.alive ?? 0) < 2500 && R() < dt * 40) { const an = R() * 6.283, r = v.hw + 1.5; ps.spawn(cx + Math.cos(an) * r, v.py + R() * v.h, cz + Math.sin(an) * r, -Math.cos(an) * 3, 0.5, -Math.sin(an) * 3, 0.4, 0.14, telegraphColor(b.kind, d.key), 1, 0); }
         // 3D charge dash-corridor telegraph runway (hugs floor for grounded bosses, aims true 3D dive vector for flyers/hoverers)
         if (b.kind === 'charge' && b.wind > 0.05 && b.pose > 0.25 && v.open < 0.45) {
           const spec = d.boss;
@@ -267,34 +277,71 @@ export class EntityStore implements Bodies, Ghosts {
           const gy = floorNear(w, lx, lz, g.player.y);
           g.gfx.bossVfx?.slamZone?.(lx, gy, lz, rad, BOSS_BOLT_COL[d.key] ?? 0xffb03a, b.wind);
         }
-        // Sandstorm cyclone vortex funnel + inward-swirling sand/wind embers
+        // Cyclone / sandstorm sinkhole / lightning tempest vortex funnel + boss-themed inward-swirling particles
         if (b.kind === 'vortex' && b.pose > 0.2) {
           const gy = floorNear(w, v.x, v.z, g.player.y);
           const vRad = Math.max(10, b.ay * 24);
-          const vCol = BOSS_BOLT_COL[d.key] ?? 0xffb84a;
+          const isMaw = d.key === 'b_maw', isRegent = d.key === 'b_regent', isHarrier = d.key === 'b_harrier';
+          const vCol = isMaw ? 0xff8c24 : isRegent ? 0xfff0a0 : isHarrier ? 0xffc64a : (BOSS_BOLT_COL[d.key] ?? 0xffb84a);
+          const vAcc = isMaw ? 0xe4c686 : isRegent ? 0x7aa4f6 : 0xe4c686;
           g.gfx.bossVfx?.vortex?.(v.x, gy, v.z, vRad, vCol, Math.max(b.wind, 0.35));
-          if ((ps.alive ?? 0) < 2500) {
-            const cnt = (ps.alive ?? 0) < 1800 ? 4 : 2;
+          const alive = ps.alive ?? 0;
+          if (alive < 2500) {
+            const cnt = alive < 1800 ? 4 : 2;
             for (let i = 0; i < cnt; i++) {
               if (R() > dt * 52) continue;
               const an = R() * TAU;
               const rr = vRad * (0.35 + R() * 0.65);
               const ex = v.x + Math.cos(an) * rr, ez = v.z + Math.sin(an) * rr;
-              const ey = gy + 0.3 + R() * 6.5;
-              const swirl = 9.5 + R() * 5.5, pull = 4.2 + R() * 3.0;
+              const ey = gy + (isMaw ? 0.18 + R() * 3.8 : 0.3 + R() * 6.5);
+              const swirl = (isRegent ? 11.0 : 9.5) + R() * 5.5, pull = (isMaw ? 5.6 : 4.2) + R() * 3.0;
               const vx = -Math.sin(an) * swirl - Math.cos(an) * pull;
               const vz = Math.cos(an) * swirl - Math.sin(an) * pull;
-              const glow = R() < 0.45 ? 1 : 0.25;
-              ps.spawn(ex, ey, ez, vx, 3.2 + R() * 5.2, vz, 0.55 + R() * 0.35, 0.16 + R() * 0.10, glow > 0.5 ? vCol : 0xe4c686, glow, -1.2);
+              const vy = isMaw ? 1.4 + R() * 3.2 : 3.2 + R() * 5.2;
+              const bright = R() < (isRegent ? 0.55 : 0.45);
+              const glow = isRegent ? 1 : bright ? 1 : 0.25;
+              ps.spawn(ex, ey, ez, vx, vy, vz, 0.55 + R() * 0.35, 0.16 + R() * 0.10, bright ? vCol : vAcc, glow, isMaw ? 0.8 : -1.2);
+            }
+            if (isMaw && alive < 2300) {
+              // crisp ground-hugging magma-amber swirl sparks skimming the desert floor into Maruhar's burrow sinkhole
+              const sCnt = alive < 1800 ? 2 : 1;
+              for (let i = 0; i < sCnt; i++) {
+                if (R() > dt * 44) continue;
+                const an = R() * TAU;
+                const rr = vRad * (0.22 + R() * 0.72);
+                const sx = v.x + Math.cos(an) * rr, sz = v.z + Math.sin(an) * rr;
+                const sgy = floorNear(w, sx, sz, gy);
+                const swirl = 12.0 + R() * 6.0, pull = 6.5 + R() * 4.0;
+                ps.spawn(sx, sgy + 0.15 + R() * 0.55, sz, -Math.sin(an) * swirl - Math.cos(an) * pull, 0.5 + R() * 1.4, Math.cos(an) * swirl - Math.sin(an) * pull, 0.36 + R() * 0.22, 0.12 + R() * 0.06, R() < 0.62 ? 0xff8c24 : 0xe4c686, 1, 1.4);
+              }
+            } else if (isRegent && alive < 2300) {
+              // crisp electric arc crackle particles snapping across Jīmūt's lightning tempest funnel
+              const aCnt = alive < 1800 ? 2 : 1;
+              for (let i = 0; i < aCnt; i++) {
+                if (R() > dt * 46) continue;
+                const an = R() * TAU;
+                const hFrac = R();
+                const rr = vRad * (0.24 + hFrac * 0.46);
+                const ax = v.x + Math.cos(an) * rr, az = v.z + Math.sin(an) * rr;
+                const ay = gy + 0.6 + hFrac * 8.2;
+                const arcSpd = 14 + R() * 10;
+                const col = R() < 0.28 ? 0xffffff : R() < 0.66 ? 0xfff0a0 : 0x7aa4f6;
+                ps.spawn(ax, ay, az, -Math.sin(an) * arcSpd + (R() - 0.5) * 6, (R() - 0.42) * 8.5, Math.cos(an) * arcSpd + (R() - 0.5) * 6, 0.16 + R() * 0.12, 0.11 + R() * 0.05, col, 1, 0);
+              }
             }
           }
         }
-        // Abyssal gravitational singularity black hole + high-speed inward-sucking violet gravity streaks
+        // Gravitational singularity black hole / mycelial spore-inhalation well + high-speed inward-sucking streaks
         if (b.kind === 'gravityWell' && b.pose > 0.2 && b.wind > 0.05) {
+          const isSpore = d.key === 'b_sporemother';
+          const sCol = isSpore ? 0x4ae6b8 : d.key === 'b_abyssal' ? 0xd82a7a : (BOSS_BOLT_COL[d.key] ?? 0xd82a7a);
+          const sAcc = isSpore ? 0xc07bff : 0x8c2cff;
+          const sHot = isSpore ? 0xd8fff2 : 0xffe4ff;
           const coreY = v.y + v.h * 0.5;
-          g.gfx.bossVfx?.singularity?.(v.x, coreY, v.z, 2.2 + b.wind * 1.4, 0xd82a7a, b.wind);
-          if ((ps.alive ?? 0) < 2500) {
-            const streaks = (ps.alive ?? 0) < 1800 ? 4 : 2;
+          g.gfx.bossVfx?.singularity?.(v.x, coreY, v.z, 2.2 + b.wind * 1.4, sCol, b.wind);
+          const alive = ps.alive ?? 0;
+          if (alive < 2500) {
+            const streaks = alive < 1800 ? 4 : 2;
             for (let i = 0; i < streaks; i++) {
               if (R() > dt * 56) continue;
               const an = R() * TAU, el = (R() - 0.32) * 1.15, ce = Math.cos(el);
@@ -302,38 +349,43 @@ export class EntityStore implements Bodies, Ghosts {
               const ox = Math.cos(an) * ce * r, oy = Math.sin(el) * r * 0.65, oz = Math.sin(an) * ce * r;
               const len = Math.hypot(ox, oy, oz) || 1;
               const spd = 24 + b.wind * 16;
-              const col = R() < 0.22 ? 0xffe4ff : R() < 0.6 ? 0xd82a7a : 0x8c2cff;
+              const col = R() < 0.22 ? sHot : R() < 0.6 ? sCol : sAcc;
               ps.spawn(v.x + ox, coreY + oy, v.z + oz, (-ox / len) * spd, (-oy / len) * spd, (-oz / len) * spd, 0.38 + R() * 0.14, 0.15 + R() * 0.08, col, 1, 0);
             }
           }
         }
-        // Void Rifts: jagged 3D dimensional tear slash-plane anchored on the player along slash yaw
+        // Void Rifts / nocturnal eclipse-crescent tears: jagged 3D dimensional tear slash-plane anchored on the player along slash yaw
         if (b.kind === 'voidRifts' && b.pose > 0.2 && b.wind > 0.05) {
+          const isHart = d.key === 'b_hart';
+          const rCol = isHart ? 0xc864f8 : d.key === 'b_abyssal' ? 0xd82a7a : (BOSS_BOLT_COL[d.key] ?? 0xd82a7a);
+          const rAcc = isHart ? 0xfff0d4 : 0xffe0ff;
           const yaw = Math.atan2(b.ax, b.az);
           const rgy = floorNear(w, g.player.x, g.player.z, g.player.y);
-          g.gfx.bossVfx?.rift?.(g.player.x, rgy, g.player.z, yaw, 14, 0xd82a7a, b.wind);
+          g.gfx.bossVfx?.rift?.(g.player.x, rgy, g.player.z, yaw, 14, rCol, b.wind);
           if ((ps.alive ?? 0) < 2500 && R() < dt * 42) {
             const sOff = (R() - 0.5) * 13 * (0.25 + b.wind * 0.75);
             const sx = g.player.x + Math.sin(yaw) * sOff, sz = g.player.z + Math.cos(yaw) * sOff;
-            ps.spawn(sx, rgy + 1.4 + R() * 1.8, sz, (R() - 0.5) * 3.5, (R() - 0.5) * 3.0, (R() - 0.5) * 3.5, 0.26 + R() * 0.14, 0.12 + R() * 0.06, R() < 0.4 ? 0xffe0ff : 0xd82a7a, 1, 0);
+            ps.spawn(sx, rgy + 1.4 + R() * 1.8, sz, (R() - 0.5) * 3.5, (R() - 0.5) * 3.0, (R() - 0.5) * 3.5, 0.26 + R() * 0.14, 0.12 + R() * 0.06, R() < 0.4 ? rAcc : rCol, 1, 0);
           }
         }
-        // Lance Wall: shimmering cyan/gold floating lance-spawn sparkles in an overhead crescent arc around the player + subtle ring
+        // Lance Wall: boss-themed floating lance-spawn sparkles in an overhead crescent arc around the player + subtle ring
         if (b.kind === 'lanceWall' && b.wind > 0.05 && b.pose > 0.2) {
           const lCol = BOSS_BOLT_COL[d.key] ?? 0x6af4ff;
+          const lAcc = d.key === 'b_warden' ? 0xd8b44a : d.key === 'b_luminarch' ? 0x5ab8ff : 0xffe680;
           if (this.lanceRingT <= 0) {
             this.lanceRingT = 0.38;
             g.gfx.bossVfx?.ring?.(g.player.x, g.player.y + 4.2, g.player.z, 7.5 + b.wind * 2.5, lCol, 0.36);
           }
-          if ((ps.alive ?? 0) < 2500) {
+          const alive = ps.alive ?? 0;
+          if (alive < 2500) {
             const baseYaw = Math.atan2(v.x - g.player.x, v.z - g.player.z);
-            const sparks = (ps.alive ?? 0) < 1800 ? 3 : 2;
+            const sparks = alive < 1800 ? 3 : 2;
             for (let i = 0; i < sparks; i++) {
               if (R() > dt * 48) continue;
               const arc = baseYaw + (R() - 0.5) * 2.35;
               const r = 5.5 + R() * 3.2;
               const sx = g.player.x + Math.sin(arc) * r, sy = g.player.y + 3.4 + R() * 2.4, sz = g.player.z + Math.cos(arc) * r;
-              const col = R() < 0.35 ? 0xffe680 : R() < 0.75 ? lCol : 0xffffff;
+              const col = R() < 0.38 ? lAcc : R() < 0.78 ? lCol : 0xffffff;
               ps.spawn(sx, sy, sz, (R() - 0.5) * 1.4, -0.6 + R() * 1.8, (R() - 0.5) * 1.4, 0.34 + R() * 0.18, 0.14 + R() * 0.07, col, 1, -0.6);
             }
           }
@@ -341,29 +393,35 @@ export class EntityStore implements Bodies, Ghosts {
         // Cross Grid: crisp geometric lattice focus sparks around the casting boss
         if (b.kind === 'crossGrid' && b.wind > 0.05 && b.pose > 0.2 && (ps.alive ?? 0) < 2500 && R() < dt * 36) {
           const gCol = BOSS_BOLT_COL[d.key] ?? 0x6af4ff;
+          const gAcc = d.key === 'b_warden' ? 0xd8b44a : d.key === 'b_luminarch' ? 0x5ab8ff : 0xfff4c0;
           const axis = (R() * 4) | 0, dist = 2.0 + R() * 5.0;
           const gx = cx + (axis === 0 ? dist : axis === 1 ? -dist : 0);
           const gz = cz + (axis === 2 ? dist : axis === 3 ? -dist : 0);
-          ps.spawn(gx, v.py + v.h * 0.55 + (R() - 0.5) * 1.2, gz, (cx - gx) * 0.8, 0.6 + R() * 1.2, (cz - gz) * 0.8, 0.32, 0.13, R() < 0.4 ? 0xfff4c0 : gCol, 1, 0);
+          ps.spawn(gx, v.py + v.h * 0.55 + (R() - 0.5) * 1.2, gz, (cx - gx) * 0.8, 0.6 + R() * 1.2, (cz - gz) * 0.8, 0.32, 0.13, R() < 0.42 ? gAcc : gCol, 1, 0);
         }
-        // Judgement Pillars & Solar Orbital: blazing solar flare sparks from Sūryānt's raised arms & solar halo
+        // Judgement Pillars & Solar Orbital: blazing solar flares (Sūryānt) or regal kept-light flares from monolith arms & crown ring (Nihān)
         if ((b.kind === 'judgementPillars' || b.kind === 'solarOrbital') && b.pose > 0.2 && (ps.alive ?? 0) < 2500) {
+          const isSov = d.key === 'b_sovereign';
           const rx = Math.cos(v.ry), rz = -Math.sin(v.ry);
-          const armSpan = Math.max(1.2, v.hw * 1.15 * v.scale);
-          const armY = v.py + v.h * 0.88 * v.scale;
-          const haloY = v.py + v.h * 1.14 * v.scale;
+          const armSpan = Math.max(isSov ? 1.35 : 1.2, v.hw * (isSov ? 1.28 : 1.15) * v.scale);
+          const armY = v.py + v.h * (isSov ? 0.78 : 0.88) * v.scale;
+          const haloY = v.py + v.h * (isSov ? 1.06 : 1.14) * v.scale;
+          const haloR = Math.max(isSov ? 1.45 : 1.3, v.hw * (isSov ? 1.45 : 1.35) * v.scale);
+          const fHot = isSov ? 0xfff6d2 : 0xfffbe0;
+          const fMid = isSov ? 0xffd27a : 0xffc83c;
+          const fDeep = isSov ? 0xe8a838 : 0xff7a18;
           const sparks = (ps.alive ?? 0) < 1800 ? 4 : 2;
           for (let i = 0; i < sparks; i++) {
             if (R() > dt * 54) continue;
-            const col = R() < 0.32 ? 0xfffbe0 : R() < 0.72 ? 0xffc83c : 0xff7a18;
+            const col = R() < 0.36 ? fHot : R() < 0.78 ? fMid : fDeep;
             if (i < 2) {
               const side = i === 0 ? 1 : -1;
               const px = cx + rx * armSpan * side + (R() - 0.5) * 0.5;
               const pz = cz + rz * armSpan * side + (R() - 0.5) * 0.5;
               ps.spawn(px, armY + (R() - 0.5) * 0.5, pz, rx * side * (1.8 + R() * 2.4) + (R() - 0.5) * 1.8, 3.8 + R() * 6.5, rz * side * (1.8 + R() * 2.4) + (R() - 0.5) * 1.8, 0.42 + R() * 0.22, 0.16 + R() * 0.08, col, 1, -2.0);
             } else {
-              const an = R() * TAU, hr = Math.max(1.3, v.hw * 1.35 * v.scale);
-              const px = cx + Math.cos(an) * hr, pz = cz + Math.sin(an) * hr;
+              const an = R() * TAU;
+              const px = cx + Math.cos(an) * haloR, pz = cz + Math.sin(an) * haloR;
               ps.spawn(px, haloY + (R() - 0.5) * 0.4, pz, Math.cos(an) * (2.6 + R() * 3.4), 2.5 + R() * 5.2, Math.sin(an) * (2.6 + R() * 3.4), 0.48 + R() * 0.24, 0.17 + R() * 0.08, col, 1, -1.6);
             }
           }
@@ -380,11 +438,11 @@ export class EntityStore implements Bodies, Ghosts {
           g.gfx.bossVfx?.bolt(wx, wgy, wz, wakeCol, 30, 0.72, 0.36);
           g.gfx.bossVfx?.ring(wx, wgy + 0.15, wz, 3.2, wakeCol, 0.32);
         }
-        // Arena floor-hazard sync (FXM.floorHazard bit 32): sustained 22-block glowing floor-lava / void-rift disc + rising warning embers
-        if (f & 32) {
+        // Arena floor-hazard sync (FXM.floorHazard bit 32): sustained 22-block glowing floor-lava / seam-light / void-rift disc + rising warning embers
+        if (f & FXM.floorHazard) {
           const gy = floorNear(w, v.x, v.z, g.player.y);
-          const hCol = d.key === 'b_abyssal' ? 0xd82a6a : 0xff8a1a;
-          const hAcc = d.key === 'b_abyssal' ? 0x7a1aff : 0xfff0a0;
+          const hCol = d.key === 'b_abyssal' ? 0xd82a6a : d.key === 'b_sovereign' ? 0xffc84a : 0xff8a1a;
+          const hAcc = d.key === 'b_abyssal' ? 0x7a1aff : d.key === 'b_sovereign' ? 0xfff4c8 : 0xfff0a0;
           g.gfx.bossVfx?.hazard?.(v.x, gy, v.z, 22, hCol, hAcc);
           const alive = ps.alive ?? 0;
           if (alive < 2500) {
