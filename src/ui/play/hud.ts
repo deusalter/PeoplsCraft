@@ -449,6 +449,14 @@ export class PlayHud {
       wingEquipped: !!p.wing,
       mountActive: !!p.mount,
       relicCount,
+      combatReady: {
+        parryT: p.parryT,
+        parryCd: p.parryCd,
+        flaskCd: g.stats.salveCd,
+        mountKey: p.mount?.key ?? null,
+        mounted: Boolean(p.mount),
+        inv: g.inv,
+      },
       listen: { now, mobs: g.ents.mobs, world: g.world as never, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
   }
 
@@ -486,8 +494,12 @@ export class PlayHud {
     const bsSig = bs && bs.badges.length > 0
       ? `${bs.badges.map((b) => `${b.id}:${Math.round(b.frac * 20)}:${b.flashing ? 1 : 0}`).join(',')}:${bs.overflow}:${bs.hasFlashing ? Math.floor(this.now * 4) : 0}`
       : '';
+    const cr = this.model?.combatReady;
+    const crSig = cr
+      ? cr.pips.map((cp) => `${cp.state}:${cp.badge}:${Math.round(cp.frac * 20)}`).join(',')
+      : '';
     return [
-      inv.rev, inv.sel, getPinnedRecipeRev(), g.flags?.size ?? 0, !!p.mount, bsSig, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
+      inv.rev, inv.sel, getPinnedRecipeRev(), g.flags?.size ?? 0, !!p.mount, p.mount?.key ?? '', Math.round(p.parryT * 10), Math.round(p.parryCd * 4), crSig, bsSig, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
       Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig, cbSig, vcSig,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.rpg.rev.pylons, g.rpg.rev.landmarks, g.rpg.rev.town,
@@ -563,6 +575,20 @@ export class PlayHud {
               timeText: b.timeText,
             })),
             overflow: m.buffStrip.overflow,
+          }
+        : null,
+      combatReady: !this.roster.shown && m.combatReady.pips.length > 0
+        ? {
+            pips: m.combatReady.pips.map((cp) => ({
+              key: cp.key,
+              tag: cp.tag,
+              keyHint: cp.keyHint,
+              state: cp.state,
+              frac: cp.frac,
+              badge: cp.badge,
+              accent: cp.accent,
+              label: cp.label,
+            })),
           }
         : null,
       look: st.dead ? null : this.look(),

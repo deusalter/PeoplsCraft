@@ -624,7 +624,12 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'bf_n.aura', 'bf_n.town', 'bf_n.wing', 'bf_n.mount', 'bf_n.relic',
   'bf_l.aura', 'bf_l.town', 'bf_l.wing', 'bf_l.mount', 'bf_l.relic',
   'tac_p1', 'tac_p2', 'tac_p3', 'tac_break', 'tac_wave',
-  'tac_wev.blood_eclipse', 'tac_wev.solar_flare', 'tac_wev.astral_convergence'];
+  'tac_wev.blood_eclipse', 'tac_wev.solar_flare', 'tac_wev.astral_convergence',
+  'cf_s.all', 'cf_s.ready', 'cf_s.weapons', 'cf_s.armor', 'cf_s.mobility', 'cf_s.consumables', 'cf_s.materials',
+  'cf_n.all', 'cf_n.ready', 'cf_n.weapons', 'cf_n.armor', 'cf_n.mobility', 'cf_n.consumables', 'cf_n.materials',
+  'cr_t.parry', 'cr_t.flask', 'cr_t.mount', 'cr_t.echo',
+  'cr_n.parry', 'cr_n.flask', 'cr_n.mount', 'cr_n.echo',
+  'cr_s.act', 'cr_s.on', 'cr_s.hit'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], buff_crit: ['{n}'], buff_hp: ['{n}'], buff_arm: ['{n}'], buff_dmg: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
   lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
   lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],

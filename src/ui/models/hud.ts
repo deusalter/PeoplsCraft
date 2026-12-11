@@ -10,6 +10,16 @@ import type { Inventory } from '../../sim/inventory';
 import { type ElderBar, elderBar, elderUp } from './elders';
 import { type BuffStripInput, type BuffStripModel, buffStripModel } from './buffStrip';
 import {
+  COMBAT_TOOL_KEYS,
+  type CombatReadyInput,
+  type CombatReadyModel,
+  type CombatToolKey,
+  type CombatToolPipModel,
+  type CombatToolState,
+  combatReadyModel,
+  countCombatFlasks,
+} from './combatReady';
+import {
   type BossPhaseStage,
   type BossTacticalHudModel,
   type TacticalEncounterHudInput,
@@ -27,9 +37,17 @@ import { type VictoryCardInput, type VictoryCardModel, victoryCardModel } from '
 export {
   type BossPhaseStage,
   type BossTacticalHudModel,
+  COMBAT_TOOL_KEYS,
+  type CombatReadyInput,
+  type CombatReadyModel,
+  type CombatToolKey,
+  type CombatToolPipModel,
+  type CombatToolState,
   type TacticalEncounterHudInput,
   type TacticalEncounterHudModel,
   type WorldEventPillModel,
+  combatReadyModel,
+  countCombatFlasks,
   normalizeWorldEventId,
   tacticalEncounterHudModel,
 };
@@ -363,6 +381,8 @@ export interface HudModel {
   pinnedCraft: PinnedCraftModel | null;
   /** Active combat flasks, timed buffs, and passive aura badge strip. */
   buffStrip: BuffStripModel;
+  /** Active 4-pip Combat Readiness Strip (Parry, Flask, Mount, Echo). */
+  combatReady: CombatReadyModel;
   /** Active tactical encounter HUD (boss phase/posture bar + world-event pill). */
   tactical: TacticalEncounterHudModel;
 }
@@ -405,7 +425,9 @@ export interface HudInput { rpg: RpgMirror; buffs: ReadonlyMap<string, number>; 
   /** Optional active mount flag for mobility badge. */
   mountActive?: boolean;
   /** Optional equipped non-wing relic count for relic aura badge. */
-  relicCount?: number }
+  relicCount?: number;
+  /** Optional active combat readiness inputs (parry, flask, mount, echo). */
+  combatReady?: CombatReadyInput | null }
 export function hudModel(i: HudInput): HudModel {
   const spots: number[] = [];
   for (const [id, until] of i.rpg.spots) if (until > i.now) spots.push(id);
@@ -419,5 +441,6 @@ export function hudModel(i: HudInput): HudModel {
     victoryCard: victoryCardModel(i.victoryCard),
     pinnedCraft: i.pinnedCraft !== undefined ? i.pinnedCraft : pinnedCraftModel(i.inv, i.pinnedRecipeId),
     buffStrip: i.buffStrip ?? buffStripModel({ buffs: i.buffs, rpg: i.rpg, now: i.now, trophyCount: i.trophyCount, wingEquipped: i.wingEquipped, mountActive: i.mountActive, relicCount: i.relicCount }),
+    combatReady: combatReadyModel(i.combatReady ? { ...i.combatReady, inv: i.combatReady.inv ?? i.inv } : { inv: i.inv }),
     tactical: tacticalEncounterHudModel({ boss: i.tacticalBoss ?? null, worldEvent: i.worldEvent ?? null, worldEventWave: i.worldEventWave, worldEventWaveTotal: i.worldEventWaveTotal }) };
 }
