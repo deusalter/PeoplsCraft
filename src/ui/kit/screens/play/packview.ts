@@ -7,6 +7,7 @@ import { measure, rightX } from '../../font/measure';
 import { SMALL } from '../../font/face';
 import { cut, wrap } from '../../font/wrap';
 import type { Node, Tip, Ui } from '../../node';
+import type { Colour } from '../../palette';
 import { frameWell } from '../../parts/well';
 import { progressArrow } from '../../parts/gauges';
 import { plusButton } from '../../parts/button';
@@ -38,6 +39,21 @@ export interface AttrRow {
 }
 
 export interface StateRowView { id: string; icon: string; name: string; does: string; time: string; good: boolean; low: boolean; tip: Tip }
+
+export interface LoadoutCellView {
+  tag: string;
+  value: string;
+  accent: Colour;
+  tone: Colour;
+  tip: Tip;
+}
+
+export interface PackLoadoutView {
+  set: LoadoutCellView;
+  wing: LoadoutCellView;
+  echo: LoadoutCellView;
+  weapon: LoadoutCellView;
+}
 
 export interface PackView {
   b: Bench;
@@ -81,10 +97,14 @@ export interface PackView {
   outside(): void;
   /** "Sort": merges and orders the pack. */
   sort(): void;
+  /** Compact 4-cell playstyle loadout strip (Set, Wing, Echo, Weapon/Art) fastened below the main slab. */
+  loadout?: PackLoadoutView;
 }
 
 /** The width and height of the body panel when wide: narrower and shorter than the main slab, fastened at its top left. */
 const BODY_W = 136, BODY_H = 166;
+/** Height of the loadout summary strip fastened below the main slab (overlapping its bottom 1px outline). */
+const LOADOUT_H = 30;
 
 /**
  * The body panel's own parts, from its top left, as the wide pack and the narrow Body tab both lay them. The level, its
@@ -268,6 +288,38 @@ function mainParts(v: PackView, upper: boolean, pages = true): Node[] {
   return out;
 }
 
+/** Compact 2x2 playstyle loadout strip fastened directly beneath the main pack slab: Set, Wing, Art, Echo. */
+function loadoutStrip(lo: PackLoadoutView, x: number, y: number): Node {
+  // Left column (89w) carries Set and Heavy Art names; right column (75w) carries Wing Tier/Flight and Echo badges.
+  const LX = 5, LW = 89, RX = 97, RW = 74;
+  const cells: [string, number, number, number, LoadoutCellView][] = [
+    ['pack.lo.set', LX, 4, LW, lo.set],
+    ['pack.lo.wing', RX, 4, RW, lo.wing],
+    ['pack.lo.weapon', LX, 16, LW, lo.weapon],
+    ['pack.lo.echo', RX, 16, RW, lo.echo],
+  ];
+  const kids: Node[] = [
+    cutLine(LX, 14, LW, 'clay'),
+    cutLine(RX, 14, RW, 'clay'),
+    { x: 94, y: 4, w: 2, h: 22, paint: (s) => { s.fill(0, 0, 1, 22, 'clay.pit'); s.fill(1, 0, 1, 22, 'salt'); } },
+    ...cells.map(([id, cx, cy, cw, cell]): Node => ({
+      id, x: cx, y: cy, w: cw, h: 10, takes: true,
+      read: { text: `${cell.tag}: ${cell.value}` },
+      paint: (s, live) => {
+        if (live.hover) s.fill(0, 0, cw, 10, 'clay.lt');
+        s.fill(1, 1, 2, 8, cell.accent);
+        const tagW = measure(cell.tag);
+        s.text(cell.tag, 4, 0, 'ink.faded');
+        const vx = 4 + tagW + 2;
+        const room = cw - vx;
+        if (room > 0) s.text(cut(cell.value, room), vx, 0, cell.tone);
+      },
+      tip: () => cell.tip,
+    })),
+  ];
+  return slab({ id: 'pack.loadout', x, y, w: 176, h: LOADOUT_H, ramp: 'clay', kids });
+}
+
 /**
  * Wide: the pack is the main slab, centred, with one row of tabs. The tab chosen fastens one panel to it: the body
  * panel or the states, narrower and shorter, at its top left; or the patterns that two hands can make at its right,
@@ -282,8 +334,9 @@ function wide(v: PackView, ui: Ui): Node {
   // the screen is too narrow for both, each panel moves the pack only the few units it must.
   const lo = 3 + BODY_W - 1, hi = ui.w - 3 - 176 - (RECIPE_W - 1);
   const mx = Math.min(Math.max(3 + left, Math.floor((lo + hi) / 2)), ui.w - 3 - 176 - right);
-  const at = place(ui, 176, 182, 21);
-  const win = { x: mx - left, y: at.y, w: left + 176 + right, h: 182 };
+  const totalH = v.loadout ? 181 + LOADOUT_H : 182;
+  const at = place(ui, 176, totalH, 21);
+  const win = { x: mx - left, y: at.y, w: left + 176 + right, h: totalH };
   const w = v.words;
   const main = tabbedSlab({
     id: 'pack.main', x: left, y: 0, w: 176, h: 182, ramp: 'clay', edge: 'top', title: w.pack, titleRoom: titleButtons(v).room,
@@ -305,6 +358,7 @@ function wide(v: PackView, ui: Ui): Node {
     // painted first, under the main slab's left outline, but walked by Tab after the main slab (DIRECTION 7, Focus)
     kids.push({ ...slab({ x: 0, y: 0, w: BODY_W, h, ramp: 'clay', kids: parts }), walk: 1 });
   }
+  if (v.loadout) kids.push(loadoutStrip(v.loadout, left, 181));
   kids.push(main);
   return overWorld(ui, win, kids, { outside: () => v.outside() });
 }
@@ -317,8 +371,9 @@ function wide(v: PackView, ui: Ui): Node {
  * wide as the slab: with the grid at the right there was no room for the arrow between it and the result.
  */
 function narrow(v: PackView, ui: Ui): Node {
-  const win = place(ui, 176 + 21, 182);
   const tab = v.narrowTab, w = v.words;
+  const showLoadout = !!v.loadout && tab !== 2;
+  const win = place(ui, 176 + 21, v.loadout ? 181 + LOADOUT_H : 182);
   const upper: Node[] = [];
   if (tab === 1) upper.push(...bodyParts(v, true).filter((n) => n.y < 92));
   if (tab === 3) {
@@ -345,7 +400,11 @@ function narrow(v: PackView, ui: Ui): Node {
     onTab: (i) => v.onNarrowTab(i),
     kids: states ?? [...mainParts(v, tab === 0, tab === 0), ...upper],
   });
-  return overWorld(ui, { ...win, h }, [main], { outside: () => v.outside() });
+  const totalH = showLoadout ? h - 1 + LOADOUT_H : h;
+  const kids: Node[] = [];
+  if (showLoadout && v.loadout) kids.push(loadoutStrip(v.loadout, 21, h - 1));
+  kids.push(main);
+  return overWorld(ui, { ...win, h: totalH }, kids, { outside: () => v.outside() });
 }
 
 export function packScreen(v: PackView, ui: Ui): Node { return ui.layout.wide ? wide(v, ui) : narrow(v, ui); }

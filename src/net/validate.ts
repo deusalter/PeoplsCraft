@@ -48,6 +48,7 @@ function chunkList(v: unknown, step: 2 | 3, max: number): boolean {
 const REF_SIZE = [36, 3, 5, 9, 27];
 const ref = (v: unknown): boolean => tuple(v, 2) && int(v[0], 0, 4) && int(v[1], 0, REF_SIZE[v[0] as number] - 1);
 const key = (e: unknown): boolean => str(e, 0, KEY_MAX);
+const SKILL_KEY_RE = /^[a-z0-9_]+$/;
 
 /** The fields of an op, beside `t`, `seq` and `o`. */
 function op(m: Rec): boolean {
@@ -115,7 +116,7 @@ const CHECKS = new Map<string, (m: Rec) => boolean>([
   ['mount', (m) => fields(m, 2) && bool(m.on)],
   ['heavy', (m) => fields(m, 2) && dir(m.d)],
   ['art', (m) => fields(m, 2) && dir(m.d)],
-  ['artCycle', (m) => fields(m, 2) && (m.dir === -1 || m.dir === 1)],
+  ['artCycle', (m) => fields(m, 2, 'key') && (m.dir === -1 || m.dir === 1) && (m.key === undefined || (str(m.key, 1, 32) && SKILL_KEY_RE.test(m.key)))],
   ['bye', (m) => fields(m, 1)],
   ['step', (m) => fields(m, 2) && int(m.n, 1, STEP_MAX)],
   ['pause', (m) => fields(m, 2) && bool(m.on)],

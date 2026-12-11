@@ -585,8 +585,30 @@ for (const [key, steps] of CODEX) {
 /** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
 const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'body', 'states', 'making', 'skills', 'lees', 'level', 'practice', 'practice_to',
   'no_states', 'states_more', 'lay_out', 'make', 'not_read_here', 'patterns_of', 'fitted_can', 'fitted_cannot', 'trade', 'speak', 'of',
-  'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends', 'coord_x', 'coord_y', 'coord_z', 'note_more', 'pickup_short'];
-const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'] };
+  'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends', 'coord_x', 'coord_y', 'coord_z', 'note_more', 'pickup_short',
+  'lo_set', 'lo_wing', 'lo_echo', 'lo_art', 'lo_none', 'lo_no_set', 'lo_no_arm',
+  'lo_none_wing', 'lo_none_echo', 'lo_none_arm',
+  'lo_set_empty', 'lo_wing_empty', 'lo_echo_empty', 'lo_arm_empty',
+  'lo_set.skydancer', 'lo_set.stormcaller', 'lo_set.duelist', 'lo_set.crucible', 'lo_set.hide',
+  'lo_set_part', 'lo_set_active', 'lo_set_need',
+  'lo_tier_name', 'lo_tiered',
+  'lo_wing_fly', 'lo_wing_short', 'lo_wing_hover', 'lo_wing_glide',
+  'lo_echo_short.wisp_lantern_echo', 'lo_echo_short.spore_sprite_echo', 'lo_echo_short.storm_owl_echo',
+  'lo_echo_short.prism_seraph_echo', 'lo_echo_short.cleft_moon_echo',
+  'lo_echo_pulse', 'lo_echo_dmg', 'lo_echo_chain', 'lo_echo_heal', 'lo_echo_arm', 'lo_echo_res',
+  'lo_el.ember', 'lo_el.storm', 'lo_el.rift', 'lo_el.frost', 'lo_el.plain',
+  'lo_wpn_el', 'lo_art_line', 'lo_art_stats',
+  'hart.ember_draw', 'hart.dim_sheath', 'hart.spore_throw', 'hart.soul_guillotine', 'hart.vine_vault',
+  'hart.mirror_ambush', 'hart.bloom_ring', 'hart.constellation', 'hart.prism_rail', 'hart.meteor_joust',
+  'hart.crescent_sunder', 'hart.tectonic_shatter', 'hart.briar_eruption', 'hart.solar_whirl', 'hart.abyssal_reel',
+  'hart.cinder_cluster', 'hart.arrow_rain', 'hart.comet_barrage', 'hart.tailwind_jump', 'hart.nova_collapse',
+  'hart.pack_execute', 'hart.shrapnel_spiral', 'hart.guard_lunge', 'hart.pierce_shot', 'hart.arcane_pulse'];
+const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
+  lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
+  lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],
+  lo_wing_fly: ['{sec}', '{spd}'], lo_wing_short: ['{tier}', '{sec}'],
+  lo_echo_pulse: ['{sec}', '{range}'], lo_echo_dmg: ['{n}'], lo_echo_chain: ['{n}'], lo_echo_heal: ['{n}'], lo_echo_arm: ['{n}'], lo_echo_res: ['{n}'],
+  lo_wpn_el: ['{el}'], lo_art_line: ['{art}'], lo_art_stats: ['{mul}', '{cd}', '{cost}'] };
 /** The benches lane's words of step 6 (ui-benches.json), and the slots of those that take any. */
 const UI_BENCHES = ['sort_pack', 'sort_chest', 'works', 'from', 'secs', 'only_bed', 'no_ore', 'needs_fuel', 'built_in', 'hollow', 'hollow_tip',
   'bed_lit', 'bed_cold', 'bed_heats', 'fuel_for', 'no_fire', 'fuel_below',
@@ -643,8 +665,21 @@ const UI_BOOKS = {
   'bty_t.hollow_knight_bounty': [], 'bty_o.hollow_knight_bounty': ['{n}'], 'bty_t.hollow_cathedral_sweep': [], 'bty_o.hollow_cathedral_sweep': ['{n}'],
   'bty_t.islands_skyrift_cull': [], 'bty_o.islands_skyrift_cull': ['{n}'], 'bty_t.islands_astrolabe_pilgrim': [], 'bty_o.islands_astrolabe_pilgrim': ['{n}'],
   'bty_t.islands_eclipse_watch': [], 'bty_o.islands_eclipse_watch': ['{n}'], 'bty_t.islands_air_vault': [], 'bty_o.islands_air_vault': ['{n}'],
+  deck_tab: [], deck_head: ['{n}', '{of}'], deck_counts: ['{learned}', '{unseen}'], deck_el_counts: ['{el}', '{learned}', '{unseen}'],
+  deck_all: [], deck_meta: ['{tier}', '{cost}', '{cd}'], deck_short: ['{tier}', '{cd}'], deck_synergy: [],
+  deck_equip: [], deck_equipped: [], deck_cycle: [], deck_unseen: [], deck_hint: [],
+  deck_rxn_pair: ['{partner}', '{rxn}'], deck_rxn_short: ['{partner}', '{rxn}'],
+  'sk_desc.root_snare': [], 'sk_desc.sand_step': [], 'sk_desc.spore_nova': [], 'sk_desc.prism_clone': [],
+  'sk_desc.tempest_spear': [], 'sk_desc.astral_well': [], 'sk_desc.lunar_rift': [], 'sk_desc.solar_aegis': [],
+  'sk_desc.gale_vault': [], 'sk_desc.stone_bulwark': [], 'sk_desc.ember_brand': [], 'sk_desc.briar_whip': [],
+  'sk_desc.frost_ring': [], 'sk_desc.quicksand_sink': [], 'sk_desc.tidal_surge': [], 'sk_desc.bog_miasma': [],
+  'sk_desc.iron_meteor': [], 'sk_desc.shadow_swap': [], 'sk_desc.gloom_chains': [], 'sk_desc.moth_swarm': [],
+  'sk_desc.prism_beam': [], 'sk_desc.sky_breaker': [], 'sk_desc.star_chorus': [], 'sk_desc.eclipse_domain': [],
+  'sk_desc.glacial_lance': [], 'sk_desc.aurora_shroud': [], 'sk_desc.volcanic_spire': [], 'sk_desc.thunder_step': [],
+  'sk_desc.gravity_well': [], 'sk_desc.crimson_blossom': [], 'sk_desc.jade_tempest': [], 'sk_desc.mirror_aegis': [],
+  'sk_desc.solar_pillar': [], 'sk_desc.void_rift_cut': [], 'sk_desc.comet_barrage': [], 'sk_desc.abyssal_crown': [],
 };
-const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o)\./.test(k)));
+const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
 const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'roster_elsewhere',
   'point_at', 'ground_unvisited', 'farther', 'farthest', 'closer', 'closest', 'mark', 'remove', 'cooling', 'recall_bed', 'recall_spawn', 'recall_here', 'no_stone', 'way', 'at', 'at_unwalked',

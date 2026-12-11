@@ -4,13 +4,16 @@
 import { tx } from '../../core/text';
 import { CODEX_NAMES } from '../../data/codex';
 import { STYLE_INFO, item, setBonus } from '../../data/items';
+import type { ElementKind } from '../../data/synergy';
 import { ATTR_DESC, type Attr, BUFFS, PlayerStats, STAT_NAMES } from '../../sim/stats';
 import type { Node, Ui } from '../kit/node';
+import type { Colour } from '../kit/palette';
 import { heldStack } from '../kit/root';
 import { Bench } from '../kit/screens/play/common';
 import type { Part, Tones } from '../kit/screens/play/figure';
 import { BARE } from '../kit/screens/play/figure';
-import { type PackView, packScreen } from '../kit/screens/play/packview';
+import { type PackLoadoutView, type PackView, packScreen } from '../kit/screens/play/packview';
+import { type LoadoutSummaryModel, echoRoleParts, fmtLoadoutNum, loadoutModel } from '../models/loadout';
 import { statesModel } from '../models/states';
 import type { PlayGame } from './game';
 import { GameHand } from './hand';
@@ -86,6 +89,144 @@ function after(g: PlayGame, a: Attr): PlayerStats {
 
 export interface PackOpens { skills(): void; guide(): void; known(): void }
 
+interface CellPalette { accent: Colour; tone: Colour; head: Colour; frame?: Colour }
+
+function setPalette(key: string): CellPalette {
+  if (key === 'skydancer') return { accent: 'cyan.dk', tone: 'cyan.dk', head: 'cyan.lt', frame: 'cyan.lt' };
+  if (key === 'stormcaller') return { accent: 'arm', tone: 'arm.dk', head: 'arm.lt', frame: 'arm.lt' };
+  if (key === 'duelist') return { accent: 'violet.dk', tone: 'violet.dk', head: 'violet.lt', frame: 'violet.lt' };
+  if (key === 'crucible') return { accent: 'ember', tone: 'ember.dk', head: 'ember.lt', frame: 'ember.lt' };
+  return { accent: 'arm', tone: 'arm.dk', head: 'arm.lt', frame: 'arm.lt' };
+}
+
+function wingPalette(tier: number): CellPalette {
+  if (tier >= 5) return { accent: 'ember', tone: 'ember.dk', head: 'ember.lt', frame: 'ember.lt' };
+  if (tier >= 3) return { accent: 'cyan.dk', tone: 'cyan.dk', head: 'cyan.lt', frame: 'cyan.lt' };
+  return { accent: 'growth', tone: 'growth.dk', head: 'growth.lt', frame: 'growth' };
+}
+
+function echoPalette(tier: number): CellPalette {
+  if (tier >= 5) return { accent: 'rose.dk', tone: 'rose.dk', head: 'rose.lt', frame: 'rose.lt' };
+  if (tier === 4) return { accent: 'violet.dk', tone: 'violet.dk', head: 'violet.lt', frame: 'violet.lt' };
+  if (tier === 3) return { accent: 'arm', tone: 'arm.dk', head: 'arm.lt', frame: 'arm.lt' };
+  if (tier === 2) return { accent: 'cyan.dk', tone: 'cyan.dk', head: 'cyan.lt', frame: 'cyan.lt' };
+  return { accent: 'ember', tone: 'ember.dk', head: 'ember.lt', frame: 'ember.lt' };
+}
+
+function elementPalette(el: ElementKind | null): CellPalette {
+  if (el === 'ember') return { accent: 'ember', tone: 'ember.dk', head: 'ember.lt', frame: 'ember.lt' };
+  if (el === 'storm') return { accent: 'arm', tone: 'arm.dk', head: 'arm.lt', frame: 'arm.lt' };
+  if (el === 'rift') return { accent: 'violet.dk', tone: 'violet.dk', head: 'violet.lt', frame: 'violet.lt' };
+  if (el === 'frost') return { accent: 'cyan.dk', tone: 'cyan.dk', head: 'cyan.lt', frame: 'cyan.lt' };
+  return { accent: 'stone.dk', tone: 'ink', head: 'salt' };
+}
+
+function buildLoadoutView(m: LoadoutSummaryModel): PackLoadoutView {
+  const set = (() => {
+    const tag = tx('ui.core:lo_set');
+    if (!m.set) {
+      return {
+        tag, value: tx('ui.core:lo_no_set'), accent: 'clay.dk' as Colour, tone: 'ink.faded' as Colour,
+        tip: { lines: [{ text: tx('ui.core:lo_no_set'), c: 'salt' as Colour }, { text: tx('ui.core:lo_set_empty'), c: 'root.4' as Colour }], delay: 0.15, place: 'above' as const },
+      };
+    }
+    const p = setPalette(m.set.key);
+    if (m.set.active) {
+      return {
+        tag, value: m.set.name, accent: p.accent, tone: p.tone,
+        tip: {
+          frame: p.frame, delay: 0.15, place: 'above' as const,
+          lines: [
+            { text: tx('ui.core:lo_set_active', { name: m.set.name }), c: p.head },
+            ...(m.set.bonus ? [{ text: m.set.bonus, c: 'salt' as Colour }] : []),
+          ],
+        },
+      };
+    }
+    const part = tx('ui.core:lo_set_part', { n: m.set.count, name: m.set.name });
+    return {
+      tag, value: part, accent: p.accent, tone: 'ink.faded' as Colour,
+      tip: {
+        delay: 0.15, place: 'above' as const,
+        lines: [
+          { text: part, c: 'clay.lt' as Colour },
+          ...(m.set.bonus ? [{ text: tx('ui.core:lo_set_need', { bonus: m.set.bonus }), c: 'root.4' as Colour }] : []),
+        ],
+      },
+    };
+  })();
+
+  const wing = (() => {
+    const tag = tx('ui.core:lo_wing');
+    if (!m.wing) {
+      return {
+        tag, value: tx('ui.core:lo_none'), accent: 'clay.dk' as Colour, tone: 'ink.faded' as Colour,
+        tip: { lines: [{ text: tx('ui.core:lo_none_wing'), c: 'salt' as Colour }, { text: tx('ui.core:lo_wing_empty'), c: 'root.4' as Colour }], delay: 0.15, place: 'above' as const },
+      };
+    }
+    const p = wingPalette(m.wing.tier);
+    return {
+      tag, value: tx('ui.core:lo_wing_short', { tier: m.wing.tier, sec: fmtLoadoutNum(m.wing.time) }), accent: p.accent, tone: p.tone,
+      tip: {
+        frame: p.frame, delay: 0.15, place: 'above' as const,
+        lines: [
+          { text: tx('ui.core:lo_tiered', { name: m.wing.name, tier: m.wing.tier }), c: p.head },
+          { text: tx('ui.core:lo_wing_fly', { sec: fmtLoadoutNum(m.wing.time), spd: fmtLoadoutNum(m.wing.horizMul) }), c: 'salt' as Colour },
+          { text: tx(m.wing.hover ? 'ui.core:lo_wing_hover' : 'ui.core:lo_wing_glide'), c: 'root.4' as Colour },
+        ],
+      },
+    };
+  })();
+
+  const echo = (() => {
+    const tag = tx('ui.core:lo_echo');
+    if (!m.echo) {
+      return {
+        tag, value: tx('ui.core:lo_none'), accent: 'clay.dk' as Colour, tone: 'ink.faded' as Colour,
+        tip: { lines: [{ text: tx('ui.core:lo_none_echo'), c: 'salt' as Colour }, { text: tx('ui.core:lo_echo_empty'), c: 'root.4' as Colour }], delay: 0.15, place: 'above' as const },
+      };
+    }
+    const p = echoPalette(m.echo.tier);
+    const stats = echoRoleParts(m.echo);
+    return {
+      tag, value: tx(`ui.core:lo_echo_short.${m.echo.key}`), accent: p.accent, tone: p.tone,
+      tip: {
+        frame: p.frame, delay: 0.15, place: 'above' as const,
+        lines: [
+          { text: tx('ui.core:lo_tiered', { name: m.echo.name, tier: m.echo.tier }), c: p.head },
+          { text: tx('ui.core:lo_echo_pulse', { sec: fmtLoadoutNum(m.echo.interval), range: m.echo.range }), c: 'root.4' as Colour },
+          ...(stats.length ? [{ text: stats.join(', '), c: 'salt' as Colour }] : []),
+        ],
+      },
+    };
+  })();
+
+  const weapon = (() => {
+    const tag = tx('ui.core:lo_art');
+    if (!m.weapon) {
+      return {
+        tag, value: tx('ui.core:lo_no_arm'), accent: 'clay.dk' as Colour, tone: 'ink.faded' as Colour,
+        tip: { lines: [{ text: tx('ui.core:lo_none_arm'), c: 'salt' as Colour }, { text: tx('ui.core:lo_arm_empty'), c: 'root.4' as Colour }], delay: 0.15, place: 'above' as const },
+      };
+    }
+    const p = elementPalette(m.weapon.element);
+    return {
+      tag, value: m.weapon.art.name, accent: p.accent, tone: p.tone,
+      tip: {
+        frame: p.frame, delay: 0.15, place: 'above' as const,
+        lines: [
+          { text: m.weapon.name, c: p.head },
+          { text: tx('ui.core:lo_wpn_el', { el: m.weapon.elementName }), c: m.weapon.element ? p.head : ('root.4' as Colour) },
+          { text: tx('ui.core:lo_art_line', { art: m.weapon.art.name }), c: 'salt' as Colour, rule: true },
+          { text: tx('ui.core:lo_art_stats', { mul: fmtLoadoutNum(m.weapon.art.dmgMul), cd: fmtLoadoutNum(m.weapon.art.cd), cost: m.weapon.art.armCost }), c: 'root.4' as Colour },
+        ],
+      },
+    };
+  })();
+
+  return { set, wing, echo, weapon };
+}
+
 export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWindow {
   const hand = new GameHand(g);
   const ms = makingState();
@@ -144,6 +285,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
       making: { src: makingSource(g, 'hand', 2, ms), st: ms.panel },
       outside: () => { hand.dropHeld(); b.after(); },
       sort: () => hand.sort(0),
+      loadout: buildLoadoutView(loadoutModel(inv, st)),
     };
   };
 
@@ -156,7 +298,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
       return packScreen(view(ui), ui);
     },
     // a state's time is shown in whole seconds, so the pack is built again once a second while one runs
-    rev: () => `${g.inv.rev}|${g.stats.points}|${g.stats.level}|${g.stats.xp}|${g.rpg.rev.ps}|${g.stats.buffs.size ? Math.floor(performance.now() / 1000) : 0}|${local}|${g.flags.size}`,
+    rev: () => `${g.inv.rev}|${g.inv.sel}|${g.stats.points}|${g.stats.level}|${g.stats.xp}|${g.rpg.rev.ps}|${g.stats.buffs.size ? Math.floor(performance.now() / 1000) : 0}|${local}|${g.flags.size}`,
     closed: sendClosed((op) => g.invc.send(op)),
     outside: () => hand.dropHeld(),
   };

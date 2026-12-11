@@ -9,13 +9,14 @@ import { Bench } from './play/common';
 import { BARE, type Part, type Tones } from './play/figure';
 import { Hand, type Place, store } from './play/hand';
 import { type Grid, type PanelState, gridMatch, mockSource, takeResult } from './play/making-mock';
-import { type PackView, WEAR_SLOTS, packScreen } from './play/packview';
+import { type PackLoadoutView, type PackView, WEAR_SLOTS, packScreen } from './play/packview';
 import { seat } from '../sample/crew';
 import { BODY_STATES } from '../sample/states';
 import { type NamedScreen, SCREEN_FILES } from './index';
 
 
 interface PackState {
+  kind: 'mid' | 'empty' | 'full';
   hand: Hand;
   grid: Grid;
   panel: PanelState;
@@ -84,6 +85,7 @@ function sample(kind: 'mid' | 'empty' | 'full'): PackState {
   const grid: Grid = { store: 'grid', w: 2, ghost: Array(4).fill(null), among: PATTERNS.filter((p) => p.station === 'hand') };
   if (kind === 'mid') { hand.stores.grid[0] = { key: 'oak_log', n: 1 }; }
   return {
+    kind,
     hand, grid, bench: null,
     panel: { search: '', canMake: false, tab: 0 },
     name: seat(1).name,
@@ -127,6 +129,55 @@ function goSkills(): void {
   if (name) location.search = `?screen=${name}`;
 }
 
+function sampleLoadout(kind: 'mid' | 'empty' | 'full'): PackLoadoutView {
+  if (kind === 'empty') {
+    return {
+      set: { tag: 'Set', value: 'No set', accent: 'clay.dk', tone: 'ink.faded', tip: { lines: [{ text: 'No set', c: 'salt' }, { text: 'Wear 3 matching pieces for a set bonus', c: 'root.4' }], delay: 0.15, place: 'above' } },
+      wing: { tag: 'Wing', value: 'None', accent: 'clay.dk', tone: 'ink.faded', tip: { lines: [{ text: 'No wings worn', c: 'salt' }, { text: 'Equip wings in a trinket slot to glide', c: 'root.4' }], delay: 0.15, place: 'above' } },
+      echo: { tag: 'Echo', value: 'None', accent: 'clay.dk', tone: 'ink.faded', tip: { lines: [{ text: 'No echo carried', c: 'salt' }, { text: 'Carry an Echo in a trinket or bar slot', c: 'root.4' }], delay: 0.15, place: 'above' } },
+      weapon: { tag: 'Art', value: 'No arm', accent: 'clay.dk', tone: 'ink.faded', tip: { lines: [{ text: 'No weapon held', c: 'salt' }, { text: 'Hold a weapon to see element and art', c: 'root.4' }], delay: 0.15, place: 'above' } },
+    };
+  }
+  if (kind === 'full') {
+    return {
+      set: {
+        tag: 'Set', value: 'Solar Crucible', accent: 'ember', tone: 'ember.dk',
+        tip: { frame: 'ember.lt', lines: [{ text: 'Solar Crucible (3/3)', c: 'ember.lt' }, { text: 'Heavy hits or blows taken erupt a healing molten nova', c: 'salt' }], delay: 0.15, place: 'above' },
+      },
+      wing: {
+        tag: 'Wing', value: 'T6 5.5s', accent: 'ember', tone: 'ember.dk',
+        tip: { frame: 'ember.lt', lines: [{ text: 'Solar Cairn Wings (T6)', c: 'ember.lt' }, { text: 'Flight: 5.5s, air speed 1.65x', c: 'salt' }, { text: 'Hover: Sneak + Space', c: 'root.4' }], delay: 0.15, place: 'above' },
+      },
+      echo: {
+        tag: 'Echo', value: 'T5 Moon', accent: 'rose.dk', tone: 'rose.dk',
+        tip: { frame: 'rose.lt', lines: [{ text: 'Sundered-Moon Echo (T5)', c: 'rose.lt' }, { text: 'Pulse every 2.6s, range 24', c: 'root.4' }, { text: '78 damage, +4 resonance', c: 'salt' }], delay: 0.15, place: 'above' },
+      },
+      weapon: {
+        tag: 'Art', value: 'Veil Sheath', accent: 'violet.dk', tone: 'violet.dk',
+        tip: { frame: 'violet.lt', lines: [{ text: 'Veil Odachi', c: 'violet.lt' }, { text: 'Element: Rift', c: 'violet.lt' }, { text: 'Heavy art: Veil Sheath', c: 'salt', rule: true }, { text: '1.75x power, 5.5s, 16 arm', c: 'root.4' }], delay: 0.15, place: 'above' },
+      },
+    };
+  }
+  return {
+    set: {
+      tag: 'Set', value: 'Skydancer', accent: 'cyan.dk', tone: 'cyan.dk',
+      tip: { frame: 'cyan.lt', lines: [{ text: 'Skydancer (3/3)', c: 'cyan.lt' }, { text: '+28% airborne power (+38% gliding), kills refill wings', c: 'salt' }], delay: 0.15, place: 'above' },
+    },
+    wing: {
+      tag: 'Wing', value: 'T4 3.4s', accent: 'cyan.dk', tone: 'cyan.dk',
+      tip: { frame: 'cyan.lt', lines: [{ text: 'Stormplume Wings (T4)', c: 'cyan.lt' }, { text: 'Flight: 3.4s, air speed 1.38x', c: 'salt' }, { text: 'Glide: hold Space', c: 'root.4' }], delay: 0.15, place: 'above' },
+    },
+    echo: {
+      tag: 'Echo', value: 'T3 Owl', accent: 'arm', tone: 'arm.dk',
+      tip: { frame: 'arm.lt', lines: [{ text: 'Tempest Owl Echo (T3)', c: 'arm.lt' }, { text: 'Pulse every 4s, range 18', c: 'root.4' }, { text: '34 damage, 2 chain jumps', c: 'salt' }], delay: 0.15, place: 'above' },
+    },
+    weapon: {
+      tag: 'Art', value: 'Ember Draw', accent: 'ember', tone: 'ember.dk',
+      tip: { frame: 'ember.lt', lines: [{ text: 'Ashen Katana', c: 'ember.lt' }, { text: 'Element: Ember', c: 'ember.lt' }, { text: 'Heavy art: Ember Draw', c: 'salt', rule: true }, { text: '1.5x power, 4.5s, 12 arm', c: 'root.4' }], delay: 0.15, place: 'above' },
+    },
+  };
+}
+
 /** The sample's pack as the screen's view. */
 function view(st: PackState, b: Bench, ui: Ui): PackView {
   const h = st.hand;
@@ -168,6 +219,7 @@ function view(st: PackState, b: Bench, ui: Ui): PackView {
     making: { src: mockSource(b, ['hand'], st.grid), st: st.panel },
     outside: () => { h.dropHeld(); b.after(); },
     sort: () => { h.sort('pack'); b.after(); },
+    loadout: sampleLoadout(st.kind),
   };
 }
 
