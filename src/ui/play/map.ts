@@ -11,6 +11,12 @@ import type { KeyEv } from '../kit/node';
 import { type GroundSource, type GroundTone, KeptPicture, type StorePlanView, chartUnit, groundJob, storeJob } from '../kit/parts/chart';
 import { CHART_H, CHART_W, type ChartThing, type MapRow, type MapView, type PlaceGlyph, mapScreen } from '../kit/screens/play/mapview';
 import { type MapFastTravel, type MapModel, type MapPlace, placesPending } from '../models/map';
+import {
+  type MapLandmarkFilters,
+  type MapLandmarkGroup,
+  defaultLandmarkFilters,
+  mapLandmarksInViewport,
+} from '../models/mapLandmarks';
 import type { PlayGame } from './game';
 import { type PlayWindow, makeHost, sendClosed } from './host';
 
@@ -112,11 +118,14 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   /** Where the chart is centred when it was panned or a row chosen; null follows the player (or the store's plan). */
   let pan: { x: number; z: number } | null = null;
   let chosenId: string | null = null, kind = 0, allPlaces = false;
+  let landmarkFilters: MapLandmarkFilters = defaultLandmarkFilters();
+  let landmarkCounts: Record<MapLandmarkGroup, number> = { dungeon: 0, cavern: 0, sky_island: 0, trial: 0 };
   let m: MapModel = g.mapInput(tab, 4), modelAt = now(), stamp = 0, sig = '', lastRpgSig = '';
   let ui: { invalidate(): void } | null = null;
   let travelTargets = new Map<string, MapFastTravel>();
   tab = m.tab;
   const rpgRevSig = (): string => `${g.rpg.rev.town}|${g.rpg.rev.pylons}|${g.rpg.rev.landmarks}|${g.rpg.rev.seamVeins}|${g.flags?.size ?? 0}`;
+  const filterRevSig = (): string => `${+landmarkFilters.dungeon}${+landmarkFilters.cavern}${+landmarkFilters.sky_island}${+landmarkFilters.trial}`;
 
   const isStore = (): boolean => typeof m.tab === 'string';
   const zooms = (): readonly number[] => (isStore() ? storeZooms(m) : ZOOMS);
@@ -261,6 +270,36 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       });
     }
     travelTargets = targets;
+    const counts: Record<MapLandmarkGroup, number> = { dungeon: 0, cavern: 0, sky_island: 0, trial: 0 };
+    if (!isStore() && realm() >= 0) {
+      const c = centre(), z = zoom(), d = realm();
+      const halfW = (CHART_W / 2 + 16) * z;
+      const halfH = (CHART_H / 2 + 16) * z;
+      const viewportLandmarks = mapLandmarksInViewport({
+        dim: d,
+        seed: g.seed,
+        gen: g.gen,
+        climate: d === 0 ? g.climate : null,
+        minX: c.x - halfW,
+        minZ: c.z - halfH,
+        maxX: c.x + halfW,
+        maxZ: c.z + halfH,
+      });
+      for (const lm of viewportLandmarks) counts[lm.group]++;
+      for (const lm of viewportLandmarks) {
+        if (!landmarkFilters[lm.group] || seenPlace.has(lm.id)) continue;
+        seenPlace.add(lm.id);
+        out.push({
+          kind: 'place',
+          x: lm.x,
+          z: lm.z,
+          name: lm.name,
+          glyph: lm.glyph,
+          detail: lm.detail,
+        });
+      }
+    }
+    landmarkCounts = counts;
     for (const q of m.gates) out.push({ kind: 'place', x: q.x, z: q.z, name: q.far, glyph: 'gate' });
     for (const h of m.held) for (const r of h.roads) out.push({ kind: 'road', x: r.x, z: r.z, name: tx('ui.crew:road', { n: r.pending }), count: r.pending, here: r.here, away: Math.atan2(r.z - h.z, r.x - h.x) });
     for (const k of m.marks) out.push({ kind: 'mark', x: k.x, z: k.z, name: tx(`mark.name:${['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path'][k.icon] ?? 'point'}`), icon: k.icon, seat: k.by === null ? undefined : seatOf(k.by), id: k.id });
@@ -300,9 +339,11 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       if (t.kind === 'fall') return 3;
       if (t.glyph === 'altar' || t.glyph === 'altar_done') return 4;
       if (t.glyph === 'gate') return 5;
-      if (t.glyph === 'landmark') return 6;
-      if (t.glyph === 'seam') return 7;
-      return 8;
+      if (t.glyph === 'dungeon' || t.glyph === 'trial_altar') return 6;
+      if (t.glyph === 'sky_island' || t.glyph === 'cavern_quartz' || t.glyph === 'cavern_magma' || t.glyph === 'cavern_fungal') return 7;
+      if (t.glyph === 'landmark') return 8;
+      if (t.glyph === 'seam') return 9;
+      return 10;
     };
     const places = list.filter((t) => t.kind === 'bed' || t.kind === 'fall' || t.kind === 'place')
       .sort((a, b) => rankOf(a) - rankOf(b) || Number(b.mine ?? 0) - Number(a.mine ?? 0));
@@ -482,6 +523,8 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
         zoom: z, zooms: zooms(), centre: c, picture: pic, things: list, rings: m.held.map((h) => ({ x: h.x, z: h.z, r: h.r })),
         blink: (Math.floor(now() / 300) & 1) === 0,
         grab, rows: rs, chosen, kind: isStore() ? null : kind, travel: travel(chosenRow), under,
+        landmarkFilters: isStore() ? undefined : landmarkFilters,
+        landmarkCounts: isStore() ? undefined : landmarkCounts,
         store: isStore() ? [
           tx('ui.crew:rooms_entered', { n: m.plan?.rooms.filter((r) => r.entered).length ?? 0 }),
           tx('ui.crew:rooms_shut', { n: m.plan?.rooms.filter((r) => !r.entered && r.fitted).length ?? 0 }),
@@ -490,6 +533,12 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
           pointAt: !isStore() && m.me && realm() === g.dim ? under(Math.round(m.me.x), Math.round(m.me.z), null) : tx('ui.crew:point_at'), farther: tx('ui.crew:farther'), farthest: tx('ui.crew:farthest'), closer: tx('ui.crew:closer'), closest: tx('ui.crew:closest'),
           mark: tx('ui.crew:mark'), remove: tx('ui.crew:remove'), kinds: ['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path'].map((k) => tx(`mark.name:${k}`)),
           center: g.social.list().find((f) => f.self)?.name || tx('ui.crew:roster_where'),
+          landmarkNames: {
+            dungeon: tx('ui.crew:filter_dungeon'),
+            cavern: tx('ui.crew:filter_cavern'),
+            sky_island: tx('ui.crew:filter_sky'),
+            trial: tx('ui.crew:filter_trial'),
+          },
         },
         onTab: (i) => { const t = shownTabs[i]; if (t && t.key !== null) setTab(t.key); },
         onPan: (x, zz) => { pan = { x: Math.round(x), z: Math.round(zz) }; u.invalidate(); },
@@ -499,6 +548,11 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
         onKind: (k) => { kind = k; u.invalidate(); },
         onMark: (x, zz) => { const d = realm(); if (d >= 0) g.session.send({ t: 'mark', d, x, z: zz, i: kind }); },
         onUnmark: (id) => g.session.send({ t: 'unmark', id }),
+        onToggleLandmark: isStore() ? undefined : (group) => {
+          landmarkFilters = { ...landmarkFilters, [group]: !landmarkFilters[group] };
+          builtRev++;
+          u.invalidate();
+        },
         onFastTravel: (travelKey) => {
           const target = travelTargets.get(travelKey);
           if (!target) return;
@@ -528,7 +582,7 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       if (now() - modelAt > MODEL_MS || placesPending() || rSig !== lastRpgSig) refresh();
       work();
       const blink = m.pings.length ? Math.floor(now() / 300) & 1 : 0;
-      return `${pic.rev}|${stamp}|${blink}|${builtRev}|${rSig}`;
+      return `${pic.rev}|${stamp}|${blink}|${builtRev}|${rSig}|${filterRevSig()}`;
     },
     key: keyed,
     opened: () => { builtRev++; },

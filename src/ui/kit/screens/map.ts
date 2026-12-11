@@ -7,9 +7,10 @@ import { SEATS } from '../palette';
 import { type GroundSource, type GroundTone, KeptPicture, type StorePlanView, chartUnit, groundJob, storeJob } from '../parts/chart';
 import { CHUNK, type Place, countryAt, FELL, groundAt, ME, PINGS, PLACES, STORE, STORE_PLACES, WALK_RADIUS, WALKED } from '../sample/map';
 import { CREW } from '../sample/crew';
+import type { MapLandmarkFilters, MapLandmarkGroup } from '../../models/mapLandmarks';
 import { go } from './books-common';
 import type { NamedScreen } from './index';
-import { CHART_H as CH, CHART_W as CW, type ChartThing, type MapRow, mapScreen } from './play/mapview';
+import { CHART_H as CH, CHART_W as CW, type ChartThing, type MapRow, type PlaceGlyph, mapScreen } from './play/mapview';
 
 // ---- the sample: the same screen fed from the kit's sample world ----
 
@@ -57,11 +58,38 @@ function sampleThing(p: Place): ChartThing {
   }
 }
 
+const SAMPLE_LANDMARKS: readonly {
+  group: MapLandmarkGroup;
+  x: number;
+  z: number;
+  name: string;
+  detail: string;
+  glyph: PlaceGlyph;
+}[] = [
+  { group: 'dungeon', x: -40, z: -420, name: 'Seam Catacomb', detail: '3-room dungeon complex', glyph: 'dungeon' },
+  { group: 'cavern', x: 280, z: -210, name: 'Quartz Grotto', detail: 'Underground cavern, Y 22', glyph: 'cavern_quartz' },
+  { group: 'cavern', x: -140, z: -290, name: 'Magma Vault', detail: 'Underground cavern, Y 16', glyph: 'cavern_magma' },
+  { group: 'cavern', x: 40, z: -140, name: 'Spore Hollow', detail: 'Underground cavern, Y 28', glyph: 'cavern_fungal' },
+  { group: 'sky_island', x: 260, z: -480, name: 'Aether Observatory', detail: 'Sky-island, Y 164', glyph: 'sky_island' },
+  { group: 'trial', x: -10, z: -400, name: 'Crucible Trial Altar', detail: 'Wave arena & graded vault', glyph: 'trial_altar' },
+];
+
 // The sample keeps the chart's place, zoom, chosen row and marks while the page is open.
 function sample(name: string, title: string, store: boolean): NamedScreen {
   const pic = new KeptPicture(CW, CH), grab = { x: 0, z: 0, panned: false };
   const zooms = store ? [4, 2, 1.5] : [8, 4, 2];
-  const st = { zoomI: store ? 2 : 1, centre: store ? { x: 92, z: 44 } : { x: ME.x, z: ME.z }, chosen: 0, kind: 0, marks: [{ id: 1, icon: 2, x: 40, z: -240, seat: 2 }, { id: 2, icon: 6, x: 230, z: -360, seat: 1 }], next: 3, cooledFrom: 3, cool: 12 };
+  const st = {
+    zoomI: store ? 2 : 1,
+    centre: store ? { x: 92, z: 44 } : { x: ME.x, z: ME.z },
+    chosen: 0,
+    kind: 0,
+    landmarkFilters: { dungeon: true, cavern: true, sky_island: true, trial: true } as MapLandmarkFilters,
+    marks: [{ id: 1, icon: 2, x: 40, z: -240, seat: 2 }, { id: 2, icon: 6, x: 230, z: -360, seat: 1 }],
+    next: 3,
+    cooledFrom: 3,
+    cool: 12,
+  };
+  const landmarkCounts: Record<MapLandmarkGroup, number> = { dungeon: 1, cavern: 3, sky_island: 1, trial: 1 };
   return {
     name, title, world: true,
     build: (ui: Ui) => {
@@ -78,6 +106,10 @@ function sample(name: string, title: string, store: boolean): NamedScreen {
         things.push({ kind: 'place', x: -110, z: -180, name: 'Village', glyph: 'village' });
         things.push({ kind: 'place', x: 180, z: -360, name: 'Waystone', glyph: 'waystone', detail: 'Waystone - {lmb} fast travel', fastTravel: true, travelKey: 'sample.waystone' });
         things.push({ kind: 'place', x: 24, z: -90, name: 'Briar Bower', glyph: 'landmark', detail: 'Explored landmark' });
+        for (const lm of SAMPLE_LANDMARKS) {
+          if (!st.landmarkFilters[lm.group]) continue;
+          things.push({ kind: 'place', x: lm.x, z: lm.z, name: lm.name, glyph: lm.glyph, detail: lm.detail });
+        }
       } else {
         const at = STORE.at;
         things.push({ kind: 'friend', x: at.x, z: at.z, name: STORE_PLACES[0].name, seat: at.seat });
@@ -97,8 +129,14 @@ function sample(name: string, title: string, store: boolean): NamedScreen {
           ? { label: left > 0 ? `Recall Stone cooling, ${clock(left)}` : 'Travel', disabled: left > 0, line: 'Recall Stone to your bed', refused: false, way: sampleWay(chosen) }
           : { label: 'Travel', disabled: true, line: chosen.crossing, refused: !!chosen.refused, way: crew(chosen) || store ? null : sampleWay(chosen) },
         grab,
+        landmarkFilters: store ? undefined : st.landmarkFilters,
+        landmarkCounts: store ? undefined : landmarkCounts,
         under: (x, z, t) => t?.name || (store ? 'Not entered yet' : `X ${x}  Z ${z}, ${walked(x, z) ? countryAt(x, z).name : 'not walked'}`),
-        words: { pointAt: 'Point at the chart', farther: 'Farther', farthest: 'Farthest', closer: 'Closer', closest: 'Closest', mark: 'mark', remove: 'remove', kinds: ['Mark', 'House', 'Danger', 'Store', 'Stone', 'Gate', 'Ore', 'Way'] },
+        words: {
+          pointAt: 'Point at the chart', farther: 'Farther', farthest: 'Farthest', closer: 'Closer', closest: 'Closest',
+          mark: 'mark', remove: 'remove', kinds: ['Mark', 'House', 'Danger', 'Store', 'Stone', 'Gate', 'Ore', 'Way'],
+          landmarkNames: { dungeon: 'Dungeons', cavern: 'Crystal Caverns', sky_island: 'Floating Sky-Islands', trial: 'Crucible Trials' },
+        },
         onTab: (i) => go(i === 0 ? 'map' : 'map-store'),
         onPan: (x, z) => { st.centre = { x: Math.round(x), z: Math.round(z) }; ui.invalidate(); },
         onZoom: (d) => { st.zoomI = Math.max(0, Math.min(zooms.length - 1, st.zoomI + d)); ui.invalidate(); },
@@ -106,6 +144,10 @@ function sample(name: string, title: string, store: boolean): NamedScreen {
         onKind: (k) => { st.kind = k; ui.invalidate(); },
         onMark: (x, z) => { st.marks.push({ id: st.next++, icon: st.kind, x, z, seat: 1 }); ui.invalidate(); },
         onUnmark: (id) => { st.marks = st.marks.filter((m) => m.id !== id); ui.invalidate(); },
+        onToggleLandmark: store ? undefined : (group) => {
+          st.landmarkFilters = { ...st.landmarkFilters, [group]: !st.landmarkFilters[group] };
+          ui.invalidate();
+        },
         onFastTravel: () => { st.cool = 30; st.cooledFrom = ui.t; ui.invalidate(); },
         onTravel: () => { st.cool = 30; st.cooledFrom = ui.t; ui.invalidate(); },
         onClose: () => go('hud'),

@@ -2,20 +2,20 @@
 // edge, its top or bottom, or its centre line, as the wireframe's third it stands in says. The HUD takes no pointer.
 // The mock (play/hud.ts) fills the view from the sample crew; the game from its mirrors (src/ui/play/hud.ts).
 import { SMALL, TEXT } from '../../font/face';
-import { centreX, measure, rightX } from '../../font/measure';
+import { centreX, clock, measure, rightX } from '../../font/measure';
 import { box, cut } from '../../font/wrap';
 import type { Node, Ui } from '../../node';
 import type { Colour } from '../../palette';
 import type { Surface } from '../../surface';
 import { CARRIED_MARKS } from '../../art/hud';
 import { type HitLook, crosshair, hotbar, paintStrip, pips, strip } from '../../parts/hud';
-import { type BossOpts, STATUS_H, TOAST_GAP, TOAST_W, banner, bannerHeight, bannerWidth, bossBar, heldChip, statusFrame, toast, toastHeight } from '../../parts/notices';
+import { type BossOpts, STATUS_H, TOAST_GAP, TOAST_W, banner, bannerHeight, bannerWidth, bossBar, bossPhaseLabel, heldChip, statusFrame, toast, toastHeight } from '../../parts/notices';
 import { CHAT_WRAP, CREW_ROW, type ChatLine, type CompassMark, type Member, READOUT_H, READOUT_W, type ReadoutOpts, chat, compass, crew, readout } from '../../parts/plates';
+
+export { bossPhaseLabel };
 
 /** The first boss bar: 4 under the compass's plate, which ends at y 13. */
 const BOSS_Y = 18;
-/** Each further bar or event strip stands 22 under the one above it, so 2 clear stand over the next name's letters. */
-const BOSS_PITCH = 22;
 /** The most bars under the compass: with a fourth the readout under them reached the crosshair. */
 const BARS_MOST = 3;
 /** The pickups' column (H9) on a narrow stage: 108 wide, ending 4 from the stage's right edge, above the pips. On a
@@ -30,6 +30,17 @@ const STATUS_MOST = 5;
 /** The height of the Guide's present step on the HUD: one line on a strip of the chat wash. */
 export const TRACKER_H = 12;
 
+export interface WorldEventHud {
+  id: 'blood_eclipse' | 'solar_flare' | 'astral_convergence';
+  name: string;
+  /** 0..1 elapsed progress (0 = just started, 1 = finished). */
+  progress: number;
+  /** Optional remaining seconds for MM:SS countdown readout. */
+  remainingSec?: number;
+  /** Optional short bonus tag (e.g. "+16% Crit"). */
+  tag?: string;
+}
+
 export interface StateFrame { icon: string; good: boolean; seconds: number | null; stacks?: number; accent?: Colour; tag?: string }
 export interface ToastView { frame: Colour; icon?: string; title: string; line?: string; slide?: number }
 export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
@@ -39,6 +50,14 @@ export interface HudBar extends Omit<BossOpts, 'x' | 'y'> {
   phases?: number;
   /** Smoothed boss phase intensity (0..1). */
   rage?: number;
+  /** 0..1 stance/posture gauge toward break. */
+  posture?: number;
+  /** True while posture-broken / riposte window is active. */
+  staggered?: boolean;
+  /** True for Domain Bosses (b_eclipse, b_tempest, b_glacies, b_ignis, b_void). */
+  domain?: boolean;
+  /** Optional localized stagger break tag (defaults to 'BREAK'). */
+  staggerLabel?: string;
 }
 export interface TrackerProgress { frac: number; act?: number }
 
@@ -53,6 +72,8 @@ export interface HudView {
   compass: { heading: number; marks: CompassMark[]; night: { n: number; of: number } | null; place?: string; winds?: string[] };
   /** The column under the compass: a great feeder, an older animal, the world event, held great stones. */
   bars: HudBar[];
+  /** Active dynamic world event strip (Blood-Eclipse Surge, Solar-Flare Tempest, Astral Convergence). */
+  worldEvent?: WorldEventHud | null;
   look: Omit<ReadoutOpts, 'cx' | 'y'> | null;
   /** A line in the readout's place when nothing is looked at: "Click to take control". */
   prompt: string | null;
@@ -187,9 +208,150 @@ function paintKeyCap(s: Surface, x: number, y: number, border: Colour, bg: Colou
   s.fill(x + 2, y + 2, 5, 5, bg);
 }
 
+/** 5 by 5 celestial micro-emblems for dynamic world events: `#` bright core, `+` accent rim. */
+const WORLD_EVENT_MARKS: Record<WorldEventHud['id'], readonly string[]> = {
+  blood_eclipse: [
+    '.###.',
+    '##+..',
+    '#+...',
+    '##+..',
+    '.###.',
+  ],
+  solar_flare: [
+    '+.#.+',
+    '.###.',
+    '#####',
+    '.###.',
+    '+.#.+',
+  ],
+  astral_convergence: [
+    '..+..',
+    '.+#+.',
+    '+#.#+',
+    '.+#+.',
+    '..+..',
+  ],
+};
+
+const WORLD_EVENT_THEMES: Record<WorldEventHud['id'], {
+  accentHi: Colour;
+  accentMid: Colour;
+  barTop: Colour;
+  barBot: Colour;
+  markCore: Colour;
+  markRim: Colour;
+  timeCol: Colour;
+}> = {
+  blood_eclipse: {
+    accentHi: 'rose.lt',
+    accentMid: 'blood.lt',
+    barTop: 'rose.lt',
+    barBot: 'blood',
+    markCore: 'blood.lt',
+    markRim: 'rose.lt',
+    timeCol: 'rose.lt',
+  },
+  solar_flare: {
+    accentHi: 'ember.hi',
+    accentMid: 'ember.lt',
+    barTop: 'ember.hi',
+    barBot: 'ember',
+    markCore: 'ember.hi',
+    markRim: 'ember.lt',
+    timeCol: 'ember.hi',
+  },
+  astral_convergence: {
+    accentHi: 'cyan.lt',
+    accentMid: 'violet.lt',
+    barTop: 'cyan.lt',
+    barBot: 'violet.dk',
+    markCore: 'cyan.lt',
+    markRim: 'violet.lt',
+    timeCol: 'cyan.lt',
+  },
+};
+
 /**
- * Boss bar wrapper that keeps the kit's 182 by 22 bossBar contract intact while layering crisp phase-threshold
- * notches and a subtle animated Phase 2+ rim strictly on the strip rows (y = 12..20, never touching the name row).
+ * Active Dynamic World Event HUD strip: crisp dark plate (`root.0` border, `root.1` fill), 2px themed left accent bar,
+ * 5x5 celestial micro-emblem, compact event title + right-aligned `MM:SS` countdown timer, and sleek remaining progress bar.
+ */
+export function worldEventStrip(x: number, y: number, w: number, ev: WorldEventHud, h = 19): Node {
+  const theme = WORLD_EVENT_THEMES[ev.id];
+  const mark = WORLD_EVENT_MARKS[ev.id];
+  const timeText = ev.remainingSec !== undefined ? clock(ev.remainingSec) : '';
+  const readText = [ev.name, timeText, ev.tag ?? ''].filter(Boolean).join(' ');
+  const rem = Math.max(0, Math.min(1, 1 - ev.progress));
+  return {
+    id: 'world-event',
+    x,
+    y,
+    w,
+    h,
+    read: { text: readText },
+    paint: (s) => {
+      // Cut-corner dark plate
+      s.fill(1, 0, w - 2, 1, 'root.0');
+      s.fill(1, h - 1, w - 2, 1, 'root.0');
+      s.fill(0, 1, 1, h - 2, 'root.0');
+      s.fill(w - 1, 1, 1, h - 2, 'root.0');
+      s.fill(1, 1, w - 2, h - 2, 'root.1');
+
+      // 2px themed left accent bar with bright upper glint
+      s.fill(1, 1, 2, h - 2, theme.accentMid);
+      s.fill(1, 1, 2, Math.min(4, Math.floor((h - 2) / 2)), theme.accentHi);
+
+      // 5x5 celestial micro-emblem
+      const markY = h <= 18 ? 3 : 4;
+      mark.forEach((row, j) => {
+        for (let i = 0; i < row.length; i++) {
+          const ch = row[i];
+          if (ch === '#') s.fill(5 + i, markY + j, 1, 1, theme.markCore);
+          else if (ch === '+') s.fill(5 + i, markY + j, 1, 1, theme.markRim);
+        }
+      });
+
+      // Top row: right-aligned MM:SS timer (SMALL) + cleanly truncated event title (TEXT) + optional bonus tag when room allows
+      const titleX = 12;
+      const titleY = h <= 18 ? 1 : 2;
+      const timeY = h <= 18 ? 3 : 4;
+      const timeW = timeText ? measure(timeText, SMALL) : 0;
+      const timeX = timeText ? w - 3 - timeW : w - 3;
+      if (timeText) s.text(timeText, timeX, timeY, theme.timeCol, false, SMALL);
+
+      const maxTitleW = Math.max(12, timeX - (timeText ? 4 : 0) - titleX);
+      const title = cut(ev.name, maxTitleW);
+      s.text(title, titleX, titleY, 'salt', true);
+
+      // When extra horizontal width is available (e.g. narrow 182px strip), show optional short bonus tag clear of title & timer
+      if (ev.tag && timeText) {
+        const tagW = measure(ev.tag, SMALL);
+        const titleEnd = titleX + measure(title);
+        const tagX = timeX - 5 - tagW;
+        if (tagX >= titleEnd + 5) {
+          s.text(ev.tag, tagX, timeY, 'root.4', false, SMALL);
+        }
+      }
+
+      // Bottom row: sleek themed remaining duration progress bar with bright leading pip
+      const barX = 5;
+      const barY = h - 6;
+      const barW = Math.max(12, w - 8);
+      s.fill(barX, barY, barW, 4, 'root.0');
+      const innerW = barW - 2;
+      s.fill(barX + 1, barY + 1, innerW, 2, 'root.2');
+      const fw = Math.round(rem * innerW);
+      if (fw > 0) {
+        s.fill(barX + 1, barY + 1, fw, 1, theme.barTop);
+        s.fill(barX + 1, barY + 2, fw, 1, theme.barBot);
+        if (fw > 1 && fw < innerW) s.fill(barX + fw, barY + 1, 1, 2, 'salt');
+      }
+    },
+  };
+}
+
+/**
+ * Boss bar wrapper that keeps the kit's 182-wide bossBar contract intact while layering crisp phase-threshold
+ * notches, animated Phase 2+ rim, and optional Posture / Stagger Break sub-bar (y = 22..26, height 27).
  */
 function bossNode(b: HudBar, x: number, y: number, id: string): Node {
   const base = bossBar({ ...b, x, y });
@@ -198,11 +360,19 @@ function bossNode(b: HudBar, x: number, y: number, id: string): Node {
   const rage = b.rage ?? 0;
   const enraged = rage > 0.05 || phase >= 1;
   const fierce = phase >= 2 || rage >= 0.85;
+  const hasPosture = b.posture !== undefined || !!b.staggered;
+  const staggerTag = b.staggerLabel ?? '';
+  const readText = [
+    b.name,
+    (b.phases ?? 0) >= 2 ? bossPhaseLabel(phase, b.phases!) : '',
+    b.staggered ? staggerTag : '',
+  ].filter(Boolean).join(' ');
   return {
     ...base,
+    h: hasPosture ? 27 : 22,
     id,
-    anim: enraged || undefined,
-    read: { text: b.name },
+    anim: enraged || !!b.staggered || (hasPosture && (b.posture ?? 0) >= 0.85) || undefined,
+    read: { text: readText },
     paint: (s, live) => {
       base.paint?.(s, live);
       const fillW = Math.round(Math.max(0, Math.min(1, b.f)) * 180);
@@ -241,6 +411,60 @@ function bossNode(b: HudBar, x: number, y: number, id: string): Node {
           s.fill(mx, 19, 1, 1, 'salt');
           s.fill(mx - 1, 20, 3, 1, 'root.0');
           s.fill(mx, 20, 1, 1, 'ember.hi');
+        }
+      }
+      if (hasPosture) {
+        const p = Math.max(0, Math.min(1, b.staggered ? 1 : (b.posture ?? 0)));
+        const pulse = Math.sin(live.t * 8.5) * 0.5 + 0.5;
+        const borderCol: Colour = b.staggered ? (pulse > 0.5 ? 'salt' : 'ember.hi') : 'root.0';
+        // 182x5 cut-corner posture bar frame at y = 22..26
+        s.fill(1, 22, 180, 1, borderCol);
+        s.fill(1, 26, 180, 1, borderCol);
+        s.fill(0, 23, 1, 3, borderCol);
+        s.fill(181, 23, 1, 3, borderCol);
+        s.fill(1, 23, 180, 3, 'root.1');
+
+        const pw = Math.round(p * 180);
+        if (pw > 0) {
+          let top: Colour, mid: Colour, bot: Colour;
+          if (b.staggered) {
+            top = pulse > 0.5 ? 'salt' : 'ember.hi';
+            mid = pulse > 0.5 ? 'ember.hi' : 'ember.lt';
+            bot = 'ember';
+          } else if (p >= 0.75) {
+            top = p >= 0.85 && pulse > 0.5 ? 'salt' : 'ember.hi';
+            mid = 'ember.hi';
+            bot = 'ember.lt';
+          } else if (b.domain) {
+            top = 'cyan.lt';
+            mid = 'violet.lt';
+            bot = 'violet.dk';
+          } else {
+            top = 'ember.hi';
+            mid = 'ember.lt';
+            bot = 'ember';
+          }
+          s.fill(1, 23, pw, 1, top);
+          s.fill(1, 24, pw, 1, mid);
+          s.fill(1, 25, pw, 1, bot);
+          if (!b.staggered && pw > 1 && pw < 180) s.fill(pw, 23, 1, 3, 'salt');
+        }
+
+        // Quarter gauge notches along the bottom interior edge when not staggered
+        if (!b.staggered) {
+          for (const qx of [46, 91, 136]) s.fill(qx, 25, 1, 1, 'root.0');
+        } else {
+          // Centred dark-backed BREAK micro-tag strictly inside y = 20..26 (within h = 27)
+          const tagW = measure(staggerTag, SMALL);
+          const pillW = tagW + 8;
+          const pillX = Math.floor((182 - pillW) / 2);
+          const rimCol: Colour = pulse > 0.5 ? 'salt' : 'ember.hi';
+          s.fill(pillX + 1, 20, pillW - 2, 1, rimCol);
+          s.fill(pillX + 1, 26, pillW - 2, 1, rimCol);
+          s.fill(pillX, 21, 1, 5, rimCol);
+          s.fill(pillX + pillW - 1, 21, 1, 5, rimCol);
+          s.fill(pillX + 1, 21, pillW - 2, 5, 'root.0');
+          s.text(staggerTag, centreX(staggerTag, pillX, pillW, SMALL), 21, rimCol, false, SMALL);
         }
       }
     },
@@ -457,9 +681,8 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const hotbarNode = { ...hotbar({ x: L(cx - 91), y: H - 24, chosen: v.hotbar.chosen, cells: v.hotbar.cells, cooling: v.hotbar.cooling, keys: v.hotbar.keys }), id: 'hotbar' };
   const out: Node[] = [];
 
-  // While bars stand under the compass its place line is left out: in a fight the coordinates stood over the first
-  // name and made six readouts in the column.
-  const place = v.bars.length ? undefined : v.compass.place;
+  // While bars or an active dynamic world event stand under the compass its place line is left out so coords never collide.
+  const place = v.bars.length || v.worldEvent ? undefined : v.compass.place;
   out.push(compass({ x: L(cx - 91), y: 2, heading: v.compass.heading, marks: v.compass.marks, night: v.compass.night ?? undefined, place, winds: v.compass.winds }));
   // In a fight a held stone's strip folds into a chip right of the compass, sharing its outline column, when every chip
   // fits there clear of the status frames' row; else it keeps its place in the column.
@@ -491,9 +714,37 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const lookY0 = READOUT_Y + (v.compass.place ? 9 : 0);
   let lookY = READOUT_Y + (place ? 9 : 0);
   if (colBars.length) {
-    const y0 = BOSS_Y, bars = colBars.slice(0, BARS_MOST);
-    bars.forEach((b, i) => out.push(bossNode(b, L(cx - 91), y0 + i * BOSS_PITCH, `boss.${i}`)));
-    centre = { x: L(cx - 91), y: y0, w: 182, h: (bars.length - 1) * BOSS_PITCH + 18 };
+    const bars = colBars.slice(0, BARS_MOST);
+    let barY = BOSS_Y;
+    let lastBottom = BOSS_Y;
+    for (let i = 0; i < bars.length; i++) {
+      const node = bossNode(bars[i], L(cx - 91), barY, `boss.${i}`);
+      out.push(node);
+      const hasPosture = !bars[i].event && !bars[i].elder && (bars[i].posture !== undefined || bars[i].staggered);
+      lastBottom = barY + (hasPosture ? node.h : 18);
+      barY += hasPosture ? node.h + 2 : node.h;
+    }
+    centre = { x: L(cx - 91), y: BOSS_Y, w: 182, h: lastBottom - BOSS_Y };
+    lookY = centre.y + centre.h + 4;
+  }
+  const showCrew = !!v.crew?.length && !v.entry;
+  const crewNode = showCrew ? { ...crew({ x: L(4), y: lowY, members: v.crew! }), id: 'crew' } : null;
+
+  // On narrow stages (< 400), seat the dynamic world event strip cleanly in the centre column under boss bars (or compass),
+  // shrinking horizontally if needed so it never touches the left crew list or right status frames.
+  let worldEventNode: Node | null = null;
+  if (narrow && v.worldEvent) {
+    const evY = centre ? centre.y + centre.h + 2 : BOSS_Y;
+    const crewRight = crewNode && evY < crewNode.y + crewNode.h + 2 ? crewNode.x + crewNode.w + 2 : L(cx - 91);
+    const evLeft = Math.max(L(cx - 91), crewRight);
+    const evRight = L(cx + 91);
+    const symHalf = Math.min(91, L(cx) - evLeft);
+    const useSym = symHalf * 2 >= 120;
+    const fx = useSym ? L(cx) - symHalf : evLeft;
+    const fw = useSym ? symHalf * 2 : Math.max(96, evRight - evLeft);
+    worldEventNode = worldEventStrip(fx, evY, fw, v.worldEvent, 18);
+    out.push(worldEventNode);
+    centre = span(centre, worldEventNode);
     lookY = centre.y + centre.h + 4;
   }
   // A creature already named on a bar is not named again by the readout under it: Mahatam was shown twice.
@@ -507,8 +758,7 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
     out.push({ ...washedLine(L(cx) - Math.floor(w / 2), lookY, t, 'salt'), id: 'prompt' });
   }
 
-  const showCrew = !!v.crew?.length && !v.entry;
-  if (showCrew) out.push({ ...crew({ x: L(4), y: lowY, members: v.crew! }), id: 'crew' });
+  if (crewNode) out.push(crewNode);
 
   // Chat is laid out before the band under the readout, which keeps clear of its column.
   let chatNode: Node | null = null;
@@ -544,6 +794,22 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   // On a narrow stage the step's row is the bars' row: while bars stand there the step waits, as the bar is the fight's.
   if (step && centre && meets(step, centre, 2)) step = null;
   if (step) out.push(step);
+
+  // On wide stages (>= 400), seat the dynamic world event strip right-aligned under the tracker or status frames,
+  // clamped strictly clear of the compass / boss bar column.
+  if (!narrow && v.worldEvent) {
+    let evY = step ? step.y + step.h + 2 : statusBottom;
+    const maxEvW = R(4) - (L(cx + 91) + 4);
+    const evW = Math.min(maxEvW, Math.max(96, Math.min(140, maxEvW)));
+    const evX = R(4) - evW;
+    let evNode = worldEventStrip(evX, evY, evW, v.worldEvent, 19);
+    if (chips.some((c) => meets(evNode, c, 2))) {
+      evY = Math.max(evY, 2 + 12 + 2);
+      evNode = worldEventStrip(evX, evY, evW, v.worldEvent, 19);
+    }
+    worldEventNode = evNode;
+    out.push(worldEventNode);
+  }
 
   // The band under the readout: the banner, or else a site's line, one at a time. It is centred in the hotbar's
   // column, clear of chat's, and stands 4 under the readout's place whether or not the readout shows, so it does not
@@ -587,10 +853,11 @@ export function hudParts(ui: Ui, v: HudView): Node[] {
   const fight = v.bars.some((b) => !b.event);
   if (v.toasts.length && !(fight && !v.covered)) {
     const reach = tx < L(cx) + READOUT_W / 2 + 4;
-    const topY = Math.max(statusY + Math.max(1, statusRows) * (STATUS_H + 2) + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0);
+    const evBottom = !narrow && worldEventNode ? worldEventNode.y + worldEventNode.h + 4 : 0;
+    const topY = Math.max(statusY + Math.max(1, statusRows) * (STATUS_H + 2) + 2 * 10 + 2 + 4, reach ? lookY0 + READOUT_H + 4 : 0, evBottom);
     const crossY = Math.floor(H / 2) - 4;
-    // what a toast may not cover: the centre column, the crosshair, the name in hand, the combat strip, the pickups
-    const keep: Rect[] = [...(centre ? [centre] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: heldY, w: 182, h: combatNode ? 22 : 10 }];
+    // what a toast may not cover: the centre column, the world event strip, the crosshair, the name in hand, the combat strip, the pickups
+    const keep: Rect[] = [...(centre ? [centre] : []), ...(worldEventNode ? [worldEventNode] : []), { x: L(cx - 4), y: crossY, w: 9, h: 9 }, { x: L(cx - 91), y: heldY, w: 182, h: combatNode ? 22 : 10 }];
     const feedTop = (narrow ? (combatNode ? 142 : 150) : H - 54) - 4;
     const fits = (r: Rect) => r.y + r.h <= feedTop && !keep.some((k) => meets(r, k, 2));
     const first = v.toasts[0], h0 = toastHeight(first);

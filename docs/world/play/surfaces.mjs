@@ -608,7 +608,9 @@ const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'bod
   'hart.pack_execute', 'hart.shrapnel_spiral', 'hart.guard_lunge', 'hart.pierce_shot', 'hart.arcane_pulse',
   'buff_crit', 'buff_hp', 'buff_arm', 'buff_dmg',
   'flask_does.flask_resonance', 'flask_does.flask_gale', 'flask_does.flask_aegis',
-  'flask_does.flask_crit', 'flask_does.flask_starlight', 'flask_does.flask_voidward'];
+  'flask_does.flask_crit', 'flask_does.flask_starlight', 'flask_does.flask_voidward',
+  'wev.blood_eclipse', 'wev.solar_flare', 'wev.astral_convergence',
+  'wev.tag.blood_eclipse', 'wev.tag.solar_flare', 'wev.tag.astral_convergence', 'boss_stagger'];
 const UI_CORE_SLOTS = { feeders: ['{n}'], states_more: ['{n}'], buff_def: ['{n}'], buff_heal: ['{n}'], buff_speed: ['{n}'], buff_crit: ['{n}'], buff_hp: ['{n}'], buff_arm: ['{n}'], buff_dmg: ['{n}'], sells_for: ['{price}'], sells_stack: ['{price}', '{total}'], level: ['{n}'], practice_to: ['{xp}', '{need}', '{n}'], patterns_of: ['{station}'], of: ['{n}', '{of}'], coord_x: ['{n}'], coord_y: ['{n}'], coord_z: ['{n}'], pickup_short: ['{n}', '{item}'],
   lo_set_part: ['{n}', '{name}'], lo_set_active: ['{name}'], lo_set_need: ['{bonus}'],
   lo_tier_name: ['{tier}', '{name}'], lo_tiered: ['{name}', '{tier}'],
@@ -710,9 +712,15 @@ const UI_CREW = ['roster_where', 'roster_level', 'roster_far', 'roster_lost', 'r
   'more_places', 'room', 'room_shut', 'room_none', 'road', 'held_row', 'reach', 'rooms_entered', 'rooms_shut',
   'altar_done', 'altar_live', 'altar_tag', 'landmark_detail', 'lm_briar_shrine', 'lm_cinder_foundry', 'lm_crystal_sanctum', 'lm_eclipse_monolith', 'lm_frost_watchtower', 'lm_mycelial_cathedral',
   'lm_seam_wayshrine', 'lm_skyrift_astrolabe', 'lm_sun_obelisk', 'lm_tempest_citadel', 'lm_tide_temple', 'lm_whispering_barrows', 'no_charges', 'no_waystone_charge', 'seam_detail', 'seam_vein',
-  'town_detail', 'town_free_charges', 'town_hub', 'town_recall', 'travel_here', 'travel_town', 'travel_waystone', 'waystone', 'waystone_charges', 'waystone_free', 'waystone_linked', 'waystone_tip'];
+  'town_detail', 'town_free_charges', 'town_hub', 'town_recall', 'travel_here', 'travel_town', 'travel_waystone', 'waystone', 'waystone_charges', 'waystone_free', 'waystone_linked', 'waystone_tip',
+  'dng_seam_catacomb', 'dng_sun_reliquary', 'dng_ashen_sanctum', 'dng_celestial_citadel', 'dng_detail',
+  'cav_quartz', 'cav_magma', 'cav_fungal', 'cav_detail',
+  'sky_wind_shrine', 'sky_aether_observatory', 'sky_celestial_citadel', 'sky_detail',
+  'trial_altar', 'trial_detail',
+  'filter_dungeon', 'filter_cavern', 'filter_sky', 'filter_trial'];
 const UI_CREW_SLOTS = { cooling: ['{s}'], way: ['{n}', '{dir}'], at: ['{x}', '{z}', '{country}'], at_unwalked: ['{x}', '{z}'], more_places: ['{n}'], road: ['{n}'], held_row: ['{n}'], reach: ['{stone}'], rooms_entered: ['{n}'], rooms_shut: ['{n}'],
-  town_detail: ['{rank}', '{n}'], town_free_charges: ['{n}'], waystone_charges: ['{n}'], waystone_free: ['{n}'] };
+  town_detail: ['{rank}', '{n}'], town_free_charges: ['{n}'], waystone_charges: ['{n}'], waystone_free: ['{n}'],
+  cav_detail: ['{y}'], sky_detail: ['{y}'] };
 {
   const TOWNSFOLK = ['wayfinder', 'provisioner', 'smith', 'apothecary', 'tinker', 'runescribe', 'beastcaller'];
   const ELDERS = ['elder_shade', 'elder_lurker', 'elder_gnawer', 'elder_knight', 'elder_stalker', 'elder_thorn', 'elder_bat', 'elder_ray', 'elder_shard'];

@@ -11,6 +11,7 @@ import { ITEMS, item, itemName, itemRarity } from '../../data/items';
 import { activeSkillOf } from '../../data/activeSkills';
 import { SUBJECT } from '../../data/codex';
 import { H_NOTCH, S_NOTCH } from '../../data/standing';
+import { isWorldEventId } from '../../data/worldEvents';
 import { eventLabel, eventProgress } from '../../client/invclient';
 import { Social, bearing } from '../../client/social';
 import { PF_DEAD, PF_LOADING, PF_SLEEP, SELF_DEAD, SELF_LOADING, SELF_SLEEPING } from '../../net/protocol';
@@ -23,7 +24,7 @@ import { wrap } from '../kit/font/wrap';
 import { type Colour, GRADES } from '../kit/palette';
 import type { HitLook } from '../kit/parts/hud';
 import type { CompassMark, Member, ReadoutOpts } from '../kit/parts/plates';
-import { type HudView, type StateFrame, type ToastView, hudScreen } from '../kit/screens/play/hudview';
+import { type HudView, type StateFrame, type ToastView, type WorldEventHud, hudScreen } from '../kit/screens/play/hudview';
 import { hudModel } from '../models/hud';
 import { statesModel } from '../models/states';
 import { type Floater, chatEntry, chatLines, floatTone, rosterMount, worldMarks } from './crew';
@@ -48,8 +49,16 @@ export interface HudGame extends PlayGame {
   readonly activeSkill?: string;
   readonly activeSkillCd?: number; readonly activeSkillCount?: number;
   readonly awakening?: { readonly act: number; readonly done: number; readonly total: number; readonly next: string } | null;
+  readonly eventSkyView?: { readonly active: boolean; readonly eventId: string; readonly progress: number };
+  readonly moonswordView?: { readonly active: boolean; readonly phase: number; readonly atkState?: number };
+  readonly tempestView?: { readonly active: boolean; readonly phase: number; readonly atkState?: number };
+  readonly solarView?: { readonly active: boolean; readonly phase: number; readonly atkState?: number };
+  readonly frostView?: { readonly active: boolean; readonly phase: number; readonly atkState?: number };
+  readonly voidView?: { readonly active: boolean; readonly phase: number; readonly atkState?: number };
   readonly cfg: { readonly settings: { readonly coords: boolean } };
 }
+
+const DOMAIN_BOSS_KEYS = new Set(['b_eclipse', 'b_moonsword', 'b_tempest', 'b_glacies', 'b_ignis', 'b_void', 'b_void_sovereign']);
 
 /** What the crosshair is on, as the tick found it: a block, or a creature. */
 export type Target = { block: number } | { mob: { id: number; def: { name: string; ai?: string; key: string }; hp: number; maxHp: number } } | null;
@@ -166,6 +175,7 @@ export class PlayHud {
   private mobLook: Target = null; private lookT = 0;
   private view: HudView | null = null;
   private pq = [0, 0, 0]; private bossKey = ''; private bossWas = 0; private bossLastF = 1; private bossHoldT = 0;
+  private bossPosture = 0; private bossPostureHoldT = 0; private bossStaggerT = 0;
 
   constructor(private g: HudGame, private host: PlayHost) {
     const so = this.social;
@@ -342,6 +352,7 @@ export class PlayHud {
   private hudModel(): ReturnType<typeof hudModel> {
     const g = this.g, p = g.player, now = performance.now(), held = g.inv.held(), boss = g.ents.boss();
     return hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, dim: g.dim, boss: boss ? boss.def.key : null,
+      worldEvent: g.eventSkyView,
       listen: { now, mobs: g.ents.mobs, world: g.world as never, x: p.x, y: p.y, z: p.z, sneaking: p.sneaking, held: held ? held.k : null, stats: g.stats } });
   }
 
@@ -361,9 +372,15 @@ export class PlayHud {
   private rev(): string {
     const g = this.g, st = g.stats, inv = g.inv, p = g.player, b = g.ents.boss(), eb = this.model?.elderBar;
     const half = (n: number, max: number) => Math.round((n / Math.max(1, max)) * 20);
+    const dv = b ? this.domainViewFor(b.def.key) : null;
+    const rawBoss = b?.boss as { phase?: number; rage?: number; posture?: number; staggered?: boolean } | null | undefined;
+    const es = g.eventSkyView;
+    const evSkySig = es?.active && isWorldEventId(es.eventId)
+      ? `${es.eventId}:${Math.round(Math.max(0, Math.min(1, es.progress)) * 180)}`
+      : '';
     return [
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
-      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${Math.round((b.boss?.rage ?? 0) * 10)}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k,
+      Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.total}:${g.awakening.next}` : '',
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
@@ -389,6 +406,7 @@ export class PlayHud {
       fallen: st.dead,
       compass: { heading: deg(-p.yaw), marks: this.compassMarks(m.askPips), night: this.night(), place: this.place(), winds: [0, 2, 4, 6].map((i) => WINDS[i]()) },
       bars: this.bars(m),
+      worldEvent: this.worldEvent(m),
       look: st.dead ? null : this.look(),
       prompt: this.prompt === tx('prompt:take_control') ? this.prompt : null,
       // the roster held with Tab covers the band under the readout too
@@ -576,38 +594,95 @@ export class PlayHud {
     return { cells, chosen: inv.sel, cooling, keys: cells.map((c) => c?.icon ?? null) };
   }
 
+  private worldEvent(m: ReturnType<typeof hudModel>): WorldEventHud | null {
+    const ev = m.worldEvent;
+    if (!ev) return null;
+    const key = 'ui.core:wev.' + ev.id;
+    return {
+      id: ev.id,
+      name: tx(key),
+      progress: ev.progress,
+      remainingSec: ev.remainingSec,
+      tag: ev.tag || undefined,
+    };
+  }
+
+  private domainViewFor(key: string): { readonly active: boolean; readonly phase: number; readonly atkState?: number } | null {
+    const g = this.g;
+    if (key === 'b_eclipse' || key === 'b_moonsword') return g.moonswordView ?? null;
+    if (key === 'b_tempest') return g.tempestView ?? null;
+    if (key === 'b_ignis') return g.solarView ?? null;
+    if (key === 'b_glacies') return g.frostView ?? null;
+    if (key === 'b_void' || key === 'b_void_sovereign') return g.voidView ?? null;
+    const views = [g.moonswordView, g.tempestView, g.solarView, g.frostView, g.voidView];
+    return views.find((v) => v?.active) ?? null;
+  }
+
   private tickBoss(dt: number): void {
     const boss = this.g.ents.boss();
     if (boss && boss.def.boss) {
       const f = Math.max(0, Math.min(1, boss.hp / Math.max(1, boss.maxHp)));
       if (boss.def.key !== this.bossKey || f > this.bossWas + 0.01) {
+        const changed = boss.def.key !== this.bossKey;
         this.bossKey = boss.def.key; this.bossWas = f; this.bossLastF = f; this.bossHoldT = 0;
+        if (changed) { this.bossPosture = 0; this.bossPostureHoldT = 0; this.bossStaggerT = 0; }
       } else {
-        if (f < this.bossLastF - 0.004) this.bossHoldT = 0.28;
+        const dmgDelta = this.bossLastF - f;
+        if (dmgDelta > 0.004) this.bossHoldT = 0.28;
+        if (dmgDelta > 0.002 && this.bossStaggerT <= 0) {
+          const gain = Math.min(0.42, dmgDelta * 3.6 + 0.04);
+          this.bossPosture = Math.min(1, this.bossPosture + gain);
+          this.bossPostureHoldT = 2.5;
+          if (this.bossPosture >= 1) this.bossStaggerT = 2.8;
+        }
         this.bossLastF = f;
         if (f < this.bossWas - 0.002) {
           if (this.bossHoldT > 0) this.bossHoldT = Math.max(0, this.bossHoldT - dt);
           else this.bossWas = Math.max(f, this.bossWas - dt * 0.55);
         } else this.bossWas = f;
       }
+      if (this.bossStaggerT > 0) {
+        this.bossStaggerT = Math.max(0, this.bossStaggerT - dt);
+        if (this.bossStaggerT === 0) { this.bossPosture = 0; this.bossPostureHoldT = 0; }
+      } else if (this.bossPosture > 0) {
+        if (this.bossPostureHoldT > 0) this.bossPostureHoldT = Math.max(0, this.bossPostureHoldT - dt);
+        else this.bossPosture = Math.max(0, this.bossPosture - dt * 0.14);
+      }
     } else if (this.bossKey) {
       this.bossKey = ''; this.bossWas = 0; this.bossLastF = 1; this.bossHoldT = 0;
+      this.bossPosture = 0; this.bossPostureHoldT = 0; this.bossStaggerT = 0;
     }
   }
 
   private bossEntry(b: NonNullable<ReturnType<HudGame['ents']['boss']>>, m: ReturnType<typeof hudModel>): HudView['bars'][number] {
     const f = Math.max(0, Math.min(1, b.hp / Math.max(1, b.maxHp)));
-    const phases = b.def.boss!.phases;
-    const marks = phases.filter((ph) => ph.below > 0 && ph.below < 1).map((ph) => ph.below);
+    const phasesDef = b.def.boss!.phases;
+    const marks = phasesDef.filter((ph) => ph.below > 0 && ph.below < 1).map((ph) => ph.below);
     let hpPhase = 0;
-    for (let i = 0; i < phases.length; i++) if (f <= phases[i].below) hpPhase = i;
-    const phase = Math.max(b.boss?.phase ?? 0, hpPhase);
-    const rage = Math.max(b.boss?.rage ?? 0, phase > 0 ? Math.min(1, phase / Math.max(1, phases.length - 1)) : 0);
+    for (let i = 0; i < phasesDef.length; i++) if (f <= phasesDef[i].below) hpPhase = i;
+    const dv = this.domainViewFor(b.def.key);
+    const domain = DOMAIN_BOSS_KEYS.has(b.def.key) || !!dv?.active;
+    const domainPhase = dv?.active && dv.phase >= 1 ? Math.max(0, Math.floor(dv.phase) - 1) : 0;
+    const rawBoss = b.boss as { phase?: number; rage?: number; posture?: number; staggered?: boolean } | null;
+    const phase = Math.max(rawBoss?.phase ?? 0, hpPhase, domainPhase);
+    const phases = Math.max(domain ? 2 : 1, phasesDef.length, phase + 1);
+    const rage = Math.max(rawBoss?.rage ?? 0, phase > 0 ? Math.min(1, phase / Math.max(1, phases - 1)) : 0);
     const was = this.bossKey === b.def.key && this.bossWas > f + 0.004 ? this.bossWas : undefined;
+    const hasExplicit = rawBoss?.posture !== undefined || rawBoss?.staggered !== undefined;
+    const showPosture = domain || phase >= 1 || hasExplicit;
+    const staggered = hasExplicit && rawBoss?.staggered !== undefined ? !!rawBoss.staggered : this.bossStaggerT > 0;
+    const posture = showPosture
+      ? Math.max(0, Math.min(1, staggered ? 1 : (rawBoss?.posture !== undefined ? rawBoss.posture : this.bossPosture)))
+      : undefined;
+    const staggerLabel = tx('ui.core:boss_stagger');
     return {
       name: b.def.boss!.title ? `${b.def.name}, ${b.def.boss!.title}` : b.def.name,
       f, was, marks, growth: m.bossMarks || undefined,
-      phase, phases: phases.length, rage,
+      phase, phases, rage,
+      domain: domain || undefined,
+      posture,
+      staggered: showPosture && staggered ? true : undefined,
+      staggerLabel: showPosture ? staggerLabel : undefined,
     };
   }
 }

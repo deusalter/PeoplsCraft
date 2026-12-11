@@ -13,16 +13,39 @@ import { type Colour, SEATS } from '../../palette';
 import type { PixelMap } from '../../pixmap';
 import { button, iconButton } from '../../parts/button';
 import { head } from '../../parts/plates';
-import { ALTAR_DONE_MARK, BED_MARK, ELDER_GONE, type KeptPicture, LANDMARK_MARK, MARK_KINDS, PLACE_MARKS, SEAM_MARK, TOWN_MARK, WAYSTONE_MARK, chartUnit, chartWorld } from '../../parts/chart';
+import {
+  ALTAR_DONE_MARK,
+  BED_MARK,
+  CAVERN_FUNGAL_MARK,
+  CAVERN_MAGMA_MARK,
+  CAVERN_QUARTZ_MARK,
+  DUNGEON_MARK,
+  ELDER_GONE,
+  type KeptPicture,
+  LANDMARK_MARK,
+  MARK_KINDS,
+  PLACE_MARKS,
+  SEAM_MARK,
+  SKY_ISLAND_MARK,
+  TOWN_MARK,
+  TRIAL_ALTAR_MARK,
+  WAYSTONE_MARK,
+  chartUnit,
+  chartWorld,
+} from '../../parts/chart';
 import { frameWell, type RowSpec, well } from '../../parts/well';
 import { tabbedSlab } from '../../parts/tabs';
 import type { Surface } from '../../surface';
+import type { MapLandmarkFilters, MapLandmarkGroup } from '../../../models/mapLandmarks';
 import { firstFocus, placeWindow } from '../books-common';
 
 /** What the chart draws at a place: one's own arrow, a friend's head, a ping, a mark, a place, a bed, the fall, a held
  *  road, the stair up or a locked door of a store. */
 export type ThingKind = 'me' | 'friend' | 'ping' | 'mark' | 'place' | 'bed' | 'fall' | 'road' | 'stair' | 'door';
-export type PlaceGlyph = 'altar' | 'altar_done' | 'gate' | 'mouth' | 'village' | 'elder' | 'store' | 'site' | 'waystone' | 'town' | 'landmark' | 'seam';
+export type PlaceGlyph =
+  | 'altar' | 'altar_done' | 'gate' | 'mouth' | 'village' | 'elder' | 'store' | 'site'
+  | 'waystone' | 'town' | 'landmark' | 'seam'
+  | 'dungeon' | 'cavern_quartz' | 'cavern_magma' | 'cavern_fungal' | 'sky_island' | 'trial_altar';
 
 export interface ChartThing {
   kind: ThingKind;
@@ -89,6 +112,8 @@ export interface MapWords {
   kinds: readonly string[];
   /** Tooltip label for the recenter button. */
   center?: string;
+  /** Localized tooltip names for the 4 procedural landmark filter groups. */
+  landmarkNames?: Partial<Record<MapLandmarkGroup, string>>;
 }
 
 export interface MapView {
@@ -114,6 +139,10 @@ export interface MapView {
   travel: { label: string; disabled: boolean; line: string; refused: boolean; way: string | null };
   /** In a store's tab, what is known of it, under the list: the rooms entered and those seen fitted shut. */
   store?: string[] | null;
+  /** Visibility toggles for procedural Dungeons, Caverns, Sky-Islands, and Crucible Trials. */
+  landmarkFilters?: MapLandmarkFilters;
+  /** Visible landmark counts per group inside the current chart viewport. */
+  landmarkCounts?: Partial<Record<MapLandmarkGroup, number>>;
   /** What a world point under the pointer is (W3), given the thing drawn there if any. */
   under(x: number, z: number, thing: ChartThing | null): string;
   words: MapWords;
@@ -127,6 +156,7 @@ export interface MapView {
   onKind(k: number): void;
   onMark(x: number, z: number): void;
   onUnmark(id: number): void;
+  onToggleLandmark?(group: MapLandmarkGroup): void;
   onFastTravel?(travelKey: string): void;
   onTravel(): void;
   onClose(): void;
@@ -137,8 +167,20 @@ export const MAP_W = 312, MAP_H = 212, CHART_W = 168, CHART_H = 168;
 const W = MAP_W, H = MAP_H, CW = CHART_W, CH = CHART_H, LIST_X = 184, LIST_W = 120;
 /** The zoom and recenter buttons, 16 square, the last ending at the chart well's right edge. */
 const ZB = 16, ZOOM_Y = 191, ZOOM_IN_X = 8 + CW + 2 - ZB, ZOOM_OUT_X = ZOOM_IN_X - ZB - 2, CENTER_X = ZOOM_OUT_X - ZB - 2;
-/** List rows 11 tall: eight show over the kinds of mark (90 tall), eleven in a store's tab, which has no marks. */
-const ROW = 11, LIST_H = 90, LIST_H_STORE = 130;
+/** List rows 11 tall: eight show over the kinds of mark (90 tall), seven when the landmark filter strip is shown (78 tall), eleven in a store's tab. */
+const ROW = 11, LIST_H = 90, LIST_H_LM = 78, LIST_H_STORE = 130;
+
+const LANDMARK_CHIPS: readonly {
+  group: MapLandmarkGroup;
+  mark: PixelMap;
+  tag: string;
+  accent: Colour;
+}[] = [
+  { group: 'dungeon', mark: DUNGEON_MARK, tag: 'DN', accent: 'ember.lt' },
+  { group: 'cavern', mark: CAVERN_QUARTZ_MARK, tag: 'CV', accent: 'cyan.lt' },
+  { group: 'sky_island', mark: SKY_ISLAND_MARK, tag: 'SK', accent: 'arm.lt' },
+  { group: 'trial', mark: TRIAL_ALTAR_MARK, tag: 'TR', accent: 'violet.lt' },
+];
 /** A press nearer than this many units to a thing is on it. */
 const NEAR = 6, NEAR_MARK = 6;
 /** Clean round distances in strides (meters) used to pick the chart scale bar length. */
@@ -156,6 +198,12 @@ const placeMark = (t: ChartThing): PixelMap | null => {
     case 'town': return TOWN_MARK;
     case 'landmark': return LANDMARK_MARK;
     case 'seam': return SEAM_MARK;
+    case 'dungeon': return DUNGEON_MARK;
+    case 'cavern_quartz': return CAVERN_QUARTZ_MARK;
+    case 'cavern_magma': return CAVERN_MAGMA_MARK;
+    case 'cavern_fungal': return CAVERN_FUNGAL_MARK;
+    case 'sky_island': return SKY_ISLAND_MARK;
+    case 'trial_altar': return TRIAL_ALTAR_MARK;
     case 'elder': return t.grey ? ELDER_GONE : PLACE_MARKS.elder;
     case 'village': case 'store': case 'site': return PLACE_MARKS[t.glyph];
     default: return null;
@@ -235,6 +283,12 @@ function thingAccent(t: ChartThing): Colour {
       if (t.glyph === 'altar') return 'ember.hi';
       if (t.glyph === 'landmark') return 'clay.lt';
       if (t.glyph === 'seam') return 'violet.lt';
+      if (t.glyph === 'dungeon') return 'ember.lt';
+      if (t.glyph === 'cavern_quartz') return 'cyan.lt';
+      if (t.glyph === 'cavern_magma') return 'blood.lt';
+      if (t.glyph === 'cavern_fungal') return 'growth.lt';
+      if (t.glyph === 'sky_island') return 'arm.lt';
+      if (t.glyph === 'trial_altar') return 'violet.lt';
       if (t.glyph === 'elder') return t.grey ? 'root.4' : 'blood.lt';
       if (t.glyph === 'gate') return 'violet.lt';
       if (t.glyph === 'village') return 'ember.lt';
@@ -451,10 +505,14 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
       leave: () => { hover.on = false; hover.thing = null; hover.text = ''; ui.wake(); },
     },
   };
+  const showLandmarks = !store && !!v.landmarkFilters && !!v.onToggleLandmark;
+  const listY = showLandmarks ? 32 : 18;
   // A store's list holds the crew in it and no more: as tall as its rows, and what is known of the store under it.
-  // The living ground's list is as tall as its rows, three at least and eight at most, and the marks, the hint and
-  // Travel stand under it: held at eight rows, two rows of marks stood over 70 units of empty well.
-  const listH = store ? Math.min(LIST_H_STORE, Math.max(1, v.rows.length) * ROW + 2) : Math.min(LIST_H, Math.max(3, v.rows.length) * ROW + 2);
+  // The living ground's list is as tall as its rows, three at least and eight at most (or 78px beneath the landmark
+  // filter strip), and the marks, the hint and Travel stand under it.
+  const listH = store
+    ? Math.min(LIST_H_STORE, Math.max(1, v.rows.length) * ROW + 2)
+    : Math.min(showLandmarks ? LIST_H_LM : LIST_H, Math.max(3, v.rows.length) * ROW + 2);
   const rows: RowSpec[] = v.rows.map((r) => ({
     id: r.id, name: r.name, disabled: r.head,
     body: (s, w, h, live) => { if (live.hover && r.thing) rowHot = r.thing; paintRow(s, r, w, h); },
@@ -471,6 +529,56 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
       s.text(cut(t, underW), 0, 0, hover.on ? 'ink' : 'ink.faded');
     },
   };
+  const landmarkChips: Node[] = showLandmarks ? LANDMARK_CHIPS.map((chip, i) => {
+    const on = !!v.landmarkFilters![chip.group];
+    const count = Math.max(0, v.landmarkCounts?.[chip.group] ?? 0);
+    const groupName = v.words.landmarkNames?.[chip.group] ?? chip.tag;
+    const badge = count > 0 ? (count > 99 ? '99' : String(count)) : chip.tag;
+    const chipW = 29, chipH = 12;
+    return {
+      id: `btn:lm-${chip.group}`,
+      x: LIST_X + i * 30,
+      y: 18,
+      w: chipW,
+      h: chipH,
+      focus: true,
+      takes: true,
+      read: { label: `${groupName} (${count})` },
+      paint: (s, live) => {
+        const edge: Colour = live.focus && !live.hover ? 'salt' : 'root.0';
+        s.fill(0, 0, chipW, chipH, edge);
+        if (on) {
+          s.fill(1, 1, chipW - 2, chipH - 2, live.hover ? 'root.2' : 'root.1');
+          s.fill(1, 1, chipW - 3, 1, chip.accent);
+          s.fill(1, 2, 1, chipH - 4, chip.accent);
+          s.fill(2, chipH - 2, chipW - 3, 1, 'stone.pit');
+          s.fill(chipW - 2, 2, 1, chipH - 3, 'stone.pit');
+        } else {
+          s.fill(1, 1, chipW - 2, chipH - 2, live.hover ? 'stone.dk' : 'stone.pit');
+          s.fill(1, 1, chipW - 3, 1, 'root.0');
+          s.fill(1, 2, 1, chipH - 4, 'root.0');
+          s.fill(2, chipH - 2, chipW - 3, 1, 'stone.dk');
+          s.fill(chipW - 2, 2, 1, chipH - 3, 'stone.dk');
+        }
+        s.map(chip.mark, 2, 2);
+        const bw = measure(badge, SMALL);
+        const bx = 11 + Math.floor((chipW - 13 - bw) / 2);
+        s.text(badge, bx, 3, on ? 'salt' : 'root.4', false, SMALL);
+      },
+      tip: (live): Tip | null => (live.hover ? {
+        lines: [
+          { text: `${groupName} (${count})`, c: on ? 'salt' : 'root.4' },
+        ],
+        delay: 0.25,
+      } : null),
+      on: {
+        click: () => {
+          ui.cue('press');
+          v.onToggleLandmark?.(chip.group);
+        },
+      },
+    };
+  }) : [];
   const kids: Node[] = [
     frameWell({ x: 8, y: 18, w: CW + 2, h: CH + 2, host: 'stone', kids: [chart] }),
     under,
@@ -480,22 +588,24 @@ export const mapScreen: Screen<MapView> = (v, ui) => {
     })] : []),
     button({ id: 'btn:map-out', x: ZOOM_OUT_X, y: ZOOM_Y, w: ZB, h: ZB, ramp: 'stone', label: '-', disabled: v.zoom === v.zooms[0], onPress: () => v.onZoom(-1), tip: zoomTip(v.zoom === v.zooms[0] ? v.words.farthest : v.words.farther) }),
     button({ id: 'btn:map-in', x: ZOOM_IN_X, y: ZOOM_Y, w: ZB, h: ZB, ramp: 'stone', label: '+', disabled: v.zoom === v.zooms[v.zooms.length - 1], onPress: () => v.onZoom(1), tip: zoomTip(v.zoom === v.zooms[v.zooms.length - 1] ? v.words.closest : v.words.closer) }),
+    ...landmarkChips,
     well({
-      id: `map.places.${v.tab}`, x: LIST_X, y: 18, w: LIST_W, h: listH, rowH: ROW, host: 'stone', ui, rows, chosen: v.chosen,
+      id: `map.places.${v.tab}`, x: LIST_X, y: listY, w: LIST_W, h: listH, rowH: ROW, host: 'stone', ui, rows, chosen: v.chosen,
       onChoose: (k) => { if (!v.rows[k]?.head) v.onChoose(k); },
     }),
   ];
   // where Travel stands: under the marks' hint on the living ground; in a store 8 under what is known of it, as a
   // store's Travel at the foot left 90 units of bare stone between the counts and the button
-  let travelY = 18 + listH + 45;
-  if (store) travelY = 18 + listH + 6;
+  const listBottom = listY + listH;
+  let travelY = listBottom + (showLandmarks ? 44 : 45);
+  if (store) travelY = listBottom + 6;
   if (store && v.store?.length) {
     const lines = v.store.flatMap((t) => box(t, LIST_W).lines.map((l) => l.text));
-    kids.push({ id: 'map.store', x: LIST_X, y: 18 + listH + 6, w: LIST_W, h: lines.length * 10, read: { text: v.store.join(' ') }, paint: (s) => lines.forEach((t, i) => s.text(t, 0, i * 10, 'ink')) });
-    travelY = 18 + listH + 6 + lines.length * 10 + 8;
+    kids.push({ id: 'map.store', x: LIST_X, y: listBottom + 6, w: LIST_W, h: lines.length * 10, read: { text: v.store.join(' ') }, paint: (s) => lines.forEach((t, i) => s.text(t, 0, i * 10, 'ink')) });
+    travelY = listBottom + 6 + lines.length * 10 + 8;
   }
   if (v.kind !== null) {
-    const kindY = 18 + listH + 3, btnY = kindY + 13;
+    const kindY = listBottom + 3, btnY = kindY + 13;
     const activeName = v.words.kinds[v.kind] ?? '';
     const activeMark = MARK_KINDS[v.kind] ?? MARK_KINDS[0];
     // active marker readout plate above the 8 marker kind buttons
