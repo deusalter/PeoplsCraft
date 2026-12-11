@@ -1085,6 +1085,18 @@ const UI_BOOKS = {
   'zn_sm_n.solar_phoenix_avatar': [], 'zn_sm_n.glacial_leviathan_coil': [], 'zn_sm_n.tempest_wyrm_spiral': [], 'zn_sm_n.nightlord_astral_hand': [],
   'zn_sm_s.solar_phoenix_avatar': [], 'zn_sm_s.glacial_leviathan_coil': [], 'zn_sm_s.tempest_wyrm_spiral': [], 'zn_sm_s.nightlord_astral_hand': [],
   'zn_sm_c.solar_phoenix_avatar': [], 'zn_sm_c.glacial_leviathan_coil': [], 'zn_sm_c.tempest_wyrm_spiral': [], 'zn_sm_c.nightlord_astral_hand': [],
+  dm_tab: [], dm_left_title: [], dm_right_title: [],
+  dm_bf_all: [], dm_bf_open: [], dm_bf_sealed: [],
+  dm_br_short: ['{n}'], dm_br_tally: ['{n}'],
+  dm_br_open: [], dm_br_sealed: [], dm_br_sel: [], dm_br_pick: [], dm_br_span: ['{m}'], dm_br_empty: [],
+  'dm_br_n.dawn_arch_viaduct': [], 'dm_br_n.frost_suspension_span': [], 'dm_br_n.sky_aether_causeway': [], 'dm_br_n.abyssal_chain_drawbridge': [],
+  'dm_br_c.dawn_arch_viaduct': [], 'dm_br_c.frost_suspension_span': [], 'dm_br_c.sky_aether_causeway': [], 'dm_br_c.abyssal_chain_drawbridge': [],
+  'dm_br_f.dawn_arch_viaduct': [], 'dm_br_f.frost_suspension_span': [], 'dm_br_f.sky_aether_causeway': [], 'dm_br_f.abyssal_chain_drawbridge': [],
+  dm_sf_all: [], dm_sf_solar: [], dm_sf_frost: [], dm_sf_storm: [], dm_sf_void: [],
+  dm_fl_tally: ['{n}'], dm_fl_dur: ['{s}'], dm_fl_rad: ['{m}'], dm_fl_empty: [],
+  'dm_fl_n.solar_sanctuary_sigil': [], 'dm_fl_n.glacial_permafrost_field': [], 'dm_fl_n.tempest_conduit_grid': [], 'dm_fl_n.nightlord_eclipse_mire': [],
+  'dm_fl_s.solar_sanctuary_sigil': [], 'dm_fl_s.glacial_permafrost_field': [], 'dm_fl_s.tempest_conduit_grid': [], 'dm_fl_s.nightlord_eclipse_mire': [],
+  'dm_fl_e.solar_sanctuary_sigil': [], 'dm_fl_e.glacial_permafrost_field': [], 'dm_fl_e.tempest_conduit_grid': [], 'dm_fl_e.nightlord_eclipse_mire': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
