@@ -214,6 +214,10 @@ function resolveWaveColor(
   ];
 }
 
+function sanitizeFinite(val: number | undefined, fallback: number): number {
+  return val !== undefined && Number.isFinite(val) ? val : fallback;
+}
+
 function unpackPos(v: BladeWaveVec3, out: THREE.Vector3): void {
   let x: number;
   let y: number;
@@ -669,45 +673,54 @@ const BLADE_WAVE_FRAG = /* glsl */ `
     float fresnel = pow(1.0 - ndv, 2.8);
 
     // Razor-bright cutting edge strictly hugs leading edge (vUv.y -> 1.0) & wingtips!
-    float wingTip = smoothstep(0.32, 0.50, abs(vUv.x - 0.5));
-    float razorEdge = pow(smoothstep(0.70, 1.0, vUv.y), 1.65);
+    float wingTip = smoothstep(0.34, 0.50, abs(vUv.x - 0.5));
+    float razorEdge = pow(smoothstep(0.72, 1.0, vUv.y), 1.65);
     float trailSoft = smoothstep(0.0, 0.22, vUv.y);
 
-    // Sharp domain-warped elemental filaments sweeping rearward along the crescent (ZERO polka-dots!)
+    // Sleek chord-swept directional edge filaments concentrated near the leading bevel (chord > 0.48)
+    // and subtle trailing feathering — ZERO diamond lattices, ZERO waffle grids, ZERO zebra stripes!
     float span = (vUv.x - 0.5) * 6.2831853;
+    float spanSym = abs(vUv.x - 0.5) * 2.0;
     float chord = vUv.y;
+    float edgeFocus = smoothstep(0.48, 0.94, chord);
+    float trailFeather = smoothstep(0.0, 0.14, chord) * (1.0 - smoothstep(0.18, 0.44, chord));
     float fil = 0.0;
 
     if (uPatternKind < 0.5) {
-      // 0: Solar dawn-blade golden meridian streaks sweeping from cutting edge to tail
-      float w = 0.40 * sin(chord * 10.0 + uTime * 7.5);
-      float s1 = abs(sin(span * 5.0 + chord * 6.0 + w));
-      fil = pow(smoothstep(0.76, 0.99, s1), 1.6) * (0.55 + 0.45 * chord);
+      // 0: Solar dawn-blade sleek chord-swept golden corona streaks hugging leading bevel
+      float flow0 = chord * 11.0 - uTime * 8.5 + spanSym * 3.0;
+      float s0 = pow(0.5 + 0.5 * sin(flow0 + 0.30 * sin(span * 2.5 - uTime * 4.2)), 4.8);
+      float f0 = pow(0.5 + 0.5 * sin(chord * 19.0 - uTime * 11.5 + spanSym * 4.8), 6.5);
+      fil = (s0 * 0.65 + f0 * 0.35) * (edgeFocus * 0.88 + trailFeather * 0.24);
     } else if (uPatternKind < 1.5) {
-      // 1: Glacial Moonlight crystalline bevel facets
-      float g1 = abs(fract(vUv.x * 10.0 + chord * 2.5 - uTime * 1.4) - 0.5);
-      float g2 = abs(fract(vUv.x * 10.0 - chord * 2.5 + uTime * 1.1) - 0.5);
-      fil = smoothstep(0.42, 0.495, max(g1, g2)) * 0.85;
+      // 1: Glacial Moonlight sleek frost-sheen directional bevel streaks (ZERO chainlink grid)
+      float flow1 = chord * 13.0 - uTime * 6.8 + spanSym * 2.4;
+      float sheen1 = pow(0.5 + 0.5 * sin(flow1), 5.2);
+      float glint1 = pow(0.5 + 0.5 * cos(spanSym * 7.0 + chord * 8.0 - uTime * 4.8), 7.5);
+      fil = (sheen1 * 0.68 + glint1 * 0.32) * (edgeFocus * 0.90 + trailFeather * 0.22);
     } else if (uPatternKind < 2.5) {
-      // 2: Tempest wind-shear & crackling storm filaments
-      float w = 0.75 * sin(chord * 14.0 + uTime * 13.0 + sin(span * 3.0) * 0.8);
-      float s1 = abs(sin(span * 4.0 - chord * 9.0 + w));
-      fil = pow(smoothstep(0.80, 0.995, s1), 1.7);
+      // 2: Tempest high-speed aerodynamic slipstream hairs along leading edge (ZERO zebra stripes)
+      float slip2 = chord * 15.0 - uTime * 14.0 + spanSym * 3.8;
+      float shear2 = pow(0.5 + 0.5 * sin(slip2 + 0.25 * sin(span * 3.0 + uTime * 9.0)), 6.2);
+      float spark2 = pow(0.5 + 0.5 * sin(spanSym * 9.0 - uTime * 12.0 + chord * 10.0), 9.0);
+      fil = (shear2 * 0.64 + spark2 * 0.42) * (edgeFocus * 0.84 + trailFeather * 0.18);
     } else {
-      // 3: Nightlord Destined-Death sharp domain-warped crimson-gold flame filaments
-      float warp = 0.65 * sin(chord * 9.0 + uTime * 6.5) + 0.35 * cos(span * 3.0 - chord * 6.0 - uTime * 4.8);
-      float f1 = abs(sin(span * 3.5 + chord * 8.5 + warp));
-      float f2 = abs(sin(span * 6.0 - chord * 5.0 - warp * 0.6));
-      fil = clamp(pow(smoothstep(0.78, 0.995, f1), 1.7) + pow(smoothstep(0.84, 0.995, f2), 1.9) * 0.65, 0.0, 1.0);
+      // 3: Nightlord Destined-Death directional bleeding-edge flame wisps (ZERO waffle/fishnet)
+      float bleed3 = chord * 12.0 - uTime * 7.8 + spanSym * 2.6;
+      float wisp3 = pow(0.5 + 0.5 * sin(bleed3 + 0.28 * sin(span * 2.4 - uTime * 5.2)), 5.6);
+      float ember3 = pow(0.5 + 0.5 * cos(spanSym * 8.0 + chord * 7.5 - uTime * 6.4), 8.2);
+      fil = (wisp3 * 0.70 + ember3 * 0.36) * (edgeFocus * 0.90 + trailFeather * 0.30);
     }
 
-    // Dark-core interior + crisp Fresnel + razor cutting edge (chromatic mix -> 0.000% whiteout!)
-    float rimMask = clamp(fresnel * 1.15 + razorEdge * 0.95 + wingTip * 0.25, 0.0, 1.0);
+    // Translucent dark-tinted interior lets sculpted faceted shadedMat cores & dark spines punch through,
+    // while grazing Fresnel rim + razor leading edge burn with crisp HDR <= 1.68 (0.000% whiteout!)
+    float rimMask = clamp(fresnel * 1.05 + razorEdge * 0.92 + wingTip * 0.20, 0.0, 1.0);
     vec3 coreToEdge = mix(uCoreColor, uEdgeColor * (1.02 + 0.10 * uSurge), rimMask);
-    float flameMask = clamp(fil * (0.55 + 0.30 * uSurge) * (0.35 + 0.65 * (1.0 - chord * 0.4)), 0.0, 0.82);
+    float interiorCap = mix(0.38, 0.56, razorEdge);
+    float flameMask = clamp(fil * (0.48 + 0.22 * uSurge), 0.0, interiorCap);
     vec3 finalRgb = min(mix(coreToEdge, uFlameColor * 1.02, flameMask), vec3(1.68));
 
-    float alpha = clamp((0.88 * trailSoft + 0.12 * rimMask) * uOpacity, 0.0, 0.96);
+    float alpha = clamp((0.24 * trailSoft + 0.72 * rimMask + 0.22 * flameMask) * uOpacity, 0.0, 0.96);
     if (alpha < 0.01) discard;
 
     gl_FragColor = vec4(finalRgb, alpha);
@@ -1306,15 +1319,19 @@ function buildSolarWaveSlot(ctx: BladeWaveBuildCtx): void {
   scorchMesh.name = 'sg_solar_ground_scorch';
   groundWake.add(scorchMesh);
 
-  const emberStreakPts: [number, number, number][] = [
-    [0, 0.012, 0.12],
-    [0.018, 0.012, -0.40],
-    [-0.016, 0.012, -1.02],
-    [0, 0.012, -1.58],
-  ];
+  const emberSegs = 11;
+  const emberStreakPts: [number, number, number][] = [];
+  const emberStreakRadii: number[] = [];
+  for (let i = 0; i <= emberSegs; i++) {
+    const u = i / emberSegs;
+    const z = lerp(0.14, -1.60, u);
+    const sway = Math.sin(u * Math.PI * 2.0) * 0.016 * Math.sin(u * Math.PI);
+    emberStreakPts.push([sway, 0.012, z]);
+    emberStreakRadii.push(lerp(0.001, 0.0068, Math.pow(Math.sin(u * Math.PI), 0.72)));
+  }
   const emberStreakGeo = ctx.trackGeo(
     sgClampGeoMinY(
-      buildWaveTubeGeo(emberStreakPts, [0.004, 0.007, 0.0055, 0.0025], 4, { aspect: 11, capEnds: true }),
+      buildWaveTubeGeo(emberStreakPts, emberStreakRadii, 4, { aspect: 10.5, capEnds: true }),
       0.006,
     ),
   );
@@ -1322,17 +1339,23 @@ function buildSolarWaveSlot(ctx: BladeWaveBuildCtx): void {
   emberStreak.name = 'sg_solar_ground_ember_streak';
   groundWake.add(emberStreak);
 
+  // 14 smooth curved arc points per flank with razor-tapered 0.001 tips (ZERO polygonal bracket elbows!)
+  const flankSegs = 13;
   for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
     const side = sideIdx === 0 ? -1 : 1;
-    const flankPts: [number, number, number][] = [
-      [side * 0.24, 0.010, -0.02],
-      [side * 0.36, 0.010, -0.56],
-      [side * 0.42, 0.010, -1.12],
-      [side * 0.30, 0.010, -1.52],
-    ];
+    const flankPts: [number, number, number][] = [];
+    const flankRadii: number[] = [];
+    for (let i = 0; i <= flankSegs; i++) {
+      const u = i / flankSegs;
+      const z = lerp(0.02, -1.56, u);
+      const bow = Math.sin(Math.pow(u, 0.86) * Math.PI);
+      const x = side * (0.20 + 0.21 * bow + 0.035 * u);
+      flankPts.push([x, 0.010, z]);
+      flankRadii.push(lerp(0.001, 0.0046, Math.pow(Math.sin(u * Math.PI), 0.80)));
+    }
     const flankGeo = ctx.trackGeo(
       sgClampGeoMinY(
-        buildWaveTubeGeo(flankPts, [0.003, 0.0055, 0.0045, 0.002], 4, { aspect: 6.5, capEnds: true }),
+        buildWaveTubeGeo(flankPts, flankRadii, 4, { aspect: 5.5, capEnds: true }),
         0.004,
       ),
     );
@@ -1834,6 +1857,11 @@ function tnBuildTaperRadii(count: number, tipR: number, midR: number, power = 0.
   return out;
 }
 
+function tnHash1(n: number): number {
+  const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return s - Math.floor(s);
+}
+
 function tnBuildCrescentArcPoints(
   halfSpan: number,
   zBow: number,
@@ -1859,9 +1887,15 @@ function tnBuildCrescentArcPoints(
   const braidFreq = opts.braidFreq ?? 3.0;
   const braidPhase = opts.braidPhase ?? 0;
   const seed = opts.seed ?? 0;
+  const hasJag = jaggedY > 1e-5 || jaggedZ > 1e-5;
 
   for (let i = 0; i <= segs; i++) {
-    const u = i / segs;
+    const baseU = i / segs;
+    // Slight deterministic non-uniform step jitter along arc interior (breaks mechanical equal-tooth zipper)
+    const stepJitter = hasJag && i > 0 && i < segs
+      ? (tnHash1(i * 1.91 + seed * 7.13) - 0.5) * (0.48 / segs)
+      : 0;
+    const u = clamp(baseU + stepJitter, 0, 1);
     const s = (u - 0.5) * 2.0;
     const absS = Math.abs(s);
     const tipFade = Math.sin(u * Math.PI);
@@ -1869,12 +1903,17 @@ function tnBuildCrescentArcPoints(
     const x = s * halfSpan + asymmetry * (1 - absS) * 0.12;
     const zBase = zBow * (1 - s * s * 1.38) + hornBoost + zOffset;
 
-    // Deterministic alternating crisp lightning zig-zag (zero smooth blobby waves)
-    const zigSign = (i % 2 === 0 ? 1 : -1);
-    const hashA = Math.sin(i * 4.73 + seed * 11.1);
-    const hashB = Math.cos(i * 6.19 + seed * 7.3);
-    const dyJag = jaggedY * (zigSign * 0.65 + hashA * 0.35) * tipFade;
-    const dzJag = jaggedZ * (zigSign * 0.50 + hashB * 0.50) * tipFade;
+    // Non-uniform pseudo-random razor lightning kinks hugging the crescent bevel (ZERO accordion zipper!)
+    let dyJag = 0;
+    let dzJag = 0;
+    if (hasJag && i > 0 && i < segs) {
+      const rA = tnHash1(i * 1.37 + seed * 13.7) * 2.0 - 1.0;
+      const rB = tnHash1(i * 2.71 + seed * 29.3) * 2.0 - 1.0;
+      const burst = tnHash1(i * 3.17 + seed * 5.9) > 0.62 ? 1.0 : 0.36;
+      const waveDrift = Math.sin(i * 1.15 + seed * 3.7) * 0.35;
+      dyJag = jaggedY * clamp(rA * burst + waveDrift, -1.0, 1.0) * tipFade;
+      dzJag = jaggedZ * clamp(rB * burst - waveDrift * 0.7, -1.0, 1.0) * tipFade;
+    }
     const dyBraid = braidAmpY * Math.sin(u * Math.PI * braidFreq + braidPhase) * tipFade;
 
     pts.push([x, yCenter + dyBraid + dyJag, zBase + dzJag]);
@@ -1893,20 +1932,55 @@ function tnBuildStreamerPolyline(
   freq: number,
   phase: number,
   maxAbsX: number,
-  segs = 14,
+  segs = 18,
+  peakRadius = 0.020,
 ): { pts: [number, number, number][]; radii: number[] } {
   const pts: [number, number, number][] = [];
   const radii: number[] = [];
   for (let i = 0; i <= segs; i++) {
     const u = i / segs;
-    const env = Math.sin(u * Math.PI);
     const z = lerp(zStart, zEnd, u);
-    const rawX = x0 + driftX * u + swayAmpX * Math.sin(u * Math.PI * freq + phase) * (0.25 + 0.75 * u);
+    const rawX = x0 + driftX * u + swayAmpX * Math.sin(u * Math.PI * freq + phase) * (0.22 + 0.78 * u);
     const x = clamp(rawX, -maxAbsX, maxAbsX);
-    const y = y0 + swayAmpY * Math.cos(u * Math.PI * (freq * 0.85) + phase) * (0.20 + 0.80 * u);
+    const y = y0 + swayAmpY * Math.cos(u * Math.PI * (freq * 0.85) + phase) * (0.18 + 0.82 * u);
     pts.push([x, y, z]);
-    // Taper from sharp attachment to full ribbon body to wispy razor tail
-    radii.push(lerp(0.005, 0.032, Math.pow(env, 0.72) * (1 - u * 0.45)));
+    // Sleek aerodynamic ribbon profile: crisp attachment swell -> razor-tapered tail
+    const attach = Math.sin(Math.min(1, u * 5.0) * Math.PI * 0.5);
+    const tail = Math.pow(Math.max(0.001, 1 - u), 1.32);
+    radii.push(Math.max(0.0016, peakRadius * (0.25 + 0.75 * attach) * tail));
+  }
+  return { pts, radii };
+}
+
+/**
+ * Builds an organic swept Nightlord flame tongue rooted cleanly at local (0, 0, 0) on the serrated
+ * trailing edge, tapering aggressively from a broad dark root to a razor-fine wispy tip.
+ */
+function tnBuildNightlordFlamePolyline(
+  length: number,
+  driftX: number,
+  curlX: number,
+  curlY: number,
+  phase: number,
+  rootRadius: number,
+  segs = 16,
+  uStart = 0.0,
+  uEnd = 1.0,
+): { pts: [number, number, number][]; radii: number[] } {
+  const pts: [number, number, number][] = [];
+  const radii: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const u = lerp(uStart, uEnd, t);
+    const z = -u * length;
+    const x = driftX * Math.pow(u, 1.15)
+      + curlX * Math.sin(u * Math.PI * 1.15 + phase) * Math.pow(u, 0.85)
+      + curlX * 0.28 * Math.sin(u * Math.PI * 2.3 + phase * 1.7) * u * u;
+    const y = curlY * Math.sin(u * Math.PI * 0.95 + phase * 0.8) * u;
+    pts.push([x, y, z]);
+    // Aggressive broad-root -> razor-fine wispy tip taper
+    const taper = Math.pow(Math.max(0.0005, 1 - u), 1.55);
+    radii.push(Math.max(0.0014, rootRadius * taper));
   }
   return { pts, radii };
 }
@@ -2135,36 +2209,36 @@ function buildTempestWaveSlot(ctx: BladeWaveBuildCtx): void {
   ctx.coreLayer.add(vortexCore);
   ctx.parts.tnTempestVortexCore = vortexCore;
 
-  // 2. accentLayer — 2 Crackling Electric-Cyan & Storm-Gold Braided Lightning Arcs (22 jagged segments)
-  const cyanArcPts = tnBuildCrescentArcPoints(1.18, 0.64, 0.15, 0.08, 0.02, 22, {
-    zOffset: 0.045,
-    jaggedY: 0.095,
-    jaggedZ: 0.065,
-    braidAmpY: 0.11,
-    braidFreq: 3.0,
+  // 2. accentLayer — 2 Crackling Electric-Cyan & Storm-Gold Razor Lightning Arcs hugging the crescent bevel
+  const cyanArcPts = tnBuildCrescentArcPoints(1.19, 0.64, 0.15, 0.08, 0.015, 24, {
+    zOffset: 0.028,
+    jaggedY: 0.046,
+    jaggedZ: 0.040,
+    braidAmpY: 0.056,
+    braidFreq: 2.5,
     braidPhase: 0.0,
     seed: 1.7,
   });
   const cyanArcGeo = ctx.trackGeo(
-    buildWaveTubeGeo(cyanArcPts, tnBuildTaperRadii(cyanArcPts.length, 0.007, 0.024, 0.60), 4, {
-      aspect: 1.25,
+    buildWaveTubeGeo(cyanArcPts, tnBuildTaperRadii(cyanArcPts.length, 0.004, 0.016, 0.65), 4, {
+      aspect: 1.2,
     }),
   );
   const cyanArc = new THREE.Mesh(cyanArcGeo, ctx.primaryMat);
   cyanArc.name = 'tn_tempest_lightning_arc_cyan';
 
-  const goldArcPts = tnBuildCrescentArcPoints(1.15, 0.62, 0.14, -0.08, -0.02, 22, {
-    zOffset: 0.030,
-    jaggedY: 0.088,
-    jaggedZ: 0.062,
-    braidAmpY: 0.11,
-    braidFreq: 3.0,
+  const goldArcPts = tnBuildCrescentArcPoints(1.16, 0.62, 0.14, -0.08, -0.015, 24, {
+    zOffset: 0.018,
+    jaggedY: 0.042,
+    jaggedZ: 0.038,
+    braidAmpY: 0.052,
+    braidFreq: 2.5,
     braidPhase: Math.PI,
     seed: 4.3,
   });
   const goldArcGeo = ctx.trackGeo(
-    buildWaveTubeGeo(goldArcPts, tnBuildTaperRadii(goldArcPts.length, 0.006, 0.020, 0.62), 4, {
-      aspect: 1.2,
+    buildWaveTubeGeo(goldArcPts, tnBuildTaperRadii(goldArcPts.length, 0.0035, 0.013, 0.68), 4, {
+      aspect: 1.15,
     }),
   );
   const goldArc = new THREE.Mesh(goldArcGeo, ctx.secondaryMat);
@@ -2173,24 +2247,25 @@ function buildTempestWaveSlot(ctx: BladeWaveBuildCtx): void {
   ctx.accentLayer.add(cyanArc, goldArc);
   ctx.partLists.tnStormArcs = [cyanArc, goldArc];
 
-  // 2 secondary cross-discharge lightning forks bridging the twin sickles
+  // 2 secondary cross-discharge lightning forks bridging the twin sickles (organic non-uniform kinks)
   const crossArcs: THREE.Object3D[] = [];
   for (let side = 0; side < 2; side++) {
     const sx = side === 0 ? -0.58 : 0.58;
     const pts: [number, number, number][] = [];
-    const segs = 8;
+    const segs = 9;
     for (let i = 0; i <= segs; i++) {
       const u = i / segs;
       const mid = Math.sin(u * Math.PI);
-      const zig = (i % 2 === 0 ? 1 : -1) * 0.042 * mid;
+      const kinkX = i > 0 && i < segs ? (tnHash1(i * 2.3 + side * 9.7) * 2.0 - 1.0) * 0.032 * mid : 0;
+      const kinkZ = i > 0 && i < segs ? (tnHash1(i * 3.9 + side * 5.1) * 2.0 - 1.0) * 0.024 * mid : 0;
       pts.push([
-        sx + zig * (side === 0 ? 1 : -1) + (u - 0.5) * 0.12 * (side === 0 ? -1 : 1),
-        lerp(-0.18, 0.17, u),
-        lerp(0.24, 0.44, Math.sin(u * Math.PI * 0.85)) + zig * 0.6,
+        sx + kinkX + (u - 0.5) * 0.10 * (side === 0 ? -1 : 1),
+        lerp(-0.16, 0.15, u),
+        lerp(0.24, 0.42, Math.sin(u * Math.PI * 0.85)) + kinkZ,
       ]);
     }
     const forkGeo = ctx.trackGeo(
-      buildWaveTubeGeo(pts, tnBuildTaperRadii(pts.length, 0.005, 0.015, 0.65), 4),
+      buildWaveTubeGeo(pts, tnBuildTaperRadii(pts.length, 0.0035, 0.011, 0.68), 4),
     );
     const fork = new THREE.Mesh(forkGeo, side === 0 ? ctx.secondaryMat : ctx.primaryMat);
     fork.name = `tn_tempest_cross_arc_${side}`;
@@ -2199,16 +2274,16 @@ function buildTempestWaveSlot(ctx: BladeWaveBuildCtx): void {
   }
   ctx.partLists.tnStormCrossArcs = crossArcs;
 
-  // 3. wakeLayer — 4 Swirling Wind-Ribbon Streamers + 6 Crackling Storm Spark Darts
-  const streamerSpecs: readonly [string, number, number, number, number, number, number, number, number, boolean][] = [
-    ['tn_tempest_wind_streamer_ul', -1.08, 0.14, -0.15, -2.25, -0.06, 0.075, 0.055, 2.4, false],
-    ['tn_tempest_wind_streamer_ur', 1.08, 0.12, -0.15, -2.18, 0.06, 0.075, 0.055, 2.6, true],
-    ['tn_tempest_wind_streamer_ll', -0.98, -0.20, -0.18, -2.08, -0.05, 0.068, 0.050, 2.2, false],
-    ['tn_tempest_wind_streamer_lr', 0.98, 0.02, -0.18, -2.04, 0.05, 0.068, 0.050, 2.5, true],
+  // 3. wakeLayer — 4 Sleek Aerodynamic Wind-Ribbon Streamers (peak radius 0.020) + 6 Storm Spark Darts
+  const streamerSpecs: readonly [string, number, number, number, number, number, number, number, number, boolean, number][] = [
+    ['tn_tempest_wind_streamer_ul', -1.08, 0.14, -0.14, -2.22, -0.06, 0.065, 0.042, 1.55, false, 0.020],
+    ['tn_tempest_wind_streamer_ur', 1.08, 0.12, -0.14, -2.14, 0.06, 0.065, 0.042, 1.65, true, 0.019],
+    ['tn_tempest_wind_streamer_ll', -0.98, -0.20, -0.16, -2.02, -0.05, 0.056, 0.038, 1.45, false, 0.017],
+    ['tn_tempest_wind_streamer_lr', 0.98, 0.02, -0.16, -1.98, 0.05, 0.056, 0.038, 1.60, true, 0.016],
   ];
   const windStreamers: THREE.Object3D[] = [];
   for (let i = 0; i < streamerSpecs.length; i++) {
-    const [name, x0, y0, z0, z1, driftX, swayX, swayY, freq, useGold] = streamerSpecs[i];
+    const [name, x0, y0, z0, z1, driftX, swayX, swayY, freq, useGold, peakRad] = streamerSpecs[i];
     const poly = tnBuildStreamerPolyline(
       x0,
       y0,
@@ -2220,10 +2295,11 @@ function buildTempestWaveSlot(ctx: BladeWaveBuildCtx): void {
       freq,
       i * 1.55,
       1.20,
-      14,
+      18,
+      peakRad,
     );
     const sGeo = ctx.trackGeo(
-      buildWaveTubeGeo(poly.pts, poly.radii, 4, { aspect: 2.5 }),
+      buildWaveTubeGeo(poly.pts, poly.radii, 4, { aspect: 2.25 }),
     );
     const sMesh = new THREE.Mesh(sGeo, useGold ? ctx.secondaryMat : ctx.primaryMat);
     sMesh.name = name;
@@ -2508,37 +2584,71 @@ function buildNightlordWaveSlot(ctx: BladeWaveBuildCtx): void {
   ctx.parts.tnNightlordCrimsonRib = crimsonRib;
   ctx.parts.tnNightlordGoldRib = goldRib;
 
-  // 2. accentLayer — 4 Swept-Back Crimson-Amethyst & Eclipse-Gold Bleeding Flame Tongues
-  // Strictly |x| <= 0.72m locally so even with subtle sway |lx| <= 0.78m <= 0.82m!
-  const flameSpecs: readonly [string, number, number, number, number, number, number, number, number, boolean][] = [
-    ['tn_nightlord_flame_tongue_0', -0.56, 0.03, -0.10, -1.52, -0.09, 0.048, 0.045, 2.8, false],
-    ['tn_nightlord_flame_tongue_1', -0.22, -0.03, -0.12, -1.65, -0.06, 0.044, 0.052, 3.1, true],
-    ['tn_nightlord_flame_tongue_2', 0.22, 0.03, -0.12, -1.62, 0.06, 0.044, 0.052, 3.0, false],
-    ['tn_nightlord_flame_tongue_3', 0.56, -0.03, -0.10, -1.48, 0.09, 0.048, 0.045, 2.7, true],
+  // 2. accentLayer — 4 Organic Swept-Back Flame Tongues rooted cleanly onto the serrated trailing edge,
+  // with dark-crimson/obsidian inner core roots sheathed seamlessly inside razor-tapered HDR wispy flames (|x| <= 0.72m!)
+  const flameSpecs: readonly [string, number, number, number, number, number, number, number, number, boolean, number][] = [
+    // [name, x0, y0, zRoot, length, driftX, curlX, curlY, phase, useGold, rootRadius]
+    ['tn_nightlord_flame_tongue_0', -0.52, 0.014, -0.09, 1.06, -0.05, 0.068, 0.036, 0.35, false, 0.030],
+    ['tn_nightlord_flame_tongue_1', -0.20, -0.016, -0.04, 1.48, -0.03, -0.082, -0.042, 1.65, true, 0.036],
+    ['tn_nightlord_flame_tongue_2', 0.23, 0.016, -0.05, 1.32, 0.04, 0.078, 0.038, 3.10, false, 0.034],
+    ['tn_nightlord_flame_tongue_3', 0.54, -0.014, -0.09, 0.94, 0.05, -0.058, -0.030, 4.45, true, 0.027],
   ];
   const voidFlames: THREE.Object3D[] = [];
   for (let i = 0; i < flameSpecs.length; i++) {
-    const [name, x0, y0, z0, z1, driftX, swayX, swayY, freq, useGold] = flameSpecs[i];
-    const poly = tnBuildStreamerPolyline(
-      x0,
-      y0,
-      z0,
-      z1,
+    const [name, x0, y0, zRoot, length, driftX, curlX, curlY, phase, useGold, rootRad] = flameSpecs[i];
+    const flameGroup = new THREE.Group();
+    flameGroup.name = `tn_nightlord_flame_group_${i}`;
+    flameGroup.position.set(x0, y0, zRoot);
+
+    // Dark-obsidian/crimson inner root core tapering cleanly to 0.0015 inside the flame sheath (zero abrupt cutoff!)
+    const rootPoly = tnBuildNightlordFlamePolyline(
+      length * 0.54,
+      driftX * 0.50,
+      curlX * 0.54,
+      curlY * 0.54,
+      phase,
+      rootRad * 0.74,
+      10,
+      0.0,
+      1.0,
+    );
+    const rootGeo = ctx.trackGeo(
+      buildWaveTubeGeo(rootPoly.pts, rootPoly.radii, 4, {
+        aspect: 1.45,
+        capEnds: true,
+        shade: {
+          baseHex: 0x180a22,
+          rimHex: useGold ? 0xa45e18 : 0x94247e,
+          metallicSpec: 0.38,
+          aoStrength: 0.30,
+        },
+      }),
+    );
+    const rootMesh = new THREE.Mesh(rootGeo, ctx.shadedMat);
+    rootMesh.name = `tn_nightlord_flame_root_${i}`;
+    flameGroup.add(rootMesh);
+
+    // Searing HDR flame ribbon framing the dark root core and tapering continuously to a razor-fine 0.0014 wispy tip
+    const wispPoly = tnBuildNightlordFlamePolyline(
+      length,
       driftX,
-      swayX,
-      swayY,
-      freq,
-      i * 1.42,
-      0.72,
-      14,
+      curlX,
+      curlY,
+      phase,
+      rootRad * 0.96,
+      16,
+      0.0,
+      1.0,
     );
     const fGeo = ctx.trackGeo(
-      buildWaveTubeGeo(poly.pts, poly.radii, 4, { aspect: 2.1 }),
+      buildWaveTubeGeo(wispPoly.pts, wispPoly.radii, 4, { aspect: 2.35, capEnds: true }),
     );
     const fMesh = new THREE.Mesh(fGeo, useGold ? ctx.secondaryMat : ctx.primaryMat);
     fMesh.name = name;
-    ctx.accentLayer.add(fMesh);
-    voidFlames.push(fMesh);
+    flameGroup.add(fMesh);
+
+    ctx.accentLayer.add(flameGroup);
+    voidFlames.push(flameGroup);
   }
   ctx.partLists.tnVoidFlames = voidFlames;
 
@@ -2578,30 +2688,41 @@ function buildNightlordWaveSlot(ctx: BladeWaveBuildCtx): void {
   const goldVeinHalfW: number[] = [];
   const goldVeinRidgeH: number[] = [];
 
-  const rSegs = 16;
+  const rSegs = 24;
   for (let i = 0; i <= rSegs; i++) {
     const u = i / rSegs;
     const z = lerp(0.35, -2.35, u);
     const env = Math.sin(u * Math.PI);
-    const frontSharp = smoothstep(0.0, 0.18, u);
-    const tailFade = 1.0 - smoothstep(0.72, 1.0, u);
+    const frontSharp = smoothstep(0.0, 0.16, u);
+    const tailFade = 1.0 - smoothstep(0.70, 1.0, u);
     const widthEnv = frontSharp * tailFade;
-    const zig = ((i % 2 === 0 ? 1 : -1) * 0.045 + Math.sin(u * Math.PI * 3.0) * 0.04) * env;
-    const cw = lerp(0.022, 0.23, widthEnv);
+    // Organic multi-frequency tectonic fissure line (ZERO alternating cartoon sawtooth!)
+    const fracture = (
+      Math.sin(u * Math.PI * 1.65 + 0.35) * 0.058
+      + Math.sin(u * Math.PI * 4.2 + 1.85) * 0.024
+      + (tnHash1(i * 2.13 + 7.4) - 0.5) * 0.026
+    ) * env;
+    const widthMod = 0.84 + 0.16 * Math.sin(u * Math.PI * 3.5 + 0.6) + 0.14 * (tnHash1(i * 3.7 + 1.2) - 0.5);
+    const cw = lerp(0.014, 0.21, widthEnv) * widthMod;
 
-    chasmPts.push([zig, z]);
+    chasmPts.push([fracture, z]);
     chasmHalfW.push(cw);
-    chasmRidgeH.push(lerp(0.006, 0.020, widthEnv));
+    chasmRidgeH.push(lerp(0.005, 0.018, widthEnv));
 
-    searLeftPts.push([zig - cw * 0.92, lerp(0.32, -2.25, u)]);
-    searRightPts.push([zig + cw * 0.92, lerp(0.32, -2.25, u)]);
-    searHalfW.push(lerp(0.010, 0.056, widthEnv));
-    searRidgeH.push(lerp(0.009, 0.034, widthEnv));
+    // Slender searing crimson-amethyst edge veins tightly framing the dark chasm
+    searLeftPts.push([fracture - cw * 0.94, lerp(0.32, -2.28, u)]);
+    searRightPts.push([fracture + cw * 0.94, lerp(0.32, -2.28, u)]);
+    searHalfW.push(lerp(0.0045, 0.026, widthEnv));
+    searRidgeH.push(lerp(0.007, 0.024, widthEnv));
 
-    const goldZig = zig + ((i % 2 === 0 ? -1 : 1) * 0.024) * env;
-    goldVeinPts.push([goldZig, lerp(0.30, -2.10, u)]);
-    goldVeinHalfW.push(lerp(0.008, 0.044, widthEnv));
-    goldVeinRidgeH.push(lerp(0.012, 0.042, widthEnv));
+    // Slender eclipse-gold hairline fissure meandering naturally inside the dark chasm
+    const goldOffset = (
+      Math.sin(u * Math.PI * 5.1 + 0.8) * 0.016
+      + (tnHash1(i * 4.1 + 3.2) - 0.5) * 0.014
+    ) * env;
+    goldVeinPts.push([fracture + goldOffset, lerp(0.30, -2.14, u)]);
+    goldVeinHalfW.push(lerp(0.004, 0.020, widthEnv));
+    goldVeinRidgeH.push(lerp(0.009, 0.030, widthEnv));
   }
 
   const chasmGeo = ctx.trackGeo(tnBuildGroundStripGeo(chasmPts, chasmHalfW, chasmRidgeH, 0.002));
@@ -3043,13 +3164,11 @@ export class BladeWaveVfxView {
     slot.mode = 'timed';
     slot.syncKey = null;
     slot.syncStamp = 0;
-    slot.duration = clamp(opts?.duration ?? spec.defaultDuration, 0.35, 10.0);
-    slot.age = clamp(opts?.initialProgress ?? 0, 0, 0.999) * slot.duration;
-    slot.speed = clamp(opts?.speed ?? spec.defaultSpeed, 0.0, 60.0);
-    slot.scale = clamp(opts?.scale ?? 1.0, 0.45, 3.0);
-    slot.roll = Number.isFinite(opts?.roll ?? spec.defaultRoll)
-      ? (opts?.roll ?? spec.defaultRoll)
-      : spec.defaultRoll;
+    slot.duration = clamp(sanitizeFinite(opts?.duration, spec.defaultDuration), 0.35, 10.0);
+    slot.age = clamp(sanitizeFinite(opts?.initialProgress, 0), 0, 0.999) * slot.duration;
+    slot.speed = clamp(sanitizeFinite(opts?.speed, spec.defaultSpeed), 0.0, 60.0);
+    slot.scale = clamp(sanitizeFinite(opts?.scale, 1.0), 0.45, 3.0);
+    slot.roll = sanitizeFinite(opts?.roll, spec.defaultRoll);
     slot.spawnOrder = ++this.spawnCounter;
 
     unpackPos(origin, slot.origin);
@@ -3059,7 +3178,8 @@ export class BladeWaveVfxView {
 
     slot.root.scale.setScalar(1);
     slot.root.visible = true;
-    this.animateSlot(slot, slot.age / slot.duration, this.elapsed);
+    const safeTime = Number.isFinite(this.elapsed) ? this.elapsed : 0;
+    this.animateSlot(slot, slot.age / slot.duration, safeTime);
     return this.updateHandle(slot);
   }
 
@@ -3070,8 +3190,9 @@ export class BladeWaveVfxView {
     time?: number,
   ): void {
     if (this.disposed) return;
-    const step = clamp(dt, 0, 0.25);
-    this.elapsed = time !== undefined ? time : this.elapsed + step;
+    const step = clamp(sanitizeFinite(dt, 0), 0, 0.25);
+    const baseElapsed = Number.isFinite(this.elapsed) ? this.elapsed : 0;
+    this.elapsed = time !== undefined && Number.isFinite(time) ? time : baseElapsed + step;
     const stamp = ++this.syncStampCounter;
 
     for (let e = 0; e < entries.length; e++) {
@@ -3099,21 +3220,20 @@ export class BladeWaveVfxView {
       }
 
       slot.syncStamp = stamp;
-      slot.duration = clamp(entry.duration ?? slot.spec.defaultDuration, 0.35, 10.0);
-      slot.speed = clamp(entry.speed ?? slot.spec.defaultSpeed, 0.0, 60.0);
-      slot.scale = clamp(entry.scale ?? 1.0, 0.45, 3.0);
-      slot.roll = Number.isFinite(entry.roll ?? slot.spec.defaultRoll)
-        ? (entry.roll ?? slot.spec.defaultRoll)
-        : slot.spec.defaultRoll;
+      slot.duration = clamp(sanitizeFinite(entry.duration, slot.spec.defaultDuration), 0.35, 10.0);
+      slot.speed = clamp(sanitizeFinite(entry.speed, slot.spec.defaultSpeed), 0.0, 60.0);
+      slot.scale = clamp(sanitizeFinite(entry.scale, 1.0), 0.45, 3.0);
+      slot.roll = sanitizeFinite(entry.roll, slot.spec.defaultRoll);
       unpackPos(entry.origin, slot.origin);
       unpackUnitDir(entry.dir, slot.dir);
       this.computeAimAngles(slot);
       this.applySlotTint(slot, entry.colorHex);
 
       if (entry.progress !== undefined) {
-        slot.age = clamp(entry.progress, 0, 0.999) * slot.duration;
+        slot.age = clamp(sanitizeFinite(entry.progress, 0), 0, 0.999) * slot.duration;
       } else {
-        slot.age = (slot.age + step) % slot.duration;
+        const prevAge = Number.isFinite(slot.age) ? slot.age : 0;
+        slot.age = (prevAge + step) % slot.duration;
       }
       this.animateSlot(slot, slot.age / slot.duration, this.elapsed);
       this.updateHandle(slot);
@@ -3128,7 +3248,7 @@ export class BladeWaveVfxView {
         slot.root.visible = false;
         this.updateHandle(slot);
       } else if (slot.mode === 'timed') {
-        slot.age += step;
+        slot.age = (Number.isFinite(slot.age) ? slot.age : 0) + step;
         if (slot.age >= slot.duration) {
           slot.active = false;
           slot.root.visible = false;
@@ -3144,14 +3264,15 @@ export class BladeWaveVfxView {
   /** Advances all active timed blade-wave projectiles by `dt` seconds with zero heap allocations. */
   update(dt: number, time?: number): void {
     if (this.disposed) return;
-    const step = clamp(dt, 0, 0.25);
-    this.elapsed = time !== undefined ? time : this.elapsed + step;
+    const step = clamp(sanitizeFinite(dt, 0), 0, 0.25);
+    const baseElapsed = Number.isFinite(this.elapsed) ? this.elapsed : 0;
+    this.elapsed = time !== undefined && Number.isFinite(time) ? time : baseElapsed + step;
 
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
       if (!slot.active) continue;
       if (slot.mode === 'timed') {
-        slot.age += step;
+        slot.age = (Number.isFinite(slot.age) ? slot.age : 0) + step;
         if (slot.age >= slot.duration) {
           slot.active = false;
           slot.root.visible = false;
@@ -3165,7 +3286,9 @@ export class BladeWaveVfxView {
   }
 
   private animateSlot(slot: BladeWaveSlot, uNorm: number, t: number): void {
-    const ph = evaluateWavePhase(uNorm, slot.phaseScratch);
+    const safeU = Number.isFinite(uNorm) ? uNorm : 0;
+    const safeT = Number.isFinite(t) ? t : 0;
+    const ph = evaluateWavePhase(safeU, slot.phaseScratch);
     const dist = slot.speed * slot.age;
 
     // Position along origin + dir * speed * age
@@ -3188,7 +3311,7 @@ export class BladeWaveVfxView {
 
     // Update dark-core + sharp Fresnel razor-edge shader uniforms (strictly <= 1.72 HDR)
     const u = slot.waveMat.uniforms;
-    u.uTime.value = t + slot.phaseOffset;
+    u.uTime.value = safeT + slot.phaseOffset;
     u.uOpacity.value = ph.visibility;
     u.uSurge.value = ph.surge;
     setWaveHDR(
@@ -3207,10 +3330,10 @@ export class BladeWaveVfxView {
     );
 
     switch (slot.kind) {
-      case 'solar_dawn_wave': animateSolarWave(slot, ph, t); break;
-      case 'glacial_moonlight_arc': animateGlacialWave(slot, ph, t); break;
-      case 'tempest_gale_crescent': animateTempestWave(slot, ph, t); break;
-      case 'nightlord_destined_cleave': animateNightlordWave(slot, ph, t); break;
+      case 'solar_dawn_wave': animateSolarWave(slot, ph, safeT); break;
+      case 'glacial_moonlight_arc': animateGlacialWave(slot, ph, safeT); break;
+      case 'tempest_gale_crescent': animateTempestWave(slot, ph, safeT); break;
+      case 'nightlord_destined_cleave': animateNightlordWave(slot, ph, safeT); break;
     }
   }
 
