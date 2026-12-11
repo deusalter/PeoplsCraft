@@ -5,6 +5,7 @@ import { B, T_LIQH, T_LIQUID } from '../data/blocks';
 import type { DashSpec, GrappleSpec, WingSpec } from '../data/mobility';
 import type { MountDef } from '../data/mounts';
 import { Body, boxFree, liquidAt, moveBody, newRayHit, raycast } from './physics';
+import { isInsideWindUpdraft } from '../world/gen/skyIslands';
 import type { VoxelRead } from './voxels';
 
 const hookRay = newRayHit();
@@ -40,6 +41,8 @@ export class PlayerBody implements Body {
   diving = false; diveH = 0; slammed = 0;
   /** Updraft launch pad single-tick edge flag and re-trigger cooldown. */
   launched = false; launchCd = 0;
+  /** True while inside an active Overworld Sky-Island Wind-Shrine thermal updraft column. */
+  inUpdraft = false;
   /** Innate ledge-mantle single-tick edge flag and cooldown. */
   mantled = false; mantleCd = 0;
   /** Downhill / sprint power-slide timer, cooldown, direction, and single-tick edge flag. */
@@ -68,7 +71,7 @@ export class PlayerBody implements Body {
     this.vx = this.vy = this.vz = 0; this.fallPeak = y;
     this.hspeed = this.lastMoved = this.stall = this.coyote = this.jumpBuf = this.hop = this.landDip = this.dipV = 0;
     this.gliding = 0; this.dashT = 0; this.dashed = false; this.hook = null; this.hooked = false; this.hookReleased = false;
-    this.diving = false; this.diveH = 0; this.slammed = 0; this.launched = false; this.launchCd = 0;
+    this.diving = false; this.diveH = 0; this.slammed = 0; this.launched = false; this.launchCd = 0; this.inUpdraft = false;
     this.mantled = false; this.mantleCd = 0; this.slideT = 0; this.slideCd = 0; this.slid = false;
     this.parryT = 0; this.parryCd = 0; this.parried = false;
   }
@@ -96,7 +99,7 @@ export class PlayerBody implements Body {
 
   tick(dt: number, input: InputState, w: VoxelRead, time: number): void {
     this.px = this.x; this.py = this.y; this.pz = this.z;
-    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false; this.slammed = 0; this.launched = false; this.mantled = false; this.slid = false; this.parried = false;
+    this.landed = 0; this.lastMoved = 0; this.dashed = false; this.hooked = false; this.hookReleased = false; this.slammed = 0; this.launched = false; this.inUpdraft = false; this.mantled = false; this.slid = false; this.parried = false;
     if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
     if (this.hookCd > 0) this.hookCd = Math.max(0, this.hookCd - dt);
     if (this.launchCd > 0) this.launchCd = Math.max(0, this.launchCd - dt);
@@ -293,6 +296,7 @@ export class PlayerBody implements Body {
       this.fallPeak = this.y;
     } else {
       this.hop = 0;
+      const vyPreGrav = this.vy;
       this.vy = Math.max(this.vy - GRAVITY * dt, -62);
       // coyote time: the ground still counts for a moment after walking off an edge
       this.coyote = this.onGround ? 0.1 : Math.max(0, this.coyote - dt);
@@ -340,6 +344,42 @@ export class PlayerBody implements Body {
         this.gliding = 0;
         if (this.dashT > 0) this.vy = Math.max(this.vy, -1.5);
       }
+      // Overworld Sky-Island Wind-Shrine thermal updraft physics (dim === 0, gen >= 3)
+      const updraft = !this.diving && !this.sneaking && w.dim === 0 && w.seed !== undefined && w.gen !== undefined
+        ? isInsideWindUpdraft(w.seed, this.x, this.y, this.z, w.gen)
+        : null;
+      if (updraft) {
+        this.inUpdraft = true;
+        const uDist = Math.hypot(this.x - updraft.x, this.z - updraft.z);
+        const radFactor = 1 - 0.12 * Math.min(1, uDist / Math.max(0.5, updraft.radius));
+        const relH = clamp((this.y - updraft.y) / Math.max(1, updraft.height), 0, 1);
+        const topFade = relH > 0.86 ? Math.max(0.3, 1 - ((relH - 0.86) / 0.14) * 0.7) : 1;
+        if (wing) {
+          // Gliding / winged thermal lift: buoyant climb up to ~+9.5..11.5 blocks/s, smooth fuel refill, zero fall buildup
+          const baseWingVy = clamp(10.5 + (updraft.boost - 15) * 0.5, 9.5, 11.5);
+          const targetVy = baseWingVy * radFactor * topFade;
+          const netAccel = this.vy < 0 ? 38 : 22;
+          if (this.vy < targetVy) {
+            const nextVy = Math.min(targetVy, Math.max(vyPreGrav, this.vy) + netAccel * dt);
+            if (nextVy > this.vy) this.vy = nextVy;
+          }
+          this.wingFuel = Math.min(wing.time, this.wingFuel + (2.2 + wing.time * 0.55) * dt);
+          if (this.gliding === 0) this.gliding = 1;
+          this.fallPeak = this.y;
+        } else {
+          // Unwinged buoyant air-lift up to ~+6.5 blocks/s + softened landing fall distance
+          const targetVy = 6.5 * radFactor * topFade;
+          const netAccel = this.vy < 0 ? 34 : 18;
+          if (this.vy < targetVy) {
+            const nextVy = Math.min(targetVy, Math.max(vyPreGrav, this.vy) + netAccel * dt);
+            if (nextVy > this.vy) this.vy = nextVy;
+          }
+          if (this.vy >= -2) this.fallPeak = this.y;
+          else this.fallPeak = this.y + (this.fallPeak - this.y) * Math.exp(-6 * dt);
+        }
+        if (this.vy > 0.1) { this.onGround = false; this.coyote = 0; }
+        this.jumpsLeft = this.extraJumps + (mount ? mount.extraJumps : 0);
+      }
       // Innate Ledge-Mantle / Vault: pushing into a 1..2 block lip while airborne + holding Space vaults smoothly over it
       if (!this.onGround && !this.diving && !this.hook && this.mantleCd <= 0 && jump && wl > 0 && this.hitH && this.vy > -8 && this.vy < 4.5) {
         const ax = this.x + wx * 0.5, az = this.z + wz * 0.5, hw = this.hw;
@@ -377,7 +417,7 @@ export class PlayerBody implements Body {
     // only a sustained head-on stall ends a sprint; brushing a wall or hopping up a ledge does not
     if (this.hitH && !fluid && this.hspeed < speed * 0.35) { this.stall += dt; if (this.stall > 0.35) this.sprinting = false; } else this.stall = 0;
     if (this.diving && this.py > this.y) this.diveH += this.py - this.y;
-    if (this.y > this.fallPeak || fluid) this.fallPeak = this.y;
+    if (this.y > this.fallPeak || fluid || (this.inUpdraft && wing)) this.fallPeak = this.y;
     if (this.onGround) {
       if (!wasGround) {
         this.landed = Math.max(0.01, this.fallPeak - this.y);

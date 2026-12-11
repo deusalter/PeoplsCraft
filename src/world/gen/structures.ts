@@ -627,12 +627,23 @@ export function structAt(t: StructType, rx: number, rz: number, seed: number, cl
   return has(t, gen) ? draw(t, rx, rz, seed, cl, gen, true) : null;
 }
 
-/** Whether a biome landmark at (x, z) with `radius` in `dim` would come too close to any existing site, village, ruin, arena, or store. */
+/** Whether a biome landmark at (x, z) with `radius` in `dim` would come too close to any existing site, village, ruin, arena, trace, or store. */
 export function isLandmarkBlocked(x: number, z: number, radius: number, dim: number, seed: number, cl: Climate | null, gen: number): boolean {
   for (const u of STRUCTS) {
-    if (u.dim !== dim || u.walks || !has(u, gen)) continue;
+    if (u.dim !== dim || !has(u, gen)) continue;
     const reach = u.long ? u.reach! : u.radius;
     const d = OLD_NEAR(u.key) ? Math.max(OLD_CLEAR, radius + reach + 6) : radius + reach + 6;
+    if (regionsNear(u, x, z, d, (ux, uz) => near(structAt(u, ux, uz, seed, cl, gen), x, z, d))) return true;
+  }
+  return false;
+}
+
+/** Whether a sky island at (x, z) with horizontal `radius` would overlap or shadow any Overworld site, trace, or arena. */
+export function isSkyIslandBlocked(x: number, z: number, radius: number, seed: number, cl: Climate | null, gen: number): boolean {
+  for (const u of STRUCTS) {
+    if (u.dim !== 0 || !has(u, gen)) continue;
+    const reach = u.long ? u.reach! : u.radius;
+    const d = radius + reach + 4;
     if (regionsNear(u, x, z, d, (ux, uz) => near(structAt(u, ux, uz, seed, cl, gen), x, z, d))) return true;
   }
   return false;
@@ -660,7 +671,7 @@ export function stampStructures(w: ChunkWriter, dim: number, cx: number, cz: num
   placeLandmarksInChunk(w, dim, cx, cz, seed, cl, gen, (x, z, r, d) => isLandmarkBlocked(x, z, r, d, seed, cl, gen));
   placeDungeonsInChunk(w, dim, cx, cz, seed, cl, gen, (x, z, r, d) => isLandmarkBlocked(x, z, r, d, seed, cl, gen));
   placeCavernsInChunk(w, dim, cx, cz, seed, cl, gen, (x, z, r, d) => isLandmarkBlocked(x, z, r, d, seed, cl, gen));
-  placeSkyIslandsInChunk(w, dim, cx, cz, seed, gen);
+  placeSkyIslandsInChunk(w, dim, cx, cz, seed, gen, (x, z, r) => isSkyIslandBlocked(x, z, r, seed, cl, gen));
 }
 
 /** Nearest structure of a type to (x, z), searching outward ring by ring. */

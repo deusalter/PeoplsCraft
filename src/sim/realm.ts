@@ -49,6 +49,9 @@ export class Realm implements VoxelWrite, BlockEnts {
     this.fluids = new Fluids(this);
   }
 
+  get seed(): number { return this.sim.seed; }
+  get gen(): number { return this.sim.gen; }
+
   getBlock(x: number, y: number, z: number): number { return this.store.getBlock(x, y, z); }
   ready(x: number, z: number): boolean { return this.store.ready(x, z); }
   topY(x: number, z: number): number { return this.store.topY(x, z); }

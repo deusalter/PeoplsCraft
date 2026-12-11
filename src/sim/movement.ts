@@ -18,6 +18,7 @@ import { bodyFree, freeSpot, maxSpeed, speedCap } from './rules';
 import type { Sim } from './sim';
 import { sendTp } from './travel';
 import { DIVE_SLAM_MIN_HEIGHT, resolveMeteorDiveSlam } from './weaponTech';
+import { isInsideWindUpdraft } from '../world/gen/skyIslands';
 
 /** Ticks a base of the rise rule lasts, and the ticks after a blow in which a rise or a knock is allowed for. */
 const RISE_TICKS = 60, HURT_TICKS = 60, KNOCK_RISE = 2;
@@ -113,12 +114,16 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
       p.airJumps = 0; p.fallPeak = y;
     }
   }
+  const updraft = p.dim === 0
+    ? (isInsideWindUpdraft(sim.seed, x, y, z, sim.gen) ?? isInsideWindUpdraft(sim.seed, b.x, b.y, b.z, sim.gen))
+    : null;
   const hurt = tick - p.hurtTick <= HURT_TICKS && knockLifts(p);
   const wingClimb = gliding && p.wingFuel > 0 && (y - b.y) <= wing.maxVy * dtSec + 2.2;
   const hookClimb = hooking && (y - b.y) <= grapple.pullSpeed * dtSec + 2.5;
   const padLaunch = tick <= p.launchTick && (y - b.y) <= 18 * dtSec + 2.5;
+  const updraftClimb = !!updraft && !flying && (y - b.y) <= (wing ? 12.5 : 8.5) * dtSec + 2.5;
   const skim = !!mount?.skimLiquids && (liquid || liquidAt(realm, x, y - 0.25, z) > 0);
-  const free = flying || liquid || skim || zipping || wingClimb || hookClimb || padLaunch;
+  const free = flying || liquid || skim || zipping || wingClimb || hookClimb || padLaunch || updraftClimb;
   // the move that takes a new base because the old one has run out is held to the old one like any other
   const jumpScale = Math.sqrt(1 + st.d.jump) * (mount ? Math.sqrt(mount.jumpMul) : 1);
   if (!free && y - p.riseY > JUMP_V * jumpScale + 2 + (hurt ? KNOCK_RISE : 0)) return fail('rise');
@@ -139,12 +144,14 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   b.px = b.x; b.py = b.y; b.pz = b.z;
   b.x = x; b.y = y; b.z = z; b.vx = m.vx; b.vy = m.vy; b.vz = m.vz; b.yaw = m.yaw; b.pitch = m.pitch;
   b.sprinting = (m.flags & MV_SPRINT) !== 0; b.sneaking = (m.flags & MV_SNEAK) !== 0; b.flying = flying;
+  b.inUpdraft = !!updraft && !flying && !liquid && !b.sneaking;
   p.gliding = gliding;
   p.usingItem = (m.flags & MV_USING) !== 0; p.uiOpen = (m.flags & MV_UI) !== 0;
   if (p.embedded && freeThere) p.embedded = null;
   const grounded = !boxFree(realm, x - b.hw, y - 0.08, z - b.hw, x + b.hw, y + b.h - 0.08, z + b.hw);
   p.grounded = b.onGround = grounded;
   if (grounded || liquid || hooking) p.wingFuel = wing ? wing.time + 0.4 : 0;
+  else if (updraft && wing) p.wingFuel = Math.min(wing.time + 0.4, p.wingFuel + dtSec * (2.2 + wing.time * 0.55));
   else if (gliding && y > b.py - 0.05) p.wingFuel = Math.max(0, p.wingFuel - dtSec * (wing?.hover && b.sneaking ? 0.55 : 1));
   b.inWater = inWater; b.inLava = inLava;
   const hy = y + b.eye, hid = realm.getBlock(Math.floor(x), Math.floor(hy), Math.floor(z));
@@ -153,7 +160,11 @@ export function handleMove(sim: Sim, p: SimPlayer, buf: DataView | ArrayBuffer):
   if (newBase) { p.riseY = y; p.riseTick = tick; }
   // 7. the fall, judged as the body judges it: from the highest point since it last stood, a jump in the air starting it again
   if ((m.flags & MV_JUMPED) !== 0 && !wasGrounded && p.airJumps < st.d.extraJump) { p.fallPeak = y; p.airJumps++; }
-  if (liquid || flying || gliding || hooking || p.embedded) { p.fallPeak = y; if (liquid || flying || hooking) p.airJumps = 0; }
+  if (updraft && !wing && !liquid && !flying && !gliding && !hooking && !p.embedded) {
+    if (m.vy >= -2 || y >= b.py) p.fallPeak = y;
+    else p.fallPeak = y + (p.fallPeak - y) * Math.exp(-6 * dtSec);
+  }
+  if (liquid || flying || gliding || hooking || p.embedded || (updraft && !!wing)) { p.fallPeak = y; if (liquid || flying || hooking || updraft) p.airJumps = 0; }
   else if (grounded) {
     const landed = p.fallPeak - y;
     p.fallPeak = y; p.airJumps = 0;
@@ -243,4 +254,18 @@ export function checkPosition(sim: Sim, p: SimPlayer): boolean {
   const q = freeSpot(realm, b.x, b.y, b.z, b.hw, b.h);
   b.teleport(q[0], q[1], q[2]);
   return true;
+}
+
+/** Overworld Sky-Island Wind-Shrine thermal updraft tick: smoothly replenishes wing stamina & Arm (mana)
+ *  while an active player glides or floats inside an active updraft column (dim === 0, gen >= 3). */
+export function tickUpdraft(sim: Sim, p: SimPlayer, dt: number): void {
+  const st = p.stats, b = p.body;
+  if (p.dim !== 0 || st.dead || b.flying || b.sneaking) return;
+  if (!isInsideWindUpdraft(sim.seed, b.x, b.y, b.z, sim.gen)) return;
+  if (st.wing) {
+    const refill = (2.2 + st.wing.time * 0.55) * dt;
+    p.wingFuel = Math.min(st.wing.time + 0.4, p.wingFuel + refill);
+    b.wingFuel = Math.min(st.wing.time, b.wingFuel + refill);
+  }
+  st.mana = Math.min(st.maxMana, st.mana + 6.0 * dt);
 }

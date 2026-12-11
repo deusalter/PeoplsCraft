@@ -13,7 +13,7 @@ import type { ChunkSource } from './chunksource';
 import { STEP, isNight } from './clock';
 import { EventSim } from './events';
 import type { Sink } from './fx';
-import { checkStall, handleMove, tickEmbedded } from './movement';
+import { checkStall, handleMove, tickEmbedded, tickUpdraft } from './movement';
 import { Fires } from './fires';
 import { NpcSim } from './npcs';
 import { LINGER, active, mailDrops, newPlayer, respawn, type SimPlayer, tickPlayer, tickSleep, toRecord } from './player';
@@ -461,6 +461,7 @@ export class Sim {
       if (!active(p)) continue;
       tickCredits(p, dt);
       tickPlayer(this, p, dt);
+      tickUpdraft(this, p, dt);
       tickEmbedded(this, p);
       if (second && p.window) revalidate(this, p);
     }

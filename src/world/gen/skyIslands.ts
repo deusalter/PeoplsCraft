@@ -1006,6 +1006,7 @@ export function placeSkyIslandsInChunk(
   cz: number,
   seed: number,
   gen: number,
+  isBlocked?: (x: number, z: number, radius: number, dim: number) => boolean,
 ): void {
   if (dim !== 0 || gen < SKY_ISLAND_SINCE_GEN) return;
   const x0 = cx * 16;
@@ -1026,6 +1027,7 @@ export function placeSkyIslandsInChunk(
       ) {
         continue;
       }
+      if (isBlocked && isBlocked(p.x, p.z, p.reach + 2, 0)) continue;
       buildSkyIsland(w, p, seed);
     }
   }

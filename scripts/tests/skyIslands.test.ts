@@ -20,7 +20,7 @@ import { type BlockEnt, EditMaps } from '../../src/sim/voxels';
 import { cavernsNearChunk, locateCavern } from '../../src/world/gen/caverns';
 import { Climate } from '../../src/world/gen/climate';
 import { dungeonsNearChunk, locateDungeon } from '../../src/world/gen/dungeons';
-import { isLandmarkBlocked } from '../../src/world/gen/structures';
+import { isLandmarkBlocked, isSkyIslandBlocked } from '../../src/world/gen/structures';
 import {
   SKY_ISLAND_CELL_CHUNKS,
   SKY_ISLAND_KINDS,
@@ -524,11 +524,14 @@ test('altitude separation & zero collisions: decks stay in [148, 178], stamped b
 
 test('architecture & live genChunk: all 3 archetypes build tapered cones, safe standing spots, loot chests, updrafts/beacons, and stamp into live Overworld chunks', () => {
   const seed = 42;
+  const cl = new Climate(seed);
   const foundByKind = new Map<SkyIslandKind, SkyIslandPlacement>();
 
   for (const kind of SKY_ISLAND_KINDS) {
-    const p = nearestSkyIsland(seed, 0, 0, kind, 24, GEN);
-    assert.ok(p, `located ${kind} on seed ${seed}`);
+    const candidates = skyIslandsInRegion(seed, -3000, -3000, 3000, 3000, kind, GEN)
+      .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+    const p = candidates.find((c) => !isSkyIslandBlocked(c.x, c.z, c.reach + 2, seed, cl, GEN)) ?? null;
+    assert.ok(p, `located unblocked ${kind} on seed ${seed}`);
     assert.equal(p.kind, kind);
     assert.equal(p.lootTable, EXPECTED_LOOT[kind], `${kind}: placement lootTable matches ${EXPECTED_LOOT[kind]}`);
     foundByKind.set(kind, p);

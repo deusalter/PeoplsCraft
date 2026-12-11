@@ -44,6 +44,18 @@ const EXPECTED_WEAPONS = [
   // 2 Mythic Nightlord / Void-Rift Sovereign Relics (Kāla-Nāsa)
   'nightlord_greatsword',
   'night_tear_orb',
+  'cairn_edge',
+  'cairn_bow',
+  'cairn_staff',
+  'cairn_totem',
+  'starfall_blade',
+  'lunar_longbow',
+  'prism_crossbow',
+  'prism_star_focus',
+  'sovereign_lash',
+  'seam_breaker',
+  'long_pike',
+  'ember_flail',
 ] as const;
 
 const MYTHIC_BOSS_WEAPONS = new Set<string>([

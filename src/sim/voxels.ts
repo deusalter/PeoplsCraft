@@ -18,6 +18,10 @@ export interface VoxelRead {
   /** Highest non-air y in the column, -1 when not ready. */
   topY(x: number, z: number): number;
   biomeAt(x: number, z: number): number;
+  /** Optional world identity for deterministic environmental fields (e.g. Overworld sky-island wind updrafts). */
+  readonly seed?: number;
+  readonly dim?: number;
+  readonly gen?: number;
 }
 export interface VoxelWrite extends VoxelRead {
   /** False when y is outside 1..BUILD_MAX, the chunk is not ready, or the id is unchanged.
