@@ -20,6 +20,7 @@ import { startMoonsword } from './moonsword';
 import { startTempestBoss } from './tempestBoss';
 import { startSolarBoss, triggerSolarCutscene } from './solarBoss';
 import { startFrostBoss, triggerFrostCutscene } from './frostBoss';
+import { startVoidBoss, triggerVoidCutscene } from './voidBoss';
 import { startStarfall } from './starfall';
 import { ULT_MAX } from './ultimates';
 import { CONCERTO_MAX, setConcerto } from './synergy';
@@ -178,13 +179,26 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       sim.frostBoss = triggerFrostCutscene(sim, p, sim.frostBoss);
       return 'frost ' + (!!sim.frostBoss);
     }
+    case 'voidboss': {
+      if (!sim.voidBoss) sim.voidBoss = startVoidBoss(sim, p, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+      return 'voidboss ' + (!!sim.voidBoss);
+    }
+    case 'voidcutscene': {
+      const off = a[1] === 'off' || a[1] === 'end';
+      if (off) {
+        sim.sink.emit({ dim: p.dim }, ['dm', 0, b.x, b.y + 1, b.z, b.yaw, 0]);
+        return 'void ' + false;
+      }
+      sim.voidBoss = triggerVoidCutscene(sim, p, sim.voidBoss);
+      return 'void ' + (!!sim.voidBoss);
+    }
     case 'domain': {
       const off = a[1] === 'off' || a[1] === 'end' || a[1] === '0';
       if (off) {
         sim.sink.emit({ dim: p.dim }, ['dm', 0, b.x, b.y + 1, b.z, b.yaw, 0]);
         return 'domain ' + false;
       }
-      const id = num(a[1], 1, 4, true) ?? 1;
+      const id = num(a[1], 1, 5, true) ?? 1;
       const dur = num(a[2], 6, 300) ?? 45;
       sim.sink.emit({ dim: p.dim }, ['dm', id, b.x, b.y + 1, b.z, b.yaw, dur]);
       return 'domain ' + id;

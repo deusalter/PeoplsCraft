@@ -75,6 +75,8 @@ export type Fx =
   | ['sol', number, number, number, number, number, number, number, number, number]
   /** Nāga-Śīta Frost-Reign Sovereign 3D boss sync: mobId (0 hides), phase, atkState, x, y, z, yaw, hp, maxHp. */
   | ['frs', number, number, number, number, number, number, number, number, number]
+  /** Kāla-Nāśa Void-Rift Sovereign 3D boss sync: mobId (0 hides), phase, atkState, x, y, z, yaw, hp, maxHp. */
+  | ['vdb', number, number, number, number, number, number, number, number, number]
   /** Cross-Weapon Elemental Reaction 3D shader VFX: reactionKind, x, y, z, colorHex. */
   | ['rxn', string, number, number, number, number]
   /** WuWa Quick-Swap Intro Strike 3D shader VFX: style, x, y, z, dx, dy, dz, colorHex. */

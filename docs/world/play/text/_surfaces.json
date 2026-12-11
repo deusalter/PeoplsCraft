@@ -354,7 +354,7 @@
    "voice": "sight",
    "limit": 40,
    "assign": "system",
-   "entries": 17
+   "entries": 19
   },
   "banner.sub": {
    "about": "Small line under a banner title",
@@ -368,7 +368,7 @@
    "voice": "label",
    "limit": 90,
    "assign": "system",
-   "entries": 69
+   "entries": 71
   },
   "bed": {
    "about": "Answer of a bed or a room when it is checked",
@@ -792,13 +792,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 1204,
+   "line": 1258,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 1201,
+   "line": 1255,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -810,37 +810,37 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 72,
+   "line": 73,
    "text": "give <item> [count] [setting]",
    "why": "the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 79,
    "text": "tp <x> <y> <z>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 264,
+   "line": 278,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 286,
+   "line": 300,
    "text": "spawnat <creature> <x> <y> <z> [yaw]",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 274,
+   "line": 288,
    "text": "hash cx0 cz0 cx1 cz1",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 271,
+   "line": 285,
    "text": "simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}",
    "why": "a hash of the simulation's state, for comparing two runs: a developer readout"
   },
@@ -858,31 +858,31 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 279,
+   "line": 293,
    "text": "out.push(`${cx},${cz}:",
    "why": "the reply of the hash command, one hash of blocks for each chunk: a developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 81,
+   "line": 82,
    "text": "'fly ' + b.flying",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 82,
+   "line": 83,
    "text": "'creative ' + p.modes.creative",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 83,
+   "line": 84,
    "text": "'god ' + p.modes.god",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 261,
+   "line": 275,
    "text": "'freeze ' + on",
    "why": "a developer toggle answering with its own name and true or false"
   },
@@ -894,13 +894,13 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 91,
+   "line": 92,
    "text": "'flag <name>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 92,
+   "line": 93,
    "text": "'event raid|moon|ashen'",
    "why": "a developer command's usage line"
   },
@@ -912,49 +912,49 @@
   },
   {
    "file": "src/game.ts",
-   "line": 1205,
+   "line": 1259,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1206,
+   "line": 1260,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1207,
+   "line": 1261,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1208,
+   "line": 1262,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1209,
+   "line": 1263,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1210,
+   "line": 1264,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 267,
+   "line": 281,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks",
    "why": "a developer command's usage line, with the most it may fill"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 276,
+   "line": 290,
    "text": "hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks",
    "why": "a developer command's usage line, with the most it may hash"
   },
@@ -2523,6 +2523,28 @@
    "file": "src/sim/worldEvolution.ts",
    "line": 364,
    "now": "The Turning",
+   "voice": "sight",
+   "limit": 40,
+   "assign": "system"
+  },
+  "banner:void_domain": {
+   "surface": "banner",
+   "key": "void_domain",
+   "needs": [],
+   "file": "src/sim/voidBoss.ts",
+   "line": 18,
+   "now": "The Astral Singularity",
+   "voice": "sight",
+   "limit": 40,
+   "assign": "system"
+  },
+  "banner:void_sovereign": {
+   "surface": "banner",
+   "key": "void_sovereign",
+   "needs": [],
+   "file": "src/sim/voidBoss.ts",
+   "line": 16,
+   "now": "Kāla-Nāsa, Shape of Night",
    "voice": "sight",
    "limit": 40,
    "assign": "system"
@@ -7344,7 +7366,7 @@
    "key": "caps",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 259,
+   "line": 273,
    "now": "caps set",
    "voice": "label",
    "limit": 110,
@@ -7355,14 +7377,14 @@
    "key": "cleared",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 87,
+   "line": 88,
    "now": "cleared",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:87",
-    "src/sim/cheats.ts:260"
+    "src/sim/cheats.ts:88",
+    "src/sim/cheats.ts:274"
    ]
   },
   "cmd:event": {
@@ -7370,7 +7392,7 @@
    "key": "event",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 92,
+   "line": 93,
    "now": "event started",
    "voice": "label",
    "limit": 110,
@@ -7381,14 +7403,14 @@
    "key": "failed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 89,
    "now": "failed",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:88",
-    "src/sim/cheats.ts:289"
+    "src/sim/cheats.ts:89",
+    "src/sim/cheats.ts:303"
    ]
   },
   "cmd:filled": {
@@ -7396,7 +7418,7 @@
    "key": "filled",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 269,
+   "line": 283,
    "now": "filled",
    "voice": "label",
    "limit": 110,
@@ -7407,7 +7429,7 @@
    "key": "flag",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 91,
+   "line": 92,
    "now": "flag set",
    "voice": "label",
    "limit": 110,
@@ -7418,7 +7440,7 @@
    "key": "full",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 73,
+   "line": 74,
    "now": "inventory full",
    "voice": "label",
    "limit": 110,
@@ -7429,7 +7451,7 @@
    "key": "gave",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 73,
+   "line": 74,
    "now": "gave {n} {key}",
    "voice": "label",
    "limit": 110,
@@ -7444,7 +7466,7 @@
    "key": "gear",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 94,
+   "line": 95,
    "now": "{name} kit",
    "voice": "label",
    "limit": 110,
@@ -7454,8 +7476,8 @@
    ],
    "note": "the answer of gear; {name} is the name of the hardness from names.json",
    "at": [
-    "src/sim/cheats.ts:94",
-    "src/sim/cheats.ts:118"
+    "src/sim/cheats.ts:95",
+    "src/sim/cheats.ts:119"
    ]
   },
   "cmd:healed": {
@@ -7463,7 +7485,7 @@
    "key": "healed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 84,
+   "line": 85,
    "now": "healed",
    "voice": "label",
    "limit": 110,
@@ -7474,7 +7496,7 @@
    "key": "help",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 295,
+   "line": 309,
    "now": "commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate",
    "voice": "label",
    "limit": 110,
@@ -7485,7 +7507,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 85,
+   "line": 86,
    "now": "level set",
    "voice": "label",
    "limit": 110,
@@ -7496,7 +7518,7 @@
    "key": "located",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 255,
+   "line": 269,
    "now": "{key} at {x} {y} {z}",
    "voice": "label",
    "limit": 110,
@@ -7514,7 +7536,7 @@
    "key": "none_found",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 255,
+   "line": 269,
    "now": "none found",
    "voice": "label",
    "limit": 110,
@@ -7525,7 +7547,7 @@
    "key": "off",
    "needs": [],
    "file": "src/sim/sim.ts",
-   "line": 377,
+   "line": 380,
    "now": "Commands are off on this server.",
    "voice": "label",
    "limit": 110,
@@ -7537,14 +7559,14 @@
    "key": "spawned",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 89,
    "now": "spawned",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:88",
-    "src/sim/cheats.ts:289"
+    "src/sim/cheats.ts:89",
+    "src/sim/cheats.ts:303"
    ]
   },
   "cmd:teleported": {
@@ -7552,7 +7574,7 @@
    "key": "teleported",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 79,
+   "line": 80,
    "now": "teleported",
    "voice": "label",
    "limit": 110,
@@ -7563,7 +7585,7 @@
    "key": "time",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 75,
+   "line": 76,
    "now": "time set",
    "voice": "label",
    "limit": 110,
@@ -7574,7 +7596,7 @@
    "key": "travelling",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 93,
+   "line": 94,
    "now": "travelling",
    "voice": "label",
    "limit": 110,
@@ -7585,7 +7607,7 @@
    "key": "unknown_creature",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 89,
    "now": "unknown creature {key}",
    "voice": "label",
    "limit": 110,
@@ -7594,8 +7616,8 @@
     "{key}"
    ],
    "at": [
-    "src/sim/cheats.ts:88",
-    "src/sim/cheats.ts:284"
+    "src/sim/cheats.ts:89",
+    "src/sim/cheats.ts:298"
    ]
   },
   "cmd:unknown_item": {
@@ -7603,7 +7625,7 @@
    "key": "unknown_item",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 68,
+   "line": 69,
    "now": "unknown item {key}",
    "voice": "label",
    "limit": 110,
@@ -12090,13 +12112,13 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 397,
+   "line": 420,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/game.ts:397",
+    "src/game.ts:420",
     "src/ui/play/menus.ts:307"
    ]
   },
@@ -12246,7 +12268,7 @@
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 470,
+   "line": 495,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -12432,7 +12454,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 509,
+   "line": 534,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -12590,7 +12612,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 504,
+   "line": 529,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12630,7 +12652,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 528,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12641,7 +12663,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 528,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12652,7 +12674,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 528,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12663,7 +12685,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 501,
+   "line": 526,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12675,7 +12697,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 528,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12687,7 +12709,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 528,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12701,7 +12723,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 503,
+   "line": 528,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -25264,7 +25286,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 852,
+   "line": 886,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -25275,7 +25297,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 852,
+   "line": 886,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -25286,7 +25308,7 @@
    "key": "needs_bait",
    "needs": [],
    "file": "src/game.ts",
-   "line": 112,
+   "line": 114,
    "now": "Needs {a} {item}",
    "voice": "label",
    "limit": 48,
@@ -25301,7 +25323,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 853,
+   "line": 887,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -25318,7 +25340,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 851,
+   "line": 885,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -25329,7 +25351,7 @@
    "key": "offer",
    "needs": [],
    "file": "src/game.ts",
-   "line": 112,
+   "line": 114,
    "now": "Right-click: offer the {item}",
    "voice": "label",
    "limit": 48,
@@ -25343,7 +25365,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 852,
+   "line": 886,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -25365,7 +25387,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 852,
+   "line": 886,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -25376,13 +25398,13 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 855,
+   "line": 889,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "at": [
-    "src/game.ts:855",
+    "src/game.ts:889",
     "src/ui/play/hud.ts:392",
     "src/ui/play/hud.ts:480"
    ]
@@ -25394,7 +25416,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 842,
+   "line": 876,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -25409,7 +25431,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 842,
+   "line": 876,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -25817,14 +25839,14 @@
    "key": "raising",
    "needs": [],
    "file": "src/game.ts",
-   "line": 155,
+   "line": 157,
    "now": "Raising the land",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
    "at": [
-    "src/game.ts:155",
-    "src/game.ts:442"
+    "src/game.ts:157",
+    "src/game.ts:466"
    ]
   },
   "realm:returning": {
@@ -31971,7 +31993,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 418,
+   "line": 441,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -32216,6 +32238,28 @@
    "file": "src/client/combat.ts",
    "line": 191,
    "now": "Use this at its altar. The guide points the way.",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system"
+  },
+  "toast:void_staggered": {
+   "surface": "toast",
+   "key": "void_staggered",
+   "needs": [],
+   "file": "src/sim/voidBoss.ts",
+   "line": 370,
+   "now": "Kāla-Nāsa staggers open for a counter.",
+   "voice": "label",
+   "limit": 90,
+   "assign": "system"
+  },
+  "toast:void_stance": {
+   "surface": "toast",
+   "key": "void_stance",
+   "needs": [],
+   "file": "src/sim/voidBoss.ts",
+   "line": 366,
+   "now": "Stance broken",
    "voice": "label",
    "limit": 90,
    "assign": "system"
@@ -34645,7 +34689,7 @@
    "key": "small",
    "needs": [],
    "file": "src/game.ts",
-   "line": 245,
+   "line": 249,
    "now": "",
    "voice": "label",
    "limit": 48,

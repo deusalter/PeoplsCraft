@@ -793,6 +793,8 @@ L('banner.sub', 'morning', PLY, 'You wake rested');
 L('banner.sub', 'first', TRV, 'Click to look around · E for inventory · G for the guide', { voice: 'label', note: 'under the name of the world, the first time a player stands on the ground over the mouth' });
 L('banner', 'turning', 'src/sim/worldEvolution.ts', 'The Turning', { voice: 'sight' });
 L('banner.sub', 'turning', 'src/sim/worldEvolution.ts', 'Seam veins and pale crystal spires split open', { voice: 'sight' });
+L('banner', 'void_sovereign', 'src/sim/voidBoss.ts', 'Kāla-Nāsa, Shape of Night', { voice: 'sight' });
+L('banner', 'void_domain', 'src/sim/voidBoss.ts', 'The Astral Singularity', { voice: 'sight' });
 // ---- toasts ----
 L('toast', 'task_done', 'src/sim/quests.ts', 'Guide: ${q.title} ✔  (+${xp} xp)', { now: 'Guide: {title} ✔  (+{xp} xp)', note: 'the tick is not in the font' });
 L('toast', 'folk_leaves', NPC, '${d.name} has nowhere to stay and leaves.', { now: '{name} has nowhere to stay and leaves.' });
@@ -843,6 +845,8 @@ L('toast', 'resting.many', PLY, '${who} resting (${sleepers.length}/${all.length
 L('toast', 'turning', 'src/sim/worldEvolution.ts', 'The Turning opens glowing seam veins across the living ground.', { voice: 'sight' });
 L('toast', 'warband_call', 'src/sim/worldEvolution.ts', 'Sand-country warband answers the horn ({n} allies, {s}s).', { slots: ['{n}', '{s}'] });
 L('toast', 'warband_end', 'src/sim/worldEvolution.ts', 'The sand-country warband returns to the dunes.');
+L('toast', 'void_stance', 'src/sim/voidBoss.ts', 'Stance broken');
+L('toast', 'void_staggered', 'src/sim/voidBoss.ts', 'Kāla-Nāsa staggers open for a counter.');
 // ---- beds and rooms ----
 L('bed', 'not_enclosed_big', NPC, 'The room is not enclosed (or is larger than 32 blocks across).');
 L('bed', 'not_enclosed', NPC, 'The room is not enclosed.');

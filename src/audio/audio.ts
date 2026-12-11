@@ -10,6 +10,8 @@ export type Mood =
   | 'cave'
   | 'hollows'
   | 'rift'
+  | 'biome_hollows'
+  | 'biome_sky'
   | 'boss'
   | 'boss_moonsword_p1'
   | 'boss_moonsword_p2'
@@ -19,6 +21,12 @@ export type Mood =
   | 'boss_solar_p2'
   | 'boss_frost_p1'
   | 'boss_frost_p2'
+  | 'boss_void_p1'
+  | 'boss_void_p2'
+  | 'boss_harrier'
+  | 'boss_seraph'
+  | 'boss_abyssal'
+  | 'boss_arbiter'
   | 'menu'
   | 'none';
 
@@ -32,6 +40,14 @@ function trackForMood(m: Mood): OstTrackId | null {
     case 'boss_solar_p2': return 'boss_solar_p2';
     case 'boss_frost_p1': return 'boss_frost_p1';
     case 'boss_frost_p2': return 'boss_frost_p2';
+    case 'boss_void_p1': return 'boss_void_p1';
+    case 'boss_void_p2': return 'boss_void_p2';
+    case 'boss_harrier': return 'boss_harrier';
+    case 'boss_seraph': return 'boss_seraph';
+    case 'boss_abyssal': return 'boss_abyssal';
+    case 'boss_arbiter': return 'boss_arbiter';
+    case 'biome_hollows': return 'biome_hollows';
+    case 'biome_sky': return 'biome_sky';
     case 'boss': return 'boss_generic';
     case 'hollows': return 'hollow';
     case 'rift': return 'islands';
@@ -66,6 +82,8 @@ const MOODS: Record<Mood, MoodDef | null> = {
   cave: { root: 110, scale: [0, 2, 3, 7, 8], chords: [[0, 7], [-4, 3], [0, 7, 14]], beat: 2.1, density: 0.13, oct: 2, pad: 0.05, keys: 0.085, bright: 380, piece: [50, 90], gap: [70, 160], voice: 'piano' },
   hollows: { root: 98, scale: [0, 1, 5, 7, 8], chords: [[0, 7, 13], [-2, 5, 12], [0, 7, 17]], beat: 1.9, density: 0.16, oct: 2, pad: 0.06, keys: 0.08, bright: 440, piece: [60, 100], gap: [50, 120], voice: 'bell' },
   rift: { root: 196, scale: [0, 2, 4, 6, 7, 9, 11], chords: [[0, 7, 14, 18], [2, 9, 18], [-5, 2, 11], [0, 7, 16]], beat: 1.3, density: 0.3, oct: 1, pad: 0.04, keys: 0.075, bright: 1500, piece: [70, 120], gap: [45, 100], voice: 'bell' },
+  biome_hollows: null,
+  biome_sky: null,
   boss: null,
   boss_moonsword_p1: null,
   boss_moonsword_p2: null,
@@ -75,6 +93,12 @@ const MOODS: Record<Mood, MoodDef | null> = {
   boss_solar_p2: null,
   boss_frost_p1: null,
   boss_frost_p2: null,
+  boss_void_p1: null,
+  boss_void_p2: null,
+  boss_harrier: null,
+  boss_seraph: null,
+  boss_abyssal: null,
+  boss_arbiter: null,
   none: null,
 };
 const STEPS = [-2, -1, -1, -1, 1, 1, 1, 2, 0, 3, -3];

@@ -1,10 +1,12 @@
-// Pure TypeScript musical composition data for the 12-track DM Dokuro-inspired OST.
+// Pure TypeScript musical composition data for the 20-track DM Dokuro-inspired OST.
 // Zero WebAudio or DOM imports; shared by the live WebAudio sequencer and offline WAV renderer.
 
 export type OstTrackId =
   | 'overworld'
   | 'hollow'
   | 'islands'
+  | 'biome_hollows'
+  | 'biome_sky'
   | 'boss_generic'
   | 'boss_moonsword_p1'
   | 'boss_moonsword_p2'
@@ -13,7 +15,13 @@ export type OstTrackId =
   | 'boss_solar_p1'
   | 'boss_solar_p2'
   | 'boss_frost_p1'
-  | 'boss_frost_p2';
+  | 'boss_frost_p2'
+  | 'boss_void_p1'
+  | 'boss_void_p2'
+  | 'boss_harrier'
+  | 'boss_seraph'
+  | 'boss_abyssal'
+  | 'boss_arbiter';
 
 export type SynthVoice =
   | 'harpsichord'
@@ -66,6 +74,8 @@ export const OST_TRACK_IDS: ReadonlyArray<OstTrackId> = [
   'overworld',
   'hollow',
   'islands',
+  'biome_hollows',
+  'biome_sky',
   'boss_generic',
   'boss_moonsword_p1',
   'boss_moonsword_p2',
@@ -75,6 +85,12 @@ export const OST_TRACK_IDS: ReadonlyArray<OstTrackId> = [
   'boss_solar_p2',
   'boss_frost_p1',
   'boss_frost_p2',
+  'boss_void_p1',
+  'boss_void_p2',
+  'boss_harrier',
+  'boss_seraph',
+  'boss_abyssal',
+  'boss_arbiter',
 ];
 
 /** Convert MIDI note number (69 = A4 = 440Hz) to frequency in Hz. */
@@ -1289,10 +1305,822 @@ const TRACK_FROST_P2: OstTrack = {
   }),
 };
 
+// ============================================================================
+// 13. BOSS_VOID_P1 — 156 BPM, C# Harmonic Minor (Void-Rift Sovereign — Phase 1)
+//     Odd-meter syncopated gothic organ, baroque choir arps, driving bass & heroic counter-melody
+// ============================================================================
+const VD1_CHORDS = [
+  // A section: C#m -> A -> D (Phrygian bII) -> G#7b9
+  [m(Cs, 3), m(Gs, 3), m(Cs, 4), m(E, 4)],
+  [m(Cs, 3), m(Gs, 3), m(E, 4), m(Gs, 4)],
+  [m(A, 2), m(E, 3), m(A, 3), m(Cs, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(Cs, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(Fs, 4)],
+  [m(Fs, 3), m(Cs, 4), m(Fs, 4), m(A, 4)],
+  [m(Gs, 2), m(Ds, 3), m(Fs, 3), m(C, 4)],
+  [m(Gs, 2), m(Ds, 3), m(A, 3), m(C, 4)],
+  // B section: C#m/E -> F#m7 -> B#dim7 -> G#7b9
+  [m(E, 3), m(Gs, 3), m(Cs, 4), m(E, 4)],
+  [m(Cs, 3), m(Gs, 3), m(Cs, 4), m(E, 4)],
+  [m(Fs, 3), m(Cs, 4), m(E, 4), m(A, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(Fs, 4)],
+  [m(C, 3), m(Ds, 3), m(Fs, 3), m(A, 3)],
+  [m(Ds, 3), m(Fs, 3), m(A, 3), m(C, 4)],
+  [m(Gs, 2), m(Ds, 3), m(Gs, 3), m(Cs, 4)],
+  [m(Gs, 2), m(Ds, 3), m(Gs, 3), m(C, 4)],
+];
+const VD1_ROOTS = [
+  m(Cs, 2), m(Cs, 2), m(A, 1), m(A, 1), m(D, 2), m(Fs, 1), m(Gs, 1), m(Gs, 1),
+  m(E, 2), m(Cs, 2), m(Fs, 1), m(D, 2), m(C, 2), m(Ds, 2), m(Gs, 1), m(Gs, 1),
+];
+
+const TRACK_VOID_P1: OstTrack = {
+  id: 'boss_void_p1',
+  bpm: 156,
+  steps: STEPS,
+  energy: 0.84,
+  reverb: 0.50,
+  lanes: [
+    // Odd-meter (3+3+3+3+4) gothic cathedral pipe-organ chords
+    chordLane('bellChoir', 0.62, -0.24, VD1_CHORDS, [
+      [0, 3, 0.88],
+      [3, 3, 0.78],
+      [6, 3, 0.84],
+      [9, 3, 0.76],
+      [12, 4, 0.86],
+    ]),
+    // Syncopated gothic choir-harpsichord arpeggios
+    arpLane(
+      'harpsichord',
+      0.54,
+      -0.36,
+      VD1_CHORDS,
+      [0, 3, 2, 0, 4, 3, 1, 5],
+      [0, 2, 4, 1, 5, 3, 6, 4],
+      1,
+      0.86,
+      1,
+    ),
+    // Driving odd-meter prog-metal bassline (3+3+3+3+4 feel)
+    bassLane(
+      'metalBass',
+      0.80,
+      0.0,
+      VD1_ROOTS,
+      [[0, 2, 0.94], null, [0, 1, 0.82], [7, 2, 0.88], null, [0, 1, 0.80], [12, 2, 0.92], null],
+      [[0, 1, 0.96], [0, 1, 0.80], [7, 1, 0.88], [0, 2, 0.92], null, [10, 1, 0.84], [12, 1, 0.94], [7, 1, 0.86]],
+    ),
+    // Imperious Void-Rift Sovereign lead melody in C# harmonic minor
+    melodyLane('lead', 0.70, 0.10, [
+      // Bar 0-1 (C#m -> A)
+      [0, m(Cs, 5), 3, 0.94], [3, m(E, 5), 3, 0.94], [6, m(Gs, 5), 3, 0.98], [9, m(Fs, 5), 3, 0.90], [12, m(E, 5), 2, 0.88], [14, m(Ds, 5), 2, 0.88],
+      [16, m(E, 5), 3, 0.92], [19, m(A, 5), 3, 0.96], [22, m(Gs, 5), 3, 0.94], [25, m(Fs, 5), 3, 0.90], [28, m(E, 5), 4, 0.88],
+      // Bar 2-3 (D Phrygian -> F#m -> G#7b9)
+      [32, m(Fs, 5), 3, 0.94], [35, m(D, 5), 3, 0.90], [38, m(A, 5), 4, 0.96], [42, m(Gs, 5), 2, 0.88], [44, m(Fs, 5), 4, 0.90],
+      [48, m(C, 5), 3, 0.94], [51, m(Ds, 5), 3, 0.94], [54, m(Fs, 5), 3, 0.96], [57, m(A, 5), 3, 0.98], [60, m(Gs, 5), 4, 0.96],
+      // Bar 4-5 (C#m/E -> F#m7 -> D)
+      [64, m(Gs, 5), 3, 0.96], [67, m(B, 5), 3, 0.96], [70, m(Cs, 6), 4, 1.0], [74, m(B, 5), 2, 0.90], [76, m(Gs, 5), 4, 0.92],
+      [80, m(A, 5), 3, 0.96], [83, m(Cs, 6), 3, 0.98], [86, m(D, 6), 4, 1.0], [90, m(Cs, 6), 2, 0.92], [92, m(A, 5), 4, 0.92],
+      // Bar 6-7 (B#dim7 -> G#7b9 ascending rift flourish)
+      [96, m(A, 5), 3, 0.96], [99, m(Fs, 5), 3, 0.92], [102, m(Ds, 5), 3, 0.94], [105, m(C, 5), 3, 0.90], [108, m(Ds, 5), 4, 0.92],
+      [112, m(Gs, 5), 2, 0.96], [114, m(A, 5), 2, 0.94], [116, m(C, 6), 2, 0.98], [118, m(Cs, 6), 2, 0.98],
+      [120, m(Ds, 6), 4, 1.0], [124, m(C, 6), 2, 0.94], [126, m(Gs, 5), 2, 0.92],
+    ]),
+    // Heroic soaring counter-melody weaving through gaps
+    melodyLane('fluteLead', 0.44, 0.30, [
+      [6, m(B, 5), 4, 0.78], [12, m(Gs, 5), 4, 0.74], [22, m(Cs, 6), 4, 0.82], [28, m(A, 5), 4, 0.76],
+      [38, m(D, 6), 4, 0.84], [44, m(Cs, 6), 4, 0.78], [54, m(C, 6), 4, 0.84], [60, m(Ds, 6), 4, 0.82],
+      [70, m(E, 6), 6, 0.88], [76, m(Cs, 6), 4, 0.80], [86, m(Fs, 6), 6, 0.90], [92, m(D, 6), 4, 0.82],
+      [102, m(C, 6), 6, 0.86], [112, m(Ds, 6), 4, 0.86], [120, m(Gs, 6), 6, 0.92], [126, m(Fs, 6), 2, 0.82],
+    ]),
+  ],
+  drums: buildDrums(0.78, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.88 });
+    // Odd-meter 3+3+3+3+4 kick syncopation
+    if (i === 0 || i === 3 || i === 6 || i === 9 || i === 12 || i === 14) {
+      out.push({ hit: 'K', vel: i === 0 || i === 6 ? 0.94 : 0.78 });
+    }
+    if (i === 4 || (bar % 2 === 1 && i === 10) || i === 12) out.push({ hit: 'S', vel: 0.90 });
+    if (i % 2 === 0 || i === 3 || i === 9) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: i % 3 === 0 ? 0.56 : 0.34 });
+    if (i === 0 && (bar === 2 || bar === 6)) out.push({ hit: 'A', vel: 0.58 });
+    if ((bar === 3 || bar === 7) && i >= 12) out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.90 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 14. BOSS_VOID_P2 — 172 BPM, E Harmonic Minor -> F Harmonic Minor Climax
+//     (Void-Rift Sovereign — Phase 2: "Event Horizon Requiem")
+// ============================================================================
+const VD2_CHORDS = [
+  // A section: E Harmonic Minor (+3 semitone escalation over Phase 1)
+  [m(E, 3), m(B, 3), m(E, 4), m(G, 4)],
+  [m(E, 3), m(B, 3), m(G, 4), m(B, 4)],
+  [m(C, 3), m(G, 3), m(C, 4), m(E, 4)],
+  [m(C, 3), m(G, 3), m(D, 4), m(E, 4)],
+  [m(F, 3), m(C, 4), m(F, 4), m(A, 4)],
+  [m(A, 2), m(E, 3), m(A, 3), m(C, 4)],
+  [m(B, 2), m(Fs, 3), m(A, 3), m(Ds, 4)],
+  [m(B, 2), m(Fs, 3), m(C, 4), m(Ds, 4)],
+  // B section: Dramatic +1 semitone lift into F Harmonic Minor -> B7b9 rift collapse back to Em
+  [m(F, 3), m(C, 4), m(F, 4), m(Ab, 4)],
+  [m(F, 3), m(Ab, 3), m(C, 4), m(F, 4)],
+  [m(Db, 3), m(Ab, 3), m(Db, 4), m(F, 4)],
+  [m(Bb, 2), m(F, 3), m(Bb, 3), m(Db, 4)],
+  [m(G, 3), m(Bb, 3), m(Db, 4), m(E, 4)],
+  [m(C, 3), m(G, 3), m(Bb, 3), m(E, 4)],
+  [m(Ds, 3), m(Fs, 3), m(A, 3), m(C, 4)],
+  [m(B, 2), m(Fs, 3), m(C, 4), m(Ds, 4)],
+];
+const VD2_ROOTS = [
+  m(E, 2), m(E, 2), m(C, 2), m(C, 2), m(F, 1), m(A, 1), m(B, 1), m(B, 1),
+  m(F, 1), m(F, 1), m(Db, 2), m(Bb, 1), m(G, 1), m(C, 2), m(Ds, 2), m(B, 1),
+];
+
+const TRACK_VOID_P2: OstTrack = {
+  id: 'boss_void_p2',
+  bpm: 172,
+  steps: STEPS,
+  energy: 0.99,
+  reverb: 0.48,
+  lanes: [
+    // Massive syncopated gothic organ + choir chords
+    chordLane('bellChoir', 0.68, -0.28, VD2_CHORDS, [
+      [0, 3, 0.98],
+      [3, 3, 0.88],
+      [6, 4, 0.94],
+      [10, 6, 0.92],
+    ]),
+    // Furious 16th-note baroque harpsichord choir arps (left)
+    arpLane(
+      'harpsichord',
+      0.56,
+      -0.38,
+      VD2_CHORDS,
+      [0, 3, 2, 4, 1, 5, 3, 4],
+      [0, 2, 4, 5, 3, 6, 4, 7],
+      1,
+      0.92,
+      1,
+    ),
+    // Shimmering upper harp-choir counter-arp (right)
+    arpLane(
+      'harp',
+      0.44,
+      0.36,
+      VD2_CHORDS,
+      [3, null, 4, 2, 5, null, 3, 6],
+      [4, 2, 5, null, 6, 3, 7, 4],
+      1,
+      0.84,
+      1,
+    ),
+    // Relentless distorted prog-metal bassline
+    bassLane(
+      'metalBass',
+      0.86,
+      0.0,
+      VD2_ROOTS,
+      [[0, 1, 0.98], [0, 1, 0.84], [7, 1, 0.90], [0, 1, 0.96], [0, 1, 0.84], [12, 1, 0.94], [0, 1, 0.96], [10, 1, 0.90]],
+      [[0, 1, 1.0], [0, 1, 0.86], [12, 1, 0.96], [0, 1, 0.98], [7, 1, 0.92], [12, 1, 0.98], [0, 1, 0.96], [15, 1, 0.96]],
+    ),
+    // Blazing Void-Rift Phase 2 lead melody
+    melodyLane('lead', 0.76, 0.06, [
+      // Bar 0-1 (Em -> C)
+      [0, m(E, 5), 3, 0.98], [3, m(G, 5), 3, 0.98], [6, m(B, 5), 3, 1.0], [9, m(A, 5), 3, 0.94], [12, m(G, 5), 2, 0.94], [14, m(Fs, 5), 2, 0.94],
+      [16, m(G, 5), 3, 0.98], [19, m(C, 6), 3, 1.0], [22, m(B, 5), 3, 0.96], [25, m(A, 5), 3, 0.94], [28, m(G, 5), 4, 0.94],
+      // Bar 2-3 (F Phrygian -> Am -> B7b9)
+      [32, m(A, 5), 3, 0.98], [35, m(F, 5), 3, 0.94], [38, m(C, 6), 4, 1.0], [42, m(B, 5), 2, 0.94], [44, m(A, 5), 4, 0.94],
+      [48, m(Ds, 5), 2, 0.96], [50, m(Fs, 5), 2, 0.96], [52, m(A, 5), 2, 0.98], [54, m(C, 6), 2, 1.0], [56, m(Ds, 6), 4, 1.0], [60, m(C, 6), 2, 0.96], [62, m(B, 5), 2, 0.96],
+      // Bar 4-5 (KEY LIFT: F Harmonic Minor! Fm -> Db -> Bbm)
+      [64, m(F, 5), 3, 1.0], [67, m(Ab, 5), 3, 1.0], [70, m(C, 6), 4, 1.0], [74, m(Db, 6), 2, 0.98], [76, m(C, 6), 4, 0.98],
+      [80, m(Db, 6), 3, 1.0], [83, m(F, 6), 3, 1.0], [86, m(Eb, 6), 4, 1.0], [90, m(Db, 6), 2, 0.96], [92, m(Bb, 5), 4, 0.96],
+      // Bar 6-7 (Gdim7 -> C7 -> D#dim7 -> B7b9 hyper-shred climax!)
+      [96, m(Db, 6), 2, 0.98], [98, m(Bb, 5), 2, 0.96], [100, m(G, 5), 2, 0.96], [102, m(E, 5), 2, 0.96],
+      [104, m(G, 5), 2, 0.98], [106, m(Bb, 5), 2, 1.0], [108, m(Db, 6), 2, 1.0], [110, m(E, 6), 2, 1.0],
+      [112, m(Fs, 6), 2, 1.0], [114, m(Ds, 6), 2, 0.98], [116, m(C, 6), 2, 0.98], [118, m(A, 5), 2, 0.96],
+      [120, m(B, 5), 2, 1.0], [122, m(Ds, 6), 2, 1.0], [124, m(Fs, 6), 2, 1.0], [126, m(B, 6), 2, 1.0],
+    ]),
+    // Heroic counter-melody soaring above the Event Horizon climax
+    melodyLane('fluteLead', 0.46, 0.28, [
+      [0, m(B, 5), 6, 0.84], [6, m(E, 6), 6, 0.88], [16, m(E, 6), 6, 0.88], [24, m(G, 6), 6, 0.90],
+      [32, m(F, 6), 6, 0.88], [40, m(E, 6), 6, 0.86], [48, m(Fs, 6), 6, 0.90], [56, m(B, 6), 6, 0.94],
+      [64, m(C, 6), 6, 0.92], [70, m(F, 6), 6, 0.96], [80, m(Ab, 6), 6, 0.96], [88, m(F, 6), 6, 0.92],
+      [96, m(G, 6), 6, 0.94], [104, m(E, 6), 6, 0.94], [112, m(A, 6), 6, 0.96], [120, m(Ds, 6), 8, 0.98],
+    ]),
+  ],
+  drums: buildDrums(0.90, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.96 });
+    // Ferocious odd-meter double-kick barrage
+    if (bar >= 4 || i % 2 === 0 || i === 1 || i === 3 || i === 9 || i === 15) {
+      out.push({ hit: 'K', vel: i === 0 || i === 3 || i === 6 || i === 12 ? 1.0 : 0.84 });
+    }
+    if (i === 4 || i === 10 || i === 12) out.push({ hit: 'S', vel: i === 10 ? 0.82 : 0.98 });
+    if (i === 0 || (bar >= 4 && i === 6)) out.push({ hit: 'A', vel: 0.72 });
+    if (i % 2 === 0) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: 0.62 });
+    if ((bar === 3 || bar === 7) && i >= 10) out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.98 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 15. BOSS_HARRIER — 168 BPM, E Phrygian Dominant (Vāyuha — Gale-Dune Harrier)
+//     Frantic desert Phrygian strings, rapid percussion & swirling wind sweeps
+// ============================================================================
+const HAR_CHORDS = [
+  // A section: E Phrygian Dominant vamp (E -> F -> G#dim -> E)
+  [m(E, 3), m(B, 3), m(E, 4), m(Gs, 4)],
+  [m(E, 3), m(B, 3), m(F, 4), m(Gs, 4)],
+  [m(F, 3), m(C, 4), m(F, 4), m(A, 4)],
+  [m(F, 3), m(C, 4), m(E, 4), m(A, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(F, 3), m(Gs, 3), m(B, 3), m(D, 4)],
+  [m(E, 3), m(B, 3), m(E, 4), m(Gs, 4)],
+  [m(E, 3), m(B, 3), m(D, 4), m(Gs, 4)],
+  // B section: Swirling sandstorm ascent (Am -> F -> Dm -> G#dim7 -> E)
+  [m(A, 2), m(E, 3), m(A, 3), m(C, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(F, 3), m(C, 4), m(F, 4), m(A, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(C, 3), m(G, 3), m(C, 4), m(E, 4)],
+  [m(F, 3), m(A, 3), m(C, 4), m(F, 4)],
+  [m(Gs, 3), m(B, 3), m(D, 4), m(F, 4)],
+  [m(E, 3), m(B, 3), m(E, 4), m(Gs, 4)],
+];
+const HAR_ROOTS = [
+  m(E, 2), m(E, 2), m(F, 2), m(F, 2), m(D, 2), m(F, 2), m(E, 2), m(E, 2),
+  m(A, 1), m(A, 1), m(F, 2), m(D, 2), m(C, 2), m(F, 2), m(Gs, 1), m(E, 2),
+];
+
+const TRACK_HARRIER: OstTrack = {
+  id: 'boss_harrier',
+  bpm: 168,
+  steps: STEPS,
+  energy: 0.90,
+  reverb: 0.36,
+  lanes: [
+    // Frantic desert Phrygian string/oud tremolos
+    arpLane(
+      'harpsichord',
+      0.58,
+      -0.36,
+      HAR_CHORDS,
+      [0, 1, 3, 2, 0, 3, 4, 2],
+      [0, 2, 3, 5, 1, 4, 6, 3],
+      1,
+      0.90,
+      1,
+    ),
+    // Galloping desert bass ostinato
+    bassLane(
+      'metalBass',
+      0.78,
+      0.0,
+      HAR_ROOTS,
+      [[0, 1, 0.94], null, [0, 1, 0.82], [1, 1, 0.88], [0, 1, 0.92], null, [7, 1, 0.86], [12, 1, 0.90]],
+      [[0, 1, 0.96], [0, 1, 0.84], [1, 1, 0.90], [0, 1, 0.84], [7, 1, 0.92], [0, 1, 0.84], [10, 1, 0.88], [12, 1, 0.94]],
+    ),
+    // Swirling desert wind-sweep pad swells
+    chordLane('pad', 0.42, 0.28, HAR_CHORDS, [
+      [0, 10, 0.72],
+      [10, 6, 0.60],
+    ]),
+    // Frantic Phrygian Dominant bowed-string lead (augmented 2nd F <-> G# runs!)
+    melodyLane('lead', 0.74, 0.10, [
+      // Bar 0-1 (E -> F)
+      [0, m(E, 5), 2, 0.94], [2, m(F, 5), 2, 0.92], [4, m(Gs, 5), 2, 0.98], [6, m(B, 5), 2, 0.98],
+      [8, m(C, 6), 2, 1.0], [10, m(B, 5), 2, 0.92], [12, m(Gs, 5), 2, 0.94], [14, m(F, 5), 2, 0.90],
+      [16, m(A, 5), 4, 0.98], [20, m(G, 5), 2, 0.90], [22, m(F, 5), 2, 0.92], [24, m(E, 5), 4, 0.94], [28, m(F, 5), 2, 0.90], [30, m(Gs, 5), 2, 0.96],
+      // Bar 2-3 (Dm -> G#dim -> E)
+      [32, m(A, 5), 2, 0.96], [34, m(F, 5), 2, 0.92], [36, m(D, 5), 2, 0.90], [38, m(F, 5), 2, 0.94],
+      [40, m(Gs, 5), 2, 0.96], [42, m(B, 5), 2, 0.98], [44, m(D, 6), 4, 1.0],
+      [48, m(B, 5), 2, 0.96], [50, m(Gs, 5), 2, 0.94], [52, m(F, 5), 2, 0.92], [54, m(Gs, 5), 2, 0.96], [56, m(E, 5), 6, 0.98], [62, m(B, 5), 2, 0.94],
+      // Bar 4-5 (Am -> F -> Dm sandstorm fury)
+      [64, m(C, 6), 2, 0.98], [66, m(B, 5), 2, 0.94], [68, m(A, 5), 2, 0.96], [70, m(C, 6), 2, 0.98],
+      [72, m(E, 6), 4, 1.0], [76, m(D, 6), 2, 0.96], [78, m(C, 6), 2, 0.94],
+      [80, m(F, 6), 4, 1.0], [84, m(E, 6), 2, 0.96], [86, m(D, 6), 2, 0.96], [88, m(C, 6), 2, 0.96], [90, m(B, 5), 2, 0.94], [92, m(A, 5), 4, 0.94],
+      // Bar 6-7 (C -> F -> G#dim7 -> E Phrygian whirlwind run)
+      [96, m(G, 5), 2, 0.94], [98, m(C, 6), 2, 0.98], [100, m(E, 6), 4, 1.0], [104, m(F, 6), 4, 1.0], [108, m(C, 6), 4, 0.96],
+      [112, m(D, 6), 2, 0.98], [114, m(B, 5), 2, 0.96], [116, m(Gs, 5), 2, 0.96], [118, m(F, 5), 2, 0.94],
+      [120, m(E, 5), 2, 0.96], [122, m(F, 5), 2, 0.96], [124, m(Gs, 5), 2, 0.98], [126, m(B, 5), 2, 1.0],
+    ]),
+    // Wind-sweep desert flute gusts answering the strings
+    melodyLane('fluteLead', 0.48, -0.22, [
+      [8, m(E, 6), 6, 0.82], [20, m(C, 6), 4, 0.78], [26, m(B, 5), 6, 0.80],
+      [40, m(F, 6), 4, 0.84], [44, m(E, 6), 4, 0.82], [56, m(Gs, 6), 6, 0.86],
+      [72, m(A, 6), 6, 0.88], [84, m(F, 6), 6, 0.86], [100, m(G, 6), 6, 0.88], [116, m(E, 6), 8, 0.90],
+    ]),
+  ],
+  drums: buildDrums(0.84, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.88 });
+    // Frantic desert gallop percussion (darabuka-style rapid syncopation)
+    if (i === 0 || i === 2 || i === 3 || i === 6 || i === 8 || i === 11 || i === 14) {
+      out.push({ hit: 'K', vel: i % 8 === 0 ? 0.96 : 0.78 });
+    }
+    if (i === 4 || i === 7 || i === 12 || i === 15) {
+      out.push({ hit: 'S', vel: i === 4 || i === 12 ? 0.92 : 0.68 });
+    }
+    // Relentless 16th-note sand-shaker hi-hats
+    out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: i % 4 === 0 ? 0.56 : i % 2 === 0 ? 0.36 : 0.24 });
+    if (bar >= 4 && (i === 0 || i === 10)) out.push({ hit: 'A', vel: 0.48 });
+    if ((bar === 3 || bar === 7) && i >= 10) out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.92 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 16. BOSS_SERAPH — 150 BPM, D Major / D Minor Modal Mixture (Marīci — Radiant Seraph)
+//     Soaring cathedral pipe-organ, shimmering bells & radiant major/minor shifts
+// ============================================================================
+const SER_CHORDS = [
+  // A section: Radiant D Major -> F#m -> Bm -> Gmaj7 -> dramatic Bb/C modal shift!
+  [m(D, 3), m(A, 3), m(D, 4), m(Fs, 4)],
+  [m(D, 3), m(A, 3), m(E, 4), m(Fs, 4)],
+  [m(Fs, 3), m(Cs, 4), m(Fs, 4), m(A, 4)],
+  [m(B, 2), m(Fs, 3), m(B, 3), m(D, 4)],
+  [m(G, 3), m(D, 4), m(Fs, 4), m(B, 4)],
+  [m(Bb, 2), m(F, 3), m(Bb, 3), m(D, 4)], // Radiant -> tragic modal mixture!
+  [m(C, 3), m(G, 3), m(C, 4), m(E, 4)],
+  [m(A, 2), m(E, 3), m(A, 3), m(Cs, 4)],
+  // B section: D Minor storm -> Bbmaj7 -> Gm7 -> A7 -> glorious D Major Picardy lift!
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(C, 3), m(G, 3), m(C, 4), m(E, 4)],
+  [m(Bb, 2), m(F, 3), m(A, 3), m(D, 4)],
+  [m(G, 2), m(D, 3), m(G, 3), m(Bb, 3)],
+  [m(E, 3), m(B, 3), m(E, 4), m(Gs, 4)],
+  [m(A, 2), m(E, 3), m(A, 3), m(Cs, 4)],
+  [m(G, 3), m(D, 4), m(G, 4), m(B, 4)],
+  [m(A, 2), m(E, 3), m(A, 3), m(Cs, 4)],
+];
+const SER_ROOTS = [
+  m(D, 2), m(D, 2), m(Fs, 1), m(B, 1), m(G, 1), m(Bb, 1), m(C, 2), m(A, 1),
+  m(D, 2), m(C, 2), m(Bb, 1), m(G, 1), m(E, 2), m(A, 1), m(G, 1), m(A, 1),
+];
+
+const TRACK_SERAPH: OstTrack = {
+  id: 'boss_seraph',
+  bpm: 150,
+  steps: STEPS,
+  energy: 0.88,
+  reverb: 0.60,
+  lanes: [
+    // Soaring cathedral pipe-organ voicings
+    chordLane('bellChoir', 0.68, -0.24, SER_CHORDS, [
+      [0, 8, 0.92],
+      [8, 8, 0.84],
+    ]),
+    // Shimmering cathedral bells cascading over major/minor shifts
+    arpLane(
+      'bell',
+      0.46,
+      0.34,
+      SER_CHORDS,
+      [0, null, 2, 3, 4, null, 5, 3],
+      [0, 2, 3, 5, 4, 6, 5, 3],
+      2,
+      0.74,
+      1,
+    ),
+    // Celestial winged harp arpeggios
+    arpLane(
+      'harp',
+      0.46,
+      -0.34,
+      SER_CHORDS,
+      [0, 1, 2, 3, 4, 3, 2, 1],
+      [0, 2, 3, 4, 5, 4, 3, 2],
+      2,
+      0.76,
+      1,
+    ),
+    // Noble orchestral/prog-metal bassline
+    bassLane(
+      'metalBass',
+      0.74,
+      0.0,
+      SER_ROOTS,
+      [[0, 2, 0.92], null, [0, 1, 0.78], [7, 1, 0.84], [12, 2, 0.90], null, [7, 2, 0.84], null],
+      [[0, 1, 0.94], [0, 1, 0.80], [7, 1, 0.86], [12, 1, 0.90], [0, 2, 0.92], null, [12, 1, 0.92], [7, 1, 0.86]],
+    ),
+    // Soaring radiant Seraph anthem (major triumph <-> minor pathos)
+    melodyLane('lead', 0.72, 0.06, [
+      // Bar 0-1 (Radiant Dmaj -> F#m -> Bm)
+      [0, m(D, 5), 4, 0.94], [4, m(Fs, 5), 2, 0.92], [6, m(A, 5), 2, 0.96], [8, m(D, 6), 6, 1.0], [14, m(Cs, 6), 2, 0.92],
+      [16, m(A, 5), 4, 0.94], [20, m(Fs, 5), 4, 0.90], [24, m(B, 5), 6, 0.96], [30, m(A, 5), 2, 0.88],
+      // Bar 2-3 (Gmaj7 -> dramatic Bb modal shift -> C -> A7!)
+      [32, m(G, 5), 4, 0.94], [36, m(B, 5), 4, 0.96], [40, m(Bb, 5), 4, 0.98], [44, m(D, 6), 4, 1.0],
+      [48, m(E, 6), 6, 1.0], [54, m(D, 6), 2, 0.94], [56, m(Cs, 6), 6, 0.98], [62, m(A, 5), 2, 0.90],
+      // Bar 4-5 (Tragic D minor -> C -> Bbmaj7 -> Gm7)
+      [64, m(F, 5), 4, 0.96], [68, m(A, 5), 4, 0.96], [72, m(G, 5), 4, 0.94], [76, m(E, 5), 4, 0.90],
+      [80, m(A, 5), 4, 0.96], [84, m(D, 6), 4, 1.0], [88, m(Bb, 5), 4, 0.96], [92, m(G, 5), 4, 0.92],
+      // Bar 6-7 (Radiant E -> A -> G -> A7 soaring halo cadence!)
+      [96, m(Gs, 5), 4, 0.96], [100, m(B, 5), 4, 0.98], [104, m(Cs, 6), 4, 1.0], [108, m(E, 6), 4, 1.0],
+      [112, m(D, 6), 4, 1.0], [116, m(B, 5), 4, 0.96], [120, m(Cs, 6), 4, 1.0], [124, m(E, 6), 2, 0.98], [126, m(Fs, 6), 2, 1.0],
+    ]),
+  ],
+  drums: buildDrums(0.76, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.90 });
+    if (i === 0 || i === 6 || i === 8 || i === 10 || i === 14 || (bar >= 4 && i === 2)) {
+      out.push({ hit: 'K', vel: i % 8 === 0 ? 0.94 : 0.78 });
+    }
+    if (i === 4 || i === 12) out.push({ hit: 'S', vel: 0.90 });
+    if (i === 0 && (bar === 0 || bar === 2 || bar === 4 || bar === 6)) out.push({ hit: 'A', vel: 0.56 });
+    if (i % 2 === 0) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: i % 4 === 0 ? 0.54 : 0.34 });
+    if ((bar === 3 || bar === 7) && i >= 12) out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.92 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 17. BOSS_ABYSSAL — 164 BPM, B Harmonic Minor / Locrian (Kālarātri — Abyssal Night)
+//     Dark dissonant strings, abyssal bass & relentless arpeggio runs
+// ============================================================================
+const ABY_CHORDS = [
+  // A section: Bm -> C (bII) -> F (tritone!) -> F#7b9
+  [m(B, 2), m(Fs, 3), m(B, 3), m(D, 4)],
+  [m(B, 2), m(F, 3), m(B, 3), m(D, 4)], // Tritone sting
+  [m(C, 3), m(G, 3), m(C, 4), m(E, 4)],
+  [m(C, 3), m(Fs, 3), m(B, 3), m(E, 4)], // Dissonant cluster
+  [m(F, 3), m(B, 3), m(D, 4), m(Gs, 4)],
+  [m(E, 3), m(B, 3), m(E, 4), m(G, 4)],
+  [m(Fs, 2), m(Cs, 3), m(G, 3), m(As, 3)],
+  [m(Fs, 2), m(Cs, 3), m(E, 3), m(As, 3)],
+  // B section: Relentless abyssal descent
+  [m(G, 2), m(D, 3), m(G, 3), m(Bb, 3)],
+  [m(Fs, 2), m(Cs, 3), m(Fs, 3), m(A, 3)],
+  [m(F, 2), m(C, 3), m(F, 3), m(Ab, 3)],
+  [m(E, 2), m(B, 2), m(E, 3), m(G, 3)],
+  [m(C, 3), m(E, 3), m(G, 3), m(B, 3)],
+  [m(As, 2), m(Cs, 3), m(E, 3), m(G, 3)],
+  [m(Fs, 2), m(Cs, 3), m(G, 3), m(As, 3)],
+  [m(Fs, 2), m(Cs, 3), m(Fs, 3), m(As, 3)],
+];
+const ABY_ROOTS = [
+  m(B, 1), m(B, 1), m(C, 2), m(C, 2), m(F, 1), m(E, 1), m(Fs, 1), m(Fs, 1),
+  m(G, 1), m(Fs, 1), m(F, 1), m(E, 1), m(C, 2), m(As, 1), m(Fs, 1), m(Fs, 1),
+];
+
+const TRACK_ABYSSAL: OstTrack = {
+  id: 'boss_abyssal',
+  bpm: 164,
+  steps: STEPS,
+  energy: 0.92,
+  reverb: 0.56,
+  lanes: [
+    // Crushing abyssal bassline with relentless 16th chugs & tritone leaps
+    bassLane(
+      'metalBass',
+      0.86,
+      0.0,
+      ABY_ROOTS,
+      [[0, 1, 0.98], [0, 1, 0.84], [1, 1, 0.90], [0, 1, 0.84], [6, 1, 0.94], [0, 1, 0.84], [7, 1, 0.90], [12, 1, 0.94]],
+      [[0, 1, 1.0], [0, 1, 0.86], [0, 1, 0.88], [6, 1, 0.94], [12, 1, 0.96], [1, 1, 0.92], [6, 1, 0.94], [0, 1, 0.90]],
+    ),
+    // Relentless unbroken 16th-note dissonant arpeggio runs
+    arpLane(
+      'harpsichord',
+      0.58,
+      -0.36,
+      ABY_CHORDS,
+      [0, 1, 2, 3, 4, 3, 2, 5],
+      [0, 2, 4, 3, 5, 4, 6, 7],
+      1,
+      0.90,
+      1,
+    ),
+    // Dark dissonant bowed-string pad clusters
+    chordLane('pad', 0.54, 0.26, ABY_CHORDS, [
+      [0, 8, 0.82],
+      [8, 8, 0.78],
+    ]),
+    // Menacing dissonant string lead melody
+    melodyLane('lead', 0.72, 0.10, [
+      // Bar 0-1 (Bm tritone -> C bII)
+      [0, m(B, 4), 2, 0.94], [2, m(D, 5), 2, 0.92], [4, m(F, 5), 4, 0.98], [8, m(Fs, 5), 4, 0.98], [12, m(D, 5), 2, 0.90], [14, m(C, 5), 2, 0.92],
+      [16, m(C, 5), 4, 0.96], [20, m(E, 5), 2, 0.94], [22, m(G, 5), 2, 0.96], [24, m(Fs, 5), 4, 0.98], [28, m(E, 5), 4, 0.92],
+      // Bar 2-3 (Fdim -> Em -> F#7b9)
+      [32, m(F, 5), 2, 0.96], [34, m(Gs, 5), 2, 0.96], [36, m(B, 5), 4, 1.0], [40, m(G, 5), 4, 0.94], [44, m(E, 5), 4, 0.90],
+      [48, m(G, 5), 2, 0.96], [50, m(Fs, 5), 2, 0.94], [52, m(E, 5), 2, 0.92], [54, m(Cs, 5), 2, 0.92], [56, m(As, 4), 4, 0.96], [60, m(Cs, 5), 2, 0.92], [62, m(Fs, 5), 2, 0.96],
+      // Bar 4-5 (Chromatic abyssal descent Gm -> F#m -> Fm -> Em)
+      [64, m(Bb, 5), 4, 0.98], [68, m(G, 5), 4, 0.94], [72, m(A, 5), 4, 0.98], [76, m(Fs, 5), 4, 0.94],
+      [80, m(Ab, 5), 4, 0.98], [84, m(F, 5), 4, 0.94], [88, m(G, 5), 4, 0.96], [92, m(E, 5), 4, 0.92],
+      // Bar 6-7 (Cmaj7 -> A#dim7 -> F#7b9 relentless ascent)
+      [96, m(G, 5), 2, 0.96], [98, m(B, 5), 2, 0.98], [100, m(E, 6), 4, 1.0], [104, m(Cs, 6), 2, 0.98], [106, m(As, 5), 2, 0.96], [108, m(G, 5), 2, 0.96], [110, m(E, 5), 2, 0.94],
+      [112, m(Fs, 5), 2, 0.98], [114, m(G, 5), 2, 0.98], [116, m(As, 5), 2, 1.0], [118, m(B, 5), 2, 1.0],
+      [120, m(Cs, 6), 2, 1.0], [122, m(D, 6), 2, 1.0], [124, m(F, 6), 2, 1.0], [126, m(Fs, 6), 2, 1.0],
+    ]),
+    // Deep funereal abyssal bell tolls
+    melodyLane('bell', 0.42, -0.24, [
+      [0, m(B, 4), 10, 0.82], [16, m(C, 5), 10, 0.80], [32, m(F, 5), 10, 0.84], [48, m(Fs, 5), 10, 0.86],
+      [64, m(G, 5), 8, 0.84], [80, m(F, 5), 8, 0.84], [96, m(E, 5), 8, 0.86], [112, m(Fs, 5), 12, 0.90],
+    ]),
+  ],
+  drums: buildDrums(0.86, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.92 });
+    if (i % 2 === 0 || i === 1 || i === 9 || (bar >= 4 && i === 15)) {
+      out.push({ hit: 'K', vel: i % 4 === 0 ? 0.98 : 0.82 });
+    }
+    if (i === 4 || i === 12 || (bar % 2 === 1 && i === 14)) out.push({ hit: 'S', vel: i === 14 ? 0.78 : 0.96 });
+    if (i === 0 && (bar === 2 || bar === 5 || bar === 7)) out.push({ hit: 'A', vel: 0.68 });
+    if (i % 2 === 0) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: 0.58 });
+    if ((bar === 3 || bar === 7) && i >= 10) out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.96 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 18. BOSS_ARBITER — 174 BPM, C Harmonic Minor -> Eb Heroic -> Apocalyptic Finale
+//     (Sūryānt — Final Arbiter: "Twilight of the Golden Throne")
+// ============================================================================
+const ARB_CHORDS = [
+  // A section: Apocalyptic C minor brass fanfare
+  [m(C, 3), m(G, 3), m(C, 4), m(Eb, 4)],
+  [m(C, 3), m(G, 3), m(D, 4), m(Eb, 4)],
+  [m(Ab, 2), m(Eb, 3), m(Ab, 3), m(C, 4)],
+  [m(Bb, 2), m(F, 3), m(Bb, 3), m(D, 4)],
+  [m(Eb, 3), m(Bb, 3), m(Eb, 4), m(G, 4)],
+  [m(F, 3), m(C, 4), m(F, 4), m(Ab, 4)],
+  [m(G, 2), m(D, 3), m(F, 3), m(B, 3)],
+  [m(G, 2), m(D, 3), m(Ab, 3), m(B, 3)],
+  // B section: Heroic Eb -> Fm -> Db Neapolitan -> G7b9 climactic final-boss surge!
+  [m(Eb, 3), m(Bb, 3), m(Eb, 4), m(G, 4)],
+  [m(D, 3), m(G, 3), m(B, 3), m(F, 4)],
+  [m(C, 3), m(G, 3), m(C, 4), m(Eb, 4)],
+  [m(Ab, 2), m(Eb, 3), m(Ab, 3), m(C, 4)],
+  [m(Db, 3), m(Ab, 3), m(Db, 4), m(F, 4)],
+  [m(F, 3), m(Ab, 3), m(B, 3), m(D, 4)],
+  [m(G, 2), m(D, 3), m(G, 3), m(C, 4)],
+  [m(G, 2), m(D, 3), m(G, 3), m(B, 3)],
+];
+const ARB_ROOTS = [
+  m(C, 2), m(C, 2), m(Ab, 1), m(Bb, 1), m(Eb, 2), m(F, 1), m(G, 1), m(G, 1),
+  m(Eb, 2), m(D, 2), m(C, 2), m(Ab, 1), m(Db, 2), m(F, 1), m(G, 1), m(G, 1),
+];
+
+const TRACK_ARBITER: OstTrack = {
+  id: 'boss_arbiter',
+  bpm: 174,
+  steps: STEPS,
+  energy: 1.0,
+  reverb: 0.54,
+  lanes: [
+    // Apocalyptic brass-organ fanfare chords
+    chordLane('bellChoir', 0.72, -0.26, ARB_CHORDS, [
+      [0, 6, 1.0],
+      [6, 4, 0.88],
+      [10, 6, 0.94],
+    ]),
+    // Monumental bell-tower chimes tolling throughout the final battle
+    melodyLane('bell', 0.52, 0.34, [
+      [0, m(C, 6), 8, 0.94], [8, m(G, 5), 6, 0.86], [16, m(Ab, 5), 8, 0.90], [24, m(Bb, 5), 8, 0.92],
+      [32, m(Eb, 6), 8, 0.94], [40, m(F, 6), 8, 0.92], [48, m(G, 6), 8, 0.96], [56, m(B, 5), 8, 0.92],
+      [64, m(G, 6), 8, 0.96], [72, m(F, 6), 8, 0.92], [80, m(Eb, 6), 8, 0.94], [88, m(C, 6), 8, 0.90],
+      [96, m(Db, 6), 8, 0.96], [104, m(D, 6), 8, 0.94], [112, m(C, 6), 6, 0.96], [120, m(G, 6), 8, 1.0],
+    ]),
+    // Blistering neoclassical harpsichord torrent
+    arpLane(
+      'harpsichord',
+      0.54,
+      -0.38,
+      ARB_CHORDS,
+      [0, 2, 3, 4, 5, 3, 4, 6],
+      [0, 3, 4, 5, 6, 4, 7, 5],
+      1,
+      0.92,
+      1,
+    ),
+    // Colossal final-boss prog-metal bassline
+    bassLane(
+      'metalBass',
+      0.86,
+      0.0,
+      ARB_ROOTS,
+      [[0, 1, 1.0], [0, 1, 0.86], [7, 1, 0.92], [0, 1, 0.86], [12, 1, 0.98], [0, 1, 0.86], [10, 1, 0.92], [12, 1, 0.96]],
+      [[0, 1, 1.0], [0, 1, 0.88], [12, 1, 0.98], [0, 1, 0.88], [7, 1, 0.96], [12, 1, 0.98], [14, 1, 0.96], [15, 1, 0.98]],
+    ),
+    // Apocalyptic brass fanfare lead melody & final-boss climactic solo
+    melodyLane('lead', 0.78, 0.04, [
+      // Bar 0-1 (Heroic brass fanfare motif: C -> G -> Eb -> Ab -> Bb)
+      [0, m(C, 5), 2, 0.98], [2, m(G, 5), 2, 0.98], [4, m(C, 6), 4, 1.0], [8, m(B, 5), 2, 0.96], [10, m(C, 6), 2, 0.98], [12, m(Eb, 6), 4, 1.0],
+      [16, m(C, 6), 4, 0.98], [20, m(Ab, 5), 4, 0.96], [24, m(Bb, 5), 4, 0.98], [28, m(D, 6), 4, 1.0],
+      // Bar 2-3 (Eb -> Fm -> G7b9 soaring trumpet arc)
+      [32, m(Eb, 6), 4, 1.0], [36, m(D, 6), 2, 0.96], [38, m(Eb, 6), 2, 0.98], [40, m(F, 6), 4, 1.0], [44, m(Eb, 6), 2, 0.96], [46, m(C, 6), 2, 0.94],
+      [48, m(B, 5), 4, 0.98], [52, m(D, 6), 2, 0.96], [54, m(F, 6), 2, 1.0], [56, m(G, 6), 4, 1.0], [60, m(F, 6), 2, 0.98], [62, m(D, 6), 2, 0.96],
+      // Bar 4-5 (Climactic B-section fanfare!)
+      [64, m(G, 6), 4, 1.0], [68, m(Eb, 6), 4, 0.98], [72, m(F, 6), 4, 1.0], [76, m(D, 6), 4, 0.98],
+      [80, m(Eb, 6), 4, 1.0], [84, m(C, 6), 4, 0.98], [88, m(Ab, 5), 4, 0.96], [92, m(C, 6), 4, 0.98],
+      // Bar 6-7 (Db Neapolitan -> Fdim7 -> G7 final-boss scale blitz!)
+      [96, m(Db, 6), 4, 1.0], [100, m(F, 6), 4, 1.0], [104, m(Ab, 6), 4, 1.0], [108, m(F, 6), 2, 0.98], [110, m(D, 6), 2, 0.98],
+      [112, m(C, 6), 2, 1.0], [114, m(D, 6), 2, 1.0], [116, m(Eb, 6), 2, 1.0], [118, m(F, 6), 2, 1.0],
+      [120, m(G, 6), 2, 1.0], [122, m(Ab, 6), 2, 1.0], [124, m(B, 6), 2, 1.0], [126, m(G, 6), 2, 1.0],
+    ]),
+    // Choir/trumpet descant harmonizing the climax
+    melodyLane('fluteLead', 0.44, 0.26, [
+      [4, m(G, 5), 4, 0.82], [12, m(G, 6), 4, 0.86], [24, m(F, 6), 6, 0.86], [32, m(Bb, 5), 6, 0.84],
+      [48, m(D, 6), 6, 0.88], [64, m(Bb, 6), 6, 0.92], [80, m(G, 6), 6, 0.90], [96, m(Ab, 6), 6, 0.92],
+      [112, m(G, 6), 6, 0.94], [120, m(D, 6), 8, 0.96],
+    ]),
+  ],
+  drums: buildDrums(0.90, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.98 });
+    // Climactic final-boss double-kick storm
+    if (bar >= 4 || i % 2 === 0 || i === 1 || i === 3 || i === 9 || i === 11 || i === 15) {
+      out.push({ hit: 'K', vel: i % 4 === 0 ? 1.0 : 0.86 });
+    }
+    if (i === 4 || i === 12) out.push({ hit: 'S', vel: 1.0 });
+    // Bell-tower anvil strikes on dramatic accents
+    if (i === 0 || i === 6 || (bar >= 4 && i === 10)) out.push({ hit: 'A', vel: i === 0 ? 0.78 : 0.62 });
+    if (i % 2 === 0) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: 0.62 });
+    if ((bar === 3 || bar === 7) && i >= 8) out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 1.0 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 19. BIOME_HOLLOWS — 92 BPM, D Dorian / Phrygian (Subterranean Hollows)
+//     Brooding subterranean marimba & deep cavern drone atmosphere
+// ============================================================================
+const BHO_CHORDS = [
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(D, 3), m(A, 3), m(E, 4), m(F, 4)],
+  [m(Eb, 3), m(Bb, 3), m(D, 4), m(G, 4)],
+  [m(Eb, 3), m(Bb, 3), m(Eb, 4), m(G, 4)],
+  [m(C, 3), m(G, 3), m(D, 4), m(F, 4)],
+  [m(C, 3), m(G, 3), m(C, 4), m(E, 4)],
+  [m(A, 2), m(E, 3), m(A, 3), m(C, 4)],
+  [m(A, 2), m(E, 3), m(Bb, 3), m(C, 4)],
+  // B section
+  [m(Bb, 2), m(F, 3), m(A, 3), m(D, 4)],
+  [m(Bb, 2), m(F, 3), m(C, 4), m(D, 4)],
+  [m(G, 2), m(D, 3), m(A, 3), m(Bb, 3)],
+  [m(G, 2), m(D, 3), m(G, 3), m(Bb, 3)],
+  [m(Eb, 3), m(Bb, 3), m(D, 4), m(G, 4)],
+  [m(C, 3), m(G, 3), m(C, 4), m(E, 4)],
+  [m(A, 2), m(E, 3), m(G, 3), m(C, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+];
+const BHO_ROOTS = [
+  m(D, 2), m(D, 2), m(Eb, 2), m(Eb, 2), m(C, 2), m(C, 2), m(A, 1), m(A, 1),
+  m(Bb, 1), m(Bb, 1), m(G, 1), m(G, 1), m(Eb, 2), m(C, 2), m(A, 1), m(D, 2),
+];
+
+const TRACK_BIOME_HOLLOWS: OstTrack = {
+  id: 'biome_hollows',
+  bpm: 92,
+  steps: STEPS,
+  energy: 0.30,
+  reverb: 0.66,
+  lanes: [
+    // Deep brooding subterranean drone pad
+    chordLane('pad', 0.50, 0.0, BHO_CHORDS, [[0, 16, 0.68]]),
+    // Woody subterranean marimba ostinato (short percussive mid-low piano plucks)
+    arpLane(
+      'piano',
+      0.52,
+      -0.26,
+      BHO_CHORDS,
+      [0, null, 2, 1, null, 3, 2, null],
+      [0, 2, null, 3, 1, null, 4, 2],
+      1,
+      0.66,
+      0,
+    ),
+    // Echoing cavern marimba/kalimba answer pattern
+    arpLane(
+      'harp',
+      0.38,
+      0.28,
+      BHO_CHORDS,
+      [null, 1, null, 3, 2, null, 1, 0],
+      [null, 3, 2, null, 4, 1, null, 3],
+      2,
+      0.56,
+      1,
+    ),
+    // Deep subterranean drone bass
+    bassLane(
+      'warmBass',
+      0.58,
+      0.0,
+      BHO_ROOTS,
+      [[0, 8, 0.76], null, null, null, null, null, null, null],
+      [[0, 6, 0.78], null, null, null, [7, 4, 0.56], null, null, null],
+    ),
+    // Distant bioluminescent cavern chimes
+    melodyLane('bell', 0.38, 0.22, [
+      [0, m(D, 5), 6, 0.66], [10, m(F, 5), 6, 0.62], [16, m(G, 5), 8, 0.70], [26, m(Eb, 5), 6, 0.60],
+      [32, m(F, 5), 6, 0.64], [42, m(C, 5), 6, 0.58], [48, m(E, 5), 8, 0.66], [58, m(A, 4), 6, 0.58],
+      [64, m(A, 5), 8, 0.72], [74, m(F, 5), 6, 0.64], [80, m(Bb, 5), 8, 0.72], [90, m(G, 5), 6, 0.64],
+      [96, m(G, 5), 6, 0.68], [104, m(E, 5), 6, 0.64], [112, m(C, 5), 6, 0.62], [120, m(D, 5), 8, 0.68],
+    ]),
+  ],
+  drums: buildDrums(0.28, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0) out.push({ hit: 'K', vel: 0.54 });
+    if (i === 10 && bar % 2 === 1) out.push({ hit: 'K', vel: 0.38 });
+    if (i === 6 && bar % 2 === 0) out.push({ hit: 'A', vel: 0.22 });
+    if (i === 4 || i === 12) out.push({ hit: 'H', vel: 0.16 });
+    return out;
+  }),
+};
+
+// ============================================================================
+// 20. BIOME_SKY — 108 BPM, A Lydian (Aether Sky — Cloudsea Sanctuary)
+//     Ethereal harp arpeggios, soaring sky pads & luminous Lydian flute/bells
+// ============================================================================
+const BSK_CHORDS = [
+  // A section: Luminous A Lydian (Amaj7#11 -> B/A -> C#m7 -> G#m7)
+  [m(A, 3), m(E, 4), m(Gs, 4), m(Cs, 5)],
+  [m(A, 3), m(E, 4), m(B, 4), m(Cs, 5)],
+  [m(A, 3), m(Fs, 4), m(B, 4), m(Ds, 5)],
+  [m(B, 3), m(Fs, 4), m(B, 4), m(Ds, 5)],
+  [m(Cs, 3), m(Gs, 3), m(B, 3), m(E, 4)],
+  [m(Cs, 3), m(Gs, 3), m(Cs, 4), m(E, 4)],
+  [m(Gs, 3), m(Ds, 4), m(Fs, 4), m(B, 4)],
+  [m(Gs, 3), m(Ds, 4), m(Gs, 4), m(B, 4)],
+  // B section: Weightless drift (F#m9 -> B13 -> Amaj7 -> B/A)
+  [m(Fs, 3), m(Cs, 4), m(Gs, 4), m(A, 4)],
+  [m(Fs, 3), m(Cs, 4), m(E, 4), m(A, 4)],
+  [m(B, 2), m(Fs, 3), m(Cs, 4), m(Ds, 4)],
+  [m(B, 2), m(Fs, 3), m(B, 3), m(Ds, 4)],
+  [m(A, 3), m(E, 4), m(Gs, 4), m(Cs, 5)],
+  [m(Gs, 3), m(E, 4), m(B, 4), m(Cs, 5)],
+  [m(Fs, 3), m(Cs, 4), m(Gs, 4), m(B, 4)],
+  [m(B, 3), m(Fs, 4), m(B, 4), m(Ds, 5)],
+];
+const BSK_ROOTS = [
+  m(A, 2), m(A, 2), m(A, 2), m(B, 2), m(Cs, 2), m(Cs, 2), m(Gs, 2), m(Gs, 2),
+  m(Fs, 2), m(Fs, 2), m(B, 1), m(B, 1), m(A, 2), m(Gs, 2), m(Fs, 2), m(B, 2),
+];
+
+const TRACK_BIOME_SKY: OstTrack = {
+  id: 'biome_sky',
+  bpm: 108,
+  steps: STEPS,
+  energy: 0.40,
+  reverb: 0.62,
+  lanes: [
+    // Soaring ethereal sky pads
+    chordLane('pad', 0.52, 0.0, BSK_CHORDS, [[0, 16, 0.66]]),
+    // Ethereal cascading 2-octave harp arpeggios
+    arpLane(
+      'harp',
+      0.50,
+      -0.30,
+      BSK_CHORDS,
+      [0, 1, 2, 3, 4, 5, 4, 2],
+      [0, 2, 3, 4, 6, 5, 4, 3],
+      2,
+      0.66,
+      0,
+    ),
+    // Weightless soaring sky-flute melody (highlighting Lydian #4 D#)
+    melodyLane('fluteLead', 0.52, 0.14, [
+      [0, m(E, 5), 4, 0.78], [4, m(Gs, 5), 4, 0.84], [8, m(Cs, 6), 6, 0.90], [14, m(B, 5), 2, 0.78],
+      [16, m(Ds, 6), 6, 0.92], [22, m(Cs, 6), 2, 0.80], [24, m(B, 5), 4, 0.84], [28, m(Fs, 5), 4, 0.76],
+      [32, m(Gs, 5), 6, 0.84], [38, m(B, 5), 2, 0.78], [40, m(E, 6), 4, 0.88], [44, m(Cs, 6), 4, 0.80],
+      [48, m(Ds, 6), 8, 0.86], [56, m(B, 5), 4, 0.78], [60, m(Gs, 5), 4, 0.76],
+      [64, m(A, 5), 4, 0.84], [68, m(Cs, 6), 4, 0.88], [72, m(E, 6), 6, 0.92], [78, m(Ds, 6), 2, 0.86],
+      [80, m(Fs, 6), 6, 0.94], [86, m(Ds, 6), 2, 0.84], [88, m(B, 5), 4, 0.84], [92, m(Gs, 5), 4, 0.78],
+      [96, m(Cs, 6), 6, 0.88], [102, m(B, 5), 2, 0.80], [104, m(A, 5), 4, 0.82], [108, m(Gs, 5), 4, 0.78],
+      [112, m(B, 5), 6, 0.86], [118, m(Cs, 6), 2, 0.82], [120, m(Ds, 6), 8, 0.88],
+    ]),
+    // Crystalline cloud-chime bells
+    melodyLane('bell', 0.40, 0.34, [
+      [0, m(A, 6), 6, 0.56], [16, m(Ds, 6), 6, 0.60], [32, m(E, 6), 6, 0.56], [48, m(B, 6), 6, 0.54],
+      [64, m(Gs, 6), 6, 0.58], [80, m(Fs, 6), 6, 0.56], [96, m(E, 6), 6, 0.58], [112, m(Ds, 6), 8, 0.60],
+    ]),
+    // Gentle buoyant pedal bass
+    bassLane(
+      'warmBass',
+      0.48,
+      0.0,
+      BSK_ROOTS,
+      [[0, 6, 0.68], null, null, null, null, null, [7, 2, 0.50], null],
+      [[0, 4, 0.72], null, null, null, [12, 2, 0.58], null, [7, 2, 0.54], null],
+    ),
+  ],
+  drums: buildDrums(0.30, (_s, _bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 || i === 10) out.push({ hit: 'K', vel: i === 0 ? 0.48 : 0.34 });
+    if (i % 2 === 0) out.push({ hit: 'H', vel: i % 4 === 0 ? 0.30 : 0.16 });
+    if (i === 14) out.push({ hit: 'O', vel: 0.22 });
+    return out;
+  }),
+};
+
 export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   overworld: TRACK_OVERWORLD,
   hollow: TRACK_HOLLOW,
   islands: TRACK_ISLANDS,
+  biome_hollows: TRACK_BIOME_HOLLOWS,
+  biome_sky: TRACK_BIOME_SKY,
   boss_generic: TRACK_BOSS_GENERIC,
   boss_moonsword_p1: TRACK_MOONSWORD_P1,
   boss_moonsword_p2: TRACK_MOONSWORD_P2,
@@ -1302,4 +2130,10 @@ export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   boss_solar_p2: TRACK_SOLAR_P2,
   boss_frost_p1: TRACK_FROST_P1,
   boss_frost_p2: TRACK_FROST_P2,
+  boss_void_p1: TRACK_VOID_P1,
+  boss_void_p2: TRACK_VOID_P2,
+  boss_harrier: TRACK_HARRIER,
+  boss_seraph: TRACK_SERAPH,
+  boss_abyssal: TRACK_ABYSSAL,
+  boss_arbiter: TRACK_ARBITER,
 };

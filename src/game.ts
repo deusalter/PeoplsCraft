@@ -35,6 +35,8 @@ import { MoonswordView } from './render/moonswordView';
 import { TempestView } from './render/tempestView';
 import { SolarView } from './render/solarView';
 import { FrostView } from './render/frostView';
+import { VoidView } from './render/voidView';
+import { CombatJuice } from './render/combatJuice';
 import { AmbientFxView } from './render/ambientFx';
 import { MountView } from './render/mountView';
 import { EchoView } from './render/echoView';
@@ -118,11 +120,11 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
-  private hiddenBossIds = new Set<number>(); private mswPhase = 1; private tmpPhase = 1; private solPhase = 1; private frsPhase = 1;
+  private hiddenBossIds = new Set<number>(); private mswPhase = 1; private tmpPhase = 1; private solPhase = 1; private frsPhase = 1; private vdbPhase = 1;
   private hudHiddenByCine = false;
   private dmFlashT = 0;
   private dmFlashCol = 0xffffff;
@@ -216,6 +218,8 @@ export class Game {
     this.tempestView = new TempestView(this.gfx.scene);
     this.solarView = new SolarView(this.gfx.scene);
     this.frostView = new FrostView(this.gfx.scene);
+    this.voidView = new VoidView(this.gfx.scene);
+    this.combatJuice = new CombatJuice(this.gfx.scene);
     this.ambientFx = new AmbientFxView(this.gfx.scene);
     this.ultView = new UltView(this.gfx.scene);
     this.mountView = new MountView(this.gfx.scene);
@@ -269,14 +273,19 @@ export class Game {
       audio: this.audio, particles: this.particles, hud: this.hud, player: this.player, world: this.world, ents: this.ents,
       gfx: this.gfx,
       onHit: (crit) => this.onHit(crit),
+      onParry: (x, y, z) => {
+        this.combatJuice.spawnParryClash(x, y, z, 0xffd252);
+        this.combatJuice.triggerHitStop(48);
+        this.combatJuice.triggerCamPunch(0.45, 0, 0.28, -3.0);
+      },
       onBossSummon: (mobIdx, x, y, z) => this.onBossSummon(mobIdx, x, y, z),
       onBossDeath: (mobIdx, x, y, z) => this.onBossDeath(mobIdx, x, y, z),
       onBossPhase: (mobIdx, x, y, z) => this.onBossPhase(mobIdx, x, y, z),
       onDomain: (domainId, x, y, z, yaw, dur) => {
         if (domainId > 0) {
-          this.domainShift.trigger({ x, y, z }, yaw, 'd' + domainId + '_' + Math.round(this.time * 10), this.domAudio(), dur, domainId === 4 ? 4 : domainId === 3 ? 3 : domainId === 2 ? 2 : 1);
+          this.domainShift.trigger({ x, y, z }, yaw, 'd' + domainId + '_' + Math.round(this.time * 10), this.domAudio(), dur, domainId === 5 ? 5 : domainId === 4 ? 4 : domainId === 3 ? 3 : domainId === 2 ? 2 : 1);
           this.dmFlashT = 0.55;
-          this.dmFlashCol = domainId === 4 ? 0x66e8ff : domainId === 3 ? 0xffbf33 : domainId === 2 ? 0x55e8ff : 0xdd55cc;
+          this.dmFlashCol = domainId === 5 ? 0xa64dff : domainId === 4 ? 0x66e8ff : domainId === 3 ? 0xffbf33 : domainId === 2 ? 0x55e8ff : 0xdd55cc;
         } else this.domainShift.endDomain(this.domAudio());
       },
       onPedestal: (x, y, z, k) => { this.pedestals.set(this.dim, x, y, z, k); },
@@ -284,6 +293,7 @@ export class Game {
       onTempest: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.tmpPhase = mobId > 0 ? phase : 1; this.tempestView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onSolar: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.solPhase = mobId > 0 ? phase : 1; this.solarView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onFrost: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.frsPhase = mobId > 0 ? phase : 1; this.frostView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
+      onVoid: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.vdbPhase = mobId > 0 ? phase : 1; this.voidView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onUlt: (kind, x, y, z, dx, dz, color, slot) => {
         const k = Math.max(0, Math.min(3, kind)) as UltKind;
         this.ultView.trigger(k, x, y, z, dx, dz, color, slot === undefined ? true : slot === this.slot);
@@ -310,14 +320,27 @@ export class Game {
       },
       onReaction: (kind, x, y, z, color) => {
         this.artView.spawnReaction(kind, x, y, z, color);
+        this.combatJuice.spawnCritBurst(x, y + 0.6, z, color);
+        this.combatJuice.triggerHitStop(34);
+        this.combatJuice.triggerCamPunch(0.32, 0, -0.35, -1.8);
       },
       onIntro: (style, x, y, z, dx, dy, dz, color) => {
         this.artView.spawnIntro(style, x, y, z, dx, dy, dz, color);
+        this.combatJuice.triggerCamPunch(0.28, dx * 0.25, -0.2, 2.2);
       },
       onConcerto: (charge) => { this.concerto = charge; },
       onAwakening: (act, done, total, next) => { this.awakening = { act, done, total, next }; },
-      onPrismBeam: (ax, ay, az, bx, by, bz, color, bounces) => { this.beamView.spawnBeam(ax, ay, az, bx, by, bz, color, bounces); },
+      onPrismBeam: (ax, ay, az, bx, by, bz, color, bounces) => {
+        this.beamView.spawnBeam(ax, ay, az, bx, by, bz, color, bounces);
+        if (bounces > 0) this.audio.play('prism_bounce', 0.55, 0.92 + bounces * 0.12, [bx, by, bz]);
+      },
       onSentry: (id, x, y, z, color) => { if (color === 0) this.beamView.removeSentry(id); else this.beamView.spawnSentry(id, x, y, z, color); },
+      onMeteorDive: (x, y, z, _r, _h, color) => {
+        this.audio.play('dive_slam_impact', 0.95, 0.92, [x, y, z]);
+        this.combatJuice.spawnCritBurst(x, y + 0.5, z, color || 0xffd27a);
+        this.combatJuice.triggerHitStop(44);
+        this.combatJuice.triggerCamPunch(0.55, 0, -0.8, -3.2);
+      },
     }); this.fx.connect(s);
     this.blocks = new BlockClient({
       vox: this.world.vox, session: s, inv: this.invc, bodies: this.ents, me: this.invc, body: this.player, autoTool: () => cfg.settings.autoTool, loose: (x, y, z) => this.rpg.isLoose(x, y, z),
@@ -423,10 +446,11 @@ export class Game {
     this.ziplinePosts = (m.ziplines ?? []).map((q) => [...q] as ZiplinePost);
     this.ziplineView.setPosts(this.ziplinePosts, m.dim);
     this.zipRide = null;
-    this.mswPhase = this.tmpPhase = this.solPhase = this.frsPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    this.mswPhase = this.tmpPhase = this.solPhase = this.frsPhase = this.vdbPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.tempestView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.solarView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.frostView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    this.voidView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     this.awakening = null;
     this.resCharge = 0; p.mount = null;
     if (this.win.open) this.win.ended();
@@ -452,10 +476,11 @@ export class Game {
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
       this.zipRide = null;
       this.domainShift.endDomain();
-      this.mswPhase = this.tmpPhase = this.solPhase = this.frsPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+      this.mswPhase = this.tmpPhase = this.solPhase = this.frsPhase = this.vdbPhase = 1; this.moonswordView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.tempestView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.solarView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.frostView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+      this.voidView.sync(false, 0, 1, 0, 0, 0, 0, 0, 0, 0);
       this.resCharge = 0; p.mount = null;
       if (m.dim > 0 && !this.seenDims.has(m.dim) && !this.cfg.det && !this.cfg.quick) { this.seenDims.add(m.dim); this.pendingRealmCine = m.dim; }
       this.world.setDim(m.dim, DIMS[m.dim].hasSky); this.world.setView(cfg.settings.gfx.renderDist, DIMS[m.dim].fogScale);
@@ -533,7 +558,9 @@ export class Game {
   dispose(): void {
     this.stop();
     this.beamView.dispose();
+    this.combatJuice.dispose();
     this.ambientFx.dispose();
+    this.voidView.dispose();
     this.frostView.dispose();
     this.solarView.dispose();
     this.tempestView.dispose();
@@ -607,7 +634,14 @@ export class Game {
     if (crit) {
       this.player.impulse(-0.025, 0, 0.028, 2.4);
       const p = this.player, dir = p.dir(this.v);
-      this.slash.spawnRing(p.x + dir.x * 2.2, p.y + p.eye + dir.y * 2.2, p.z + dir.z * 2.2, 0xffe27a, 0xffffff, 0.25, 1.8, 0.28, p.pitch + Math.PI / 2, p.yaw);
+      const hx = p.x + dir.x * 2.2, hy = p.y + p.eye + dir.y * 2.2, hz = p.z + dir.z * 2.2;
+      this.slash.spawnRing(hx, hy, hz, 0xffe27a, 0xffffff, 0.25, 1.8, 0.28, p.pitch + Math.PI / 2, p.yaw);
+      this.combatJuice.spawnCritBurst(hx, hy, hz, 0xffd268);
+      this.combatJuice.triggerHitStop(36);
+      this.combatJuice.triggerCamPunch(0.36, 0, -0.32, -2.0);
+      this.audio.play('hitstop_crit', 0.65, 1.0);
+    } else {
+      this.combatJuice.triggerCamPunch(0.14, 0, -0.12, -0.6);
     }
   }
   /** Boss awakening cutscene (FxHost callback). */
@@ -957,15 +991,19 @@ export class Game {
     p.applyCamera(this.gfx.camera, a, dt, this.cfg.settings.gfx.fov, this.time, this.cfg.settings.bob, this.cfg.settings.shake);
     const activeBoss = this.ents.boss();
     if (!this.still) {
-      this.domainShift.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, key: activeBoss.def.key, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.domAudio());
+      const vdt = this.combatJuice.scaleDt(dt);
+      this.domainShift.update(vdt, this.time, { x: p.ex, y: p.ey, z: p.ez }, activeBoss ? { id: activeBoss.id, key: activeBoss.def.key, hp: activeBoss.hp, maxHp: activeBoss.maxHp, x: activeBoss.x, y: activeBoss.y, z: activeBoss.z } : null, this.domAudio());
       const msMob = this.moonswordView.active ? this.ents.mob(this.moonswordView.mobId) : null;
-      this.moonswordView.update(dt, this.time, msMob ? { x: msMob.x, y: msMob.y, z: msMob.z, yaw: msMob.yaw } : null);
+      this.moonswordView.update(vdt, this.time, msMob ? { x: msMob.x, y: msMob.y, z: msMob.z, yaw: msMob.yaw } : null);
       const tmpMob = this.tempestView.active ? this.ents.mob(this.tempestView.mobId) : null;
-      this.tempestView.update(dt, this.time, tmpMob ? { x: tmpMob.x, y: tmpMob.y, z: tmpMob.z, yaw: tmpMob.yaw } : null);
+      this.tempestView.update(vdt, this.time, tmpMob ? { x: tmpMob.x, y: tmpMob.y, z: tmpMob.z, yaw: tmpMob.yaw } : null);
       const solMob = this.solarView.active ? this.ents.mob(this.solarView.mobId) : null;
-      this.solarView.update(dt, this.time, solMob ? { x: solMob.x, y: solMob.y, z: solMob.z, yaw: solMob.yaw } : null);
+      this.solarView.update(vdt, this.time, solMob ? { x: solMob.x, y: solMob.y, z: solMob.z, yaw: solMob.yaw } : null);
       const frsMob = this.frostView.active ? this.ents.mob(this.frostView.mobId) : null;
-      this.frostView.update(dt, this.time, frsMob ? { x: frsMob.x, y: frsMob.y, z: frsMob.z, yaw: frsMob.yaw } : null);
+      this.frostView.update(vdt, this.time, frsMob ? { x: frsMob.x, y: frsMob.y, z: frsMob.z, yaw: frsMob.yaw } : null);
+      const vdbMob = this.voidView.active ? this.ents.mob(this.voidView.mobId) : null;
+      this.voidView.update(vdt, this.time, vdbMob ? { x: vdbMob.x, y: vdbMob.y, z: vdbMob.z, yaw: vdbMob.yaw } : null);
+      this.combatJuice.update(dt);
       const activeDomId = (this.domainShift.phase === 'cutscene' || this.domainShift.phase === 'active') ? this.domainShift.domainId : 0;
       this.ambientFx.update(dt, this.time, p.ex, p.ey, p.ez, this.dim, this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), isNight(this.clock), activeDomId);
       this.ultView.update(dt, this.time);
@@ -1000,6 +1038,21 @@ export class Game {
       this.hud.setVisible(this.hudOn);
     }
     const ultFx = !cine ? this.ultView.applyCamera(this.gfx.camera, this.cfg.settings.gfx.fov) : null;
+    if (!cine && !this.still) {
+      const punch = this.combatJuice.sampleCameraOffset(dt);
+      if (punch.x || punch.y || punch.z || punch.pitch || punch.yaw || punch.roll || punch.fov) {
+        this.gfx.camera.position.x += punch.x;
+        this.gfx.camera.position.y += punch.y;
+        this.gfx.camera.position.z += punch.z;
+        this.gfx.camera.rotation.x += punch.pitch;
+        this.gfx.camera.rotation.y += punch.yaw;
+        this.gfx.camera.rotation.z += punch.roll;
+        if (punch.fov) {
+          this.gfx.camera.fov = Math.max(45, Math.min(115, this.gfx.camera.fov + punch.fov));
+          this.gfx.camera.updateProjectionMatrix();
+        }
+      }
+    }
     this.interact.aim(this.blocks.reach(), inp.locked && !this.stats.dead && !cine);
     this.audio.lx = p.x; this.audio.ly = p.y + p.eye; this.audio.lz = p.z;
     this.updateEnv(dt);
@@ -1025,6 +1078,7 @@ export class Game {
     if (this.tempestView.active && this.tempestView.mobId > 0) this.hiddenBossIds.add(this.tempestView.mobId);
     if (this.solarView.active && this.solarView.mobId > 0) this.hiddenBossIds.add(this.solarView.mobId);
     if (this.frostView.active && this.frostView.mobId > 0) this.hiddenBossIds.add(this.frostView.mobId);
+    if (this.voidView.active && this.voidView.mobId > 0) this.hiddenBossIds.add(this.voidView.mobId);
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time, this.hiddenBossIds); this.boxes.end();
     this.ents.renderDrops(a);
     this.updateHand(dt);
@@ -1216,9 +1270,9 @@ export class Game {
       play: (name: string, vol?: number, pitch?: number): void => {
         const id = this.domainShift.domainId;
         if (name === 'moon_charge') {
-          this.audio.play(id === 4 ? 'boss_frost_domain' : id === 3 ? 'solar_charge' : id === 2 ? 'tempest_charge' : 'moon_charge', vol, pitch);
+          this.audio.play(id === 5 ? 'void_rift_tear' : id === 4 ? 'boss_frost_domain' : id === 3 ? 'solar_charge' : id === 2 ? 'tempest_charge' : 'moon_charge', vol, pitch);
         } else if (name === 'moon_cleave') {
-          this.audio.play(id === 4 ? 'boss_frost_nova' : id === 3 ? 'solar_shatter' : id === 2 ? 'tempest_strike' : 'moon_cleave', vol, pitch);
+          this.audio.play(id === 5 ? 'void_cleave' : id === 4 ? 'boss_frost_nova' : id === 3 ? 'solar_shatter' : id === 2 ? 'tempest_strike' : 'moon_cleave', vol, pitch);
         } else {
           this.audio.play(name, vol, pitch);
         }
@@ -1234,13 +1288,21 @@ export class Game {
     if (this.tempestView.active) return (this.tmpPhase >= 2 || domId === 2) ? 'boss_tempest_p2' : 'boss_tempest_p1';
     if (this.solarView.active) return (this.solPhase >= 2 || domId === 3) ? 'boss_solar_p2' : 'boss_solar_p1';
     if (this.frostView.active) return (this.frsPhase >= 2 || domId === 4) ? 'boss_frost_p2' : 'boss_frost_p1';
+    if (this.voidView.active) return (this.vdbPhase >= 2 || domId === 5) ? 'boss_void_p2' : 'boss_void_p1';
     if (domId === 1) return 'boss_moonsword_p2';
     if (domId === 2) return 'boss_tempest_p2';
     if (domId === 3) return 'boss_solar_p2';
     if (domId === 4) return 'boss_frost_p2';
-    if (boss) return 'boss';
-    if (this.dim === 1) return 'hollows';
-    if (this.dim === 2) return 'rift';
+    if (domId === 5) return 'boss_void_p2';
+    if (boss) {
+      if (boss.def.key === 'b_harrier') return 'boss_harrier';
+      if (boss.def.key === 'b_seraph') return 'boss_seraph';
+      if (boss.def.key === 'b_abyssal') return 'boss_abyssal';
+      if (boss.def.key === 'b_arbiter') return 'boss_arbiter';
+      return 'boss';
+    }
+    if (this.dim === 1) return 'biome_hollows';
+    if (this.dim === 2) return 'biome_sky';
     if (cave > 0.5) return 'cave';
     return isNight(this.clock) ? 'night' : 'day';
   }

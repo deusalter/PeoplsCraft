@@ -131,11 +131,13 @@ test('midiToHz converts standard concert pitches accurately', () => {
   assert.ok(Math.abs(midiToHz(60) - 261.6255653) < 1e-5);
 });
 
-test('all 12 OST tracks have valid BPM, 128-step multi-voice data, and safe MIDI bounds', () => {
+test('all 20 OST tracks have valid BPM, 128-step multi-voice data, and safe MIDI bounds', () => {
   const expected: OstTrackId[] = [
     'overworld',
     'hollow',
     'islands',
+    'biome_hollows',
+    'biome_sky',
     'boss_generic',
     'boss_moonsword_p1',
     'boss_moonsword_p2',
@@ -145,9 +147,15 @@ test('all 12 OST tracks have valid BPM, 128-step multi-voice data, and safe MIDI
     'boss_solar_p2',
     'boss_frost_p1',
     'boss_frost_p2',
+    'boss_void_p1',
+    'boss_void_p2',
+    'boss_harrier',
+    'boss_seraph',
+    'boss_abyssal',
+    'boss_arbiter',
   ];
 
-  assert.equal(OST_TRACK_IDS.length, 12);
+  assert.equal(OST_TRACK_IDS.length, 20);
   assert.deepEqual([...OST_TRACK_IDS], expected);
 
   for (const id of expected) {
@@ -201,10 +209,15 @@ test('Phase 2 boss themes escalate BPM and intensity over Phase 1 and exploratio
   assert.ok(OST_TRACKS.boss_frost_p2.bpm > OST_TRACKS.boss_frost_p1.bpm);
   assert.ok(OST_TRACKS.boss_frost_p2.energy > OST_TRACKS.boss_frost_p1.energy);
 
+  assert.ok(OST_TRACKS.boss_void_p2.bpm > OST_TRACKS.boss_void_p1.bpm);
+  assert.ok(OST_TRACKS.boss_void_p2.energy > OST_TRACKS.boss_void_p1.energy);
+
   const exploreMaxEnergy = Math.max(
     OST_TRACKS.overworld.energy,
     OST_TRACKS.hollow.energy,
     OST_TRACKS.islands.energy,
+    OST_TRACKS.biome_hollows.energy,
+    OST_TRACKS.biome_sky.energy,
   );
   for (const id of [
     'boss_generic',
@@ -216,6 +229,12 @@ test('Phase 2 boss themes escalate BPM and intensity over Phase 1 and exploratio
     'boss_solar_p2',
     'boss_frost_p1',
     'boss_frost_p2',
+    'boss_void_p1',
+    'boss_void_p2',
+    'boss_harrier',
+    'boss_seraph',
+    'boss_abyssal',
+    'boss_arbiter',
   ] as OstTrackId[]) {
     assert.ok(OST_TRACKS[id].energy > exploreMaxEnergy, `${id} energy should exceed exploration`);
     assert.ok(OST_TRACKS[id].bpm >= 136, `${id} bpm should be >= 136`);

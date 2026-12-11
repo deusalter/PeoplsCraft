@@ -65,6 +65,21 @@ export const SFX_KEYS = [
   'parry_clang',
   'slash_finisher',
   'crit',
+  // Expanded combat, Void-Rift, weapon-tech, mobility & world foley SFX (56 -> 70)
+  'hitstop_crit',
+  'void_rift_tear',
+  'void_implode',
+  'void_cleave',
+  'armor_shatter',
+  'prism_bounce',
+  'sentry_zap',
+  'dive_slam_impact',
+  'loot_mythic_chime',
+  'turning_quake',
+  'warband_horn',
+  'trial_gong',
+  'waystone_warp',
+  'wing_gust',
 ] as const;
 
 export type SfxKey = (typeof SFX_KEYS)[number];
@@ -709,10 +724,12 @@ export function playRichSfx(
     // Upgraded core combat SFX
     // ------------------------------------------------------------------
     case 'parry_clang':
-      k.sub(148 * p, 64 * p, 0.14, 0.34 * v);
-      k.noise(5200 * p, 1.8, 0.08, 0.3 * v, 'highpass', 0.55);
-      k.fm(1560 * p, 3920 * p, 920, 0.34, 0.3 * v, 0, 1.04);
-      k.bell(2349 * p, 0.48, 0.22 * v, 0.008, [1, 2.12, 3.45]);
+      // Resonant tempered-steel deflection: tight sub-punch, spark burst, FM ring & harmonic bell tail
+      k.sub(152 * p, 62 * p, 0.14, 0.34 * v);
+      k.noise(5400 * p, 1.8, 0.085, 0.28 * v, 'highpass', 0.52);
+      k.fm(1560 * p, 3920 * p, 940, 0.36, 0.28 * v, 0, 1.04);
+      k.bell(2349.32 * p, 0.52, 0.2 * v, 0.008, [1, 2.12, 3.45]);
+      k.tone(3135.96 * p, 0.16, 0.09 * v, 'sine', 1.06, 0.012, 0.004);
       return true;
 
     case 'slash_finisher':
@@ -728,6 +745,136 @@ export function playRichSfx(
       k.noise(2600 * p, 1.1, 0.1, 0.42 * v, 'bandpass', 0.35);
       k.fm(1046 * p, 2616 * p, 640, 0.18, 0.24 * v, 0, 1.32);
       k.bell(1568 * p, 0.26, 0.18 * v, 0.032, [1, 1.5, 2.0]);
+      return true;
+
+    // ------------------------------------------------------------------
+    // Expanded combat, Void-Rift, weapon-tech, mobility & world foley SFX
+    // ------------------------------------------------------------------
+    case 'hitstop_crit':
+      // Brief vacuum freeze transient -> heavy kinetic sub-drop -> razor metallic crit confirmation
+      k.noise(920 * p, 2.4, 0.06, 0.2 * v, 'bandpass', 3.2, 0, 0.004);
+      k.sub(132 * p, 38 * p, 0.28, 0.48 * v, 0.028);
+      k.noise(3400 * p, 1.2, 0.14, 0.32 * v, 'bandpass', 0.26, 0.028);
+      k.fm(1318.5 * p, 3296 * p, 880, 0.26, 0.24 * v, 0.03, 1.28);
+      k.bell(1975.53 * p, 0.42, 0.18 * v, 0.045, [1, 1.5, 2.0, 3.0]);
+      return true;
+
+    case 'void_rift_tear':
+      // Dimensional fabric rip: sweeping bandpass air shear + dissonant FM tear + pitch-split rumble
+      k.noise(680 * p, 1.8, 0.36, 0.34 * v, 'bandpass', 4.4, 0, 0.015);
+      k.noise(4400 * p, 1.4, 0.22, 0.26 * v, 'highpass', 0.28, 0.03);
+      k.tone(185 * p, 0.34, 0.2 * v, 'sawtooth', 2.4, 0, 0.012);
+      k.fm(940 * p, 1410 * p, 1150, 0.38, 0.22 * v, 0.02, 0.36);
+      k.sub(92 * p, 36 * p, 0.38, 0.38 * v, 0.04);
+      return true;
+
+    case 'void_implode':
+      // Gravitational suction intake -> sudden vacuum drop -> abyssal sub-implosion & hollow void bell
+      k.noise(360 * p, 2.0, 0.22, 0.26 * v, 'bandpass', 5.2, 0, 0.04);
+      k.tone(150 * p, 0.22, 0.18 * v, 'triangle', 2.8, 0, 0.03);
+      k.sub(78 * p, 26 * p, 0.88, 0.56 * v, 0.18);
+      k.noise(280 * p, 0.65, 0.68, 0.44 * v, 'lowpass', 0.22, 0.18);
+      k.fm(520 * p, 1380 * p, 760, 0.58, 0.2 * v, 0.19, 0.54);
+      k.bell(277.18 * p, 1.15, 0.18 * v, 0.21, [1, 1.414, 2.76, 4.18]);
+      return true;
+
+    case 'void_cleave':
+      // Horizon-rending void blade arc: razor high-frequency shear -> seismic drop -> dark chime
+      k.noise(4800 * p, 1.1, 0.18, 0.4 * v, 'highpass', 0.16, 0);
+      k.tone(2180 * p, 0.16, 0.22 * v, 'sawtooth', 0.14, 0);
+      k.fm(1240 * p, 3100 * p, 1280, 0.3, 0.24 * v, 0.015, 0.32);
+      k.sub(84 * p, 30 * p, 0.72, 0.54 * v, 0.05);
+      k.noise(320 * p, 0.7, 0.52, 0.38 * v, 'lowpass', 0.24, 0.05);
+      k.bell(207.65 * p, 1.05, 0.17 * v, 0.07, [1, 1.5, 2.76]);
+      return true;
+
+    case 'armor_shatter':
+      // Heavy plate break crunch + 5 cascading steel-shard inharmonic FM pings
+      k.sub(118 * p, 40 * p, 0.36, 0.46 * v, 0);
+      k.noise(1400 * p, 1.0, 0.24, 0.38 * v, 'bandpass', 0.28, 0);
+      k.noise(4600 * p, 1.2, 0.22, 0.3 * v, 'highpass', 0.42, 0.01);
+      [1120, 1540, 2060, 2680, 3340].forEach((hz, i) => {
+        k.fm(hz * p, hz * 2.37 * p, 680, 0.26 - i * 0.02, 0.14 * v, 0.015 + i * 0.026, 0.86);
+      });
+      return true;
+
+    case 'prism_bounce':
+      // Crystalline refractor ricochet: upward FM glint + luminous crystal bell + airy shimmer
+      k.fm(1760 * p, 3520 * p, 520, 0.18, 0.22 * v, 0, 1.38);
+      k.bell(1318.5 * p, 0.46, 0.18 * v, 0.008, [1, 2.0, 3.01, 4.52]);
+      k.noise(5600 * p, 1.8, 0.1, 0.16 * v, 'highpass', 1.25, 0);
+      k.tone(880 * p, 0.14, 0.12 * v, 'triangle', 1.5, 0.01);
+      return true;
+
+    case 'sentry_zap':
+      // Arcane crystal sentry bolt discharge: snappy electric chirp + tight resonant pop
+      k.noise(4200 * p, 2.4, 0.09, 0.26 * v, 'bandpass', 0.35, 0);
+      k.fm(1840 * p, 4120 * p, 1350, 0.13, 0.22 * v, 0, 0.46);
+      k.fm(2680 * p, 5360 * p, 920, 0.1, 0.15 * v, 0.025, 0.62);
+      k.sub(148 * p, 66 * p, 0.1, 0.22 * v, 0);
+      return true;
+
+    case 'dive_slam_impact':
+      // High-velocity aerial plummet -> seismic crater slam + debris blast + shockwave chime
+      k.tone(980 * p, 0.12, 0.16 * v, 'sine', 0.22, 0, 0.004);
+      k.noise(1600 * p, 1.3, 0.14, 0.24 * v, 'bandpass', 0.25, 0);
+      k.sub(88 * p, 26 * p, 0.82, 0.56 * v, 0.05);
+      k.noise(240 * p, 0.6, 0.72, 0.48 * v, 'lowpass', 0.22, 0.05);
+      k.fm(420 * p, 1080 * p, 640, 0.42, 0.2 * v, 0.055, 0.58);
+      k.bell(146.83 * p, 0.95, 0.16 * v, 0.06, [1, 2.0, 2.76]);
+      return true;
+
+    case 'loot_mythic_chime':
+      // Radiant D-Lydian mythic drop fanfare: ascending celestial bells + warm pad halo + sparkle
+      [587.33, 739.99, 880, 1108.73, 1479.98, 1760].forEach((f, i) => {
+        k.bell(f * p, 1.25 - i * 0.08, 0.13 * v, i * 0.055, [1, 2.0, 3.0]);
+      });
+      k.tone(293.66 * p, 1.35, 0.12 * v, 'triangle', 1.0, 0.02, 0.08);
+      k.noise(5800 * p, 1.1, 0.42, 0.1 * v, 'highpass', 0.75, 0.05, 0.06);
+      return true;
+
+    case 'turning_quake':
+      // Deep tectonic world-turning tremor: dual sub-bass rumble + rolling stone grind + monolith toll
+      k.sub(56 * p, 24 * p, 1.45, 0.52 * v, 0);
+      k.sub(74 * p, 32 * p, 1.25, 0.34 * v, 0.12);
+      k.noise(190 * p, 0.65, 1.4, 0.46 * v, 'lowpass', 0.32, 0, 0.14);
+      k.noise(680 * p, 1.1, 0.95, 0.22 * v, 'bandpass', 0.36, 0.08, 0.12);
+      k.bell(110 * p, 1.85, 0.16 * v, 0.16, [1, 1.5, 2.76]);
+      return true;
+
+    case 'warband_horn':
+      // Stirring brassy battle horn in heroic fifths + warm breath rush + distant resonance
+      k.tone(146.83 * p, 1.15, 0.24 * v, 'sawtooth', 1.02, 0, 0.12);
+      k.tone(147.6 * p, 1.15, 0.16 * v, 'triangle', 1.015, 0.01, 0.14);
+      k.tone(220 * p, 1.05, 0.2 * v, 'sawtooth', 1.01, 0.16, 0.12);
+      k.tone(293.66 * p, 0.95, 0.14 * v, 'triangle', 1.0, 0.3, 0.1);
+      k.noise(520 * p, 1.4, 0.85, 0.14 * v, 'bandpass', 1.35, 0.02, 0.15);
+      return true;
+
+    case 'trial_gong':
+      // Monumental bronze arena gong: heavy mallet thump + blooming inharmonic bronze wash
+      k.sub(92 * p, 44 * p, 0.65, 0.44 * v, 0);
+      k.noise(780 * p, 0.9, 0.45, 0.28 * v, 'bandpass', 0.42, 0, 0.008);
+      k.fm(246.94 * p, 612 * p, 420, 1.65, 0.22 * v, 0.01, 0.96, 0.02);
+      k.bell(123.47 * p, 2.2, 0.24 * v, 0.006, [1, 1.62, 2.41, 3.38, 4.72]);
+      k.noise(3200 * p, 0.8, 0.9, 0.14 * v, 'highpass', 0.45, 0.04, 0.12);
+      return true;
+
+    case 'waystone_warp':
+      // Ethereal waystone teleport vortex: rising air spiral + phase-lifted harmonic chord + arrival chime
+      k.noise(480 * p, 1.8, 0.56, 0.26 * v, 'bandpass', 4.8, 0, 0.05);
+      k.tone(220 * p, 0.48, 0.18 * v, 'sine', 2.5, 0, 0.04);
+      k.tone(329.63 * p, 0.5, 0.14 * v, 'triangle', 2.2, 0.03, 0.05);
+      k.fm(880 * p, 1760 * p, 460, 0.44, 0.16 * v, 0.08, 1.45);
+      k.bell(659.25 * p, 0.95, 0.16 * v, 0.22, [1, 1.5, 2.0, 3.0]);
+      return true;
+
+    case 'wing_gust':
+      // Aerial wing updraft & feathered air-shear burst
+      k.noise(540 * p, 1.1, 0.3, 0.34 * v, 'bandpass', 2.6, 0, 0.018);
+      k.noise(2800 * p, 0.9, 0.22, 0.18 * v, 'highpass', 0.55, 0.025, 0.015);
+      k.sub(118 * p, 54 * p, 0.22, 0.26 * v, 0.005);
+      k.tone(392 * p, 0.24, 0.11 * v, 'sine', 1.48, 0.02, 0.02);
       return true;
 
     default:

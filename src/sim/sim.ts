@@ -38,6 +38,7 @@ import { type MoonswordState, tickMoonsword } from './moonsword';
 import { type TempestBossState, tickTempestBoss } from './tempestBoss';
 import { type SolarBossState, tickSolarBoss } from './solarBoss';
 import { type FrostBossState, tickFrostBoss } from './frostBoss';
+import { type VoidBossState, tickVoidBoss } from './voidBoss';
 import { type PendingUlt, castUltimate, tickUltimates } from './ultimates';
 import { type StarfallState, maybeAutoStarfall, tickStarfall } from './starfall';
 import { echoTick, playerEcho } from './echoes';
@@ -150,6 +151,8 @@ export class Sim {
   solar: SolarBossState | null = null;
   /** Active Nāga-Śīta Frost-Reign Sovereign boss encounter, if running. */
   frostBoss: FrostBossState | null = null;
+  /** Active Kāla-Nāśa Void-Rift Sovereign boss encounter, if running. */
+  voidBoss: VoidBossState | null = null;
   /** Active delayed Weapon Resonance Ultimate pulses. */
   ults: PendingUlt[] = [];
   /** Active nighttime Starfall Meteor Shower event, if running. */
@@ -453,6 +456,7 @@ export class Sim {
     if (this.tempest) this.tempest = tickTempestBoss(this, this.tempest, dt);
     if (this.solar) this.solar = tickSolarBoss(this, this.solar, dt);
     if (this.frostBoss) this.frostBoss = tickFrostBoss(this, this.frostBoss, dt);
+    if (this.voidBoss) this.voidBoss = tickVoidBoss(this, this.voidBoss, dt);
     if (this.tick % 30 === 12) {
       for (const p of this.players.values()) {
         if (!active(p)) continue;

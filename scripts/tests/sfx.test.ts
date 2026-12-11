@@ -160,7 +160,7 @@ function createMockAudioContext(currentTime = 1.5) {
 }
 
 test('SFX_KEYS contains unique pure snake_case keys covering every combat, element, skill, boss, and progression cue', () => {
-  assert.equal(SFX_KEYS.length, 56, `expected 56 procedural SFX keys, got ${SFX_KEYS.length}`);
+  assert.equal(SFX_KEYS.length, 70, `expected 70 procedural SFX keys, got ${SFX_KEYS.length}`);
   const seen = new Set<string>();
   const tokenRe = /^[a-z][a-z0-9_]*$/;
   for (const key of SFX_KEYS) {
@@ -184,6 +184,10 @@ test('SFX_KEYS contains unique pure snake_case keys covering every combat, eleme
     'boss_frost_domain', 'boss_frost_nova', 'frost_chill',
     'boss_telegraph', 'awakening_milestone', 'awakening_act', 'landmark_discover',
     'parry_clang', 'slash_finisher', 'crit',
+    'hitstop_crit', 'void_rift_tear', 'void_implode', 'void_cleave',
+    'armor_shatter', 'prism_bounce', 'sentry_zap', 'dive_slam_impact',
+    'loot_mythic_chime', 'turning_quake', 'warband_horn', 'trial_gong',
+    'waystone_warp', 'wing_gust',
   ];
   for (const key of required) {
     assert.ok(seen.has(key), `missing required SFX key: ${key}`);

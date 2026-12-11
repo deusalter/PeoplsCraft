@@ -38,6 +38,7 @@ export interface FxHost {
     pulseEffect?(flash: number, chroma?: number): void;
   };
   onHit?(crit: boolean): void;
+  onParry?(x: number, y: number, z: number): void;
   onBossSummon?(mobIdx: number, x: number, y: number, z: number): void;
   onBossDeath?(mobIdx: number, x: number, y: number, z: number): void;
   onBossPhase?(mobIdx: number, x: number, y: number, z: number): void;
@@ -47,6 +48,7 @@ export interface FxHost {
   onTempest?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void;
   onSolar?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void;
   onFrost?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void;
+  onVoid?(mobId: number, phase: number, atkState: number, x: number, y: number, z: number, yaw: number, hp: number, maxHp: number): void;
   onUlt?(kind: number, x: number, y: number, z: number, dx: number, dz: number, color: number, slot?: number): void;
   onRes?(charge: number): void;
   onStarfall?(kind: number, x: number, y: number, z: number, big: boolean): void;
@@ -108,7 +110,10 @@ export class FxPlay {
   play(ev: Fx): void {
     const g = this.g;
     switch (ev[0]) {
-      case 's': g.audio.play(ev[1], ev[2], ev[3], ev[4] === undefined ? undefined : [ev[4], ev[5]!, ev[6]!]); break;
+      case 's':
+        g.audio.play(ev[1], ev[2], ev[3], ev[4] === undefined ? undefined : [ev[4], ev[5]!, ev[6]!]);
+        if (ev[1] === 'parry_clang') g.onParry?.(ev[4] ?? g.player.x, ev[5] ?? (g.player.y + 1.1), ev[6] ?? g.player.z);
+        break;
       case 'p': this.burst(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); break;
       case 'f': g.hud.floater(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); break;
       case 'sy': { const m = g.ents.mob(ev[1]), t = peopleLine(ev[2], ev[3]); if (m && t) g.hud.floater(m.x, m.y + m.h + 0.6, m.z, t, '#ffd9a0', false); break; }
@@ -125,7 +130,7 @@ export class FxPlay {
       case 'dm': {
         g.onDomain?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]);
         if (ev[1] > 0 && g.gfx) {
-          const col = ev[1] === 4 ? 0x66e8ff : ev[1] === 3 ? 0xffbf33 : ev[1] === 2 ? 0x55e8ff : 0xdd55cc;
+          const col = ev[1] === 5 ? 0xa64dff : ev[1] === 4 ? 0x66e8ff : ev[1] === 3 ? 0xffbf33 : ev[1] === 2 ? 0x55e8ff : 0xdd55cc;
           if (g.gfx.setFlash) g.gfx.setFlash(0.55, col);
           else g.gfx.flash = Math.max(g.gfx.flash, 0.55);
         }
@@ -136,6 +141,7 @@ export class FxPlay {
       case 'tmp': g.onTempest?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
       case 'sol': g.onSolar?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
       case 'frs': g.onFrost?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
+      case 'vdb': g.onVoid?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9]); break;
       case 'ult': g.onUlt?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8]); break;
       case 'res': g.onRes?.(ev[1]); break;
       case 'sf': g.onStarfall?.(ev[1], ev[2], ev[3], ev[4], ev[5] !== 0); break;

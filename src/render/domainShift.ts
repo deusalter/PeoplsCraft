@@ -1,5 +1,5 @@
-// Sundered Moon (domainId = 1), Tempest Eye (domainId = 2), Solar Crucible (domainId = 3)
-// & Glacial Abyssal Spire (domainId = 4) Dimension Cutscene & Persistent Domain Skybox:
+// Sundered Moon (domainId = 1), Tempest Eye (domainId = 2), Solar Crucible (domainId = 3),
+// Glacial Abyssal Spire (domainId = 4) & The Astral Singularity (domainId = 5) Cutscene & Skybox:
 // Domain 1: Splits a colossal 3D moon across the sky with a WuWa-inspired horizon cleave,
 //   shifting the world into a crimson-violet eclipse domain with orbiting astrolabe rings,
 //   an astral rift tear, 18 rising obsidian monoliths, and 72 rising astral embers.
@@ -14,6 +14,13 @@
 //   30-unit Glacial Halberd-Scythe overhead with a diamond star-glint, and cleaves the heavens at t = 2.25s,
 //   unleashing a persistent Frozen Crown Ring & Aurora Borealis Halo, 14 rising faceted crystalline Glacier
 //   Spire Monoliths, and 64 swirling frost-diamond sky shards.
+// Domain 5: The Astral Singularity / Nightlord Sky-Rift Cleave (Kāla-Nāśa — Void-Rift Sovereign):
+//   Tall gaunt 3-armed Nightlord silhouette (tarnished blackened-silver gothic plate, crooked shattered crown
+//   over a deep hooded cowl, 3rd gaunt skeletal arm channeling a Fractured Night-Tear Orb) ascends and raises
+//   a colossal 30-unit chipped & rune-engraved Night-Greatsword, literally slicing open a towering jagged
+//   dimensional sky-rift overhead at t = 2.25s — tearing the sky into an exposed dark-core starry cosmos gash
+//   edged in radiant astral-violet, pale moonlight-cyan, and crimson fractures, surrounded by 16 floating
+//   shattered sky-shards and 68 swirling starry cosmos shards.
 import * as THREE from 'three';
 import { clamp, hash01, lerp, smoothstep } from '../core/noise';
 import {
@@ -31,7 +38,7 @@ import {
 } from './bossRig';
 
 export type DomainPhase = 'idle' | 'cutscene' | 'active' | 'dissolving';
-export type DomainId = 1 | 2 | 3 | 4;
+export type DomainId = 1 | 2 | 3 | 4 | 5;
 
 export interface DomainAudio {
   play(name: string, vol?: number, pitch?: number): void;
@@ -138,6 +145,50 @@ const GLACIAL_SOVEREIGN_ELEV = (26 * Math.PI) / 180;
 const GLACIAL_SPIRE_COUNT = 14;
 const GLACIAL_SHARD_COUNT = 64;
 const GLACIAL_CROWN_SPIKE_COUNT = 12;
+
+// Domain 5: The Astral Singularity — Kāla-Nāśa (Void-Rift Sovereign) constants
+// 5.4s colossal sculpted Void-Rift Sovereign + 30-unit Twin-Crescent Halberd/Odachi splitting a giant dark-core Event-Horizon Eclipse Ring
+const VOID_CUTSCENE_DUR = 5.4;
+const VOID_RISE_END = 1.40;
+const VOID_GLINT_START = 1.65;
+const VOID_GLINT_END = 2.22;
+const VOID_CLEAVE_START = 1.98;
+const VOID_IMPACT = 2.25;
+const VOID_CLEAVE_END = 2.52;
+const VOID_SIL_FADE_END = 3.76;
+const VOID_ECLIPSE_DIST = 200;
+const VOID_ECLIPSE_R = 42;
+const VOID_ECLIPSE_ELEV = (35 * Math.PI) / 180;
+const VOID_SOVEREIGN_DIST = 92;
+const VOID_SOVEREIGN_ELEV = (26 * Math.PI) / 180;
+const VOID_MONOLITH_COUNT = 16;
+const VOID_SHARD_COUNT = 68;
+
+interface VoidMonolithSpec {
+  group: THREE.Group;
+  cap: THREE.Mesh;
+  ring: THREE.Mesh;
+  angle: number;
+  radius: number;
+  baseY: number;
+  bobAmp: number;
+  bobFreq: number;
+  orbitSpeed: number;
+  spinSpeed: number;
+  phase: number;
+  riseDelay: number;
+}
+
+interface VoidShardSpec {
+  angle: number;
+  radius: number;
+  yOff: number;
+  riseSpeed: number;
+  orbitSpeed: number;
+  scale: number;
+  spinSpeed: number;
+  phase: number;
+}
 
 interface GlacialSpireSpec {
   group: THREE.Group;
@@ -751,6 +802,23 @@ const FROST_SIL_PROPS: BossProportions = {
   capeSegLen: 0.82,
 };
 
+const VOID_SIL_PROPS: BossProportions = {
+  pelvisY: 1.76,
+  hipX: 0.22,
+  thighLen: 0.76,
+  shinLen: 0.76,
+  spineLen: 0.40,
+  chestLen: 0.84,
+  shoulderX: 0.66,
+  shoulderY: 0.70,
+  upperArmLen: 0.60,
+  forearmLen: 0.58,
+  neckY: 0.84,
+  capeY: 0.76,
+  capeZ: -0.27,
+  capeSegLen: 0.84,
+};
+
 /** Sculpted curved Vajra lightning halberd prong for the colossal 28-unit Tempest Eye cutscene weapon. */
 function buildTempestHalberdProngGeo(sideX: -1 | 1, length: number, spread: number, width: number, thickness: number): THREE.BufferGeometry {
   const segs = 16;
@@ -1212,6 +1280,310 @@ function buildGlacialSpireGeo(height: number, baseR: number, seed: number): THRE
   );
 }
 
+/**
+ * Undulating crimson-violet gravitational lensing accretion ribbon orbiting the Astral Singularity eclipse ring.
+ */
+function buildVoidAccretionRibbonGeo(radius: number, depth: number, waves: number, segs: number): THREE.BufferGeometry {
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const col = new Float32Array((segs + 1) * 2 * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const a = u * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const ripple = Math.sin(a * waves) * 4.2 + Math.cos(a * (waves * 2 - 1) + 0.5) * 2.0;
+    const rIn = radius + ripple * 0.45;
+    const rOut = radius + depth * 0.78 + ripple * 1.15;
+    const zWave = Math.cos(a * waves + 0.8) * depth * 0.38;
+
+    const i0 = i * 2;
+    const i1 = i0 + 1;
+    pos[i0 * 3] = ca * rIn;
+    pos[i0 * 3 + 1] = sa * rIn;
+    pos[i0 * 3 + 2] = zWave - depth * 0.28;
+
+    pos[i1 * 3] = ca * rOut;
+    pos[i1 * 3 + 1] = sa * rOut;
+    pos[i1 * 3 + 2] = zWave + depth * 0.36;
+
+    const shimmer = 0.55 + 0.45 * Math.sin(a * waves + 0.9);
+    // Inner blazing crimson-violet lensing edge
+    col[i0 * 3] = 0.84 + 0.16 * shimmer;
+    col[i0 * 3 + 1] = 0.14 + 0.14 * shimmer;
+    col[i0 * 3 + 2] = 0.82 + 0.18 * (1 - shimmer);
+    // Outer deep astral-indigo mist wisp
+    col[i1 * 3] = 0.22 + 0.18 * shimmer;
+    col[i1 * 3 + 1] = 0.04 + 0.08 * shimmer;
+    col[i1 * 3 + 2] = 0.56 + 0.24 * (1 - shimmer);
+
+    if (i < segs) {
+      idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+// Starry Cosmic-Void Sky-Rift GLSL Shader for Domain 5 (*The Astral Singularity* / Sky-Rift Cleave)
+const COSMOS_RIFT_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const COSMOS_RIFT_FRAG = /* glsl */ `
+uniform float uTime;
+uniform float uOpacity;
+varying vec2 vUv;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.53);
+  return fract(p.x * p.y);
+}
+
+void main() {
+  // Distance from vertical center seam (0 at core, 1 at jagged torn sky-lip)
+  float edgeDist = abs(vUv.x - 0.5) * 2.0;
+  float endFade = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+  float alpha = endFade * smoothstep(1.0, 0.88, edgeDist) * uOpacity;
+  if (alpha <= 0.01) discard;
+
+  // Exposed pitch-black starry deep-space cosmos inside the torn sky-gash
+  vec2 st = vec2(vUv.x * 7.0, vUv.y * 16.0 - uTime * 0.08);
+  vec2 cell = floor(st * 4.5);
+  vec2 f = fract(st * 4.5) - 0.5;
+  float r = hash21(cell);
+  vec2 off = vec2(hash21(cell + 13.7) - 0.5, hash21(cell + 29.1) - 0.5) * 0.64;
+  float d = length(f - off);
+  float tw = 0.55 + 0.45 * sin(uTime * (2.2 + r * 4.2) + r * 51.0);
+  float star = step(0.76, r) * smoothstep(0.18, 0.02, d) * tw;
+
+  // Secondary micro-star dust layer
+  vec2 cell2 = floor(st * 11.0);
+  vec2 f2 = fract(st * 11.0) - 0.5;
+  float r2 = hash21(cell2 + 71.3);
+  float micro = step(0.86, r2) * smoothstep(0.18, 0.03, length(f2)) * (0.55 + 0.45 * cos(uTime * 3.6 + r2 * 37.0));
+
+  // Swirling cosmic nebula bands inside the dark rift
+  float neb = 0.5 + 0.5 * sin(vUv.y * 12.0 + vUv.x * 6.0 - uTime * 0.7) * cos(vUv.y * 9.0 - vUv.x * 8.0 + uTime * 0.45);
+  vec3 cosmos = vec3(0.008, 0.006, 0.022)
+    + vec3(0.14, 0.04, 0.28) * neb * (0.5 + 0.5 * edgeDist)
+    + vec3(0.05, 0.14, 0.26) * (1.0 - neb) * 0.42;
+
+  // Crisp stars in pale moonlight-cyan, starlight-white, and crimson-violet
+  vec3 starCol = r > 0.94 ? vec3(1.85, 0.46, 1.38) : r > 0.85 ? vec3(0.82, 1.62, 2.08) : vec3(1.52, 1.68, 2.04);
+  cosmos += starCol * (star * 1.15 + micro * 0.62);
+
+  // Radiant jagged sky-tear edge framing: astral-violet -> pale moonlight-cyan -> crimson fracture rim (<= 2.15)
+  float rimBand = smoothstep(0.64, 0.96, edgeDist);
+  float hotLip = smoothstep(0.84, 0.99, edgeDist);
+  float wave = 0.5 + 0.5 * sin(vUv.y * 28.0 - uTime * 3.8);
+  vec3 rimViolet = mix(vec3(1.26, 0.28, 2.02), vec3(0.68, 1.56, 2.06), wave);
+  vec3 rimCrimson = vec3(2.04, 0.34, 1.18);
+  vec3 col = mix(cosmos, rimViolet, rimBand * 0.88);
+  col = mix(col, rimCrimson, hotLip * 0.72);
+  col = clamp(col, 0.0, 2.16);
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+/**
+ * Towering jagged dimensional Sky-Rift Cosmos Gash geometry with UVs for COSMOS_RIFT_FRAG.
+ */
+function buildSkyRiftGashGeo(maxWidth: number, height: number): THREE.BufferGeometry {
+  const segs = 28;
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const uv = new Float32Array((segs + 1) * 2 * 2);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const y = (u - 0.5) * height;
+    const env = Math.pow(Math.sin(u * Math.PI), 0.62);
+    const spineJag = Math.sin(u * Math.PI * 5.0) * 6.5 + Math.cos(u * Math.PI * 11.0 + 0.7) * 3.2;
+    const widthJagL = 1 + 0.24 * Math.sin(u * Math.PI * 13.0 + 0.4);
+    const widthJagR = 1 + 0.24 * Math.cos(u * Math.PI * 15.0 + 1.1);
+    const hw = maxWidth * 0.5 * env;
+
+    const i0 = i * 2;
+    const i1 = i0 + 1;
+    pos[i0 * 3] = spineJag - hw * widthJagL; pos[i0 * 3 + 1] = y; pos[i0 * 3 + 2] = 0;
+    pos[i1 * 3] = spineJag + hw * widthJagR; pos[i1 * 3 + 1] = y; pos[i1 * 3 + 2] = 0;
+    uv[i0 * 2] = 0; uv[i0 * 2 + 1] = u;
+    uv[i1 * 2] = 1; uv[i1 * 2 + 1] = u;
+
+    if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/**
+ * Jagged radiant tear-lip ribbon along the left (-1) or right (+1) edge of the Sky-Rift Cleave.
+ */
+function buildSkyRiftLipGeo(side: -1 | 1, height: number, thickness: number): THREE.BufferGeometry {
+  const segs = 28;
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const col = new Float32Array((segs + 1) * 2 * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const y = (u - 0.5) * height;
+    const env = Math.pow(Math.sin(u * Math.PI), 0.58);
+    const spineJag = Math.sin(u * Math.PI * 5.0) * 6.5 + Math.cos(u * Math.PI * 11.0 + 0.7) * 3.2;
+    const jag = side < 0
+      ? 1 + 0.24 * Math.sin(u * Math.PI * 13.0 + 0.4)
+      : 1 + 0.24 * Math.cos(u * Math.PI * 15.0 + 1.1);
+    const xInner = spineJag + side * (2.0 * env * jag);
+    const xOuter = xInner + side * (thickness * (0.45 + 0.55 * env) * jag);
+    const bright = 0.45 + 0.55 * env;
+
+    const i0 = i * 2;
+    const i1 = i0 + 1;
+    pos[i0 * 3] = xInner; pos[i0 * 3 + 1] = y; pos[i0 * 3 + 2] = 1.5;
+    pos[i1 * 3] = xOuter; pos[i1 * 3 + 1] = y; pos[i1 * 3 + 2] = -1.0;
+
+    // Inner razor edge: pale moonlight-cyan / crimson-violet blend
+    const wave = 0.5 + 0.5 * Math.sin(u * Math.PI * 9.0);
+    col[i0 * 3] = lerp(0.75, 1.0, wave) * bright;
+    col[i0 * 3 + 1] = lerp(0.88, 0.32, wave) * bright;
+    col[i0 * 3 + 2] = 1.0 * bright;
+    // Outer feathered astral-violet crack edge
+    col[i1 * 3] = 0.48 * bright;
+    col[i1 * 3 + 1] = 0.14 * bright;
+    col[i1 * 3 + 2] = 0.88 * bright;
+
+    if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/**
+ * Colossal 30-unit Chipped & Rune-Engraved Night-Greatsword blade for Kāla-Nāśa's Domain 5 Sky-Rift Cleave.
+ */
+function buildVoidCutsceneOdachiGeo(length: number, _sweepX: number, maxWidth: number, thickness: number): THREE.BufferGeometry {
+  const segs = 24;
+  const ringVerts = 4;
+  const pos = new Float32Array((segs + 1) * ringVerts * 3);
+  const col = new Float32Array((segs + 1) * ringVerts * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const cy = u * length;
+    const wProfile = u < 0.16
+      ? lerp(0.86, 1.06, u / 0.16)
+      : u < 0.78
+        ? lerp(1.06, 0.72, (u - 0.16) / 0.62)
+        : Math.pow(Math.max(0, 1 - (u - 0.78) / 0.22), 0.72) * 0.72;
+    const chipR = (Math.abs(u - 0.30) < 0.04 ? 0.30 : 0) + (Math.abs(u - 0.62) < 0.035 ? 0.24 : 0);
+    const chipL = (Math.abs(u - 0.46) < 0.04 ? 0.28 : 0);
+    const hwR = Math.max(0.05, maxWidth * 0.5 * wProfile * (1 - chipR));
+    const hwL = Math.max(0.05, maxWidth * 0.5 * wProfile * (1 - chipL));
+    const th = thickness * Math.pow(1 - u * 0.82, 0.64);
+
+    const base = i * ringVerts;
+    pos[base * 3] = -hwL; pos[base * 3 + 1] = cy; pos[base * 3 + 2] = 0;
+    col[base * 3] = 0.44 + u * 0.18; col[base * 3 + 1] = 0.48 + u * 0.16; col[base * 3 + 2] = 0.64 + u * 0.16;
+
+    pos[(base + 1) * 3] = 0; pos[(base + 1) * 3 + 1] = cy; pos[(base + 1) * 3 + 2] = th;
+    col[(base + 1) * 3] = 0.26 + u * 0.14; col[(base + 1) * 3 + 1] = 0.28 + u * 0.14; col[(base + 1) * 3 + 2] = 0.40 + u * 0.16;
+
+    pos[(base + 2) * 3] = hwR; pos[(base + 2) * 3 + 1] = cy; pos[(base + 2) * 3 + 2] = 0;
+    col[(base + 2) * 3] = 0.56 + u * 0.16; col[(base + 2) * 3 + 1] = 0.60 + u * 0.16; col[(base + 2) * 3 + 2] = 0.76 + u * 0.16;
+
+    pos[(base + 3) * 3] = 0; pos[(base + 3) * 3 + 1] = cy; pos[(base + 3) * 3 + 2] = -th;
+    col[(base + 3) * 3] = 0.06; col[(base + 3) * 3 + 1] = 0.06; col[(base + 3) * 3 + 2] = 0.11;
+
+    if (i < segs) {
+      const next = (i + 1) * ringVerts;
+      for (let k = 0; k < ringVerts; k++) {
+        const k2 = (k + 1) % ringVerts;
+        idx.push(base + k, base + k2, next + k, base + k2, next + k2, next + k);
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Jagged astral-indigo / crimson-violet glowing rune-crack vein running down the 30-unit Night-Greatsword. */
+function buildVoidCutsceneEdgeGeo(length: number, _sweepX: number, maxWidth: number): THREE.BufferGeometry {
+  const segs = 24;
+  const pos = new Float32Array((segs + 1) * 2 * 3);
+  const col = new Float32Array((segs + 1) * 2 * 3);
+  const idx: number[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const cy = lerp(0.6, length * 0.94, u);
+    const zig = Math.sin(u * Math.PI * 10.0) * (maxWidth * 0.16) + Math.cos(u * Math.PI * 17.0) * (maxWidth * 0.08);
+    const hw = lerp(maxWidth * 0.12, maxWidth * 0.03, u);
+    const bright = 0.60 + 0.40 * Math.sin(u * Math.PI);
+
+    const i0 = i * 2;
+    const i1 = i0 + 1;
+    pos[i0 * 3] = zig - hw; pos[i0 * 3 + 1] = cy; pos[i0 * 3 + 2] = 0.68;
+    pos[i1 * 3] = zig + hw; pos[i1 * 3 + 1] = cy; pos[i1 * 3 + 2] = 0.68;
+
+    col[i0 * 3] = 0.62 * bright; col[i0 * 3 + 1] = 0.44 * bright; col[i0 * 3 + 2] = 1.0 * bright;
+    col[i1 * 3] = 0.98 * bright; col[i1 * 3 + 1] = 0.68 * bright; col[i1 * 3 + 2] = 1.0 * bright;
+
+    if (i < segs) idx.push(i0, i1, i0 + 2, i1, i1 + 2, i0 + 2);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/** Faceted shattered floating Sky-Shard / Gothic Rift-Spire Fragment via lofted rings (zero BoxGeometry). */
+function buildVoidMonolithGeo(height: number, baseR: number, seed: number): THREE.BufferGeometry {
+  const j1 = (hash01(1, 1, seed, 7) - 0.5) * 0.48;
+  const j2 = (hash01(2, 1, seed, 11) - 0.5) * 0.48;
+  const baseCol: RGB = [0.036, 0.032, 0.068];
+  const rimCol: RGB = [0.56, 0.72, 0.98];
+  return buildLoftedArmorGeo(
+    [
+      { y: -height * 0.52, rx: 0.14, rz: 0.14 },
+      { y: -height * 0.30, rx: baseR * 0.78, rz: baseR * 0.58, xOff: j1, frontCrest: baseR * 0.32, sideFlare: 0.24 },
+      { y: 0.02, rx: baseR * 1.04, rz: baseR * 0.66, zOff: j2, frontCrest: baseR * 0.34, backCrest: baseR * 0.22, sideFlare: 0.28 },
+      { y: height * 0.28, rx: baseR * 0.62, rz: baseR * 0.46, xOff: -j1 * 0.6, frontCrest: baseR * 0.20, sideFlare: 0.18 },
+      { y: height * 0.46, rx: baseR * 0.22, rz: baseR * 0.18, zOff: -j2 * 0.4 },
+      { y: height * 0.56, rx: 0.08, rz: 0.08 },
+    ],
+    5,
+    baseCol,
+    rimCol,
+    { aoStrength: 0.24, metallicSpec: 0.38 },
+  );
+}
+
 export class DomainShift {
   readonly root = new THREE.Group();
   phase: DomainPhase = 'idle';
@@ -1404,6 +1776,71 @@ export class DomainShift {
   private readonly gSpireMat: THREE.MeshBasicMaterial;
   private readonly gSpireGlowMat: THREE.MeshBasicMaterial;
   private readonly gShardMat: THREE.MeshBasicMaterial;
+
+  // Domain 5: The Astral Singularity — Kāla-Nāśa (Void-Rift Sovereign) scene graph
+  private readonly voidRoot = new THREE.Group();
+  private readonly voidPivot = new THREE.Group();
+  private readonly voidEclipseGroup = new THREE.Group();
+  private readonly voidBlackCore: THREE.Mesh;
+  private readonly voidEclipseHalfL = new THREE.Group();
+  private readonly voidEclipseHalfR = new THREE.Group();
+  private readonly voidOrbitRingOuter = new THREE.Group();
+  private readonly voidOrbitRingInner = new THREE.Group();
+  private readonly voidAccretionOuter: THREE.Mesh;
+  private readonly voidAccretionInner: THREE.Mesh;
+  private readonly voidRiftBeam: THREE.Mesh;
+  private readonly voidRiftCore: THREE.Mesh;
+  private readonly voidCosmosGash: THREE.Mesh;
+  private readonly voidThirdArm = new THREE.Group();
+  private readonly voidShockA: THREE.Mesh;
+  private readonly voidShockB: THREE.Mesh;
+  private readonly voidFractureGroup = new THREE.Group();
+  private readonly voidCutsceneRoot = new THREE.Group();
+  private readonly voidSovereignGroup = new THREE.Group();
+  private readonly voidSkel: BossSkeleton;
+  private readonly voidPose: BossPoseTarget = createNeutralPose();
+  private readonly voidSovHaloOuter = new THREE.Group();
+  private readonly voidSovHaloInner = new THREE.Group();
+  private readonly voidSovRingL = new THREE.Group();
+  private readonly voidSovRingR = new THREE.Group();
+  private readonly voidWeaponPivot = new THREE.Group();
+  private readonly voidWeaponGroup = new THREE.Group();
+  private readonly voidWeaponRing: THREE.Mesh;
+  private readonly voidGlintGroup = new THREE.Group();
+  private readonly voidCleaveArc: THREE.Mesh;
+  private readonly voidMonolithRoot = new THREE.Group();
+  private readonly voidMonoliths: VoidMonolithSpec[] = [];
+  private readonly voidShardMesh: THREE.InstancedMesh;
+  private readonly voidShards: VoidShardSpec[] = [];
+
+  // Domain 5 animated materials (ALL HDR strictly clamped <= 2.2, dark-core contrast with zero whiteout)
+  private readonly vBlackCoreMat: THREE.MeshBasicMaterial;
+  private readonly vEclipseRingMat: THREE.MeshBasicMaterial;
+  private readonly vEclipseInnerMat: THREE.MeshBasicMaterial;
+  private readonly vOrbitOuterMat: THREE.MeshBasicMaterial;
+  private readonly vOrbitInnerMat: THREE.MeshBasicMaterial;
+  private readonly vAccretionMat: THREE.MeshBasicMaterial;
+  private readonly vRiftBeamMat: THREE.MeshBasicMaterial;
+  private readonly vRiftCoreMat: THREE.MeshBasicMaterial;
+  private readonly vCosmosGashMat: THREE.ShaderMaterial;
+  private readonly vCyanFractureMat: THREE.MeshBasicMaterial;
+  private readonly vShockAMat: THREE.MeshBasicMaterial;
+  private readonly vShockBMat: THREE.MeshBasicMaterial;
+  private readonly vFractureMat: THREE.MeshBasicMaterial;
+  private readonly vArmorMat: THREE.MeshBasicMaterial;
+  private readonly vTrimMat: THREE.MeshBasicMaterial;
+  private readonly vCloakMat: THREE.MeshBasicMaterial;
+  private readonly vVisorMat: THREE.MeshBasicMaterial;
+  private readonly vHaloMat: THREE.MeshBasicMaterial;
+  private readonly vWeaponShaftMat: THREE.MeshBasicMaterial;
+  private readonly vWeaponBladeMat: THREE.MeshBasicMaterial;
+  private readonly vWeaponEdgeMat: THREE.MeshBasicMaterial;
+  private readonly vWeaponTrimMat: THREE.MeshBasicMaterial;
+  private readonly vGlintMat: THREE.MeshBasicMaterial;
+  private readonly vCleaveArcMat: THREE.MeshBasicMaterial;
+  private readonly vMonolithMat: THREE.MeshBasicMaterial;
+  private readonly vMonolithGlowMat: THREE.MeshBasicMaterial;
+  private readonly vShardMat: THREE.MeshBasicMaterial;
 
   private _domainId: DomainId = 1;
 
@@ -3477,11 +3914,635 @@ export class DomainShift {
     this.glacialRoot.visible = false;
     this.root.add(this.glacialRoot);
 
+    // =========================================================================
+    // DOMAIN 5: THE ASTRAL SINGULARITY — KĀLA-NĀŚA (VOID-RIFT SOVEREIGN)
+    //           (Sculpted Obsidian-Violet Void-Rift Sovereign w/ Nested Counter-Rotating
+    //           Event-Horizon Rings + 30-unit Twin-Crescent Void-Rift Halberd/Odachi
+    //           splitting a Giant Floating Dark-Core Event-Horizon Eclipse Ring overhead
+    //           + 16 Rising Faceted Singularity Monoliths + 68 Swirling Astral Void Shards)
+    // =========================================================================
+    this.voidRoot.name = 'voidRoot';
+    this.voidEclipseGroup.name = 'voidEclipseGroup';
+    this.voidEclipseHalfL.name = 'voidEclipseHalfL';
+    this.voidEclipseHalfR.name = 'voidEclipseHalfR';
+    this.voidSovereignGroup.name = 'voidSovereignGroup';
+    this.voidWeaponGroup.name = 'voidWeaponGroup';
+    this.voidMonolithRoot.name = 'voidMonolithRoot';
+    this.voidSovHaloOuter.name = 'voidHaloOuter';
+    this.voidSovHaloInner.name = 'voidHaloInner';
+
+    // Dark-core pitch obsidian black-hole material (non-additive so dark core stays crisp against sky)
+    this.vBlackCoreMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.99 }));
+    this.vBlackCoreMat.color.setRGB(0.012, 0.005, 0.028);
+
+    // Clamped HDR crimson-violet singularity materials (ALL strictly <= 2.18, zero additive whiteout on core)
+    this.vEclipseRingMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide,
+    }));
+    this.vEclipseRingMat.color.setRGB(1.94, 0.28, 1.54);
+
+    this.vEclipseInnerMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.92, side: THREE.DoubleSide,
+    }));
+    this.vEclipseInnerMat.color.setRGB(1.36, 0.20, 2.08);
+
+    this.vOrbitOuterMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.88, side: THREE.DoubleSide,
+    }));
+    this.vOrbitOuterMat.color.setRGB(1.22, 0.24, 1.96);
+
+    this.vOrbitInnerMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.86, side: THREE.DoubleSide,
+    }));
+    this.vOrbitInnerMat.color.setRGB(1.88, 0.30, 1.28);
+
+    this.vAccretionMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vAccretionMat.color.setRGB(1.82, 0.32, 1.98);
+
+    this.vRiftBeamMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vRiftBeamMat.color.setRGB(1.56, 0.22, 2.04);
+
+    this.vRiftCoreMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vRiftCoreMat.color.setRGB(2.12, 0.42, 1.64);
+
+    // Exposed Dark-Core Starry Cosmos Sky-Rift Shader (clamped <= 2.16, zero whiteout)
+    this.vCosmosGashMat = trackMat(new THREE.ShaderMaterial({
+      vertexShader: COSMOS_RIFT_VERT,
+      fragmentShader: COSMOS_RIFT_FRAG,
+      uniforms: {
+        uTime: { value: 0 },
+        uOpacity: { value: 0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    }));
+
+    this.vCyanFractureMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vCyanFractureMat.color.setRGB(0.76, 1.72, 2.14);
+
+    this.vShockAMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vShockAMat.color.setRGB(2.08, 0.34, 1.56);
+
+    this.vShockBMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vShockBMat.color.setRGB(1.28, 0.24, 2.10);
+
+    this.vFractureMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vFractureMat.color.setRGB(2.04, 0.36, 1.88);
+
+    this.vArmorMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.vTrimMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.98 }));
+    this.vCloakMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.94, side: THREE.DoubleSide }));
+
+    this.vVisorMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
+    this.vVisorMat.color.setRGB(2.04, 0.30, 1.64);
+
+    this.vHaloMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.92, side: THREE.DoubleSide,
+    }));
+    this.vHaloMat.color.setRGB(1.68, 0.26, 2.04);
+
+    this.vWeaponShaftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.vWeaponShaftMat.color.setRGB(0.036, 0.018, 0.088);
+
+    this.vWeaponBladeMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide }));
+    this.vWeaponEdgeMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 1, side: THREE.DoubleSide,
+    }));
+    this.vWeaponEdgeMat.color.setRGB(2.04, 0.34, 1.78);
+
+    this.vWeaponTrimMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 1 }));
+    this.vWeaponTrimMat.color.setRGB(0.56, 0.38, 0.78);
+
+    this.vGlintMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vGlintMat.color.setRGB(2.12, 0.44, 1.86);
+
+    this.vCleaveArcMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    this.vCleaveArcMat.color.setRGB(2.02, 0.32, 1.76);
+
+    this.vMonolithMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0.95 }));
+    this.vMonolithGlowMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.90, side: THREE.DoubleSide,
+    }));
+    this.vMonolithGlowMat.color.setRGB(1.74, 0.26, 1.98);
+
+    this.vShardMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false, transparent: true, opacity: 0.92,
+    }));
+    this.vShardMat.color.setRGB(1, 1, 1);
+
+    // ---- 5A. Giant Floating Dark-Core Event-Horizon Eclipse Ring Overhead (Splits in Two at t = 2.25s!) ----
+    this.voidEclipseGroup.position.set(
+      0,
+      Math.sin(VOID_ECLIPSE_ELEV) * VOID_ECLIPSE_DIST,
+      -Math.cos(VOID_ECLIPSE_ELEV) * VOID_ECLIPSE_DIST,
+    );
+    this.voidEclipseGroup.rotation.set(VOID_ECLIPSE_ELEV, 0, 0, 'XYZ');
+
+    // Pitch-black singularity event-horizon dark core sphere
+    const vCoreGeo = trackGeo(new THREE.SphereGeometry(VOID_ECLIPSE_R * 0.64, 24, 18));
+    this.voidBlackCore = new THREE.Mesh(vCoreGeo, this.vBlackCoreMat);
+    this.voidEclipseGroup.add(this.voidBlackCore);
+
+    // Two separable Event-Horizon Eclipse Semi-Rings that cleave cleanly apart at t = 2.25s!
+    const vHalfRingOuterGeo = trackGeo(new THREE.TorusGeometry(VOID_ECLIPSE_R * 0.98, 2.65, 8, 32, Math.PI));
+    const vHalfRingDarkGeo = trackGeo(new THREE.TorusGeometry(VOID_ECLIPSE_R * 0.86, 3.25, 8, 32, Math.PI));
+    const vHalfRingInnerGeo = trackGeo(new THREE.TorusGeometry(VOID_ECLIPSE_R * 0.72, 1.25, 6, 32, Math.PI));
+    const vHalfSpikeGeo = trackGeo(new THREE.ConeGeometry(2.4, 13.5, 5));
+
+    // Left half spans [PI/2 .. 3*PI/2], Right half spans [-PI/2 .. PI/2]
+    const buildEclipseHalf = (halfGrp: THREE.Group, startAngle: number): void => {
+      const darkRim = new THREE.Mesh(vHalfRingDarkGeo, this.vBlackCoreMat);
+      darkRim.rotation.z = startAngle;
+      const outerRim = new THREE.Mesh(vHalfRingOuterGeo, this.vEclipseRingMat);
+      outerRim.rotation.z = startAngle;
+      const innerRim = new THREE.Mesh(vHalfRingInnerGeo, this.vEclipseInnerMat);
+      innerRim.rotation.z = startAngle;
+      halfGrp.add(darkRim, outerRim, innerRim);
+
+      for (let i = 0; i < 6; i++) {
+        const a = startAngle + ((i + 0.5) / 6) * Math.PI;
+        const sp = new THREE.Mesh(vHalfSpikeGeo, i % 2 === 0 ? this.vEclipseRingMat : this.vEclipseInnerMat);
+        const rSp = VOID_ECLIPSE_R * 1.04 + (i % 2 === 0 ? 5.6 : 3.2);
+        sp.position.set(Math.cos(a) * rSp, Math.sin(a) * rSp, 0);
+        sp.rotation.z = a - Math.PI * 0.5;
+        halfGrp.add(sp);
+      }
+    };
+    buildEclipseHalf(this.voidEclipseHalfL, Math.PI * 0.5);
+    buildEclipseHalf(this.voidEclipseHalfR, -Math.PI * 0.5);
+
+    // Jagged radiant sky-tear lips attached to the separating left & right halves
+    const vLipLGeo = trackGeo(buildSkyRiftLipGeo(-1, 186, 12.5));
+    const vLipRGeo = trackGeo(buildSkyRiftLipGeo(1, 186, 12.5));
+    const vLipL = new THREE.Mesh(vLipLGeo, this.vRiftCoreMat);
+    vLipL.rotation.z = -0.24;
+    const vLipR = new THREE.Mesh(vLipRGeo, this.vCyanFractureMat);
+    vLipR.rotation.z = -0.24;
+    this.voidEclipseHalfL.add(vLipL);
+    this.voidEclipseHalfR.add(vLipR);
+    this.voidEclipseGroup.add(this.voidEclipseHalfL, this.voidEclipseHalfR);
+
+    // Towering Exposed Dark-Core Starry Cosmos Sky-Rift Gash torn open overhead at t = 2.25s!
+    const vCosmosGashGeo = trackGeo(buildSkyRiftGashGeo(68, 192));
+    this.voidCosmosGash = new THREE.Mesh(vCosmosGashGeo, this.vCosmosGashMat);
+    this.voidCosmosGash.name = 'voidCosmosGash';
+    this.voidCosmosGash.position.z = 3;
+    this.voidCosmosGash.rotation.z = -0.24;
+    this.voidCosmosGash.visible = false;
+    this.voidEclipseGroup.add(this.voidCosmosGash);
+
+    // Blazing Astral Singularity Rift Tear framing the exposed starry cosmos gash
+    const vRiftBeamGeo = trackGeo(buildRiftSpindleGeo(26, 178));
+    const vRiftCoreGeo = trackGeo(buildRiftSpindleGeo(10.5, 162));
+    this.voidRiftBeam = new THREE.Mesh(vRiftBeamGeo, this.vRiftBeamMat);
+    this.voidRiftBeam.position.z = 5;
+    this.voidRiftBeam.rotation.z = -0.24;
+    this.voidRiftBeam.visible = false;
+    this.voidRiftCore = new THREE.Mesh(vRiftCoreGeo, this.vCyanFractureMat);
+    this.voidRiftCore.position.z = 7;
+    this.voidRiftCore.rotation.z = -0.24;
+    this.voidRiftCore.visible = false;
+    this.voidEclipseGroup.add(this.voidRiftBeam, this.voidRiftCore);
+
+    // Counter-rotating Outer & Inner Astral Singularity Astrolabe Rings with octahedral nodes
+    const vOrbitOutGeo = trackGeo(new THREE.TorusGeometry(VOID_ECLIPSE_R * 1.50, 1.05, 6, 56));
+    const vOrbitInGeo = trackGeo(new THREE.TorusGeometry(VOID_ECLIPSE_R * 1.24, 0.82, 6, 48));
+    const vOrbitNodeGeo = trackGeo(new THREE.OctahedronGeometry(2.9, 0));
+
+    this.voidOrbitRingOuter.add(new THREE.Mesh(vOrbitOutGeo, this.vOrbitOuterMat));
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const nd = new THREE.Mesh(vOrbitNodeGeo, i % 2 === 0 ? this.vEclipseRingMat : this.vOrbitOuterMat);
+      nd.position.set(Math.cos(a) * VOID_ECLIPSE_R * 1.50, Math.sin(a) * VOID_ECLIPSE_R * 1.50, 0);
+      nd.scale.set(0.75, 1.48, 0.75);
+      nd.rotation.z = a + Math.PI * 0.5;
+      this.voidOrbitRingOuter.add(nd);
+    }
+    this.voidOrbitRingInner.add(new THREE.Mesh(vOrbitInGeo, this.vOrbitInnerMat));
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const nd = new THREE.Mesh(vOrbitNodeGeo, this.vEclipseInnerMat);
+      nd.position.set(Math.cos(a) * VOID_ECLIPSE_R * 1.24, Math.sin(a) * VOID_ECLIPSE_R * 1.24, 0);
+      nd.scale.setScalar(0.68);
+      nd.rotation.z = a;
+      this.voidOrbitRingInner.add(nd);
+    }
+    this.voidEclipseGroup.add(this.voidOrbitRingOuter, this.voidOrbitRingInner);
+
+    // Undulating Dual-Layer Crimson-Violet Gravitational Lensing Accretion Halo
+    const vAccOutGeo = trackGeo(buildVoidAccretionRibbonGeo(VOID_ECLIPSE_R * 1.66, 26, 6, 64));
+    const vAccInGeo = trackGeo(buildVoidAccretionRibbonGeo(VOID_ECLIPSE_R * 1.14, 18, 5, 48));
+    this.voidAccretionOuter = new THREE.Mesh(vAccOutGeo, this.vAccretionMat);
+    this.voidAccretionOuter.position.z = -14;
+    this.voidAccretionInner = new THREE.Mesh(vAccInGeo, this.vAccretionMat);
+    this.voidAccretionInner.position.z = -8;
+    this.voidEclipseGroup.add(this.voidAccretionOuter, this.voidAccretionInner);
+
+    // Sky-splitting Singularity Shockwave Rings & 6 Dimensional Void-Rift Fracture Rays at t = 2.25s
+    const vShockAGeo = trackGeo(new THREE.RingGeometry(0.84, 1.0, 56));
+    const vShockBGeo = trackGeo(new THREE.RingGeometry(0.88, 1.0, 56));
+    this.voidShockA = new THREE.Mesh(vShockAGeo, this.vShockAMat);
+    this.voidShockA.position.z = 16;
+    this.voidShockA.visible = false;
+    this.voidShockB = new THREE.Mesh(vShockBGeo, this.vShockBMat);
+    this.voidShockB.position.z = 12;
+    this.voidShockB.rotation.set(0.28, -0.24, 0);
+    this.voidShockB.visible = false;
+
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.22;
+      const fracGeo = trackGeo(buildJaggedBoltGeo(132, 2.9, 6.6, 12, 1117 + i * 31));
+      const ray = new THREE.Mesh(fracGeo, i % 2 === 0 ? this.vFractureMat : this.vCyanFractureMat);
+      ray.position.set(Math.cos(a) * 50, Math.sin(a) * 50, 14);
+      ray.rotation.z = a - Math.PI * 0.5;
+      this.voidFractureGroup.add(ray);
+    }
+    this.voidFractureGroup.visible = false;
+    this.voidEclipseGroup.add(this.voidShockA, this.voidShockB, this.voidFractureGroup);
+
+    // ---- 5B. Colossal Sculpted Nightlord Silhouette (Kāla-Nāśa) + 30-unit Chipped Rune Night-Greatsword ----
+    this.voidCutsceneRoot.position.set(
+      0,
+      Math.sin(VOID_SOVEREIGN_ELEV) * VOID_SOVEREIGN_DIST,
+      -Math.cos(VOID_SOVEREIGN_ELEV) * VOID_SOVEREIGN_DIST,
+    );
+    this.voidCutsceneRoot.rotation.set(VOID_SOVEREIGN_ELEV * 0.72, 0, 0, 'XYZ');
+
+    // Tarnished blackened-silver / charcoal-obsidian Nightlord gothic plate palette
+    const vBase: RGB = [0.044, 0.046, 0.064];
+    const vDark: RGB = [0.020, 0.022, 0.036];
+    const vTrim: RGB = [0.46, 0.48, 0.58];
+    const vRim: RGB = [0.48, 0.62, 0.90];
+    const vTrimRim: RGB = [0.76, 0.44, 0.96];
+    const vCloakBase: RGB = [0.020, 0.018, 0.042];
+    const vCloakTrim: RGB = [0.64, 0.44, 0.94];
+
+    this.voidSkel = createBossSkeleton(VOID_SIL_PROPS);
+    this.voidSkel.rig.name = 'voidSkelRig';
+    const voidRigMount = new THREE.Group();
+    voidRigMount.position.set(0, -11.4, 0);
+    voidRigMount.scale.setScalar(7.2);
+    voidRigMount.add(this.voidSkel.rig);
+
+    // Sculpted pelvis, celestial belt & layered armored hip tassets
+    const vPelvisGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.15, rx: 0.19, rz: 0.16, frontCrest: 0.05 },
+        { y: -0.04, rx: 0.29, rz: 0.23, frontCrest: 0.08, backCrest: 0.04 },
+        { y: 0.07, rx: 0.35, rz: 0.26, frontCrest: 0.09, sideFlare: 0.16 },
+        { y: 0.15, rx: 0.30, rz: 0.23, frontCrest: 0.05 },
+      ],
+      8, vDark, vRim,
+    ));
+    const vBeltGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: 0.02, rx: 0.37, rz: 0.28, frontCrest: 0.10, sideFlare: 0.16 },
+        { y: 0.09, rx: 0.39, rz: 0.29, frontCrest: 0.13, sideFlare: 0.18 },
+        { y: 0.15, rx: 0.34, rz: 0.25, frontCrest: 0.07 },
+      ],
+      8, vTrim, vTrimRim, { metallicSpec: 0.40 },
+    ));
+    this.voidSkel.pelvis.add(
+      new THREE.Mesh(vPelvisGeo, this.vArmorMat),
+      new THREE.Mesh(vBeltGeo, this.vTrimMat),
+    );
+
+    const vTassetGeo = trackGeo(buildCurvedPlateGeo(0.48, 0.76, 0.16, 0.048, vBase, vRim, {
+      taperBot: 0.48, flareOut: 0.28, notchBot: 0.18,
+    }));
+    for (const sign of [1, -1] as const) {
+      const holder = new THREE.Group();
+      holder.rotation.y = sign * Math.PI * 0.5;
+      holder.add(new THREE.Mesh(vTassetGeo, this.vArmorMat));
+      (sign > 0 ? this.voidSkel.tassetL : this.voidSkel.tassetR).add(holder);
+    }
+    const vFrontTabardGeo = trackGeo(buildClothSegmentGeo(0.30, 0.40, 0.90, vCloakBase, vCloakTrim, {
+      tattered: true, pleatDepth: 0.038, hemGlow: true,
+    }));
+    const vFrontTabard = new THREE.Mesh(vFrontTabardGeo, this.vCloakMat);
+    vFrontTabard.position.set(0, -0.02, 0.05);
+    this.voidSkel.tassetFront.add(vFrontTabard);
+
+    // Waist & V-tapered obsidian-violet celestial cuirass + dark-core sternum singularity
+    const vWaistGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.02, rx: 0.28, rz: 0.22, frontCrest: 0.05, backCrest: 0.04 },
+        { y: 0.14, rx: 0.25, rz: 0.20, frontCrest: 0.06, backCrest: 0.05 },
+        { y: 0.28, rx: 0.30, rz: 0.23, frontCrest: 0.08, backCrest: 0.06 },
+        { y: 0.42, rx: 0.36, rz: 0.26, frontCrest: 0.09, backCrest: 0.06 },
+      ],
+      8, vDark, vRim,
+    ));
+    this.voidSkel.spine.add(new THREE.Mesh(vWaistGeo, this.vArmorMat));
+
+    const vChestGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.04, rx: 0.34, rz: 0.25, frontCrest: 0.08, backCrest: 0.06 },
+        { y: 0.18, rx: 0.46, rz: 0.30, zOff: 0.02, frontCrest: 0.13, backCrest: 0.08, sideFlare: 0.14 },
+        { y: 0.44, rx: 0.61, rz: 0.34, zOff: 0.04, frontCrest: 0.16, backCrest: 0.10, sideFlare: 0.22 },
+        { y: 0.66, rx: 0.64, rz: 0.32, zOff: 0.02, frontCrest: 0.13, backCrest: 0.09, sideFlare: 0.24 },
+        { y: 0.82, rx: 0.36, rz: 0.24, zOff: 0.0 },
+      ],
+      8, vBase, vRim, { aoStrength: 0.24, metallicSpec: 0.36 },
+    ));
+    const vGorgetGeo = trackGeo(buildCurvedPlateGeo(0.60, 0.30, 0.20, 0.048, vTrim, vTrimRim, {
+      taperBot: 0.70, flareOut: 0.18, notchBot: 0.10,
+    }));
+    const vGorget = new THREE.Mesh(vGorgetGeo, this.vTrimMat);
+    vGorget.position.set(0, 0.84, 0.16);
+    vGorget.rotation.x = -0.24;
+    const vChestBlack = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.14, 12, 10)), this.vBlackCoreMat);
+    vChestBlack.position.set(0, 0.49, 0.43);
+    const vChestRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.22, 0.032, 6, 20)), this.vVisorMat);
+    vChestRing.position.set(0, 0.49, 0.44);
+    this.voidSkel.chest.add(new THREE.Mesh(vChestGeo, this.vArmorMat), vGorget, vChestBlack, vChestRing);
+
+    // Layered Crescent Pauldrons + Counter-Rotating Floating Shoulder Event-Horizon Rings
+    const vPaulGeo = trackGeo(buildCurvedPlateGeo(0.66, 0.54, 0.25, 0.054, vBase, vRim, {
+      taperBot: 0.60, flareOut: 0.34, notchBot: 0.14,
+    }));
+    const vPaulTrimGeo = trackGeo(buildCurvedPlateGeo(0.70, 0.25, 0.27, 0.050, vTrim, vTrimRim, {
+      taperBot: 0.82, flareOut: 0.24, notchBot: 0.08,
+    }));
+    const vPaulHornGeo = trackGeo(buildCurvedHornGeo(0.66, 0.078, 0.28, 0.15, -0.09, 7, 5, vTrim, vTrimRim));
+    const vShRingGeo = trackGeo(new THREE.TorusGeometry(0.38, 0.032, 6, 22));
+    for (const sign of [1, -1] as const) {
+      const pGrp = sign > 0 ? this.voidSkel.pauldronL : this.voidSkel.pauldronR;
+      const shRing = sign > 0 ? this.voidSovRingL : this.voidSovRingR;
+      const shell = new THREE.Group();
+      shell.rotation.y = sign * Math.PI * 0.5;
+      shell.add(new THREE.Mesh(vPaulGeo, this.vArmorMat));
+      const trim = new THREE.Mesh(vPaulTrimGeo, this.vTrimMat);
+      trim.position.set(0, 0.04, 0.02);
+      shell.add(trim);
+      pGrp.add(shell);
+      const horn = new THREE.Mesh(vPaulHornGeo, this.vTrimMat);
+      horn.position.set(sign * 0.22, 0.10, 0);
+      horn.scale.x = sign;
+      pGrp.add(horn);
+
+      shRing.position.set(sign * 0.34, 0.36, -0.02);
+      shRing.rotation.set(Math.PI * 0.38, sign * 0.40, 0);
+      shRing.add(new THREE.Mesh(vShRingGeo, this.vHaloMat));
+      pGrp.add(shRing);
+    }
+
+    // Deep Sculpted Gothic Cowl/Hood, Hollow Faceplate w/ Two Astral Eye-Slits & Crooked Shattered Crown
+    const vHelmGeo = trackGeo(buildLoftedArmorGeo(
+      [
+        { y: -0.06, rx: 0.25, rz: 0.26, zOff: -0.04, backCrest: 0.12 },
+        { y: 0.14, rx: 0.29, rz: 0.31, zOff: -0.02, frontCrest: 0.05, backCrest: 0.18, sideFlare: 0.10 },
+        { y: 0.34, rx: 0.31, rz: 0.34, zOff: -0.01, frontCrest: 0.10, backCrest: 0.22, sideFlare: 0.12 },
+        { y: 0.54, rx: 0.22, rz: 0.28, zOff: -0.06, frontCrest: 0.08, backCrest: 0.24 },
+        { y: 0.70, rx: 0.07, rz: 0.14, zOff: -0.14, backCrest: 0.18 },
+      ],
+      8, vDark, vRim, { aoStrength: 0.24, metallicSpec: 0.20 },
+    ));
+    const vHollowFace = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.18, 10, 8)), this.vBlackCoreMat);
+    vHollowFace.position.set(0, 0.24, 0.18);
+    const vEyeSlitGeo = trackGeo(new THREE.OctahedronGeometry(0.045, 0));
+    const vEyeL = new THREE.Mesh(vEyeSlitGeo, this.vVisorMat);
+    vEyeL.position.set(0.085, 0.26, 0.35);
+    vEyeL.scale.set(1.75, 0.42, 0.45);
+    const vEyeR = new THREE.Mesh(vEyeSlitGeo, this.vVisorMat);
+    vEyeR.position.set(-0.085, 0.26, 0.35);
+    vEyeR.scale.set(1.75, 0.42, 0.45);
+
+    const vCrownGrp = new THREE.Group();
+    vCrownGrp.position.set(0.01, 0.50, 0.04);
+    vCrownGrp.rotation.set(0.08, 0.04, -0.16); // crooked shattered silver-obsidian crown
+    const vCrownSpireGeo = trackGeo(buildCurvedHornGeo(0.92, 0.072, 0.0, 0.12, -0.10, 7, 5, vTrim, vTrimRim));
+    const vHornGeo = trackGeo(buildCurvedHornGeo(0.86, 0.068, 0.34, 0.18, -0.14, 8, 5, vTrim, vTrimRim));
+    const vCrownSpire = new THREE.Mesh(vCrownSpireGeo, this.vTrimMat);
+    vCrownSpire.position.set(0, 0.02, 0.14);
+    const vHornL = new THREE.Mesh(vHornGeo, this.vTrimMat);
+    vHornL.position.set(0.20, 0.0, 0.08);
+    const vHornR = new THREE.Mesh(vHornGeo, this.vTrimMat);
+    vHornR.position.set(-0.20, 0.0, 0.08);
+    vHornR.scale.x = -1;
+    vCrownGrp.add(vCrownSpire, vHornL, vHornR);
+    this.voidSkel.head.add(new THREE.Mesh(vHelmGeo, this.vArmorMat), vHollowFace, vEyeL, vEyeR, vCrownGrp);
+
+    // Articulated Third Gaunt Skeletal-Armored Arm emerging beneath the left mantle holding a Fractured Night-Tear Orb!
+    this.voidThirdArm.name = 'voidThirdArm';
+    this.voidThirdArm.position.set(0.48, 0.44, -0.04);
+    const v3rdLimbGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -1.06, rx: 0.056, rz: 0.062 },
+      { y: -0.54, rx: 0.078, rz: 0.084, frontCrest: 0.024 },
+      { y: 0.02, rx: 0.092, rz: 0.098 },
+    ], 7, vDark, vRim));
+    const v3rdOrbCore = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.20, 12, 10)), this.vBlackCoreMat);
+    v3rdOrbCore.position.set(0, -1.24, 0.14);
+    const v3rdOrbRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.32, 0.026, 6, 22)), this.vHaloMat);
+    v3rdOrbRing.position.set(0, -1.24, 0.14);
+    this.voidThirdArm.add(new THREE.Mesh(v3rdLimbGeo, this.vArmorMat), v3rdOrbCore, v3rdOrbRing);
+    this.voidSkel.chest.add(this.voidThirdArm);
+
+    // Nested Counter-Rotating Dorsal Event-Horizon Halo Rings mounted on voidSkel.backMount
+    const vSovDisc = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.62, 14, 12)), this.vBlackCoreMat);
+    vSovDisc.position.set(0, 0.22, -0.24);
+    vSovDisc.scale.set(1.0, 1.0, 0.30);
+    const vSovOuterSegGeo = trackGeo(new THREE.TorusGeometry(1.94, 0.072, 6, 12, (Math.PI * 2) / 8 - 0.18));
+    for (let i = 0; i < 8; i++) {
+      const seg = new THREE.Mesh(vSovOuterSegGeo, this.vHaloMat);
+      seg.rotation.z = (i / 8) * Math.PI * 2 + 0.09;
+      this.voidSovHaloOuter.add(seg);
+    }
+    this.voidSovHaloOuter.position.set(0, 0.22, -0.24);
+    const vSovInnerGeo = trackGeo(new THREE.TorusGeometry(1.34, 0.056, 6, 32));
+    this.voidSovHaloInner.add(new THREE.Mesh(vSovInnerGeo, this.vVisorMat));
+    this.voidSovHaloInner.position.set(0, 0.22, -0.20);
+    this.voidSovHaloInner.rotation.set(0.26, -0.22, 0);
+    this.voidSkel.backMount.add(vSovDisc, this.voidSovHaloOuter, this.voidSovHaloInner);
+
+    // 3-segment velocity-whipped tattered void-silk cape
+    const vCape1Geo = trackGeo(buildClothSegmentGeo(1.34, 1.76, VOID_SIL_PROPS.capeSegLen, vCloakBase, vCloakTrim, {
+      tattered: false, pleatDepth: 0.068, hemGlow: false,
+    }));
+    const vCape2Geo = trackGeo(buildClothSegmentGeo(1.74, 2.28, VOID_SIL_PROPS.capeSegLen, vCloakBase, vCloakTrim, {
+      tattered: true, pleatDepth: 0.084, hemGlow: false,
+    }));
+    const vCape3Geo = trackGeo(buildClothSegmentGeo(2.24, 2.94, VOID_SIL_PROPS.capeSegLen * 1.18, vCloakBase, vCloakTrim, {
+      tattered: true, pleatDepth: 0.098, hemGlow: true,
+    }));
+    this.voidSkel.cape1.add(new THREE.Mesh(vCape1Geo, this.vCloakMat));
+    this.voidSkel.cape2.add(new THREE.Mesh(vCape2Geo, this.vCloakMat));
+    this.voidSkel.cape3.add(new THREE.Mesh(vCape3Geo, this.vCloakMat));
+
+    populateCutsceneLimbs(
+      this.voidSkel, trackGeo, this.vArmorMat, this.vTrimMat,
+      vBase, vDark, vTrim, vRim, vTrimRim, 1.04,
+    );
+
+    this.voidSovereignGroup.add(voidRigMount);
+    this.voidSovereignGroup.position.set(0, -9.2, -7.6);
+
+    // Colossal 30-unit Chipped & Rune-Engraved Night-Greatsword (`voidWeaponGroup`)
+    const vShaftGeo = trackGeo(new THREE.CylinderGeometry(0.42, 0.50, 7.6, 6));
+    const vButtGeo = trackGeo(new THREE.ConeGeometry(0.88, 2.2, 6));
+    const vBandGeo = trackGeo(new THREE.TorusGeometry(0.60, 0.12, 6, 14));
+    const vCollarGeo = trackGeo(new THREE.OctahedronGeometry(1.70, 0));
+    const vWeaponRingGeo = trackGeo(new THREE.TorusGeometry(3.0, 0.26, 6, 28));
+    const vPrimaryOdachiGeo = trackGeo(buildVoidCutsceneOdachiGeo(21.5, 0, 3.6, 0.62));
+    const vPrimaryEdgeGeo = trackGeo(buildVoidCutsceneEdgeGeo(21.5, 0, 3.6));
+    const vQuillonGeo = trackGeo(buildCurvedHornGeo(5.8, 0.66, 2.8, 1.0, 0, 7, 5, vTrim, vTrimRim));
+
+    const vShaft = new THREE.Mesh(vShaftGeo, this.vWeaponShaftMat);
+    vShaft.position.set(0, -3.2, 0);
+    this.voidWeaponGroup.add(vShaft);
+    for (let i = 0; i < 4; i++) {
+      const band = new THREE.Mesh(vBandGeo, this.vWeaponTrimMat);
+      band.position.set(0, -6.4 + i * 2.1, 0);
+      band.rotation.x = Math.PI * 0.5;
+      this.voidWeaponGroup.add(band);
+    }
+    const vButt = new THREE.Mesh(vButtGeo, this.vWeaponTrimMat);
+    vButt.position.set(0, -8.1, 0);
+    vButt.rotation.x = Math.PI;
+    const vCollar = new THREE.Mesh(vCollarGeo, this.vWeaponTrimMat);
+    vCollar.position.set(0, 0.8, 0);
+    const vWeaponCore = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(1.05, 12, 10)), this.vBlackCoreMat);
+    vWeaponCore.position.set(0, 0.8, 0);
+    this.voidWeaponRing = new THREE.Mesh(vWeaponRingGeo, this.vHaloMat);
+    this.voidWeaponRing.position.set(0, 0.8, 0);
+
+    const vPrimaryOdachi = new THREE.Mesh(vPrimaryOdachiGeo, this.vWeaponBladeMat);
+    vPrimaryOdachi.position.set(0, 0.8, 0);
+    const vPrimaryEdge = new THREE.Mesh(vPrimaryEdgeGeo, this.vWeaponEdgeMat);
+    vPrimaryEdge.position.set(0, 0.8, 0);
+    for (const qSign of [1, -1] as const) {
+      const q = new THREE.Mesh(vQuillonGeo, this.vTrimMat);
+      q.position.set(qSign * 0.8, 0.8, 0);
+      q.scale.x = qSign;
+      q.rotation.z = -qSign * 1.15;
+      this.voidWeaponGroup.add(q);
+    }
+
+    const vGlintH = new THREE.Mesh(trackGeo(buildDiamondBeamGeo(30, 2.4)), this.vGlintMat);
+    const vGlintV = new THREE.Mesh(trackGeo(buildDiamondBeamGeo(26, 2.1)), this.vGlintMat);
+    vGlintV.rotation.z = Math.PI * 0.5;
+    const vGlintCore = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(1.85, 0)), this.vGlintMat);
+    this.voidGlintGroup.add(vGlintH, vGlintV, vGlintCore);
+    this.voidGlintGroup.position.set(0, 1.4, 1.8);
+    this.voidGlintGroup.visible = false;
+
+    this.voidWeaponGroup.add(
+      vButt, vCollar, vWeaponCore, this.voidWeaponRing,
+      vPrimaryOdachi, vPrimaryEdge, this.voidGlintGroup,
+    );
+    this.voidWeaponPivot.position.set(4.4, -5.2, 2.8);
+    this.voidWeaponPivot.add(this.voidWeaponGroup);
+
+    const vArcGeo = trackGeo(buildCleaveBladeGeo(20, 32, Math.PI * 0.92, 28));
+    this.voidCleaveArc = new THREE.Mesh(vArcGeo, this.vCleaveArcMat);
+    this.voidCleaveArc.position.set(0, 4.5, 1.6);
+    this.voidCleaveArc.rotation.z = -0.35;
+    this.voidCleaveArc.visible = false;
+
+    this.voidCutsceneRoot.add(this.voidSovereignGroup, this.voidWeaponPivot, this.voidCleaveArc);
+    this.voidCutsceneRoot.visible = false;
+
+    this.voidPivot.add(this.voidEclipseGroup, this.voidCutsceneRoot);
+    this.voidRoot.add(this.voidPivot);
+
+    // ---- 5C. 16 Rising Faceted Obsidian-Violet Singularity Monolith Pylons (ZERO BoxGeometry!) ----
+    const vMonoRingGeo = trackGeo(new THREE.TorusGeometry(4.6, 0.30, 6, 20));
+    const vMonoCapGeo = trackGeo(new THREE.OctahedronGeometry(2.8, 0));
+
+    for (let i = 0; i < VOID_MONOLITH_COUNT; i++) {
+      const g = new THREE.Group();
+      const angle = (i / VOID_MONOLITH_COUNT) * Math.PI * 2 + (hash01(i, 1, 1123, 5) - 0.5) * 0.15;
+      const radius = 92 + hash01(i, 2, 1129, 7) * 54;
+      const height = 25 + hash01(i, 3, 1151, 11) * 28;
+      const baseR = 3.1 + hash01(i, 4, 1153, 13) * 1.6;
+
+      const monoGeo = trackGeo(buildVoidMonolithGeo(height, baseR, 1163 + i * 19));
+      g.add(new THREE.Mesh(monoGeo, this.vMonolithMat));
+
+      const haloRing = new THREE.Mesh(vMonoRingGeo, this.vMonolithGlowMat);
+      haloRing.position.y = height * 0.16;
+      haloRing.rotation.set(Math.PI * 0.42, 0.25, 0);
+      haloRing.scale.setScalar(baseR / 3.5);
+      g.add(haloRing);
+
+      const cap = new THREE.Mesh(vMonoCapGeo, this.vMonolithGlowMat);
+      cap.position.y = height * 0.58 + 3.6;
+      cap.scale.set(0.76, 1.58, 0.76);
+      g.add(cap);
+
+      g.rotation.z = (hash01(i, 5, 1171, 17) - 0.5) * 0.16;
+      this.voidMonolithRoot.add(g);
+
+      this.voidMonoliths.push({
+        group: g,
+        cap,
+        ring: haloRing,
+        angle,
+        radius,
+        baseY: -10 + hash01(i, 6, 1181, 19) * 24,
+        bobAmp: 1.6 + hash01(i, 7, 1187, 23) * 2.5,
+        bobFreq: 0.44 + hash01(i, 8, 1193, 29) * 0.44,
+        orbitSpeed: (i % 2 === 0 ? 1 : -1) * (0.011 + hash01(i, 9, 1201, 31) * 0.014),
+        spinSpeed: (i % 2 === 0 ? 1 : -1) * (0.24 + hash01(i, 10, 1213, 37) * 0.34),
+        phase: hash01(i, 11, 1217, 41) * Math.PI * 2,
+        riseDelay: hash01(i, 12, 1223, 43) * 0.58,
+      });
+    }
+    this.voidRoot.add(this.voidMonolithRoot);
+
+    // ---- 5D. 68 Swirling Astral Void Shards (clamped <= 2.18) ----
+    const vShardGeo = trackGeo(new THREE.OctahedronGeometry(0.56, 0));
+    this.voidShardMesh = new THREE.InstancedMesh(vShardGeo, this.vShardMat, VOID_SHARD_COUNT);
+    this.voidShardMesh.frustumCulled = false;
+    const vc = new THREE.Color();
+    for (let i = 0; i < VOID_SHARD_COUNT; i++) {
+      const pick = hash01(i, 1, 1229, 7);
+      if (pick < 0.36) vc.setRGB(1.94, 0.30, 1.56); // crimson-violet fracture shard
+      else if (pick < 0.70) vc.setRGB(0.76, 1.66, 2.12); // pale moonlight-cyan sky shard
+      else vc.setRGB(1.24, 0.28, 2.08); // radiant astral-violet cosmos shard
+      this.voidShardMesh.setColorAt(i, vc);
+      this.voidShards.push({
+        angle: hash01(i, 2, 1231, 11) * Math.PI * 2,
+        radius: 18 + hash01(i, 3, 1237, 13) * 82,
+        yOff: hash01(i, 4, 1249, 17) * 96,
+        riseSpeed: 3.4 + hash01(i, 5, 1259, 19) * 6.6,
+        orbitSpeed: (hash01(i, 6, 1277, 23) - 0.5) * 0.36,
+        scale: 0.55 + hash01(i, 7, 1279, 29) * 1.08,
+        spinSpeed: 1.4 + hash01(i, 8, 1283, 31) * 2.6,
+        phase: hash01(i, 9, 1289, 37) * Math.PI * 2,
+      });
+    }
+    if (this.voidShardMesh.instanceColor) this.voidShardMesh.instanceColor.needsUpdate = true;
+    this.voidRoot.add(this.voidShardMesh);
+
+    this.voidRoot.visible = false;
+    this.root.add(this.voidRoot);
+
     this.root.traverse((obj) => { obj.frustumCulled = false; });
     this.scene.add(this.root);
   }
 
-  /** Active bespoke domain ID: 1 = Sundered Moon, 2 = Tempest Eye, 3 = Solar Crucible, 4 = Glacial Abyssal Spire. */
+  /** Active bespoke domain ID: 1 = Sundered Moon, 2 = Tempest Eye, 3 = Solar Crucible, 4 = Glacial Abyssal Spire, 5 = The Astral Singularity. */
   get domainId(): DomainId {
     return this._domainId;
   }
@@ -3527,15 +4588,17 @@ export class DomainShift {
     const isTempest = domainId === 2;
     const isSolar = domainId === 3;
     const isGlacial = domainId === 4;
+    const isVoid = domainId === 5;
     this.moonPivot.visible = domainId === 1;
     this.monolithRoot.visible = domainId === 1;
     this.emberMesh.visible = domainId === 1;
     this.tempestRoot.visible = isTempest;
     this.solarRoot.visible = isSolar;
     this.glacialRoot.visible = isGlacial;
+    this.voidRoot.visible = isVoid;
 
     this.root.visible = true;
-    audio?.play('moon_charge', 0.95, isGlacial ? 1.25 : isTempest ? 1.15 : isSolar ? 0.85 : 1);
+    audio?.play('moon_charge', 0.95, isVoid ? 0.78 : isGlacial ? 1.25 : isTempest ? 1.15 : isSolar ? 0.85 : 1);
     return true;
   }
 
@@ -3590,13 +4653,16 @@ export class DomainShift {
       const isTempest = this._domainId === 2;
       const isSolar = this._domainId === 3;
       const isGlacial = this._domainId === 4;
+      const isVoid = this._domainId === 5;
       const cutsceneDur = isTempest
         ? TEMPEST_CUTSCENE_DUR
         : isSolar
           ? SOLAR_CUTSCENE_DUR
           : isGlacial
             ? GLACIAL_CUTSCENE_DUR
-            : CUTSCENE_DUR;
+            : isVoid
+              ? VOID_CUTSCENE_DUR
+              : CUTSCENE_DUR;
 
       if (isTempest) {
         if (!this.cleavePlayed && t >= TEMPEST_IMPACT) {
@@ -3721,6 +4787,47 @@ export class DomainShift {
         if (t < 0.55) this.letterbox = 0.115 * smoothstep(0, 0.55, t);
         else if (t <= 4.55) this.letterbox = 0.115;
         else this.letterbox = 0.115 * (1 - smoothstep(4.55, GLACIAL_CUTSCENE_DUR, t));
+      } else if (isVoid) {
+        if (!this.cleavePlayed && t >= VOID_IMPACT) {
+          this.cleavePlayed = true;
+          audio?.play('moon_cleave', 1.0, 0.86);
+        }
+
+        // Colossal 30-unit Twin-Crescent Void-Rift Halberd/Odachi cleave (0..1 across 1.98s -> 2.52s)
+        if (t < VOID_CLEAVE_START) {
+          this._swordProgress = 0;
+        } else if (t < VOID_CLEAVE_END) {
+          const vu = clamp((t - VOID_CLEAVE_START) / (VOID_CLEAVE_END - VOID_CLEAVE_START), 0, 1);
+          this._swordProgress = 1 - Math.pow(1 - vu, 3.4);
+        } else {
+          this._swordProgress = 1;
+        }
+
+        const preVoid = smoothstep(0, 1.55, t) * 0.55 + smoothstep(1.55, VOID_IMPACT, t) * 0.17;
+        const postVoid = smoothstep(VOID_IMPACT, 3.35, t) * 0.28;
+        this.intensity = clamp(preVoid + postVoid, 0, 1);
+
+        // Giant dark-core Event-Horizon Eclipse Ring splits apart after cleave impact (2.25s -> 4.45s)
+        if (t >= VOID_IMPACT) {
+          const u = clamp((t - VOID_IMPACT) / 2.20, 0, 1);
+          this.splitAmt = 1 - Math.pow(1 - u, 3);
+        } else {
+          this.splitAmt = 0;
+        }
+
+        // Crimson-violet singularity flash spike on impact (t = 2.25s)
+        if (t >= VOID_CLEAVE_START && t < VOID_IMPACT) {
+          this.flash = smoothstep(VOID_CLEAVE_START, VOID_IMPACT, t) * 0.34;
+        } else if (t >= VOID_IMPACT && t < 3.05) {
+          this.flash = Math.exp(-(t - VOID_IMPACT) * 5.8);
+        } else {
+          this.flash = 0;
+        }
+
+        // Smooth cinema letterbox bars (0..0.115 across 5.4s)
+        if (t < 0.55) this.letterbox = 0.115 * smoothstep(0, 0.55, t);
+        else if (t <= 4.55) this.letterbox = 0.115;
+        else this.letterbox = 0.115 * (1 - smoothstep(4.55, VOID_CUTSCENE_DUR, t));
       } else {
         if (!this.cleavePlayed && t >= CLEAVE_IMPACT) {
           this.cleavePlayed = true;
@@ -3815,8 +4922,335 @@ export class DomainShift {
       this.updateSolarVisuals(time, camPos);
     } else if (this._domainId === 4) {
       this.updateGlacialVisuals(time, camPos);
+    } else if (this._domainId === 5) {
+      this.updateVoidVisuals(time, camPos);
     } else {
       this.updateVisuals(time, camPos);
+    }
+  }
+
+  private updateVoidVisuals(time: number, camPos: { x: number; y: number; z: number }): void {
+    this.root.visible = true;
+    this.root.position.set(camPos.x, camPos.y, camPos.z);
+    this.moonPivot.visible = false;
+    this.monolithRoot.visible = false;
+    this.emberMesh.visible = false;
+    this.tempestRoot.visible = false;
+    this.solarRoot.visible = false;
+    this.glacialRoot.visible = false;
+    this.voidRoot.visible = true;
+    this.voidPivot.rotation.y = this.facingYaw;
+
+    const visAlpha = this.phase === 'cutscene'
+      ? smoothstep(0, 0.85, this.cutsceneT)
+      : this.phase === 'dissolving'
+        ? this.intensity
+        : 1;
+    const dissolveP = this.phase === 'dissolving' ? clamp(this.dissolveT / DISSOLVE_DUR, 0, 1) : 0;
+
+    // 1. Giant Floating Dark-Core Event-Horizon Eclipse Ring overhead (splits in two at t = 2.25s!)
+    const split = this.splitAmt;
+    const eclipseScale = this.phase === 'cutscene'
+      ? lerp(0.58, 1.0, smoothstep(0, 1.45, this.cutsceneT)) + this.flash * 0.06
+      : lerp(1.0, 0.72, dissolveP);
+    this.voidEclipseGroup.scale.setScalar(eclipseScale);
+
+    this.voidBlackCore.visible = visAlpha > 0.01;
+    this.vBlackCoreMat.opacity = visAlpha * 0.99;
+
+    const chargeSpin = this.phase === 'cutscene' && this.cutsceneT < VOID_IMPACT
+      ? 1 + smoothstep(0.4, VOID_IMPACT, this.cutsceneT) * 3.8
+      : 1;
+
+    // Split event-horizon semi-ring halves drift apart cleanly along cleave axis + gentle cosmic drift
+    const sep = split * 16.5 + dissolveP * 20;
+    const bobL = Math.sin(time * 0.72) * 1.35 * split;
+    const bobR = Math.sin(time * 0.72 + Math.PI) * 1.35 * split;
+    this.voidEclipseHalfL.position.set(sep === 0 ? 0 : -sep, bobL + sep * 0.22, Math.sin(time * 0.45) * 1.2 * split);
+    this.voidEclipseHalfR.position.set(sep, bobR - sep * 0.22, -Math.sin(time * 0.45) * 1.2 * split);
+    this.voidEclipseHalfL.rotation.set(0, -split * 0.14, split * 0.12);
+    this.voidEclipseHalfR.rotation.set(0, split * 0.14, -split * 0.12);
+    this.vEclipseRingMat.opacity = visAlpha * (0.76 + 0.22 * Math.min(1, split + this.flash));
+    this.vEclipseInnerMat.opacity = visAlpha * (0.72 + 0.24 * Math.min(1, split + this.flash));
+
+    // Exposed Towering Jagged Dark-Core Starry Cosmos Sky-Rift Gash torn open at t = 2.25s!
+    const riftVis = split > 0.01 && visAlpha > 0.01;
+    this.voidCosmosGash.visible = riftVis;
+    this.voidRiftBeam.visible = riftVis;
+    this.voidRiftCore.visible = riftVis;
+    if (riftVis) {
+      const shimmer = 0.88 + Math.sin(time * 5.4) * 0.12;
+      this.voidCosmosGash.scale.set(0.18 + 0.94 * split, 0.42 + 0.62 * split, 1);
+      this.vCosmosGashMat.uniforms.uTime.value = time;
+      this.vCosmosGashMat.uniforms.uOpacity.value = visAlpha * smoothstep(0, 0.18, split) * 0.98;
+      this.voidRiftBeam.scale.set((0.36 + 0.84 * split) * shimmer, 0.56 + 0.44 * split, 1);
+      this.voidRiftCore.scale.set((0.40 + 0.68 * split) * (0.90 + Math.cos(time * 7.2) * 0.10), 0.50 + 0.50 * split, 1);
+      this.vRiftBeamMat.opacity = visAlpha * smoothstep(0, 0.24, split) * 0.72;
+      this.vRiftCoreMat.opacity = visAlpha * smoothstep(0, 0.20, split) * 0.92;
+      this.vCyanFractureMat.opacity = visAlpha * smoothstep(0, 0.20, split) * 0.90;
+    }
+
+    // Counter-rotating Astral Astrolabe Orbit Rings
+    this.voidOrbitRingOuter.rotation.set(0.28 + split * 0.24, -0.20 + split * 0.18, time * 0.24 * chargeSpin);
+    this.voidOrbitRingOuter.scale.setScalar(0.94 + split * 0.16 + dissolveP * 0.26);
+    this.vOrbitOuterMat.opacity = visAlpha * (0.50 + 0.42 * this.intensity);
+
+    this.voidOrbitRingInner.rotation.set(-0.34 - split * 0.20, 0.26 - split * 0.22, -time * 0.34 * chargeSpin);
+    this.voidOrbitRingInner.scale.setScalar(0.92 + split * 0.12 + this.flash * 0.12);
+    this.vOrbitInnerMat.opacity = visAlpha * (0.54 + 0.38 * this.intensity);
+
+    // Undulating Dual-Layer Crimson-Violet Gravitational Lensing Accretion Halo
+    const accExp = 0.68 + 0.44 * split + this.flash * 0.20;
+    this.voidAccretionOuter.rotation.z = time * 0.16;
+    this.voidAccretionOuter.rotation.x = Math.sin(time * 0.68) * 0.12;
+    this.voidAccretionOuter.scale.setScalar(accExp);
+    this.voidAccretionInner.rotation.z = -time * 0.26;
+    this.voidAccretionInner.rotation.y = Math.cos(time * 0.82) * 0.14;
+    this.voidAccretionInner.scale.setScalar(0.74 + 0.34 * split + Math.sin(time * 2.5) * 0.04);
+    this.vAccretionMat.opacity = visAlpha * (0.30 + 0.52 * Math.min(1, split + this.intensity * 0.5) + this.flash * 0.22);
+
+    // Sky-splitting Singularity Shockwave Rings & 6 Dimensional Void-Rift Fracture Rays (2.25s -> 3.95s)
+    const showImpact = this.phase === 'cutscene' && this.cutsceneT >= VOID_IMPACT && this.cutsceneT <= 3.95;
+    if (showImpact) {
+      const dtImp = this.cutsceneT - VOID_IMPACT;
+      const uA = clamp(dtImp / 1.25, 0, 1);
+      const eA = 1 - Math.pow(1 - uA, 3);
+      this.voidShockA.visible = uA < 1;
+      this.voidShockA.scale.setScalar(lerp(16, 268, eA));
+      this.vShockAMat.opacity = Math.pow(1 - uA, 1.65) * 0.94;
+
+      const uB = clamp(dtImp / 1.65, 0, 1);
+      const eB = 1 - Math.pow(1 - uB, 2.5);
+      this.voidShockB.visible = uB < 1;
+      this.voidShockB.scale.setScalar(lerp(10, 312, eB));
+      this.voidShockB.rotation.z = -time * 0.78;
+      this.vShockBMat.opacity = Math.pow(1 - uB, 1.55) * 0.78;
+
+      const uF = clamp(dtImp / 0.92, 0, 1);
+      this.voidFractureGroup.visible = uF < 1;
+      this.voidFractureGroup.scale.setScalar(lerp(0.42, 1.44, 1 - Math.pow(1 - uF, 2.4)));
+      this.vFractureMat.opacity = Math.pow(1 - uF, 1.45) * 0.94;
+    } else {
+      this.voidShockA.visible = false;
+      this.voidShockB.visible = false;
+      this.voidFractureGroup.visible = false;
+    }
+
+    // 2. Colossal Sculpted Void-Rift Sovereign (Kāla-Nāśa) + 30-unit Twin-Crescent Void-Rift Halberd/Odachi (0.0s -> 3.76s)
+    const showCutscene = this.phase === 'cutscene' && this.cutsceneT < VOID_SIL_FADE_END;
+    this.voidCutsceneRoot.visible = showCutscene;
+    if (showCutscene) {
+      const t = this.cutsceneT;
+      let silAlpha = 1;
+      let silRise = 0;
+      let weaponAlpha = 1;
+      let weaponX = 4.4;
+      let weaponY = -5.2;
+      let weaponZ = 2.8;
+      let weaponXRot = 0;
+      let weaponZRot = -0.22;
+      let energyBoost = 1;
+
+      if (t < VOID_RISE_END) {
+        const rise = smoothstep(0, VOID_RISE_END, t);
+        const eased = 1 - Math.pow(1 - rise, 2.3);
+        silAlpha = smoothstep(0, 0.72, t);
+        silRise = lerp(-26, 0, eased);
+        weaponAlpha = silAlpha;
+        weaponY = lerp(-29, -5.0, eased);
+        weaponZRot = lerp(-0.38, -0.14, eased);
+        energyBoost = lerp(0.74, 1.30, rise);
+      } else if (t < VOID_CLEAVE_START) {
+        const raise = smoothstep(VOID_RISE_END, VOID_CLEAVE_START, t);
+        weaponX = lerp(4.4, 2.8, raise);
+        weaponY = lerp(-5.0, 10.2, raise);
+        weaponZ = lerp(2.8, 1.4, raise);
+        weaponXRot = lerp(0, -0.46, raise);
+        weaponZRot = lerp(-0.14, -0.92, raise);
+        energyBoost = lerp(1.30, 2.12, raise);
+      } else if (t < VOID_CLEAVE_END) {
+        const sw = this._swordProgress;
+        weaponX = lerp(2.8, -7.4, sw);
+        weaponY = lerp(10.2, -4.8, sw);
+        weaponZ = lerp(1.4, -12.2, Math.sin(sw * Math.PI * 0.7));
+        weaponXRot = lerp(-0.46, 0.60, sw);
+        weaponZRot = lerp(-0.92, 1.82, sw);
+        energyBoost = 1.92 + Math.sin(sw * Math.PI) * 0.82;
+        weaponAlpha = 1 - smoothstep(0.84, 1.0, sw);
+      } else {
+        weaponAlpha = 0;
+        const fadeP = smoothstep(2.58, VOID_SIL_FADE_END, t);
+        silAlpha = 1 - fadeP;
+        silRise = fadeP * 9.4;
+        energyBoost = lerp(1.65, 0.45, fadeP);
+      }
+
+      this.voidSovereignGroup.visible = silAlpha > 0.01;
+      if (this.voidSovereignGroup.visible) {
+        this.voidSovereignGroup.position.set(0, -9.2 + silRise, -7.6);
+        this.vArmorMat.opacity = silAlpha * 0.98;
+        this.vTrimMat.opacity = silAlpha * 0.98;
+        this.vCloakMat.opacity = silAlpha * 0.94;
+        this.vHaloMat.opacity = silAlpha * 0.92;
+        this.vVisorMat.opacity = silAlpha;
+        const visorK = 0.86 + clamp(energyBoost - 1.0, 0, 1.6) * 0.14;
+        this.vVisorMat.color.setRGB(
+          clamp(1.94 * visorK, 0, 2.18),
+          clamp(0.30 * visorK, 0, 0.44),
+          clamp(1.60 * visorK, 0, 1.96),
+        );
+
+        // Counter-rotating dorsal & shoulder rings + gestural 3rd skeletal-armored arm holding Fractured Night-Tear Orb
+        this.voidSovHaloOuter.rotation.z = time * (2.2 + energyBoost * 1.4);
+        this.voidSovHaloInner.rotation.z = -time * (3.2 + energyBoost * 1.8);
+        this.voidSovRingL.rotation.z = time * (2.8 + energyBoost * 1.5);
+        this.voidSovRingR.rotation.z = -time * (2.8 + energyBoost * 1.5);
+        this.voidThirdArm.rotation.x = t < VOID_CLEAVE_START
+          ? lerp(-0.62, -1.78, smoothstep(0, VOID_CLEAVE_START, t))
+          : lerp(-1.78, -0.96, this._swordProgress);
+        this.voidThirdArm.rotation.z = 0.66 + Math.sin(time * 4.2) * 0.12;
+
+        const p = this.voidPose;
+        const hover = Math.sin(time * 3.2) * 0.05;
+        p.rigY = hover; p.rigRx = 0; p.rigRy = 0; p.rigRz = 0;
+        p.pelvisDrop = 0; p.elLRz = 0; p.elRRz = 0;
+        p.wrLRx = 0; p.wrLRy = 0; p.wrLRz = 0; p.wrRRx = 0; p.wrRRy = 0; p.wrRRz = 0;
+        p.weaponRx = 0; p.weaponRy = 0; p.weaponRz = 0;
+        p.hipLRy = 0.15; p.hipRRy = -0.15; p.headRz = 0;
+
+        if (t < VOID_RISE_END) {
+          const r = smoothstep(0, VOID_RISE_END, t);
+          p.pelvisRx = -0.05; p.pelvisRy = lerp(0.10, 0.18, r); p.pelvisRz = 0;
+          p.spineRx = -0.06; p.spineRy = 0.12; p.spineRz = 0;
+          p.chestRx = -0.04; p.chestRy = lerp(0.12, 0.20, r); p.chestRz = 0;
+          p.headRx = -0.14; p.headRy = -0.26;
+          p.shLRx = -0.78; p.shLRy = 0.10; p.shLRz = 0.36; p.elLRx = -1.04;
+          p.shRRx = -0.72; p.shRRy = -0.12; p.shRRz = -0.28; p.elRRx = -0.98;
+          p.hipLRx = -0.14; p.hipLRz = 0.16; p.kneeLRx = 0.50; p.ankleLRx = 0.34;
+          p.hipRRx = -0.80; p.hipRRz = -0.18; p.kneeRRx = 1.26; p.ankleRRx = 0.44;
+          p.capeLift = 0.64; p.capeWaveAmp = 0.18;
+        } else if (t < VOID_CLEAVE_START) {
+          const h = smoothstep(VOID_RISE_END, VOID_CLEAVE_START, t);
+          p.pelvisRx = lerp(-0.05, -0.16, h); p.pelvisRy = lerp(0.18, 0.36, h); p.pelvisRz = lerp(0, -0.10, h);
+          p.spineRx = lerp(-0.06, -0.26, h); p.spineRy = lerp(0.12, 0.24, h); p.spineRz = lerp(0, -0.10, h);
+          p.chestRx = lerp(-0.04, -0.24, h); p.chestRy = lerp(0.20, 0.42, h); p.chestRz = lerp(0, -0.12, h);
+          p.headRx = lerp(-0.14, -0.44, h); p.headRy = lerp(-0.26, -0.58, h);
+          p.shLRx = lerp(-0.78, -2.70, h); p.shLRy = lerp(0.10, 0.22, h); p.shLRz = lerp(0.36, -0.14, h); p.elLRx = lerp(-1.04, -0.74, h);
+          p.shRRx = lerp(-0.72, -2.76, h); p.shRRy = lerp(-0.12, -0.20, h); p.shRRz = lerp(-0.28, 0.18, h); p.elRRx = lerp(-0.98, -0.74, h);
+          p.hipLRx = lerp(-0.14, 0.22, h); p.hipLRz = 0.20; p.kneeLRx = lerp(0.50, 0.70, h); p.ankleLRx = 0.40;
+          p.hipRRx = lerp(-0.80, -0.96, h); p.hipRRz = -0.20; p.kneeRRx = lerp(1.26, 1.42, h); p.ankleRRx = 0.46;
+          p.capeLift = lerp(0.64, 1.08, h); p.capeWaveAmp = 0.24;
+        } else if (t < VOID_CLEAVE_END) {
+          const sw = this._swordProgress;
+          const ov = sw + Math.sin(sw * Math.PI) * 0.13;
+          p.pelvisDrop = lerp(0, -0.44, sw);
+          p.pelvisRx = lerp(-0.16, 0.28, ov); p.pelvisRy = lerp(0.36, -0.60, ov); p.pelvisRz = lerp(-0.10, 0.16, sw);
+          p.spineRx = lerp(-0.26, 0.46, ov); p.spineRy = lerp(0.24, -0.38, ov); p.spineRz = lerp(-0.10, 0.16, sw);
+          p.chestRx = lerp(-0.24, 0.36, ov); p.chestRy = lerp(0.42, -0.68, ov); p.chestRz = lerp(-0.12, 0.20, sw);
+          p.headRx = lerp(-0.44, -0.10, sw); p.headRy = lerp(-0.58, 0.70, sw);
+          p.shLRx = lerp(-2.70, -0.68, ov); p.shLRy = lerp(0.22, -0.74, ov); p.shLRz = lerp(-0.14, -0.38, ov); p.elLRx = lerp(-0.74, -0.52, sw);
+          p.shRRx = lerp(-2.76, -0.44, ov); p.shRRy = lerp(-0.20, -0.60, ov); p.shRRz = lerp(0.18, -0.86, ov); p.elRRx = lerp(-0.74, -0.64, sw);
+          p.hipLRx = lerp(0.22, -0.78, sw); p.hipLRz = 0.24; p.kneeLRx = lerp(0.70, 1.20, sw); p.ankleLRx = 0.32;
+          p.hipRRx = lerp(-0.96, 0.24, sw); p.hipRRz = -0.22; p.kneeRRx = lerp(1.42, 0.62, sw); p.ankleRRx = 0.34;
+          p.capeLift = 1.34; p.capeWaveAmp = 0.30;
+        } else {
+          const f = smoothstep(VOID_CLEAVE_END, VOID_SIL_FADE_END, t);
+          p.pelvisDrop = lerp(-0.44, -0.24, f);
+          p.pelvisRx = lerp(0.28, 0.14, f); p.pelvisRy = lerp(-0.60, -0.42, f); p.pelvisRz = 0.12;
+          p.spineRx = lerp(0.46, 0.24, f); p.spineRy = lerp(-0.38, -0.24, f); p.spineRz = 0.10;
+          p.chestRx = lerp(0.36, 0.18, f); p.chestRy = lerp(-0.68, -0.48, f); p.chestRz = 0.14;
+          p.headRx = -0.14; p.headRy = lerp(0.70, 0.48, f);
+          p.shLRx = -0.64; p.shLRy = -0.64; p.shLRz = -0.30; p.elLRx = -0.62;
+          p.shRRx = -0.42; p.shRRy = -0.50; p.shRRz = -0.74; p.elRRx = -0.72;
+          p.hipLRx = -0.66; p.hipLRz = 0.22; p.kneeLRx = 1.06; p.ankleLRx = 0.30;
+          p.hipRRx = 0.18; p.hipRRz = -0.20; p.kneeRRx = 0.56; p.ankleRRx = 0.30;
+          p.capeLift = lerp(1.34, 0.94, f); p.capeWaveAmp = 0.22;
+        }
+        applyBossPose(this.voidSkel, p, 0, time, 0, 3.6);
+      }
+
+      this.voidWeaponPivot.visible = weaponAlpha > 0.01;
+      if (this.voidWeaponPivot.visible) {
+        this.voidWeaponPivot.position.set(weaponX, weaponY, weaponZ);
+        this.voidWeaponGroup.rotation.set(weaponXRot, 0, weaponZRot);
+        this.voidWeaponRing.rotation.z = time * (3.2 + energyBoost * 2.4);
+        this.vWeaponShaftMat.opacity = weaponAlpha;
+        this.vWeaponBladeMat.opacity = weaponAlpha;
+        this.vWeaponTrimMat.opacity = weaponAlpha;
+        this.vWeaponEdgeMat.opacity = weaponAlpha;
+        const edgeK = 0.88 + clamp(energyBoost - 1.0, 0, 1.5) * 0.14;
+        this.vWeaponEdgeMat.color.setRGB(
+          clamp(1.94 * edgeK, 0, 2.18),
+          clamp(0.32 * edgeK, 0, 0.48),
+          clamp(1.74 * edgeK, 0, 2.10),
+        );
+
+        const showGlint = t >= VOID_GLINT_START && t <= VOID_GLINT_END;
+        this.voidGlintGroup.visible = showGlint;
+        if (showGlint) {
+          const gu = clamp((t - VOID_GLINT_START) / (VOID_GLINT_END - VOID_GLINT_START), 0, 1);
+          const peak = 0.66;
+          const env = gu < peak ? Math.pow(smoothstep(0, peak, gu), 0.7) : Math.pow(1 - (gu - peak) / (1 - peak), 1.45);
+          this.voidGlintGroup.scale.setScalar(0.36 + env * 1.52);
+          this.voidGlintGroup.rotation.z = -weaponZRot + gu * 0.58;
+          this.vGlintMat.opacity = clamp(env * 1.05, 0, 0.96);
+        }
+      }
+
+      const showArc = t >= VOID_CLEAVE_START && t <= 2.75;
+      this.voidCleaveArc.visible = showArc;
+      if (showArc) {
+        const au = clamp((t - VOID_CLEAVE_START) / (2.75 - VOID_CLEAVE_START), 0, 1);
+        const afade = au < 0.18 ? smoothstep(0, 0.18, au) : Math.pow(1 - (au - 0.18) / 0.82, 1.65);
+        this.voidCleaveArc.rotation.z = lerp(-0.84, 0.70, this._swordProgress);
+        this.voidCleaveArc.scale.setScalar(lerp(0.86, 1.30, au));
+        this.vCleaveArcMat.opacity = afade * 0.92;
+      }
+    }
+
+    // 3. 16 Rising Faceted Obsidian-Violet Singularity Monolith Pylons orbiting the Arena Perimeter
+    const monoMaster = visAlpha * smoothstep(0.06, 0.58, this.intensity);
+    this.voidMonolithRoot.visible = monoMaster > 0.01;
+    this.vMonolithMat.opacity = monoMaster * 0.95;
+    this.vMonolithGlowMat.opacity = monoMaster * (0.74 + 0.22 * Math.sin(time * 2.9));
+    if (this.voidMonolithRoot.visible) {
+      for (let i = 0; i < this.voidMonoliths.length; i++) {
+        const m = this.voidMonoliths[i];
+        let rise = 1;
+        if (this.phase === 'cutscene') {
+          rise = smoothstep(1.30 + m.riseDelay, 3.85 + m.riseDelay, this.cutsceneT);
+        } else if (this.phase === 'dissolving') {
+          rise = 1 - smoothstep(0, 1, dissolveP);
+        }
+        const a = m.angle + time * m.orbitSpeed;
+        const bob = Math.sin(time * m.bobFreq + m.phase) * m.bobAmp * rise;
+        const y = lerp(-84, m.baseY, rise) + bob;
+        m.group.position.set(Math.cos(a) * m.radius, y, Math.sin(a) * m.radius);
+        m.group.rotation.y = time * m.spinSpeed + m.phase;
+        m.cap.rotation.y = -time * 1.6 + m.phase;
+        m.ring.rotation.z = time * 1.4 + m.phase;
+      }
+    }
+
+    // 4. 68 Swirling Astral Void Shards
+    const shardAlpha = visAlpha * smoothstep(0.12, 0.78, this.intensity);
+    this.voidShardMesh.visible = shardAlpha > 0.01;
+    this.vShardMat.opacity = shardAlpha * 0.92;
+    if (this.voidShardMesh.visible) {
+      for (let i = 0; i < VOID_SHARD_COUNT; i++) {
+        const sh = this.voidShards[i];
+        const a = sh.angle + time * sh.orbitSpeed;
+        const y = ((sh.yOff + time * sh.riseSpeed) % 96) - 24;
+        const glint = 0.72 + 0.28 * Math.sin(time * 4.8 + sh.phase);
+        const sc = sh.scale * glint * (0.5 + 0.5 * shardAlpha);
+        this.tmpPos.set(Math.cos(a) * sh.radius, y, Math.sin(a) * sh.radius);
+        this.tmpEuler.set(time * sh.spinSpeed + sh.phase, time * sh.spinSpeed * 0.8, sh.phase);
+        this.tmpQuat.setFromEuler(this.tmpEuler);
+        this.tmpScale.set(sc * 0.70, sc * 1.68, sc * 0.70);
+        this.tmpM.compose(this.tmpPos, this.tmpQuat, this.tmpScale);
+        this.voidShardMesh.setMatrixAt(i, this.tmpM);
+      }
+      this.voidShardMesh.instanceMatrix.needsUpdate = true;
     }
   }
 
@@ -3829,6 +5263,7 @@ export class DomainShift {
     this.tempestRoot.visible = false;
     this.solarRoot.visible = false;
     this.glacialRoot.visible = true;
+    this.voidRoot.visible = false;
     this.glacialPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -4145,6 +5580,7 @@ export class DomainShift {
     this.tempestRoot.visible = false;
     this.solarRoot.visible = true;
     this.glacialRoot.visible = false;
+    this.voidRoot.visible = false;
     this.solarPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -4462,6 +5898,7 @@ export class DomainShift {
     this.tempestRoot.visible = true;
     this.solarRoot.visible = false;
     this.glacialRoot.visible = false;
+    this.voidRoot.visible = false;
     this.tempestPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -4749,6 +6186,7 @@ export class DomainShift {
     this.tempestRoot.visible = false;
     this.solarRoot.visible = false;
     this.glacialRoot.visible = false;
+    this.voidRoot.visible = false;
     this.moonPivot.rotation.y = this.facingYaw;
 
     const visAlpha = this.phase === 'cutscene'
@@ -5077,7 +6515,7 @@ export class DomainShift {
     }
   }
 
-  /** Overrides the camera during the cutscene (5.4s Sundered Moon, 5.2s Tempest Eye, 5.4s Solar Crucible, or 5.4s Glacial Abyssal Spire). Returns true while overriding. */
+  /** Overrides the camera during the cutscene (5.4s Sundered Moon, 5.2s Tempest Eye, 5.4s Solar Crucible, 5.4s Glacial Abyssal Spire, or 5.4s The Astral Singularity). Returns true while overriding. */
   applyCamera(
     cam: THREE.PerspectiveCamera,
     basePos: { x: number; y: number; z: number },
@@ -5091,9 +6529,72 @@ export class DomainShift {
         ? SOLAR_CUTSCENE_DUR
         : this._domainId === 4
           ? GLACIAL_CUTSCENE_DUR
-          : CUTSCENE_DUR;
+          : this._domainId === 5
+            ? VOID_CUTSCENE_DUR
+            : CUTSCENE_DUR;
     if (this.phase !== 'cutscene' || this.cutsceneT >= cutsceneDur) return false;
     const t = this.cutsceneT;
+
+    if (this._domainId === 5) {
+      // The Astral Singularity 5.4s choreography: sweeps low & gazes skyward as Kāla-Nāśa splits the Event-Horizon Eclipse Ring
+      const inBlend = smoothstep(0, 1.30, t);
+      const outBlend = smoothstep(3.45, 5.35, t);
+      const weight = inBlend * (1 - outBlend);
+
+      const fx = -Math.sin(this.facingYaw);
+      const fz = -Math.cos(this.facingYaw);
+      const rx = Math.cos(this.facingYaw);
+      const rz = -Math.sin(this.facingYaw);
+
+      const pullback = 4.9 + smoothstep(VOID_IMPACT, 2.95, t) * 3.9;
+      const sweepSide = Math.sin(t * 0.88) * 2.3;
+      const lowDip = -0.40 + smoothstep(VOID_IMPACT, 3.3, t) * 0.58;
+
+      const cineX = basePos.x - fx * pullback + rx * sweepSide;
+      const cineY = basePos.y + lowDip;
+      const cineZ = basePos.z - fz * pullback + rz * sweepSide;
+
+      const orbitYaw = this.facingYaw + Math.sin(t * 0.88) * 0.09;
+      const targetPitch = lerp(0.46, 0.58, smoothstep(1.0, VOID_IMPACT, t));
+
+      let cineFov = baseFov;
+      if (t < VOID_IMPACT) {
+        cineFov = baseFov - 11.5 * smoothstep(1.45, 2.20, t);
+      } else if (t < 2.90) {
+        const punch = smoothstep(VOID_IMPACT, 2.34, t);
+        const settle = smoothstep(2.40, 2.90, t);
+        cineFov = lerp(baseFov - 11.5, baseFov + 15.5, punch) - settle * 6;
+      } else {
+        cineFov = lerp(baseFov + 9.5, baseFov, smoothstep(2.90, 5.15, t));
+      }
+
+      let shakePitch = 0;
+      let shakeYaw = 0;
+      let shakeRoll = 0;
+      if (t >= VOID_IMPACT && t < 3.15) {
+        const dtImpact = t - VOID_IMPACT;
+        const env = Math.exp(-dtImpact * 5.9);
+        shakePitch = env * 0.060 * Math.sin(dtImpact * 58);
+        shakeYaw = env * 0.050 * Math.cos(dtImpact * 49);
+        shakeRoll = env * 0.074 * Math.sin(dtImpact * 44 + 0.5);
+      }
+
+      const px = lerp(basePos.x, cineX, weight);
+      const py = lerp(basePos.y, cineY, weight);
+      const pz = lerp(basePos.z, cineZ, weight);
+      const yaw = lerpAngle(baseYaw, orbitYaw, weight) + shakeYaw;
+      const pitch = lerp(basePitch, targetPitch, weight) + shakePitch;
+      const roll = (-0.048 * Math.sin(t * 0.88) * weight) + shakeRoll;
+      const fov = lerp(baseFov, cineFov, Math.max(weight, smoothstep(1.45, 2.35, t) * (1 - outBlend)));
+
+      cam.position.set(px, py, pz);
+      cam.rotation.set(pitch, yaw, roll, 'YXZ');
+      if (Math.abs(cam.fov - fov) > 0.01) {
+        cam.fov = fov;
+        cam.updateProjectionMatrix();
+      }
+      return true;
+    }
 
     if (this._domainId === 4) {
       // Glacial Abyssal Spire 5.4s choreography: sweeps low & tilts skyward as Nāga-Śīta cleaves the Frozen Aurora Eclipse Crown
@@ -5348,6 +6849,24 @@ export class DomainShift {
   }
 
   getAtmosphere(): DomainAtmosphere {
+    if (this._domainId === 5) {
+      // The Astral Singularity: abyssal obsidian-violet zenith, crimson-violet horizon & aurora, dark-core contrast & controlled bloom
+      return {
+        intensity: this.intensity,
+        letterbox: this.letterbox,
+        flash: this.flash,
+        flashColor: [0.88, 0.24, 0.96],
+        bloomBoost: this.intensity * 0.36 + this.flash * 0.24,
+        zenith: [0.018, 0.006, 0.048],
+        horizon: [0.16, 0.032, 0.19],
+        skyLight: [0.14, 0.065, 0.22],
+        lightColor: [0.58, 0.20, 0.66],
+        aurora: [0.76, 0.16, 0.84],
+        tint: [1.04, 0.92, 1.08],
+        vignetteBoost: this.intensity * 0.26 + (this.phase === 'cutscene' ? 0.14 : 0),
+      };
+    }
+
     if (this._domainId === 4) {
       // Glacial Abyssal Spire: deep glacial-midnight zenith, aurora-cyan horizon, crisp frost skyLight & controlled bloom
       return {

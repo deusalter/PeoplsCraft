@@ -1,4 +1,4 @@
-// Live WebAudio lookahead synth sequencer for the 10-track DM Dokuro-inspired OST.
+// Live WebAudio lookahead synth sequencer for the 20-track DM Dokuro-inspired OST.
 import {
   OST_TRACKS,
   midiToHz,
