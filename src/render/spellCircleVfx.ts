@@ -187,6 +187,7 @@ function bakeCircleSculptedGeo(
     aoStrength?: number;
     rimPower?: number;
     rimStrength?: number;
+    rimTopBoost?: number;
     metallicSpec?: number;
   } = {},
 ): THREE.BufferGeometry {
@@ -216,6 +217,7 @@ function bakeCircleSculptedGeo(
   const aoStrength = opts.aoStrength ?? 0.24;
   const rimPower = opts.rimPower ?? 1.85;
   const rimStrength = opts.rimStrength ?? 0.48;
+  const rimTopBoost = opts.rimTopBoost ?? 0.10;
   const metallicSpec = opts.metallicSpec ?? 0.42;
 
   const col = new Float32Array(count * 3);
@@ -232,7 +234,7 @@ function bakeCircleSculptedGeo(
     const spec = Math.pow(clamp(nx * hx + ny * hy + nz * hz, 0, 1), 10) * metallicSpec;
     const rimAmt =
       Math.pow(clamp(1 - Math.abs(ny), 0, 1), rimPower) * rimStrength +
-      Math.max(0, ny) * 0.10;
+      Math.max(0, ny) * rimTopBoost;
 
     const lit = (diffuse + hemi) * ao;
     col[i * 3] = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.34 + base[0]), 0, 1.32);
@@ -291,7 +293,14 @@ function buildGroundRingXZGeo(
     ridgeBias?: number;
     angleStart?: number;
     angleEnd?: number;
-    shade?: { baseHex: number; rimHex: number; metallicSpec?: number };
+    shade?: {
+      baseHex: number;
+      rimHex: number;
+      metallicSpec?: number;
+      rimPower?: number;
+      rimStrength?: number;
+      rimTopBoost?: number;
+    };
   } = {},
 ): THREE.BufferGeometry {
   const y0 = Math.max(0.008, yBase);
@@ -354,6 +363,9 @@ function buildGroundRingXZGeo(
     return bakeCircleSculptedGeo(geo, opts.shade.baseHex, opts.shade.rimHex, {
       aoStrength: 0.22,
       metallicSpec: opts.shade.metallicSpec ?? 0.52,
+      rimPower: opts.shade.rimPower,
+      rimStrength: opts.shade.rimStrength,
+      rimTopBoost: opts.shade.rimTopBoost,
     });
   }
   return geo;
@@ -1274,8 +1286,8 @@ function buildSolarSanctumSlot(ctx: SpellCircleBuildCtx): void {
     pylonHalos.push(haloMesh);
   }
 
-  // 5. 10 Rising Warm-Amber Faceted Ember Crystals
-  const sharedEmberGeo = ctx.trackGeo(sfBuildFacetedCrystalMoteGeo(0.032, 0.056, 6));
+  // 5. 10 Rising Warm-Amber Faceted Ember Crystals (~+35% bolder silhouette for crisp read)
+  const sharedEmberGeo = ctx.trackGeo(sfBuildFacetedCrystalMoteGeo(0.043, 0.076, 6));
   const embers: THREE.Object3D[] = [];
   for (let i = 0; i < SF_SOLAR_EMBER_COUNT; i++) {
     const emberMat = i % 3 === 0 ? primaryMat : secondaryMat;
@@ -1385,7 +1397,7 @@ function animateSolarSanctum(slot: SpellCircleSlot, u: number, t: number): void 
     }
   }
 
-  // 10 rising warm-amber faceted ember crystals spiraling upward (y = 0.12..0.95)
+  // 10 rising warm-amber faceted ember crystals spiraling upward (extended +15% arc: y = 0.14..1.10)
   if (embers) {
     const emberVis = phase.active * vis;
     for (let i = 0; i < embers.length; i++) {
@@ -1395,7 +1407,7 @@ function animateSolarSanctum(slot: SpellCircleSlot, u: number, t: number): void 
       const env = Math.sin(ph * Math.PI) * emberVis;
       const rad = rScale * SF_EMBER_RADII[i] * lerp(1.06, 0.82, ph);
       const ang = SF_EMBER_ANGLES[i] + ph * 2.15 + t * 0.22;
-      const yPos = 0.12 + ph * 0.83 * hScale;
+      const yPos = 0.14 + ph * 0.96 * hScale;
 
       ember.position.set(Math.cos(ang) * rad, yPos, Math.sin(ang) * rad);
       ember.rotation.set(t * 1.8 + i * 0.7, t * 2.6 + i * 1.1, t * 1.3 + i * 0.5);
@@ -2417,6 +2429,20 @@ function seBuildSpiralVortexVaneGeo(
   return geo;
 }
 
+/** Helper to attach a descriptively named mesh with frustumCulled disabled (uses pre-tracked geo). */
+function seAddMesh(
+  parent: THREE.Object3D,
+  geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  name: string,
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = name;
+  mesh.frustumCulled = false;
+  parent.add(mesh);
+  return mesh;
+}
+
 // ----------------------------------------------------------------------------
 // Storm Conduit (`storm_conduit`) Builder & Animator
 // ----------------------------------------------------------------------------
@@ -2436,7 +2462,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x1b2333, rimHex: 0x628ec8, metallicSpec: 0.66 },
     }),
   );
-  wardGroup.add(new THREE.Mesh(outerSteelGeo, shadedMat));
+  seAddMesh(wardGroup, outerSteelGeo, shadedMat, 'storm_outer_steel_ring');
 
   const brassCollarGeo = trackGeo(
     buildGroundRingXZGeo(0.815, 0.895, 0.012, 0.022, 48, {
@@ -2446,7 +2472,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x997332, rimHex: 0xedd082, metallicSpec: 0.74 },
     }),
   );
-  wardGroup.add(new THREE.Mesh(brassCollarGeo, shadedMat));
+  seAddMesh(wardGroup, brassCollarGeo, shadedMat, 'storm_brass_collar_ring');
 
   const outerTraceGeo = trackGeo(
     buildGroundRingXZGeo(0.935, 0.964, 0.022, 0.014, 48, {
@@ -2455,7 +2481,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       ridgeBias: 0.5,
     }),
   );
-  wardGroup.add(new THREE.Mesh(outerTraceGeo, primaryMat));
+  seAddMesh(wardGroup, outerTraceGeo, primaryMat, 'storm_outer_cobalt_trace');
 
   const brassSpokesGeo = trackGeo(
     buildRadialRuneSpokeGeo(0.73, 0.99, 0.026, 0.012, 0.022, 8, {
@@ -2464,7 +2490,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x8e692c, rimHex: 0xefcd7e, metallicSpec: 0.72 },
     }),
   );
-  wardGroup.add(new THREE.Mesh(brassSpokesGeo, shadedMat));
+  seAddMesh(wardGroup, brassSpokesGeo, shadedMat, 'storm_brass_radial_spokes');
 
   const cobaltTicksGeo = trackGeo(
     buildRadialRuneSpokeGeo(0.835, 0.945, 0.011, 0.024, 0.012, 16, {
@@ -2472,7 +2498,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       midBias: 0.52,
     }),
   );
-  wardGroup.add(new THREE.Mesh(cobaltTicksGeo, primaryMat));
+  seAddMesh(wardGroup, cobaltTicksGeo, primaryMat, 'storm_cobalt_ward_ticks');
 
   root.add(wardGroup);
   parts.wardGroup = wardGroup;
@@ -2486,7 +2512,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x202a3c, rimHex: 0x6ea8ec, metallicSpec: 0.64 },
     }),
   );
-  starGroup.add(new THREE.Mesh(darkOctagramGeo, shadedMat));
+  seAddMesh(starGroup, darkOctagramGeo, shadedMat, 'storm_dark_octagram');
 
   const brassSquareGeo = trackGeo(
     buildStarPolygonXZGeo(4, 1, 0.78, 0.018, 0.020, 0.014, {
@@ -2494,19 +2520,19 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x9e7734, rimHex: 0xf4d588, metallicSpec: 0.74 },
     }),
   );
-  starGroup.add(new THREE.Mesh(brassSquareGeo, shadedMat));
+  seAddMesh(starGroup, brassSquareGeo, shadedMat, 'storm_brass_capacitor_square');
 
   const goldSquareTraceGeo = trackGeo(
     buildStarPolygonXZGeo(4, 1, 0.78, 0.0085, 0.026, 0.010, {
       angleOffset: 0,
     }),
   );
-  starGroup.add(new THREE.Mesh(goldSquareTraceGeo, secondaryMat));
+  seAddMesh(starGroup, goldSquareTraceGeo, secondaryMat, 'storm_gold_square_trace');
 
   const cobaltOctagramTraceGeo = trackGeo(
     buildStarPolygonXZGeo(8, 3, 0.84, 0.0105, 0.028, 0.010),
   );
-  starGroup.add(new THREE.Mesh(cobaltOctagramTraceGeo, primaryMat));
+  seAddMesh(starGroup, cobaltOctagramTraceGeo, primaryMat, 'storm_cobalt_octagram_trace');
 
   root.add(starGroup);
   parts.starGroup = starGroup;
@@ -2516,7 +2542,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
   surgeGroup.name = 'storm_surge_ring';
 
   const coreGroundDiscGeo = trackGeo(seBuildVortexCoreDiscGeo(0.28, 0.010, 0.014, 16));
-  surgeGroup.add(new THREE.Mesh(coreGroundDiscGeo, darkCoreMat));
+  seAddMesh(surgeGroup, coreGroundDiscGeo, darkCoreMat, 'storm_core_ground_disc');
 
   const statorRingGeo = trackGeo(
     buildGroundRingXZGeo(0.32, 0.445, 0.010, 0.026, 36, {
@@ -2526,7 +2552,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x1a2232, rimHex: 0x5c8ac2, metallicSpec: 0.68 },
     }),
   );
-  surgeGroup.add(new THREE.Mesh(statorRingGeo, shadedMat));
+  seAddMesh(surgeGroup, statorRingGeo, shadedMat, 'storm_stator_ring');
 
   const surgeCrestGeo = trackGeo(
     buildGroundRingXZGeo(0.355, 0.408, 0.028, 0.018, 36, {
@@ -2535,11 +2561,10 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       ridgeBias: 0.5,
     }),
   );
-  const surgeCrestMesh = new THREE.Mesh(surgeCrestGeo, primaryMat);
-  surgeGroup.add(surgeCrestMesh);
+  const surgeCrestMesh = seAddMesh(surgeGroup, surgeCrestGeo, primaryMat, 'storm_surge_crest_ring');
 
   const innerGoldCoilGeo = trackGeo(buildGroundRingXZGeo(0.235, 0.268, 0.022, 0.012, 24));
-  surgeGroup.add(new THREE.Mesh(innerGoldCoilGeo, secondaryMat));
+  seAddMesh(surgeGroup, innerGoldCoilGeo, secondaryMat, 'storm_inner_gold_coil');
 
   const hubRings: LoftRing[] = [
     { y: 0.012, rx: 0.145, rz: 0.145 },
@@ -2553,7 +2578,7 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
       metallicSpec: 0.74,
     }),
   );
-  surgeGroup.add(new THREE.Mesh(centerHubGeo, shadedMat));
+  seAddMesh(surgeGroup, centerHubGeo, shadedMat, 'storm_center_dynamo_hub');
 
   root.add(surgeGroup);
   parts.surgeGroup = surgeGroup;
@@ -2617,23 +2642,22 @@ function buildStormConduitSlot(ctx: SpellCircleBuildCtx): void {
   for (let i = 0; i < 4; i++) {
     const ped = new THREE.Group();
     ped.name = `storm_pedestal_${i}`;
-    ped.add(new THREE.Mesh(pedestalGeo, shadedMat));
-    ped.add(new THREE.Mesh(pedestalEmitGeo, primaryMat));
+    seAddMesh(ped, pedestalGeo, shadedMat, `storm_pedestal_base_${i}`);
+    seAddMesh(ped, pedestalEmitGeo, primaryMat, `storm_pedestal_emitter_${i}`);
     root.add(ped);
     pedestals.push(ped);
 
     const spire = new THREE.Group();
     spire.name = `storm_tesla_spire_${i}`;
-    spire.add(new THREE.Mesh(spireShaftGeo, shadedMat));
-    spire.add(new THREE.Mesh(copperRingLowGeo, shadedMat));
-    spire.add(new THREE.Mesh(copperRingHighGeo, shadedMat));
-    spire.add(new THREE.Mesh(spireGoldCollarGeo, secondaryMat));
-    spire.add(new THREE.Mesh(spireFinsGeo, shadedMat));
-    spire.add(new THREE.Mesh(crownOrbGeo, primaryMat));
+    seAddMesh(spire, spireShaftGeo, shadedMat, `storm_spire_shaft_${i}`);
+    seAddMesh(spire, copperRingLowGeo, shadedMat, `storm_spire_coil_low_${i}`);
+    seAddMesh(spire, copperRingHighGeo, shadedMat, `storm_spire_coil_high_${i}`);
+    seAddMesh(spire, spireGoldCollarGeo, secondaryMat, `storm_spire_gold_collar_${i}`);
+    seAddMesh(spire, spireFinsGeo, shadedMat, `storm_spire_discharge_fins_${i}`);
+    seAddMesh(spire, crownOrbGeo, primaryMat, `storm_spire_crown_orb_${i}`);
 
-    const gyro = new THREE.Mesh(crownGyroGeo, secondaryMat);
+    const gyro = seAddMesh(spire, crownGyroGeo, secondaryMat, `storm_spire_crown_gyro_${i}`);
     gyro.position.set(0, 0.64, 0);
-    spire.add(gyro);
     crownGyros.push(gyro);
 
     root.add(spire);
@@ -2803,8 +2827,11 @@ function animateStormConduit(slot: SpellCircleSlot, u: number, t: number): void 
     if (pArc) {
       const snap = Math.floor(t * SE_ARC_FREQ[i] + SE_ARC_PHASE[i]);
       const rnd = Math.sin(snap * 12.9898 + i * 78.233);
-      const crackle = 0.5 + 0.5 * rnd;
-      const show = arcActive > 0.05 && crackle > 0.16;
+      const ripple = 0.5 + 0.5 * Math.sin(t * (SE_ARC_FREQ[i] * 2.3) + SE_ARC_PHASE[i] * 1.7);
+      const crackle = clamp(0.68 * (0.5 + 0.5 * rnd) + 0.32 * ripple, 0, 1);
+      // Continuous 4-spire Tesla circuit: modulate thickness/intensity across 0.38..1.0 without dropout
+      const crackleMod = lerp(0.38, 1.0, crackle);
+      const show = arcActive > 0.05;
       pArc.visible = show;
       if (show) {
         const dx = bx - ax;
@@ -2812,12 +2839,12 @@ function animateStormConduit(slot: SpellCircleSlot, u: number, t: number): void 
         const dz = bz - az;
         const horiz = Math.hypot(dx, dz) || 1e-4;
         const dist = Math.hypot(horiz, dy) || 1e-4;
-        const thick = propBase * lerp(0.58, 1.38, crackle) * arcActive;
+        const thick = propBase * 1.38 * crackleMod * arcActive;
         pArc.position.set(ax, ay, az);
         pArc.rotation.set(
           -Math.atan2(dy, horiz),
           Math.atan2(dx, dz),
-          rnd * 2.4,
+          rnd * 2.4 + Math.sin(t * 16.0 + i * 1.9) * 0.25,
         );
         pArc.scale.set(thick, thick, dist);
       }
@@ -2887,18 +2914,25 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
   const mandalaGroup = new THREE.Group();
   mandalaGroup.name = 'eclipse_sundered_mandala';
 
-  // Major broken crescent arc A (with dramatic cleft moon gaps)
+  // Major broken crescent arc A (with dramatic cleft moon gaps & crisp amethyst bevel rim)
   const majorObsidianArcGeo = trackGeo(
-    buildGroundRingXZGeo(0.78, 1.0, 0.008, 0.028, 36, {
+    buildGroundRingXZGeo(0.78, 1.0, 0.008, 0.030, 36, {
       angleStart: 0.24,
       angleEnd: Math.PI * 1.18,
       crestFreq: 6,
       crestAmp: 0.024,
       ridgeBias: 0.46,
-      shade: { baseHex: 0x150d22, rimHex: 0x8248be, metallicSpec: 0.6 },
+      shade: {
+        baseHex: 0x24143a,
+        rimHex: 0xb672ff,
+        metallicSpec: 0.72,
+        rimPower: 0.82,
+        rimStrength: 0.92,
+        rimTopBoost: 0.16,
+      },
     }),
   );
-  mandalaGroup.add(new THREE.Mesh(majorObsidianArcGeo, shadedMat));
+  seAddMesh(mandalaGroup, majorObsidianArcGeo, shadedMat, 'eclipse_major_obsidian_arc');
 
   const majorGoldTrimGeo = trackGeo(
     buildGroundRingXZGeo(0.945, 0.996, 0.018, 0.020, 32, {
@@ -2909,7 +2943,7 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x8e6b2a, rimHex: 0xf0ca70, metallicSpec: 0.74 },
     }),
   );
-  mandalaGroup.add(new THREE.Mesh(majorGoldTrimGeo, shadedMat));
+  seAddMesh(mandalaGroup, majorGoldTrimGeo, shadedMat, 'eclipse_major_gold_trim');
 
   const majorAmethystTraceGeo = trackGeo(
     buildGroundRingXZGeo(0.805, 0.838, 0.026, 0.014, 32, {
@@ -2917,20 +2951,27 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       angleEnd: Math.PI * 1.16,
     }),
   );
-  mandalaGroup.add(new THREE.Mesh(majorAmethystTraceGeo, primaryMat));
+  seAddMesh(mandalaGroup, majorAmethystTraceGeo, primaryMat, 'eclipse_major_amethyst_trace');
 
-  // Minor sundered crescent arc B (opposite cleft half)
+  // Minor sundered crescent arc B (opposite cleft half & crisp amethyst bevel rim)
   const minorObsidianArcGeo = trackGeo(
-    buildGroundRingXZGeo(0.82, 0.985, 0.008, 0.025, 28, {
+    buildGroundRingXZGeo(0.82, 0.985, 0.008, 0.028, 28, {
       angleStart: Math.PI * 1.34,
       angleEnd: TAU - 0.16,
       crestFreq: 6,
       crestAmp: 0.022,
       ridgeBias: 0.52,
-      shade: { baseHex: 0x160e24, rimHex: 0x9058cc, metallicSpec: 0.62 },
+      shade: {
+        baseHex: 0x26163e,
+        rimHex: 0xc280ff,
+        metallicSpec: 0.74,
+        rimPower: 0.82,
+        rimStrength: 0.96,
+        rimTopBoost: 0.17,
+      },
     }),
   );
-  mandalaGroup.add(new THREE.Mesh(minorObsidianArcGeo, shadedMat));
+  seAddMesh(mandalaGroup, minorObsidianArcGeo, shadedMat, 'eclipse_minor_obsidian_arc');
 
   const minorGoldTraceGeo = trackGeo(
     buildGroundRingXZGeo(0.885, 0.916, 0.024, 0.014, 24, {
@@ -2938,18 +2979,18 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       angleEnd: TAU - 0.18,
     }),
   );
-  mandalaGroup.add(new THREE.Mesh(minorGoldTraceGeo, secondaryMat));
+  seAddMesh(mandalaGroup, minorGoldTraceGeo, secondaryMat, 'eclipse_minor_gold_trace');
 
   // Arcane rift fracture lines radiating across the two sundered-moon cleft gaps
   const cleftAmethystGeo = trackGeo(
     seBuildArcaneFractureGeo([0.04, Math.PI * 1.26], 0.48, 0.99, 0.020, 0.020, 0.015),
   );
-  mandalaGroup.add(new THREE.Mesh(cleftAmethystGeo, primaryMat));
+  seAddMesh(mandalaGroup, cleftAmethystGeo, primaryMat, 'eclipse_cleft_amethyst_fractures');
 
   const cleftGoldGeo = trackGeo(
     seBuildArcaneFractureGeo([0.14, Math.PI * 1.21, Math.PI * 0.72, Math.PI * 1.72], 0.52, 0.92, 0.013, 0.024, 0.012),
   );
-  mandalaGroup.add(new THREE.Mesh(cleftGoldGeo, secondaryMat));
+  seAddMesh(mandalaGroup, cleftGoldGeo, secondaryMat, 'eclipse_cleft_gold_fractures');
 
   // Etched radial amethyst & gilded-gold rune teeth
   const amethystTeethGeo = trackGeo(
@@ -2958,7 +2999,7 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       midBias: 0.42,
     }),
   );
-  mandalaGroup.add(new THREE.Mesh(amethystTeethGeo, primaryMat));
+  seAddMesh(mandalaGroup, amethystTeethGeo, primaryMat, 'eclipse_amethyst_rune_teeth');
 
   const goldTeethGeo = trackGeo(
     buildRadialRuneSpokeGeo(0.84, 1.01, 0.014, 0.024, 0.015, 12, {
@@ -2966,7 +3007,7 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       midBias: 0.56,
     }),
   );
-  mandalaGroup.add(new THREE.Mesh(goldTeethGeo, secondaryMat));
+  seAddMesh(mandalaGroup, goldTeethGeo, secondaryMat, 'eclipse_gold_rune_teeth');
 
   root.add(mandalaGroup);
   parts.mandalaGroup = mandalaGroup;
@@ -2984,7 +3025,7 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x1b112a, rimHex: 0xc29244, metallicSpec: 0.64 },
     }),
   );
-  innerMoonGroup.add(new THREE.Mesh(innerObsidianArcGeo, shadedMat));
+  seAddMesh(innerMoonGroup, innerObsidianArcGeo, shadedMat, 'eclipse_inner_obsidian_arc');
 
   const innerAmethystGeo = trackGeo(
     buildGroundRingXZGeo(0.588, 0.618, 0.024, 0.012, 28, {
@@ -2992,7 +3033,7 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       angleEnd: TAU - 0.36,
     }),
   );
-  innerMoonGroup.add(new THREE.Mesh(innerAmethystGeo, primaryMat));
+  seAddMesh(innerMoonGroup, innerAmethystGeo, primaryMat, 'eclipse_inner_amethyst_trace');
 
   const innerGoldHairlineGeo = trackGeo(
     buildGroundRingXZGeo(0.646, 0.668, 0.022, 0.011, 28, {
@@ -3000,7 +3041,7 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       angleEnd: TAU - 0.38,
     }),
   );
-  innerMoonGroup.add(new THREE.Mesh(innerGoldHairlineGeo, secondaryMat));
+  seAddMesh(innerMoonGroup, innerGoldHairlineGeo, secondaryMat, 'eclipse_inner_gold_hairline');
 
   root.add(innerMoonGroup);
   parts.innerMoonGroup = innerMoonGroup;
@@ -3010,7 +3051,7 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
   vortexGroup.name = 'eclipse_core_vortex';
 
   const coreDiscGeo = trackGeo(seBuildVortexCoreDiscGeo(0.425, 0.012, 0.032, 24));
-  vortexGroup.add(new THREE.Mesh(coreDiscGeo, darkCoreMat));
+  seAddMesh(vortexGroup, coreDiscGeo, darkCoreMat, 'eclipse_vortex_core_disc');
 
   const coreBezelGeo = trackGeo(
     buildGroundRingXZGeo(0.405, 0.472, 0.012, 0.028, 32, {
@@ -3020,7 +3061,7 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
       shade: { baseHex: 0x170e24, rimHex: 0xc89846, metallicSpec: 0.66 },
     }),
   );
-  vortexGroup.add(new THREE.Mesh(coreBezelGeo, shadedMat));
+  seAddMesh(vortexGroup, coreBezelGeo, shadedMat, 'eclipse_vortex_core_bezel');
 
   const spiralVanesGroup = new THREE.Group();
   spiralVanesGroup.name = 'eclipse_spiral_vanes';
@@ -3028,12 +3069,12 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
   const amethystVanesGeo = trackGeo(
     seBuildSpiralVortexVaneGeo(0.185, 0.465, 2.15, 0.034, 0.032, 0.024, 14, 3, 0),
   );
-  spiralVanesGroup.add(new THREE.Mesh(amethystVanesGeo, primaryMat));
+  seAddMesh(spiralVanesGroup, amethystVanesGeo, primaryMat, 'eclipse_amethyst_spiral_vanes');
 
   const goldVanesGeo = trackGeo(
     seBuildSpiralVortexVaneGeo(0.215, 0.445, 1.95, 0.020, 0.028, 0.020, 12, 3, 0.52),
   );
-  spiralVanesGroup.add(new THREE.Mesh(goldVanesGeo, secondaryMat));
+  seAddMesh(spiralVanesGroup, goldVanesGeo, secondaryMat, 'eclipse_gold_spiral_vanes');
 
   vortexGroup.add(spiralVanesGroup);
   root.add(vortexGroup);
@@ -3071,20 +3112,19 @@ function buildEclipseRiftSealSlot(ctx: SpellCircleBuildCtx): void {
   for (let i = 0; i < 6; i++) {
     const pad = new THREE.Group();
     pad.name = `eclipse_fracture_pad_${i}`;
-    pad.add(new THREE.Mesh(padGeo, shadedMat));
-    pad.add(new THREE.Mesh(padGlowGeo, primaryMat));
+    seAddMesh(pad, padGeo, shadedMat, `eclipse_fracture_pad_base_${i}`);
+    seAddMesh(pad, padGlowGeo, primaryMat, `eclipse_fracture_pad_glow_${i}`);
     root.add(pad);
     fracturePads.push(pad);
 
     const shard = new THREE.Group();
     shard.name = `eclipse_void_monolith_${i}`;
     const vIdx = i % 3;
-    shard.add(new THREE.Mesh(monoVariants[vIdx], shadedMat));
-    shard.add(new THREE.Mesh(seamVariants[vIdx], primaryMat));
-    const collar = new THREE.Mesh(goldCollarGeo, secondaryMat);
+    seAddMesh(shard, monoVariants[vIdx], shadedMat, `eclipse_monolith_body_${i}`);
+    seAddMesh(shard, seamVariants[vIdx], primaryMat, `eclipse_monolith_rune_seam_${i}`);
+    const collar = seAddMesh(shard, goldCollarGeo, secondaryMat, `eclipse_monolith_gold_collar_${i}`);
     collar.position.set(0, 0.36, 0);
     collar.rotation.set(0.22 * SE_MONOLITH_TILT_SIGN[i], 0, 0.16);
-    shard.add(collar);
     root.add(shard);
     monoliths.push(shard);
   }

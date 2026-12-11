@@ -1009,3 +1009,259 @@ test('PortalGatewaysView handles setGateway/removeGateway/syncGateways/clear poo
   assert.equal(view.activeCount(), 0, 'post-dispose calls must keep activeCount() === 0');
   assert.equal(view.group.parent, null, 'post-dispose calls must not re-attach group to scene');
 });
+
+// ----------------------------------------------------------------------------
+// 8. Wave AQ1 Geometry & Material Invariants (Crossed Halberds, Astrolabe Clearance,
+//    Preserved Nightlord Gold Bands & Zero Obelisk-Fragment Intersection)
+// ----------------------------------------------------------------------------
+
+test('crucible_trial_gate flanking halberds genuinely cross into an X with outward-facing axe blades on both sides', () => {
+  const view = new PortalGatewaysView();
+  view.setGateway(makeGateway('crucible-x-check', 'crucible_trial_gate', 0, 0, 0));
+  view.update(1 / 60, 1.0);
+  view.group.updateMatrixWorld(true);
+
+  let crucibleStatic: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.name === 'crucibleStatic' && isEffectivelyVisible(obj, view.group)) {
+      crucibleStatic = obj;
+    }
+  });
+  assert.ok(crucibleStatic, 'crucibleStatic mesh must be present and visible');
+
+  const pos = (crucibleStatic as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
+  const standardZ = 0.56;
+
+  for (const side of [-1, 1] as const) {
+    const sx = side * 2.08;
+    let frontTipSumX = 0;
+    let frontTipCount = 0;
+    let backTipSumX = 0;
+    let backTipCount = 0;
+    let frontBotSumX = 0;
+    let frontBotCount = 0;
+    let backBotSumX = 0;
+    let backBotCount = 0;
+    let frontMaxX = -Infinity;
+    let backMinX = Infinity;
+
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const dx = vx - sx;
+      if (Math.abs(dx) > 0.62 || vz < 0.505) continue;
+
+      const isFront = vz > standardZ;
+      if (vy > 2.52) {
+        if (isFront) {
+          frontTipSumX += dx;
+          frontTipCount++;
+        } else {
+          backTipSumX += dx;
+          backTipCount++;
+        }
+      } else if (vy > 0.78 && vy < 1.04 && Math.abs(dx) < 0.24) {
+        if (isFront) {
+          frontBotSumX += dx;
+          frontBotCount++;
+        } else {
+          backBotSumX += dx;
+          backBotCount++;
+        }
+      }
+      if (vy > 1.85 && vy < 2.48) {
+        if (isFront && dx > frontMaxX) frontMaxX = dx;
+        if (!isFront && dx < backMinX) backMinX = dx;
+      }
+    }
+
+    assert.ok(frontTipCount > 0 && backTipCount > 0, `side=${side}: both crossed halberd spear tips must exist`);
+    assert.ok(frontBotCount > 0 && backBotCount > 0, `side=${side}: both crossed halberd lower hafts must exist`);
+
+    const frontTipMeanX = frontTipSumX / frontTipCount;
+    const backTipMeanX = backTipSumX / backTipCount;
+    const frontBotMeanX = frontBotSumX / frontBotCount;
+    const backBotMeanX = backBotSumX / backBotCount;
+
+    assert.ok(
+      frontTipMeanX > 0.18 && backTipMeanX < -0.18,
+      `side=${side}: upper halberd shafts must lean in opposite X directions (front=${frontTipMeanX.toFixed(3)}, back=${backTipMeanX.toFixed(3)})`,
+    );
+    assert.ok(
+      frontBotMeanX < -0.06 && backBotMeanX > 0.06,
+      `side=${side}: lower halberd hafts must cross to opposite X signs (front=${frontBotMeanX.toFixed(3)}, back=${backBotMeanX.toFixed(3)})`,
+    );
+    assert.ok(
+      frontMaxX > 0.34 && backMinX < -0.34,
+      `side=${side}: crescent axe blades must face outward on both sides of the X (frontMaxX=${frontMaxX.toFixed(3)}, backMinX=${backMinX.toFixed(3)})`,
+    );
+  }
+
+  view.dispose();
+});
+
+test('skyrift_citadel_gate rotating astrolabe rings maintain positive vertical clearance above the marble arch crown across full rotation', () => {
+  const view = new PortalGatewaysView();
+  view.setGateway(makeGateway('skyrift-clearance-check', 'skyrift_citadel_gate', 0, 0, 0));
+  view.update(1 / 60, 0);
+  view.group.updateMatrixWorld(true);
+
+  let skyriftStatic: THREE.Mesh | null = null;
+  let outerRing: THREE.Mesh | null = null;
+  let innerRing: THREE.Mesh | null = null;
+  view.group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'skyriftStatic') skyriftStatic = obj;
+    else if (obj.name === 'astrolabeOuterRing') outerRing = obj;
+    else if (obj.name === 'astrolabeInnerRing') innerRing = obj;
+  });
+
+  assert.ok(skyriftStatic && outerRing && innerRing, 'skyriftStatic, astrolabeOuterRing, and astrolabeInnerRing must be visible');
+
+  const staticBox = new THREE.Box3().setFromObject(skyriftStatic as THREE.Mesh);
+  const archCrownMaxY = staticBox.max.y;
+
+  const v = new THREE.Vector3();
+  let minOuterClearance = Infinity;
+  let minInnerClearance = Infinity;
+
+  for (let step = 0; step < 48; step++) {
+    view.update(0.2, step * 0.2);
+    view.group.updateMatrixWorld(true);
+
+    for (const [mesh, isOuter] of [
+      [outerRing as THREE.Mesh, true],
+      [innerRing as THREE.Mesh, false],
+    ] as const) {
+      const pos = mesh.geometry.attributes.position as THREE.BufferAttribute;
+      let minY = Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        if (v.y < minY) minY = v.y;
+      }
+      const clearance = minY - archCrownMaxY;
+      if (isOuter) minOuterClearance = Math.min(minOuterClearance, clearance);
+      else minInnerClearance = Math.min(minInnerClearance, clearance);
+    }
+  }
+
+  assert.ok(
+    minOuterClearance > 0.04,
+    `skyrift outer astrolabe ring must clear arch crown (archMaxY=${archCrownMaxY.toFixed(3)}, minClearance=${minOuterClearance.toFixed(4)})`,
+  );
+  assert.ok(
+    minInnerClearance > 0.12,
+    `skyrift inner astrolabe ring must clear arch crown (archMaxY=${archCrownMaxY.toFixed(3)}, minClearance=${minInnerClearance.toFixed(4)})`,
+  );
+
+  view.dispose();
+});
+
+test('nightlord_void_rift preserves distinct obelisk gold-band vertex colors, readable obsidian albedo, and zero obelisk-fragment intersection across full orbit', () => {
+  const view = new PortalGatewaysView();
+  view.setGateway(makeGateway('nightlord-audit-check', 'nightlord_void_rift', 0, 0, 0));
+  view.update(1 / 60, 0);
+  view.group.updateMatrixWorld(true);
+
+  let nightlordStatic: THREE.Mesh | null = null;
+  const fragments: THREE.Mesh[] = [];
+  view.group.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !isEffectivelyVisible(obj, view.group)) return;
+    if (obj.name === 'nightlordStatic') nightlordStatic = obj;
+    else if (obj.name.startsWith('fragment_')) fragments.push(obj);
+  });
+
+  assert.ok(nightlordStatic, 'nightlordStatic must be visible');
+  assert.equal(fragments.length, 8, 'nightlord_void_rift must expose all 8 orbiting stone fragments');
+
+  // 1. Check preserved distinct gold-band vertex colors & readable obsidian/slate albedo on the obelisks
+  const staticGeo = (nightlordStatic as THREE.Mesh).geometry;
+  const posAttr = staticGeo.attributes.position as THREE.BufferAttribute;
+  const colAttr = staticGeo.attributes.color as THREE.BufferAttribute;
+  let obeliskGoldVerts = 0;
+  let obeliskStoneVerts = 0;
+  let maxStoneBlue = 0;
+
+  const obeliskVerts: Array<{ x: number; y: number; z: number }> = [];
+  for (let i = 0; i < posAttr.count; i++) {
+    const vx = posAttr.getX(i);
+    const vy = posAttr.getY(i);
+    const vz = posAttr.getZ(i);
+    if (vy > 0.45) {
+      obeliskVerts.push({ x: vx, y: vy, z: vz });
+    }
+    if (vy > 1.0 && vy < 3.3 && Math.abs(vx) > 0.85) {
+      const r = colAttr.getX(i);
+      const g = colAttr.getY(i);
+      const b = colAttr.getZ(i);
+      if (r > 0.16 && g > 0.08 && r > b * 2.4) {
+        obeliskGoldVerts++;
+      } else if (b > r && b > 0.015) {
+        obeliskStoneVerts++;
+        if (b > maxStoneBlue) maxStoneBlue = b;
+      }
+    }
+  }
+
+  assert.ok(
+    obeliskGoldVerts >= 120,
+    `nightlord obelisk gold bands must preserve warm gold linear vertex colors (got ${obeliskGoldVerts} gold verts)`,
+  );
+  assert.ok(
+    obeliskStoneVerts >= 120 && maxStoneBlue >= 0.04,
+    `nightlord obsidian/slate obelisks must preserve lifted readable violet-slate shading (verts=${obeliskStoneVerts}, maxBlue=${maxStoneBlue.toFixed(4)})`,
+  );
+
+  // 2. Check zero obelisk-fragment intersection across > 2 full orbits (72 frames x 8 fragments)
+  const v = new THREE.Vector3();
+  const fragBox = new THREE.Box3();
+  const obeliskBandBoxL = new THREE.Box3();
+  const obeliskBandBoxR = new THREE.Box3();
+  let minSeparation = Infinity;
+
+  for (let step = 0; step < 72; step++) {
+    view.update(0.25, step * 0.25);
+    view.group.updateMatrixWorld(true);
+
+    for (const frag of fragments) {
+      fragBox.makeEmpty();
+      const fPos = frag.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < fPos.count; i++) {
+        v.fromBufferAttribute(fPos, i).applyMatrix4(frag.matrixWorld);
+        fragBox.expandByPoint(v);
+      }
+
+      // Compute tight obelisk cross-section AABBs within the fragment's Y span
+      obeliskBandBoxL.makeEmpty();
+      obeliskBandBoxR.makeEmpty();
+      for (let i = 0; i < obeliskVerts.length; i++) {
+        const ov = obeliskVerts[i];
+        if (ov.y < fragBox.min.y - 0.08 || ov.y > fragBox.max.y + 0.08) continue;
+        v.set(ov.x, ov.y, ov.z);
+        if (ov.x < 0) obeliskBandBoxL.expandByPoint(v);
+        else obeliskBandBoxR.expandByPoint(v);
+      }
+
+      for (const obBox of [obeliskBandBoxL, obeliskBandBoxR]) {
+        if (obBox.isEmpty()) continue;
+        const dx = Math.max(0, obBox.min.x - fragBox.max.x, fragBox.min.x - obBox.max.x);
+        const dy = Math.max(0, obBox.min.y - fragBox.max.y, fragBox.min.y - obBox.max.y);
+        const dz = Math.max(0, obBox.min.z - fragBox.max.z, fragBox.min.z - obBox.max.z);
+        const sep = Math.hypot(dx, dy, dz);
+        if (sep < minSeparation) minSeparation = sep;
+        assert.ok(
+          sep > 0.04,
+          `nightlord orbiting ${frag.name} intersected canted obelisk at step=${step} (sep=${sep.toFixed(4)}m)`,
+        );
+      }
+    }
+  }
+
+  assert.ok(
+    minSeparation > 0.04,
+    `nightlord orbiting stone shards must maintain positive clearance from obelisks (minSep=${minSeparation.toFixed(4)}m)`,
+  );
+
+  view.dispose();
+});

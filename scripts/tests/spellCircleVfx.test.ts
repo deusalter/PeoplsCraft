@@ -482,13 +482,17 @@ test('SpellCircleVfxView: Static & Runtime AAA Craft Audit (all 4 kinds, sRGB->l
   const scene = new THREE.Scene();
   const view = new SpellCircleVfxView(scene);
 
-  // Verify zero BoxGeometry / non-finite vertex positions across entire pre-allocated pool
+  // Verify zero BoxGeometry, descriptive mesh .name hygiene, and finite vertex positions across entire pre-allocated pool
   const poolMeshes = collectMeshes(view.group);
   assert.ok(
     poolMeshes.length >= 4 * POOL_PER_KIND * 12,
     `expected rich pre-allocated sculpted mesh pool across 4x${POOL_PER_KIND} slots (got ${poolMeshes.length})`,
   );
   for (const mesh of poolMeshes) {
+    assert.ok(
+      typeof mesh.name === 'string' && mesh.name.trim().length > 0 && mesh.name !== 'unnamed_mesh',
+      `every pooled mesh across all 4 archetypes must have a descriptive .name (got "${mesh.name}")`,
+    );
     assert.equal(mesh.geometry instanceof THREE.BoxGeometry, false, `mesh "${mesh.name || mesh.type}" must never use BoxGeometry`);
     assert.notEqual(mesh.geometry.type, 'BoxGeometry', `mesh "${mesh.name || mesh.type}" geometry.type must never be BoxGeometry`);
     assert.notEqual(mesh.geometry.type, 'BoxBufferGeometry', `mesh "${mesh.name || mesh.type}" geometry.type must never be BoxBufferGeometry`);
@@ -907,4 +911,154 @@ test('SpellCircleVfxView: Zero-Allocation Pooling, spawn() + syncCircles(), Olde
   assert.doesNotThrow(() => view.update(0.05), 'update() after dispose() must not throw');
   assert.equal(view.activeCount(), 0, 'activeCount() stays 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children stays empty after post-dispose calls');
+});
+
+// ============================================================================
+// Suite 4 — P2 Polish Audit: Named Mesh Telemetry, Continuous Storm Conduit Arcs,
+//           Solar Sanctum Rising Embers & Eclipse Amethyst Bevel Contrast
+// ============================================================================
+
+test('SpellCircleVfxView: P2 Polish Audit (zero unnamed meshes, continuous 4-spire storm arcs, bolder solar embers, eclipse amethyst rims)', () => {
+  const scene = new THREE.Scene();
+  const view = new SpellCircleVfxView(scene);
+
+  // 4A. Zero unnamed meshes across all 4 archetypes (every slot & node)
+  for (const kind of SPELL_CIRCLE_KINDS) {
+    const slotRoot = getSlotRoot(view, kind, 0);
+    const meshes = collectMeshes(slotRoot);
+    assert.ok(meshes.length >= 12, `${kind}: expected >= 12 sculpted meshes in slot 0`);
+    for (const mesh of meshes) {
+      assert.ok(
+        mesh.name.trim().length > 0 && mesh.name !== 'unnamed_mesh' && !/^mesh$/i.test(mesh.name),
+        `${kind}: mesh must carry a descriptive .name (got "${mesh.name}")`,
+      );
+    }
+  }
+
+  // 4B. storm_conduit: all 4 perimeter crown-to-crown lightning spans stay continuously visible
+  //     with dynamic radial crackle modulation across every active frame (zero binary dropout)
+  {
+    const spec = getSpec('storm_conduit');
+    const dur = 4.0;
+    view.spawn('storm_conduit', 0, 0, 0, spec.defaultRadius, dur);
+    const stormSlot = findSingleActiveSlot(view, 'storm_conduit');
+
+    const perimArcs: THREE.Mesh[] = [];
+    for (let i = 0; i < 4; i++) {
+      const arc = stormSlot.getObjectByName(`storm_perim_arc_${i}`);
+      assert.ok(arc instanceof THREE.Mesh, `storm_conduit must expose named mesh "storm_perim_arc_${i}"`);
+      perimArcs.push(arc);
+    }
+
+    const minThick = [Infinity, Infinity, Infinity, Infinity];
+    const maxThick = [0, 0, 0, 0];
+
+    // Step finely across the entire active window (u = 0.20..0.80, 48 frames across multiple crackle cycles)
+    let age = advanceToAge(view, 0, dur * 0.20, 0.04);
+    const activeFrames = 48;
+    for (let f = 0; f < activeFrames; f++) {
+      const targetAge = dur * (0.20 + (f / (activeFrames - 1)) * 0.60);
+      if (f > 0) {
+        age = advanceToAge(view, age, targetAge, 0.025);
+      }
+      for (let i = 0; i < 4; i++) {
+        const arc = perimArcs[i];
+        assert.equal(
+          arc.visible,
+          true,
+          `storm_conduit perimeter bridge storm_perim_arc_${i} must stay continuously visible at active frame ${f} (age=${age.toFixed(3)}s)`,
+        );
+        assert.ok(
+          arc.scale.x >= 0.45 && arc.scale.y >= 0.45 && arc.scale.x <= 1.50,
+          `storm_perim_arc_${i} radial crackle scale must modulate cleanly (got scale.x=${arc.scale.x.toFixed(3)})`,
+        );
+        assert.ok(
+          arc.scale.z > 1.0,
+          `storm_perim_arc_${i} must span crown-to-crown distance (got scale.z=${arc.scale.z.toFixed(3)})`,
+        );
+        minThick[i] = Math.min(minThick[i], arc.scale.x);
+        maxThick[i] = Math.max(maxThick[i], arc.scale.x);
+      }
+    }
+
+    for (let i = 0; i < 4; i++) {
+      assert.ok(
+        maxThick[i] - minThick[i] > 0.25,
+        `storm_perim_arc_${i} must exhibit dynamic crackle radial modulation across active frames (min=${minThick[i].toFixed(3)}, max=${maxThick[i].toFixed(3)})`,
+      );
+    }
+    assertMaterialsAndHdrAudit(stormSlot, 'storm_conduit continuous perimeter lightning audit');
+  }
+
+  // 4C. solar_sanctum: bolder rising golden ember crystals & extended hover arc
+  {
+    view.clear();
+    const spec = getSpec('solar_sanctum');
+    const dur = 4.0;
+    view.spawn('solar_sanctum', 0, 0, 0, spec.defaultRadius, dur);
+    const solarSlot = findSingleActiveSlot(view, 'solar_sanctum');
+
+    const ember0 = solarSlot.getObjectByName('solar_ember_0');
+    assert.ok(ember0 instanceof THREE.Mesh, 'solar_sanctum must expose solar_ember_0');
+    ember0.geometry.computeBoundingBox();
+    const localSize = new THREE.Vector3();
+    ember0.geometry.boundingBox?.getSize(localSize);
+    assert.ok(
+      localSize.y >= 0.145 && localSize.x >= 0.075,
+      `solar_sanctum ember crystal geometry must be scaled up ~+35% (got ${localSize.x.toFixed(3)}x${localSize.y.toFixed(3)})`,
+    );
+
+    let maxEmberY = 0;
+    let age = advanceToAge(view, 0, dur * 0.25, 0.04);
+    for (let f = 0; f < 30; f++) {
+      age = advanceToAge(view, age, dur * (0.25 + (f / 29) * 0.50), 0.04);
+      for (let i = 0; i < 10; i++) {
+        const ember = solarSlot.getObjectByName(`solar_ember_${i}`);
+        if (ember && ember.visible) {
+          maxEmberY = Math.max(maxEmberY, ember.position.y);
+        }
+      }
+    }
+    assert.ok(
+      maxEmberY >= 0.98,
+      `solar_sanctum rising ember arc must extend cleanly above y=0.98 at default radius (got maxY=${maxEmberY.toFixed(3)})`,
+    );
+  }
+
+  // 4D. eclipse_rift_seal: boosted amethyst rim bevels on major & minor obsidian crescent arcs (strictly <= 1.80 HDR)
+  {
+    view.clear();
+    const spec = getSpec('eclipse_rift_seal');
+    view.spawn('eclipse_rift_seal', 0, 0, 0, spec.defaultRadius, 4.0);
+    advanceToAge(view, 0, 1.8, 0.05);
+    const eclipseSlot = findSingleActiveSlot(view, 'eclipse_rift_seal');
+
+    for (const arcName of ['eclipse_major_obsidian_arc', 'eclipse_minor_obsidian_arc'] as const) {
+      const arc = eclipseSlot.getObjectByName(arcName);
+      assert.ok(arc instanceof THREE.Mesh, `eclipse_rift_seal must expose named mesh "${arcName}"`);
+      const col = arc.geometry.attributes.color as THREE.BufferAttribute | undefined;
+      assert.ok(col && col.count > 0, `${arcName}: must bake linear vertex colors`);
+      let maxAmethystB = 0;
+      let maxChannel = 0;
+      for (let i = 0; i < col.count; i++) {
+        const r = col.getX(i);
+        const g = col.getY(i);
+        const b = col.getZ(i);
+        maxAmethystB = Math.max(maxAmethystB, b);
+        maxChannel = Math.max(maxChannel, r, g, b);
+      }
+      assert.ok(
+        maxAmethystB >= 0.22,
+        `${arcName}: amethyst rim bevel highlight must separate crisply from dark floors (got maxB=${maxAmethystB.toFixed(3)})`,
+      );
+      assert.ok(
+        maxChannel <= HDR_LIMIT,
+        `${arcName}: vertex colors must stay strictly <= ${HDR_LIMIT} (got max=${maxChannel.toFixed(3)})`,
+      );
+    }
+    assertMaterialsAndHdrAudit(eclipseSlot, 'eclipse_rift_seal amethyst bevel audit');
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
 });

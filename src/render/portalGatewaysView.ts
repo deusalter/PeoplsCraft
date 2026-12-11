@@ -16,7 +16,8 @@
 //      - Twin fluted sky-marble piers capped with golden capitals sweeping into a pointed celestial
 //        marble-and-brass arch with flanking pinnacle finials.
 //      - Interlocking counter-rotating antique-brass & marble astrolabe ring-crests (`crestPivotA`,
-//        `crestPivotB`, y = 3.92m) orbiting a hovering faceted azure starlight gem (<= 1.78 HDR).
+//        `crestPivotB`, y = 4.14m) orbiting a hovering faceted azure starlight gem (<= 1.78 HDR)
+//        with clean daylight above the sculpted marble arch apex & brass cradle.
 //      - 6 levitating fractured marble-and-gold diamond keystone shards (`keystones[0..5]`) hovering
 //        gracefully outside the outer arch curve with phase-offset harmonic bobbing.
 //      - Luminous azure-gold starlight gateway veil (`SKYRIFT_VEIL_FRAG`, NormalBlending, <= 1.80 HDR).
@@ -33,11 +34,12 @@
 //   4. Nightlord Void Rift (`nightlord_void_rift`, height ~4.60m, minY = 0.000):
 //      - Grounded fractured hexagonal midnight-obsidian threshold slabs radiating around a recessed
 //        luminous lavender-violet void-seam fissure on the doorstep.
-//      - Twin monumental cracked pitch-obsidian obelisk halves leaning dramatically outward (~11 deg),
-//        inlaid along their jagged inner cleavage faces with proud lavender-violet & antique-gold
-//        void crack seams (<= 1.78 HDR).
-//      - Orbiting tilted ring (`fragmentRingPivot`) of 8 floating fractured dark-obsidian & gold-veined
-//        sundered stone fragments (`fragments[0..7]`) tumbling smoothly on their own axes.
+//      - Twin monumental cracked obsidian obelisk halves leaning dramatically outward (~9 deg),
+//        banded in antique eclipse-gold and inlaid along their jagged inner cleavage faces with
+//        proud royal-violet void crack seams (<= 1.78 HDR).
+//      - Orbiting tilted ring (`fragmentRingPivot`) of 8 floating fractured amethyst-slate &
+//        inlaid-bronze sundered stone shards (`fragments[0..7]`) tumbling smoothly with generous
+//        orbital clearance around both canted obelisks.
 //      - Deep pitch-ink + lavender-gold spatial rift veil (`VOID_RIFT_FRAG`, NormalBlending, <= 1.80 HDR).
 //
 // Craft & performance invariants:
@@ -1262,33 +1264,36 @@ void main() {
   float t = uTime * (0.62 + 0.55 * act) + uPhase;
 
   // Deep pitch-ink event-horizon core with gravitational shear lensing
-  float horizonMask = smoothstep(0.24, 0.58, r);
+  float horizonMask = smoothstep(0.28, 0.64, r);
   float shearA = sin(ang * 3.0 + log(r + 0.10) * 6.8 + t * 1.85);
   float shearB = cos(ang * 6.0 - r * 11.0 - t * 2.25 + shearA * 0.95);
-  float filaments = pow(max(0.0, shearA * 0.55 + shearB * 0.45), 3.6) * horizonMask;
+  float filaments = pow(max(0.0, shearA * 0.55 + shearB * 0.45), 3.4) * horizonMask;
 
   // Rotating crescent eclipse echoes around the event horizon
   vec2 rotP = vec2(
     vLocal.x * cos(t * 0.42) - vLocal.y * sin(t * 0.42),
     vLocal.x * sin(t * 0.42) + vLocal.y * cos(t * 0.42)
   );
-  float eclipseRing = smoothstep(0.048, 0.006, abs(length(rotP * vec2(1.05, 0.78)) - 0.48));
+  float eclipseRing = smoothstep(0.044, 0.006, abs(length(rotP * vec2(1.06, 0.80)) - 0.46));
   float crescentBias = smoothstep(-0.35, 0.65, rotP.x * 0.85 + rotP.y * 0.52);
-  float eclipseArc = eclipseRing * (0.28 + 0.72 * crescentBias);
+  float eclipseArc = eclipseRing * (0.24 + 0.76 * crescentBias);
 
-  // Razor-sharp torn dimensional perimeter glow
-  float rimBand = smoothstep(0.75, 0.93, r) * (1.0 - smoothstep(0.96, 1.0, r));
-  float rimWave = 0.78 + 0.22 * sin(ang * 7.0 - t * 3.2);
+  // Razor-sharp torn dimensional perimeter glow: rich royal violet alternating with selective solar-gold
+  float rimBand = smoothstep(0.76, 0.93, r) * (1.0 - smoothstep(0.96, 1.0, r));
+  float rimWave = 0.72 + 0.28 * sin(ang * 7.0 - t * 3.2);
+  float rimGoldMix = smoothstep(0.58, 0.94, 0.5 + 0.5 * sin(ang * 4.0 + t * 1.4));
   float outerFeather = 1.0 - smoothstep(0.92, 1.0, r);
 
-  vec3 col = uVoidInk * (0.45 + 0.55 * horizonMask);
-  col += uLavenderColor * (filaments * 0.95 + rimBand * rimWave * 1.08) * (0.30 + 0.70 * act);
-  col += uSolarGold * (eclipseArc * 1.15 + pow(filaments, 1.8) * 0.55 + rimBand * 0.42) * (0.28 + 0.72 * act);
-  col += uLavenderColor * vRipple * 0.08 * horizonMask * act;
+  vec3 col = uVoidInk * (0.28 + 0.72 * horizonMask);
+  vec3 rimTint = mix(uLavenderColor * 0.92, uSolarGold * 0.86, rimGoldMix * 0.52);
+  col += uLavenderColor * (filaments * 0.88) * (0.30 + 0.70 * act);
+  col += rimTint * (rimBand * rimWave * 0.94) * (0.32 + 0.68 * act);
+  col += uSolarGold * (eclipseArc * 0.96 + pow(filaments, 2.2) * 0.42) * (0.28 + 0.72 * act);
+  col += uLavenderColor * vRipple * 0.06 * horizonMask * act;
 
   col = min(col, vec3(1.8));
 
-  float alpha = (0.86 + 0.10 * rimBand + 0.08 * eclipseArc) * outerFeather * (0.40 + 0.60 * act);
+  float alpha = (0.90 + 0.07 * rimBand + 0.06 * eclipseArc) * outerFeather * (0.42 + 0.58 * act);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.97));
 }
@@ -1659,14 +1664,15 @@ function buildHollowCalderaGeos(): {
 // ----------------------------------------------------------------------------
 
 function sampleSkyriftArchSide(t: number, side: -1 | 1): { x: number; y: number } {
-  // Smooth Gothic pointed celestial arch from pier capital (x = +-1.32, y = 2.38)
-  // to pointed apex (x = 0, y = 3.72). Inner opening apex reaches y = 3.29 (height 3.05m above dais).
+  // Compact Gothic pointed celestial arch from pier capital (x = +-1.32, y = 2.34)
+  // to pointed apex (x = 0, y = 3.44). Outer crown stays <= 3.61m so the interlocking
+  // astrolabe crest at y = 4.14m (outer radius <= 0.44m) clears the arch with clean daylight!
   const p0x = side * 1.32;
-  const p0y = 2.38;
-  const p1x = side * 1.24;
-  const p1y = 3.34;
+  const p0y = 2.34;
+  const p1x = side * 1.22;
+  const p1y = 3.16;
   const p2x = 0.0;
-  const p2y = 3.72;
+  const p2y = 3.44;
   const u = 1 - t;
   return {
     x: u * u * p0x + 2 * u * t * p1x + t * t * p2x,
@@ -1686,13 +1692,13 @@ function buildSkyriftCitadelGeos(): {
   const staticParts: THREE.BufferGeometry[] = [];
   const runeParts: THREE.BufferGeometry[] = [];
 
-  const marbleBase: RGB = [0.78, 0.80, 0.86];
-  const marbleRim: RGB = [0.96, 0.98, 1.0];
-  const marbleShadowBase: RGB = [0.58, 0.64, 0.74];
-  const marbleShadowRim: RGB = [0.84, 0.90, 0.98];
-  const brassBase: RGB = [0.76, 0.58, 0.25];
-  const brassRim: RGB = [0.98, 0.86, 0.48];
-  const bronzeBase: RGB = [0.46, 0.34, 0.17];
+  const marbleBase: RGB = [0.69, 0.73, 0.81];
+  const marbleRim: RGB = [0.92, 0.95, 0.99];
+  const marbleShadowBase: RGB = [0.50, 0.56, 0.68];
+  const marbleShadowRim: RGB = [0.78, 0.85, 0.95];
+  const brassBase: RGB = [0.74, 0.54, 0.20];
+  const brassRim: RGB = [0.98, 0.84, 0.44];
+  const bronzeBase: RGB = [0.44, 0.31, 0.14];
   const bronzeRim: RGB = [0.78, 0.62, 0.32];
   const azureLinearBase: RGB = [0.84, 0.94, 1.0];
   const azureLinearRim: RGB = [1.0, 1.0, 1.0];
@@ -1792,24 +1798,24 @@ function buildSkyriftCitadelGeos(): {
     transformGeo(midRuneRing, px, 1.32, 0);
     runeParts.push(midRuneRing);
 
-    // Flared golden-brass & marble capital (y = 2.16..2.44m)
+    // Flared golden-brass & marble capital (y = 2.12..2.38m)
     const capRings: LoftRing[] = [
-      { y: 2.16, rx: 0.26, rz: 0.27 },
-      { y: 2.26, rx: 0.34, rz: 0.35 },
-      { y: 2.36, rx: 0.38, rz: 0.40 },
-      { y: 2.44, rx: 0.35, rz: 0.37 },
+      { y: 2.12, rx: 0.26, rz: 0.27 },
+      { y: 2.22, rx: 0.34, rz: 0.35 },
+      { y: 2.31, rx: 0.38, rz: 0.40 },
+      { y: 2.38, rx: 0.35, rz: 0.37 },
     ];
     const capital = buildSculptedLoft(capRings, 8, brassBase, brassRim, { metallicSpec: 0.44 });
     transformGeo(capital, px, 0, 0);
     staticParts.push(capital);
 
-    // Outer shoulder marble & brass pinnacle finial (x = +-1.62, y = 2.38..3.16m)
+    // Outer shoulder marble & brass pinnacle finial (x = +-1.60, y = 2.34..3.10m)
     const finRings: LoftRing[] = [
-      { y: 2.38, rx: 0.14, rz: 0.14 },
-      { y: 2.54, rx: 0.16, rz: 0.16 },
-      { y: 2.74, rx: 0.12, rz: 0.12 },
-      { y: 3.00, rx: 0.055, rz: 0.055 },
-      { y: 3.18, rx: 0.012, rz: 0.012 },
+      { y: 2.34, rx: 0.14, rz: 0.14 },
+      { y: 2.50, rx: 0.16, rz: 0.16 },
+      { y: 2.68, rx: 0.12, rz: 0.12 },
+      { y: 2.94, rx: 0.055, rz: 0.055 },
+      { y: 3.12, rx: 0.012, rz: 0.012 },
     ];
     const finial = buildSculptedLoft(finRings, 6, marbleBase, marbleRim, { metallicSpec: 0.26 });
     transformGeo(finial, side * 1.60, 0, 0);
@@ -1818,11 +1824,11 @@ function buildSkyriftCitadelGeos(): {
     const finCollar = buildFacetedRingGeo(0.155, 0.022, 6, 12, brassBase, brassRim, {
       metallicSpec: 0.44,
     });
-    transformGeo(finCollar, side * 1.60, 2.54, 0);
+    transformGeo(finCollar, side * 1.60, 2.50, 0);
     staticParts.push(finCollar);
   }
 
-  // 3. Pointed Celestial Marble-and-Brass Arch (y = 2.38..3.92m)
+  // 3. Pointed Celestial Marble-and-Brass Arch (y = 2.34..3.61m)
   const archSteps = 14;
   for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
     const side: -1 | 1 = sideIdx === 0 ? -1 : 1;
@@ -1834,13 +1840,13 @@ function buildSkyriftCitadelGeos(): {
     for (let i = 0; i <= archSteps; i++) {
       const t = i / archSteps;
       const p = sampleSkyriftArchSide(t, side);
-      const halfW = lerp(0.27, 0.22, t);
-      const halfD = lerp(0.28, 0.24, t);
-      ribSamples.push({ x: p.x, y: p.y, halfW, halfD, bevel: 0.07 });
+      const halfW = lerp(0.26, 0.17, t);
+      const halfD = lerp(0.27, 0.22, t);
+      ribSamples.push({ x: p.x, y: p.y, halfW, halfD, bevel: 0.065 });
       // Proud antique-brass archivolt molding tracing front & back faces (+0.028m clear of marble!)
       frontBrassPts.push([p.x, p.y, halfD + 0.028]);
       backBrassPts.push([p.x, p.y, -(halfD + 0.028)]);
-      brassRads.push(lerp(0.032, 0.026, t));
+      brassRads.push(lerp(0.032, 0.024, t));
     }
 
     staticParts.push(
@@ -1863,17 +1869,34 @@ function buildSkyriftCitadelGeos(): {
     );
   }
 
-  // Sculpted apex keystone cradle seated cleanly at pointed arch crown (y = 3.40..3.76m)
-  const apexKey = buildFacetedDiamondGeo(0.22, 0.34, 0.22, 0.32, 6, brassBase, brassRim, {
-    metallicSpec: 0.46,
+  // Sculpted antique-brass apex keystone & crescent cradle seated cleanly at arch crown (y = 3.28..3.62m)
+  const apexKey = buildFacetedDiamondGeo(0.20, 0.14, 0.18, 0.28, 6, brassBase, brassRim, {
+    metallicSpec: 0.48,
   });
-  transformGeo(apexKey, 0, 3.60, 0);
+  transformGeo(apexKey, 0, 3.48, 0);
   staticParts.push(apexKey);
 
-  // 4. Interlocking Rotating Astrolabe Ring-Crests (`crestPivotA`, `crestPivotB`, centered at y = 3.92m)
+  // Twin curved antique-brass cradle horns framing the open daylight gap beneath the astrolabe (maxY <= 3.63m)
+  for (let side = -1; side <= 1; side += 2) {
+    const cradlePts: [number, number, number][] = [
+      [side * 0.06, 3.52, 0],
+      [side * 0.18, 3.55, 0],
+      [side * 0.28, 3.62, 0],
+    ];
+    staticParts.push(
+      buildCurvedTubeGeo(cradlePts, [0.032, 0.026, 0.016], 6, brassBase, brassRim, {
+        metallicSpec: 0.48,
+        rimStrength: 0.48,
+      }),
+    );
+  }
+
+  // 4. Interlocking Rotating Astrolabe Ring-Crests (`crestPivotA`, `crestPivotB`, centered at y = 4.14m)
+  // Max outer radius (including cardinal pointer tips) = 0.39 + 0.046 = 0.436m -> lowest point = 3.704m,
+  // clearing the marble arch crown & brass cradle (maxY <= 3.63m) with >= 0.07m crisp daylight!
   const astroAParts: THREE.BufferGeometry[] = [];
-  const outerBrassRing = buildFacetedRingGeo(0.58, 0.042, 8, 32, brassBase, brassRim, {
-    yScale: 1.12,
+  const outerBrassRing = buildFacetedRingGeo(0.38, 0.030, 8, 32, brassBase, brassRim, {
+    yScale: 1.10,
     metallicSpec: 0.48,
   });
   // Orient primary astrolabe ring vertically in XY plane (rotate X by PI/2)
@@ -1881,8 +1904,8 @@ function buildSkyriftCitadelGeos(): {
   reBakeAfterTransform(outerBrassRing, brassBase, brassRim, { metallicSpec: 0.48 });
   astroAParts.push(outerBrassRing);
 
-  // Inlaid sky-marble fillet inside outer ring (radial clearance 0.06m, zero clipping)
-  const outerMarbleRing = buildFacetedRingGeo(0.515, 0.020, 6, 28, marbleBase, marbleRim, {
+  // Inlaid sky-marble fillet inside outer ring (radial clearance clean, zero clipping)
+  const outerMarbleRing = buildFacetedRingGeo(0.332, 0.015, 6, 28, marbleBase, marbleRim, {
     yScale: 1.0,
     metallicSpec: 0.26,
   });
@@ -1890,29 +1913,29 @@ function buildSkyriftCitadelGeos(): {
   reBakeAfterTransform(outerMarbleRing, marbleBase, marbleRim, { metallicSpec: 0.26 });
   astroAParts.push(outerMarbleRing);
 
-  // 8 cardinal gilded astrolabe pointer knobs around outer ring perimeter (top reaches 0.58 + 0.05 = 0.63 -> 3.92 + 0.63 = 4.55m!)
+  // 8 cardinal gilded astrolabe pointer knobs around outer ring perimeter (top reaches 4.14 + 0.436 = 4.576m!)
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * TAU;
     const isCardinal = k % 2 === 0;
     const knob = buildFacetedDiamondGeo(
-      isCardinal ? 0.036 : 0.024,
-      isCardinal ? 0.072 : 0.044,
-      0.025,
-      isCardinal ? 0.036 : 0.024,
+      isCardinal ? 0.028 : 0.020,
+      isCardinal ? 0.046 : 0.030,
+      0.018,
+      isCardinal ? 0.028 : 0.020,
       6,
       bronzeBase,
       brassRim,
       { metallicSpec: 0.46, decodeSrgb: false },
     );
-    transformGeo(knob, Math.sin(a) * 0.59, Math.cos(a) * 0.59, 0, 0, 0, -a);
+    transformGeo(knob, Math.sin(a) * 0.39, Math.cos(a) * 0.39, 0, 0, 0, -a);
     reBakeAfterTransform(knob, isCardinal ? brassBase : bronzeBase, brassRim, { metallicSpec: 0.46 });
     astroAParts.push(knob);
   }
   const astrolabeA = mergeSculptedGeos(astroAParts);
 
-  // Inner counter-rotating meridian astrolabe ring (majorR = 0.40m, generously clear of 0.515m fillet!)
+  // Inner counter-rotating meridian astrolabe ring (majorR = 0.268m, generously clear of 0.332m fillet!)
   const astroBParts: THREE.BufferGeometry[] = [];
-  const innerBrassRing = buildFacetedRingGeo(0.40, 0.032, 8, 28, brassBase, brassRim, {
+  const innerBrassRing = buildFacetedRingGeo(0.268, 0.022, 8, 28, brassBase, brassRim, {
     yScale: 1.08,
     metallicSpec: 0.48,
   });
@@ -1922,18 +1945,18 @@ function buildSkyriftCitadelGeos(): {
 
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * TAU;
-    const pip = buildFacetedDiamondGeo(0.026, 0.046, 0.022, 0.026, 6, bronzeBase, brassRim, {
+    const pip = buildFacetedDiamondGeo(0.020, 0.032, 0.016, 0.020, 6, bronzeBase, brassRim, {
       metallicSpec: 0.46,
       decodeSrgb: false,
     });
-    transformGeo(pip, Math.sin(a) * 0.41, Math.cos(a) * 0.41, 0, 0, 0, -a);
+    transformGeo(pip, Math.sin(a) * 0.274, Math.cos(a) * 0.274, 0, 0, 0, -a);
     reBakeAfterTransform(pip, bronzeBase, brassRim, { metallicSpec: 0.46 });
     astroBParts.push(pip);
   }
   const astrolabeB = mergeSculptedGeos(astroBParts);
 
-  // Hovering azure starlight gem at astrolabe center (y = 3.92m, linear colors for <= 1.78 HDR)
-  const starGem = buildFacetedDiamondGeo(0.135, 0.21, 0.21, 0.135, 8, azureLinearBase, azureLinearRim, {
+  // Hovering azure starlight gem at astrolabe center (y = 4.14m, linear colors for <= 1.78 HDR)
+  const starGem = buildFacetedDiamondGeo(0.098, 0.155, 0.155, 0.098, 8, azureLinearBase, azureLinearRim, {
     decodeSrgb: false,
     metallicSpec: 0.14,
     rimStrength: 0.24,
@@ -1954,7 +1977,7 @@ function buildSkyriftCitadelGeos(): {
   // 6. Luminous Azure-Gold Starlight Gateway Veil (pointed celestial ogive arch contour!)
   const veilGeo = buildPortalVeilGeo(
     0,
-    1.72,
+    1.68,
     (theta) => {
       const c = Math.cos(theta);
       const s = Math.sin(theta);
@@ -1964,17 +1987,17 @@ function buildSkyriftCitadelGeos(): {
         return [clamp(xSpan, -1.06, 1.06), 0.24];
       }
       if (s < 0.22) {
-        // Straight inner fluted pier cheeks (x = +-1.06m, y = 0.24..2.38m)
+        // Straight inner fluted pier cheeks (x = +-1.06m, y = 0.24..2.34m)
         const sideSign = c >= 0 ? 1 : -1;
         const tVert = clamp((s + 0.58) / 0.80, 0, 1);
-        return [sideSign * 1.06, lerp(0.24, 2.38, tVert)];
+        return [sideSign * 1.06, lerp(0.24, 2.34, tVert)];
       }
-      // Pointed celestial ogive arch curve (y = 2.38..3.32m)
+      // Pointed celestial ogive arch curve (y = 2.34..3.25m, cleanly inside arch soffit)
       const sideSign: -1 | 1 = c >= 0 ? 1 : -1;
       const tArch = clamp((s - 0.22) / 0.78, 0, 1);
       const u = 1 - tArch;
       const ax = u * u * (sideSign * 1.06) + 2 * u * tArch * (sideSign * 0.96);
-      const ay = u * u * 2.38 + 2 * u * tArch * 3.06 + tArch * tArch * 3.33;
+      const ay = u * u * 2.34 + 2 * u * tArch * 2.98 + tArch * tArch * 3.25;
       return [ax, ay];
     },
     9,
@@ -2334,39 +2357,42 @@ function buildCrucibleTrialGeos(): {
   );
 
   for (let side = -1; side <= 1; side += 2) {
-    const sx = side * 2.06;
-    const sz = 0.52;
+    const sx = side * 2.08;
+    const sz = 0.56;
 
     // Grounded dark-iron hexagonal standard plinth seated flush at y = 0.000
+    // Wide enough to cradle both crossed halberd hafts solidly without overhang
     const plinthRings: LoftRing[] = [
-      { y: 0.0, rx: 0.26, rz: 0.26 },
-      { y: 0.14, rx: 0.24, rz: 0.24 },
-      { y: 0.24, rx: 0.19, rz: 0.19 },
-      { y: 0.34, rx: 0.15, rz: 0.15 },
+      { y: 0.0, rx: 0.30, rz: 0.28 },
+      { y: 0.14, rx: 0.28, rz: 0.26 },
+      { y: 0.24, rx: 0.25, rz: 0.23 },
+      { y: 0.34, rx: 0.22, rz: 0.20 },
     ];
     const stdPlinth = buildSculptedLoft(plinthRings, 6, ironBase, ironRim, { metallicSpec: 0.40 });
     transformGeo(stdPlinth, sx, 0, sz);
     staticParts.push(stdPlinth);
 
     // Bronze socket collar atop standard plinth
-    const sockCollar = buildFacetedRingGeo(0.155, 0.024, 6, 12, bronzeBase, bronzeRim, {
+    const sockCollar = buildFacetedRingGeo(0.215, 0.024, 6, 12, bronzeBase, bronzeRim, {
       metallicSpec: 0.46,
     });
     transformGeo(sockCollar, sx, 0.33, sz);
     staticParts.push(sockCollar);
 
-    // Crossed pair of sculpted battle halberds (+-11.5 deg in XY plane, offset +-0.038m in Z so shafts cross cleanly!)
+    // Crossed pair of sculpted battle halberds (+-11.8 deg opposite shafts in XY plane -> crisp X at (sx, 1.32, sz)!)
+    // Step 1: flip h = -1 by PI around Y so its crescent axe blade faces -X (outward left).
+    // Step 2: apply opposite Z tilt (-h * 0.206 rad) AFTER flip so h = +1 leans +X and h = -1 leans -X!
     for (let h = -1; h <= 1; h += 2) {
       const halberdCopy = baseHalberd.clone();
-      // Mirror axe blade outward on each halberd in the crossed pair
-      const flipY = h < 0 ? Math.PI : 0;
-      const tiltZ = h * 0.195; // ~11.2 degrees
-      transformGeo(halberdCopy, sx, 1.32, sz + h * 0.036, 0, flipY, tiltZ);
+      if (h < 0) {
+        transformGeo(halberdCopy, 0, 0, 0, 0, Math.PI, 0);
+      }
+      transformGeo(halberdCopy, sx, 1.32, sz + h * 0.036, 0, 0, -h * 0.206);
       staticParts.push(halberdCopy);
     }
 
     // Bronze lashing shield-boss binding the crossing point at y = 1.32m
-    const crossBoss = buildFacetedDiamondGeo(0.085, 0.085, 0.085, 0.065, 6, bronzeBase, bronzeRim, {
+    const crossBoss = buildFacetedDiamondGeo(0.088, 0.088, 0.088, 0.068, 6, bronzeBase, bronzeRim, {
       metallicSpec: 0.46,
     });
     transformGeo(crossBoss, sx, 1.32, sz);
@@ -2520,30 +2546,64 @@ function buildSunderedObeliskHalfGeo(
   indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   indexed.setIndex(idx);
   const shaft = ensureNonIndexedValid(indexed);
+
+  // Cant outward by ~8.9 degrees (-side * 0.155 rad around Z); transform & re-bake EACH material
+  // palette SEPARATELY before merging so eclipse-gold bands & slate shards retain their distinct colors!
+  const cantAngle = -side * 0.155;
+  const tx = side * 1.32;
+  const ty = 0.22;
+
+  transformGeo(shaft, tx, ty, 0, 0, 0, cantAngle);
+  reBakeAfterTransform(shaft, obsidianBase, obsidianRim, {
+    metallicSpec: 0.36,
+    rimStrength: 0.56,
+  });
   parts.push(shaft);
 
-  // Antique eclipse-gold inlaid banding plates around mid-obelisk (proud by +0.025m on outer/front/back)
-  for (const gy of [1.42, 2.68]) {
+  // Antique eclipse-gold inlaid banding collars around mid-obelisk (proud by +0.05m on outer/front/back)
+  for (const gy of [1.34, 2.64]) {
     const frac = gy / 4.46;
-    const wBand = lerp(0.80, 0.34, frac) + 0.04;
-    const dBand = lerp(0.88, 0.36, frac) + 0.04;
-    const goldBand = buildChamferedSlabGeo(wBand, 0.085, dBand, 0.03, goldBase, goldRim, {
-      metallicSpec: 0.46,
+    const wBand = lerp(0.84, 0.38, frac) + 0.055;
+    const dBand = lerp(0.92, 0.40, frac) + 0.055;
+    const goldBand = buildChamferedSlabGeo(wBand, 0.11, dBand, 0.035, goldBase, goldRim, {
+      metallicSpec: 0.48,
       decodeSrgb: false,
     });
     transformGeo(goldBand, side * lerp(0.12, 0.06, frac), gy, 0);
+    transformGeo(goldBand, tx, ty, 0, 0, 0, cantAngle);
+    reBakeAfterTransform(goldBand, goldBase, goldRim, {
+      metallicSpec: 0.50,
+      rimStrength: 0.52,
+    });
     parts.push(goldBand);
   }
 
-  // Sharp protruding fractured slate shards jutting along the broken outer peak
-  const shard = buildFacetedDiamondGeo(0.12, 0.38, 0.14, 0.12, 6, slateBase, slateRim, {
+  // Sharp protruding fractured amethyst-slate shards jutting along the broken outer peak & flank
+  const peakShard = buildFacetedDiamondGeo(0.14, 0.42, 0.16, 0.14, 6, slateBase, slateRim, {
     metallicSpec: 0.36,
     decodeSrgb: false,
   });
-  transformGeo(shard, side * 0.24, 3.74, 0.06, 0.08, 0, -side * 0.18);
-  parts.push(shard);
+  transformGeo(peakShard, side * 0.24, 3.72, 0.05, 0.08, 0, -side * 0.18);
+  transformGeo(peakShard, tx, ty, 0, 0, 0, cantAngle);
+  reBakeAfterTransform(peakShard, slateBase, slateRim, {
+    metallicSpec: 0.38,
+    rimStrength: 0.54,
+  });
+  parts.push(peakShard);
 
-  // Proud luminous lavender-violet & gold void crack seams along the inner fractured cleavage face!
+  const flankShard = buildFacetedDiamondGeo(0.13, 0.34, 0.16, 0.13, 6, slateBase, slateRim, {
+    metallicSpec: 0.36,
+    decodeSrgb: false,
+  });
+  transformGeo(flankShard, side * 0.40, 2.02, -0.04, -0.06, 0, -side * 0.28);
+  transformGeo(flankShard, tx, ty, 0, 0, 0, cantAngle);
+  reBakeAfterTransform(flankShard, slateBase, slateRim, {
+    metallicSpec: 0.38,
+    rimStrength: 0.54,
+  });
+  parts.push(flankShard);
+
+  // Proud luminous royal-violet void crack seams along the inner fractured cleavage face!
   // Positioned cleanly proud (-side * 0.028m) of the inner fractured surface so ZERO clipping occurs!
   const mainCrackPts: [number, number, number][] = [];
   const mainCrackRads: number[] = [];
@@ -2579,17 +2639,7 @@ function buildSunderedObeliskHalfGeo(
     );
   }
 
-  // Merge obelisk solid parts, cant outward by ~11 degrees (-side * 0.192 rad around Z), and re-bake world lighting!
-  const cantAngle = -side * 0.192;
-  const tx = side * 1.35;
-  const ty = 0.22;
-
   const obeliskMerged = mergeSculptedGeos(parts);
-  transformGeo(obeliskMerged, tx, ty, 0, 0, 0, cantAngle);
-  reBakeAfterTransform(obeliskMerged, obsidianBase, obsidianRim, {
-    metallicSpec: 0.36,
-    rimStrength: 0.52,
-  });
 
   const cracksMerged = mergeSculptedGeos(crackParts);
   transformGeo(cracksMerged, tx, ty, 0, 0, 0, cantAngle);
@@ -2611,12 +2661,15 @@ function buildNightlordVoidRiftGeos(): {
   const staticParts: THREE.BufferGeometry[] = [];
   const crackParts: THREE.BufferGeometry[] = [];
 
-  const obsidianBase: RGB = [0.08, 0.07, 0.13];
-  const obsidianRim: RGB = [0.40, 0.28, 0.62];
-  const slateBase: RGB = [0.14, 0.12, 0.22];
-  const slateRim: RGB = [0.52, 0.38, 0.76];
-  const goldBase: RGB = [0.70, 0.52, 0.20];
+  const obsidianBase: RGB = [0.16, 0.14, 0.25];
+  const obsidianRim: RGB = [0.54, 0.40, 0.78];
+  const floorSlateBase: RGB = [0.20, 0.17, 0.31];
+  const slateBase: RGB = [0.25, 0.21, 0.38];
+  const slateRim: RGB = [0.64, 0.50, 0.88];
+  const goldBase: RGB = [0.74, 0.54, 0.20];
   const goldRim: RGB = [0.98, 0.82, 0.42];
+  const pedBronzeBase: RGB = [0.52, 0.37, 0.16];
+  const pedBronzeRim: RGB = [0.84, 0.66, 0.32];
   const crackLinearBase: RGB = [0.92, 0.84, 1.0];
   const crackLinearRim: RGB = [1.0, 0.96, 1.0];
 
@@ -2636,9 +2689,9 @@ function buildNightlordVoidRiftGeos(): {
       decodeSrgb: false,
     });
     transformGeo(slab, Math.cos(ang) * rad, 0, Math.sin(ang) * rad * 0.82, 0, -ang, 0);
-    reBakeAfterTransform(slab, i % 2 === 0 ? obsidianBase : slateBase, obsidianRim, {
+    reBakeAfterTransform(slab, i % 2 === 0 ? obsidianBase : floorSlateBase, i % 2 === 0 ? obsidianRim : slateRim, {
       metallicSpec: 0.34,
-      rimStrength: 0.48,
+      rimStrength: 0.50,
     });
     staticParts.push(slab);
   }
@@ -2649,7 +2702,7 @@ function buildNightlordVoidRiftGeos(): {
   });
   staticParts.push(centerBed);
 
-  // Recessed glowing lavender-violet void-seam fissure tearing across the doorstep floor (y = 0.122m)
+  // Recessed glowing royal-violet void-seam fissure tearing across the doorstep floor (y = 0.122m)
   const floorFissurePts: [number, number, number][] = [
     [-1.14, 0.122, 0.04],
     [-0.72, 0.126, -0.05],
@@ -2669,25 +2722,25 @@ function buildNightlordVoidRiftGeos(): {
     ),
   );
 
-  // Grounded cracked obsidian footing pedestals anchoring the twin canted obelisks cleanly at y = 0.000
+  // Grounded cracked slate footing pedestals anchoring the twin canted obelisks cleanly at y = 0.000
   for (let side = -1; side <= 1; side += 2) {
     const footPed = buildChamferedSlabGeo(1.06, 0.34, 1.06, 0.12, slateBase, slateRim, {
-      metallicSpec: 0.32,
+      metallicSpec: 0.34,
       topTaperX: 0.88,
       topTaperZ: 0.88,
     });
-    transformGeo(footPed, side * 1.35, 0, 0);
+    transformGeo(footPed, side * 1.32, 0, 0);
     staticParts.push(footPed);
 
-    // Antique eclipse-gold collar rimming the obelisk pedestal top
-    const pedGold = buildChamferedCollarBandGeo(0.47, 0.47, 0.028, 0.042, 0.10, goldBase, goldRim, {
-      metallicSpec: 0.46,
+    // Thickened antique-bronze chamfered pedestal armor trim rimming each obelisk base
+    const pedBronze = buildChamferedCollarBandGeo(0.47, 0.47, 0.052, 0.082, 0.10, pedBronzeBase, pedBronzeRim, {
+      metallicSpec: 0.48,
     });
-    transformGeo(pedGold, side * 1.35, 0.28, 0);
-    staticParts.push(pedGold);
+    transformGeo(pedBronze, side * 1.32, 0.24, 0);
+    staticParts.push(pedBronze);
   }
 
-  // 2. Twin Cracked Obsidian Obelisk Halves Leaning Outward (~11 deg, y = 0.22..4.60m)
+  // 2. Twin Cracked Obsidian Obelisk Halves Leaning Outward (~9 deg, y = 0.22..4.63m)
   for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
     const side: -1 | 1 = sideIdx === 0 ? -1 : 1;
     const { obelisk, cracks } = buildSunderedObeliskHalfGeo(
@@ -2705,46 +2758,67 @@ function buildNightlordVoidRiftGeos(): {
     crackParts.push(cracks);
   }
 
-  // 3. 4 Distinct Sculpted Sundered-Stone Fragment Geometries (instanced x8 around orbiting ring)
+  // 3. 4 Distinct Sculpted Amethyst-Slate Sundered-Stone Shard Geometries (instanced x8 around orbiting ring)
+  // Built as angular fractured stone monolith shards with flush inlaid bronze/gold crack facets (ZERO floating hoops!)
   const fragments: THREE.BufferGeometry[] = [];
   const fragSpecs: readonly [number, number, number, number][] = [
-    [0.19, 0.24, 0.16, 1.7],
+    [0.18, 0.25, 0.15, 1.7],
     [0.16, 0.28, 0.14, 3.1],
-    [0.21, 0.18, 0.17, 4.9],
-    [0.15, 0.22, 0.15, 6.3],
+    [0.20, 0.20, 0.16, 4.9],
+    [0.15, 0.24, 0.15, 6.3],
   ];
   for (let i = 0; i < fragSpecs.length; i++) {
     const [rx, ry, rz, sd] = fragSpecs[i];
     const chunkParts: THREE.BufferGeometry[] = [];
-    const stone = buildFacetedRockGeo(rx, ry, rz, sd, obsidianBase, obsidianRim, false, 0.36);
+    const stone = buildFacetedRockGeo(rx, ry, rz, sd, slateBase, slateRim, false, 0.34);
     chunkParts.push(stone);
-    // Gold-veined antique band encircling each fractured sundered stone chunk
-    const veinRing = buildFacetedRingGeo(Math.max(rx, rz) * 0.88, 0.018, 6, 12, goldBase, goldRim, {
-      metallicSpec: 0.46,
+
+    // Secondary jagged obsidian cleavage shard fused into the stone chunk for sharp monolith silhouette
+    const spur = buildFacetedDiamondGeo(rx * 0.56, ry * 0.92, ry * 0.58, rz * 0.54, 6, obsidianBase, obsidianRim, {
+      metallicSpec: 0.38,
+      decodeSrgb: false,
     });
-    transformGeo(veinRing, 0, 0, 0, 0.45 * (i % 2 === 0 ? 1 : -1), 0, 0.35);
-    reBakeAfterTransform(veinRing, goldBase, goldRim, { metallicSpec: 0.46 });
-    chunkParts.push(veinRing);
+    transformGeo(spur, (i % 2 === 0 ? 1 : -1) * rx * 0.26, ry * 0.14, 0.02, 0.22, sd * 0.5, (i % 2 === 0 ? -1 : 1) * 0.34);
+    reBakeAfterTransform(spur, obsidianBase, obsidianRim, { metallicSpec: 0.38, rimStrength: 0.54 });
+    chunkParts.push(spur);
+
+    // Subtle flush inlaid bronze-gold fracture vein embedded along the stone seam (stays within rock envelope!)
+    const inlayPts: [number, number, number][] = [
+      [-rx * 0.42, -ry * 0.34, rz * 0.46],
+      [0, ry * 0.04, rz * 0.62],
+      [rx * 0.38, ry * 0.36, rz * 0.42],
+    ];
+    const inlay = buildCurvedTubeGeo(inlayPts, [0.010, 0.018, 0.010], 5, pedBronzeBase, goldRim, {
+      metallicSpec: 0.50,
+      rimStrength: 0.48,
+    });
+    chunkParts.push(inlay);
+
     fragments.push(mergeSculptedGeos(chunkParts));
   }
 
-  // 4. Deep Pitch-Ink + Lavender-Gold Spatial Rift Veil (tall almond/tear contour cleanly between obelisks!)
+  // 4. Deep Pitch-Ink + Royal Violet-Gold Spatial Rift Veil
+  // Flared wider upward to bridge cleanly between the outward-canted obelisk inner cleavage faces!
   const veilGeo = buildPortalVeilGeo(
     0,
-    1.86,
+    1.94,
     (theta) => {
       const c = Math.cos(theta);
       const s = Math.sin(theta);
-      // Graceful pointed mandorla/dimensional tear: max width ~2.14m, y in [0.18, 3.52] (height 3.34m)
-      // Narrower near bottom (tucked cleanly between canted obelisk bases) and flaring subtly at mid-rift!
-      const pinchTop = 1.0 - 0.34 * Math.pow(Math.max(0, s), 1.8);
-      const pinchBot = 1.0 - 0.24 * Math.pow(Math.max(0, -s), 1.6);
-      const x = c * 1.07 * pinchTop * pinchBot;
-      const y = 1.85 + s * 1.67;
-      return [x, Math.max(0.18, y)];
+      const y = clamp(1.94 + s * 1.82, 0.16, 3.76);
+      // Match canted obelisk inner cleavage edge: ~1.06m at y=0.22 flaring up to ~1.58m at y=3.05,
+      // then curving smoothly into a dramatic upper dimensional crown above y=3.05
+      const heightT = clamp((y - 0.16) / 3.60, 0, 1);
+      const cantFlare = lerp(1.06, 1.56, smoothstep(0.0, 0.78, heightT));
+      const crownTaper = 1.0 - 0.46 * Math.pow(smoothstep(0.72, 1.0, heightT), 1.35);
+      const basePinch = 1.0 - 0.12 * Math.pow(Math.max(0, -s), 2.2);
+      const halfW = cantFlare * crownTaper * basePinch;
+      // Slightly square out the flanks so the veil reaches snugly into the jagged obelisk inner seams
+      const flankPower = Math.sign(c) * Math.pow(Math.abs(c), 0.76);
+      return [flankPower * halfW, y];
     },
     10,
-    44,
+    48,
   );
 
   const staticGeo = clampGeoMinY(mergeSculptedGeos(staticParts), 0);
@@ -2801,12 +2875,12 @@ function buildAllSharedPortalGeos(): SharedPortalGeos {
 
 // 6 levitating perimeter keystone anchor positions outside the Skyrift pointed arch curve
 const SKYRIFT_KEYSTONE_ANCHORS: readonly (readonly [number, number, number, number])[] = [
-  [-1.94, 2.38, 0.0, 0.24],
-  [-1.72, 3.24, 0.0, 0.56],
-  [-0.98, 4.02, 0.0, 0.92],
-  [0.98, 4.02, 0.0, -0.92],
-  [1.72, 3.24, 0.0, -0.56],
-  [1.94, 2.38, 0.0, -0.24],
+  [-1.94, 2.34, 0.0, 0.24],
+  [-1.74, 3.08, 0.0, 0.54],
+  [-1.04, 3.82, 0.0, 0.86],
+  [1.04, 3.82, 0.0, -0.86],
+  [1.74, 3.08, 0.0, -0.54],
+  [1.94, 2.34, 0.0, -0.24],
 ];
 
 // Brazier flame local offsets around left/right fire bowls (x = +-1.50, y = 3.60)
@@ -3098,8 +3172,8 @@ export class PortalGatewaysView {
           uTime: { value: 0 },
           uPhase: { value: 0 },
           uActivation: { value: 1.0 },
-          uCenter: { value: new THREE.Vector2(0, 1.72) },
-          uHalfSize: { value: new THREE.Vector2(1.06, 1.54) },
+          uCenter: { value: new THREE.Vector2(0, 1.68) },
+          uHalfSize: { value: new THREE.Vector2(1.06, 1.50) },
           uSapphireColor: { value: new THREE.Color(0.05, 0.14, 0.42) },
           uAzureColor: { value: new THREE.Color(0.32, 1.28, 1.78) },
           uGoldColor: { value: new THREE.Color(1.76, 1.42, 0.56) },
@@ -3112,10 +3186,10 @@ export class PortalGatewaysView {
     skyriftVeilMesh.frustumCulled = false;
     skyriftRoot.add(skyriftVeilMesh);
 
-    // Interlocking rotating astrolabe ring-crests centered at y = 3.92m
+    // Interlocking rotating astrolabe ring-crests centered at y = 4.14m (clean daylight above arch apex!)
     const crestPivotA = new THREE.Group();
     crestPivotA.name = 'crestPivotA';
-    crestPivotA.position.set(0, 3.92, 0);
+    crestPivotA.position.set(0, 4.14, 0);
     const astroMeshA = new THREE.Mesh(g.skyriftAstrolabeA, this.sharedStaticMat);
     astroMeshA.name = 'astrolabeOuterRing';
     astroMeshA.frustumCulled = false;
@@ -3124,7 +3198,7 @@ export class PortalGatewaysView {
 
     const crestPivotB = new THREE.Group();
     crestPivotB.name = 'crestPivotB';
-    crestPivotB.position.set(0, 3.92, 0);
+    crestPivotB.position.set(0, 4.14, 0);
     const astroMeshB = new THREE.Mesh(g.skyriftAstrolabeB, this.sharedStaticMat);
     astroMeshB.name = 'astrolabeInnerRing';
     astroMeshB.frustumCulled = false;
@@ -3141,7 +3215,7 @@ export class PortalGatewaysView {
     );
     const starGemPivot = new THREE.Group();
     starGemPivot.name = 'starGemPivot';
-    starGemPivot.position.set(0, 3.92, 0);
+    starGemPivot.position.set(0, 4.14, 0);
     const starGemMesh = new THREE.Mesh(g.skyriftStarGem, skyriftStarGemMat);
     starGemMesh.name = 'starlightGem';
     starGemMesh.frustumCulled = false;
@@ -3218,7 +3292,7 @@ export class PortalGatewaysView {
     // Crimson-gold battle tassels hanging cleanly from the left & right crossed halberd bosses
     const tasselPivotL = new THREE.Group();
     tasselPivotL.name = 'tasselPivotL';
-    tasselPivotL.position.set(-2.06, 1.28, 0.58);
+    tasselPivotL.position.set(-2.08, 1.28, 0.62);
     const tasselMeshL = new THREE.Mesh(g.crucibleTassel, this.sharedStaticMat);
     tasselMeshL.name = 'battleTasselL';
     tasselMeshL.frustumCulled = false;
@@ -3227,7 +3301,7 @@ export class PortalGatewaysView {
 
     const tasselPivotR = new THREE.Group();
     tasselPivotR.name = 'tasselPivotR';
-    tasselPivotR.position.set(2.06, 1.28, 0.58);
+    tasselPivotR.position.set(2.08, 1.28, 0.62);
     const tasselMeshR = new THREE.Mesh(g.crucibleTassel, this.sharedStaticMat);
     tasselMeshR.name = 'battleTasselR';
     tasselMeshR.frustumCulled = false;
@@ -3251,7 +3325,7 @@ export class PortalGatewaysView {
     const nightlordCracksMat = this.trackMat(
       new THREE.MeshBasicMaterial({
         vertexColors: true,
-        color: new THREE.Color(1.26, 0.62, 1.78),
+        color: new THREE.Color(1.06, 0.38, 1.74),
         toneMapped: false,
         blending: THREE.NormalBlending,
       }),
@@ -3274,11 +3348,11 @@ export class PortalGatewaysView {
           uTime: { value: 0 },
           uPhase: { value: 0 },
           uActivation: { value: 1.0 },
-          uCenter: { value: new THREE.Vector2(0, 1.85) },
-          uHalfSize: { value: new THREE.Vector2(1.07, 1.67) },
-          uVoidInk: { value: new THREE.Color(0.03, 0.015, 0.07) },
-          uLavenderColor: { value: new THREE.Color(1.24, 0.56, 1.78) },
-          uSolarGold: { value: new THREE.Color(1.76, 1.32, 0.44) },
+          uCenter: { value: new THREE.Vector2(0, 1.94) },
+          uHalfSize: { value: new THREE.Vector2(1.48, 1.80) },
+          uVoidInk: { value: new THREE.Color(0.015, 0.008, 0.042) },
+          uLavenderColor: { value: new THREE.Color(0.92, 0.24, 1.66) },
+          uSolarGold: { value: new THREE.Color(1.68, 1.14, 0.24) },
         },
       }),
     );
@@ -3288,18 +3362,18 @@ export class PortalGatewaysView {
     nightlordVeilMesh.frustumCulled = false;
     nightlordRoot.add(nightlordVeilMesh);
 
-    // Orbiting tilted ring of 8 floating sundered-stone fragments (clears obelisks cleanly!)
+    // Orbiting tilted ring of 8 floating sundered-stone fragments (rx = 2.74m, rz = 1.68m -> clears canted obelisks cleanly!)
     const fragmentRingPivot = new THREE.Group();
     fragmentRingPivot.name = 'fragmentRingPivot';
-    fragmentRingPivot.position.set(0, 2.36, 0);
-    fragmentRingPivot.rotation.set(0.32, 0, -0.22);
+    fragmentRingPivot.position.set(0, 2.34, 0);
+    fragmentRingPivot.rotation.set(0.24, 0, -0.14);
 
     const fragments: THREE.Mesh[] = [];
     for (let f = 0; f < VOID_FRAGMENT_COUNT; f++) {
       const a = (f / VOID_FRAGMENT_COUNT) * TAU;
       const fMesh = new THREE.Mesh(g.nightlordFragments[f % 4], this.sharedStaticMat);
       fMesh.name = `fragment_${f}`;
-      fMesh.position.set(Math.cos(a) * 2.32, Math.sin(a * 2.0) * 0.16, Math.sin(a) * 1.28);
+      fMesh.position.set(Math.cos(a) * 2.74, Math.sin(a * 2.0) * 0.14, Math.sin(a) * 1.68);
       fMesh.frustumCulled = false;
       fragmentRingPivot.add(fMesh);
       fragments.push(fMesh);
@@ -3660,9 +3734,9 @@ export class PortalGatewaysView {
       slot.crestAngleB * 0.55,
     );
 
-    // Hovering faceted azure starlight gem bobs & spins cleanly inside the astrolabe rings
-    const gemBob = Math.sin(time * 2.2 + phase) * 0.042;
-    slot.starGemPivot.position.set(0, 3.92 + gemBob, 0);
+    // Hovering faceted azure starlight gem bobs & spins cleanly inside the astrolabe rings (y = 4.14m)
+    const gemBob = Math.sin(time * 2.2 + phase) * 0.036;
+    slot.starGemPivot.position.set(0, 4.14 + gemBob, 0);
     slot.starGemPivot.rotation.set(
       Math.sin(time * 1.3 + phase) * 0.08,
       time * 1.15 + phase,
@@ -3729,9 +3803,9 @@ export class PortalGatewaysView {
     slot.nightlordVeilMat.uniforms.uTime.value = time;
     slot.nightlordVeilMat.uniforms.uActivation.value = act;
 
-    // Pulsing lavender-violet & gold void crack seams inlaid on inner obelisk faces (<= 1.78 HDR)
+    // Pulsing royal-violet void crack seams inlaid on inner obelisk faces (<= 1.76 HDR)
     const crackPulse = (0.84 + 0.16 * Math.sin(time * 2.9 + phase)) * intensity;
-    setClampedRGB(SCRATCH_COLOR, 1.26 * crackPulse, 0.60 * crackPulse, 1.78 * crackPulse, 1.78);
+    setClampedRGB(SCRATCH_COLOR, 1.06 * crackPulse, 0.38 * crackPulse, 1.74 * crackPulse, 1.76);
     slot.nightlordCracksMat.color.copy(SCRATCH_COLOR);
 
     // Orbiting tilted ring of 8 floating sundered-stone fragments + individual axial tumble
@@ -3741,19 +3815,19 @@ export class PortalGatewaysView {
 
     // Gently breathe the orbital tilt while keeping generous clearance from leaning obelisks
     slot.fragmentRingPivot.rotation.set(
-      0.30 + Math.sin(time * 0.65 + phase) * 0.05,
+      0.24 + Math.sin(time * 0.65 + phase) * 0.04,
       0,
-      -0.20 + Math.cos(time * 0.58 + phase) * 0.05,
+      -0.14 + Math.cos(time * 0.58 + phase) * 0.04,
     );
 
     for (let f = 0; f < VOID_FRAGMENT_COUNT; f++) {
       const fMesh = slot.fragments[f];
       const ang = slot.fragmentOrbitAngle + (f / VOID_FRAGMENT_COUNT) * TAU;
       const fPhase = phase + f * 0.92;
-      // Elliptical orbit (rx = 2.32m outside obelisks, rz = 1.28m front/back) -> ZERO clipping!
-      const ox = Math.cos(ang) * 2.32;
-      const oz = Math.sin(ang) * 1.28;
-      const oy = Math.sin(ang * 2.0 + time * 1.2 + fPhase) * 0.18;
+      // Wide elliptical orbit (rx = 2.74m outside canted obelisks, rz = 1.68m front/back) -> ZERO clipping!
+      const ox = Math.cos(ang) * 2.74;
+      const oz = Math.sin(ang) * 1.68;
+      const oy = Math.sin(ang * 2.0 + time * 1.2 + fPhase) * 0.14;
       fMesh.position.set(ox, oy, oz);
       fMesh.rotation.set(
         time * (0.48 + (f % 3) * 0.16) + fPhase,

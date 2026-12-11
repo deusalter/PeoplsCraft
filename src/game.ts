@@ -76,6 +76,11 @@ import {
   type WayfarerStructureEntry,
   type WayfarerStructureKind,
 } from './render/wayfarerStructuresView';
+import {
+  PortalGatewaysView,
+  type PortalGatewayEntry,
+  type PortalGatewayKind,
+} from './render/portalGatewaysView';
 import { BossTrophyGallery, buildSanctuaryTrophyPlacements, collectOwnedTrophyIds } from './render/trophyView';
 import { RELIQUARY_KEYS, ReliquaryGalleryView, type ReliquaryEntry, type ReliquaryKey } from './render/relicPedestalView';
 import { TemperAuraView } from './render/temperAura';
@@ -261,6 +266,36 @@ const WAYFARER_SLOT_SPECS: readonly (readonly [string, WayfarerStructureKind])[]
   ['sky_mooring_pylon_e', 'sky_mooring_pylon'],
   ['sky_lantern_bridge_arch', 'lantern_bridge_arch'],
 ];
+type MutablePortalGatewayEntry = {
+  id: string;
+  kind: PortalGatewayKind;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+  seed: number;
+  activation: number;
+};
+const PORTAL_GATEWAY_SYNC_INTERVAL = 0.4;
+const PORTAL_GATEWAY_MOVE_SQ = 16; // resync immediately on >= 4-block movement
+const PORTAL_GATEWAY_MAX_CANDIDATES = 1024;
+const PORTAL_GATEWAY_GROUND_SKIP = new Set<number>([
+  B.cloud,
+  B.oak_log, B.pine_log, B.pale_log, B.kapok_log, B.rose_log, B.star_log,
+  B.oak_leaves, B.pine_leaves, B.pale_leaves, B.kapok_leaves, B.rose_leaves, B.star_leaves,
+  B.gloom_stem, B.gloomcap_teal, B.gloomcap_violet,
+  B.cactus, B.thatch, B.crystal_cyan, B.crystal_violet, B.crystal_amber, B.prism_crystal,
+]);
+const PORTAL_GATEWAY_SLOT_SPECS: readonly (readonly [string, PortalGatewayKind])[] = [
+  ['ow_hollow_caldera_gate', 'hollow_caldera_gate'],
+  ['ow_skyrift_citadel_gate', 'skyrift_citadel_gate'],
+  ['ow_crucible_trial_gate', 'crucible_trial_gate'],
+  ['ow_nightlord_void_rift', 'nightlord_void_rift'],
+  ['hollow_caldera_arrival_gate', 'hollow_caldera_gate'],
+  ['sky_skyrift_citadel_gate', 'skyrift_citadel_gate'],
+  ['sky_nightlord_void_rift', 'nightlord_void_rift'],
+];
 const bossPhaseAuraKind = (key: string): StatusAuraKind | null => {
   switch (key) {
     case 'b_ignis': case 'b_maw': case 'b_arbiter': return 'burn';
@@ -400,6 +435,25 @@ export class Game {
   private readonly wfCandWater = new Uint8Array(WAYFARER_MAX_CANDIDATES);
   private readonly wfCandWaterYaw = new Float32Array(WAYFARER_MAX_CANDIDATES);
   private readonly wfCandFlat2 = new Uint8Array(WAYFARER_MAX_CANDIDATES);
+  private portalGateways: PortalGatewaysView;
+  private readonly portalGatewayEntryPool: MutablePortalGatewayEntry[] = PORTAL_GATEWAY_SLOT_SPECS.map(([id, kind]) => ({
+    id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, seed: 0, activation: 1,
+  }));
+  private readonly portalGatewayEntries: PortalGatewayEntry[] = [];
+  private portalGatewaySyncT = 0;
+  private portalGatewayLastX = NaN;
+  private portalGatewayLastZ = NaN;
+  private portalGatewayLastDim = -1;
+  private portalGatewayArrivalX = 0;
+  private portalGatewayArrivalY = 64;
+  private portalGatewayArrivalZ = 0;
+  private readonly pgCandX = new Int32Array(PORTAL_GATEWAY_MAX_CANDIDATES);
+  private readonly pgCandY = new Int32Array(PORTAL_GATEWAY_MAX_CANDIDATES);
+  private readonly pgCandZ = new Int32Array(PORTAL_GATEWAY_MAX_CANDIDATES);
+  private readonly pgCandSurf = new Uint16Array(PORTAL_GATEWAY_MAX_CANDIDATES);
+  private readonly pgCandSlope = new Uint8Array(PORTAL_GATEWAY_MAX_CANDIDATES);
+  private readonly pgCandFlat2 = new Uint8Array(PORTAL_GATEWAY_MAX_CANDIDATES);
+  private readonly pgCandVoid = new Uint8Array(PORTAL_GATEWAY_MAX_CANDIDATES);
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
   private readonly weatherAnchors: WaystoneAnchor[] = [];
   resCharge = 0; concerto = 0;
@@ -560,7 +614,7 @@ export class Game {
     this.pedestals = new PedestalView(this.models);
     this.stationView = new StationView(this.gfx.scene);
     this.altarView = new AltarView(this.gfx.scene);
-    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene);
+    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene);
     this.trophyGallery = new BossTrophyGallery(this.gfx.scene);
     this.reliquaryGallery = new ReliquaryGalleryView(this.gfx.scene);
     this.pool = cfg.pool;
@@ -1107,7 +1161,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -1116,7 +1170,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.x, m.y, m.z); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); this.reliquaryGallery.clear(); this.reliquaryMask = -1; if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; }
@@ -1234,7 +1288,7 @@ export class Game {
     this.trialView.dispose();
     this.stationView.dispose();
     this.altarView.dispose();
-    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose();
+    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose();
     this.trophyGallery.dispose();
     this.reliquaryGallery.dispose();
     this.deathFx.dispose();
@@ -2347,6 +2401,7 @@ export class Game {
       this.townAccentsView.update(vdt, this.time, p.x, p.y, p.z, this.dim, this.world, this.effectiveClockFrac());
       this.dungeonPropsView.update(vdt, this.time, p.x, p.y, p.z, this.dim, this.dungeonPropWorld);
       this.updateWayfarerStructures(vdt, p.x, p.z);
+      this.updatePortalGateways(vdt, p.x, p.z);
       if (this.dim === 0) this.reliquaryGallery.update(vdt, this.time, p.x, p.y, p.z);
     }
     const domainCine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, activeFov);
@@ -3242,6 +3297,489 @@ export class Game {
     if (pickC >= 0) {
       const wx = candX[pickC], wz = candZ[pickC];
       this.pushWayfarerEntry(6, wx, candY[pickC], wz, Math.atan2(wx - cx, wz - cz), windStrength);
+    }
+  }
+
+  private resetPortalGatewaySync(ax: number, ay: number, az: number): void {
+    this.portalGatewayEntries.length = 0;
+    this.portalGatewaySyncT = 0;
+    this.portalGatewayLastX = NaN;
+    this.portalGatewayLastZ = NaN;
+    this.portalGatewayLastDim = -1;
+    this.portalGatewayArrivalX = ax;
+    this.portalGatewayArrivalY = ay;
+    this.portalGatewayArrivalZ = az;
+  }
+
+  /**
+   * Resolves the top solid natural terrain block Y at `(wx, wz)` for open-sky dimensions
+   * (Overworld / Sky Islands), skipping non-solid ground cover and verifying 6-block clear
+   * headroom above non-cloud, non-tree solid footing.
+   */
+  private samplePortalGatewayColumn(wx: number, wz: number): number {
+    const w = this.world;
+    const ty = w.topY(wx, wz);
+    if (ty < 4 || ty >= 246) return -1;
+    let sy = ty;
+    for (let step = 0; step < 3 && sy > 2; step++) {
+      const id = w.getBlock(wx, sy, wz);
+      if (T_SOLID[id] || T_LIQUID[id]) break;
+      sy--;
+    }
+    const surf = w.getBlock(wx, sy, wz);
+    if (
+      !T_SOLID[surf] ||
+      !T_OPAQUE[surf] ||
+      T_LIQUID[surf] ||
+      T_SWAY[surf] ||
+      PORTAL_GATEWAY_GROUND_SKIP.has(surf)
+    ) {
+      return -1;
+    }
+    for (let dy = 1; dy <= 6; dy++) {
+      const above = w.getBlock(wx, sy + dy, wz);
+      if (T_SOLID[above] || T_LIQUID[above]) return -1;
+    }
+    return sy;
+  }
+
+  /**
+   * Verifies 4 cardinal footprint neighbors at radius `r` sit on solid open-air terrain within
+   * `[sy - 1, sy]` with 6-block clear headroom so monumental portals sit flush with zero clipping.
+   */
+  private samplePortalGatewayFootprint(wx: number, sy: number, wz: number, r: number): number {
+    let minY = sy;
+    for (let k = 0; k < 4; k++) {
+      const nx = k === 0 ? wx + r : k === 1 ? wx - r : wx;
+      const nz = k === 2 ? wz + r : k === 3 ? wz - r : wz;
+      const ny = this.samplePortalGatewayColumn(nx, nz);
+      if (ny < sy - 1 || ny > sy) return -1;
+      if (ny < minY) minY = ny;
+    }
+    return sy - minY;
+  }
+
+  /**
+   * Resolves the nearest subterranean cavern floor block Y to `refY` in The Hollow (`dim === 1`),
+   * verifying solid non-liquid cavern footing and 6-block clear headroom below the cavern ceiling.
+   */
+  private sampleHollowPortalColumn(wx: number, wz: number, refY: number): number {
+    const w = this.world;
+    if (w.topY(wx, wz) <= 0) return -1;
+    const baseY = clamp(Math.round(refY), 31, 168);
+    for (let d = 0; d <= 18; d++) {
+      for (let s = 0; s < (d === 0 ? 1 : 2); s++) {
+        const sy = s === 0 ? baseY + d : baseY - d;
+        if (sy < 31 || sy > 168) continue;
+        const surf = w.getBlock(wx, sy, wz);
+        if (
+          !T_SOLID[surf] ||
+          !T_OPAQUE[surf] ||
+          T_LIQUID[surf] ||
+          T_SWAY[surf] ||
+          surf === B.bedrock ||
+          PORTAL_GATEWAY_GROUND_SKIP.has(surf)
+        ) {
+          continue;
+        }
+        let clear = true;
+        for (let dy = 1; dy <= 6; dy++) {
+          const above = w.getBlock(wx, sy + dy, wz);
+          if (T_SOLID[above] || T_LIQUID[above]) {
+            clear = false;
+            break;
+          }
+        }
+        if (clear) return sy;
+      }
+    }
+    return -1;
+  }
+
+  private sampleHollowPortalFootprint(wx: number, sy: number, wz: number, r: number): number {
+    let minY = sy;
+    for (let k = 0; k < 4; k++) {
+      const nx = k === 0 ? wx + r : k === 1 ? wx - r : wx;
+      const nz = k === 2 ? wz + r : k === 3 ? wz - r : wz;
+      const ny = this.sampleHollowPortalColumn(nx, nz, sy);
+      if (ny < sy - 1 || ny > sy) return -1;
+      if (ny < minY) minY = ny;
+    }
+    return sy - minY;
+  }
+
+  private isNearWayfarerStructure(wx: number, wz: number, minDistSq: number): boolean {
+    const list = this.wayfarerEntries;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const dx = wx + 0.5 - e.x;
+      const dz = wz + 0.5 - e.z;
+      if (dx * dx + dz * dz < minDistSq) return true;
+    }
+    return false;
+  }
+
+  private pushPortalGatewayEntry(
+    slotIdx: number,
+    wx: number,
+    sy: number,
+    wz: number,
+    yaw: number,
+    activation: number,
+  ): void {
+    const slot = this.portalGatewayEntryPool[slotIdx];
+    slot.x = wx + 0.5;
+    slot.y = sy + 1;
+    slot.z = wz + 0.5;
+    slot.yaw = yaw;
+    slot.scale = 1;
+    slot.seed = hash01(wx, sy, wz, this.seed ^ ((slotIdx + 1) * 13337));
+    slot.activation = activation;
+    this.portalGatewayEntries.push(slot);
+  }
+
+  /**
+   * Zero-allocation deterministic monumental Portal Gateways placement & live update.
+   * Resyncs every ~0.4s, on >= 4-block player movement, or on dimension change.
+   */
+  private updatePortalGateways(vdt: number, px: number, pz: number): void {
+    this.portalGatewaySyncT -= vdt;
+    const dx = px - this.portalGatewayLastX;
+    const dz = pz - this.portalGatewayLastZ;
+    const moved = !Number.isFinite(dx) || !Number.isFinite(dz) || dx * dx + dz * dz >= PORTAL_GATEWAY_MOVE_SQ;
+    const dimChanged = this.portalGatewayLastDim !== this.dim;
+
+    if (!dimChanged && !moved && this.portalGatewaySyncT > 0) {
+      this.portalGateways.update(vdt, this.time);
+      return;
+    }
+
+    this.portalGatewaySyncT = PORTAL_GATEWAY_SYNC_INTERVAL;
+    this.portalGatewayLastX = px;
+    this.portalGatewayLastZ = pz;
+    this.portalGatewayLastDim = this.dim;
+
+    this.portalGatewayEntries.length = 0;
+    if (this.dim === 0) {
+      this.rebuildOverworldPortalGateways();
+    } else if (this.dim === 1) {
+      this.rebuildHollowPortalGateways();
+    } else if (this.dim === 2) {
+      this.rebuildSkyPortalGateways(px, pz);
+    }
+    this.portalGateways.syncGateways(this.portalGatewayEntries, vdt, this.time);
+  }
+
+  private rebuildOverworldPortalGateways(): void {
+    const w = this.world;
+    const sx = Math.floor(this.worldSpawn[0]);
+    const sz = Math.floor(this.worldSpawn[1]);
+    const spawnTop = w.topY(sx, sz);
+    const spawnY = spawnTop > 2 ? spawnTop : Math.floor(this.player.y);
+
+    const candX = this.pgCandX;
+    const candY = this.pgCandY;
+    const candZ = this.pgCandZ;
+    const candSurf = this.pgCandSurf;
+    const candSlope = this.pgCandSlope;
+    const candFlat2 = this.pgCandFlat2;
+    let nCand = 0;
+
+    // Deterministic outer threshold ring around Sanctuary (dist >= 32 .. 64 from worldSpawn)
+    for (let dz = -64; dz <= 64 && nCand < PORTAL_GATEWAY_MAX_CANDIDATES; dz += 4) {
+      for (let dx = -64; dx <= 64 && nCand < PORTAL_GATEWAY_MAX_CANDIDATES; dx += 4) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 32 * 32 || d2 > 64 * 64) continue;
+        const wx = sx + dx;
+        const wz = sz + dz;
+        if (this.isNearWayfarerStructure(wx, wz, 14 * 14)) continue;
+        const sy = this.samplePortalGatewayColumn(wx, wz);
+        if (sy < 0) continue;
+        const slope = this.samplePortalGatewayFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candSlope[nCand] = slope;
+        candFlat2[nCand] = this.samplePortalGatewayFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    const minSepSq = 20 * 20;
+    let pick0 = -1;
+    let pick1 = -1;
+    let pick2 = -1;
+    let pick3 = -1;
+
+    // 1. Hollow Caldera Gate (SW volcanic/rocky threshold, facing inward toward Sanctuary)
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = (dx <= 0 && dz >= 0 ? 22 : dx <= 0 || dz >= 0 ? 8 : 0) - Math.abs(dist - 42) * 0.55;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 14;
+      if (surf === B.stone || surf === B.scoria || surf === B.gravel || surf === B.deepstone) score += 12;
+      else if (surf === B.dirt || surf === B.sand) score += 5;
+      score -= Math.abs(sy - spawnY) * 0.65;
+      score += hash01(wx, sy, wz, this.seed ^ 811) * 1.5;
+      if (score > bestScore) { bestScore = score; pick0 = i; }
+    }
+    if (pick0 >= 0) {
+      const wx = candX[pick0], wz = candZ[pick0];
+      this.pushPortalGatewayEntry(0, wx, candY[pick0], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+
+    // 2. Skyrift Citadel Gate (NE elevated celestial outlook, facing inward toward Sanctuary)
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pick0 >= 0) {
+        const sdx = wx - candX[pick0], sdz = wz - candZ[pick0];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      let score = (dx >= 0 && dz <= 0 ? 22 : dx >= 0 || dz <= 0 ? 8 : 0) + (sy - spawnY) * 2.4 - Math.abs(dist - 44) * 0.45;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 12;
+      score += hash01(wx, sy, wz, this.seed ^ 823) * 1.5;
+      if (score > bestScore) { bestScore = score; pick1 = i; }
+    }
+    if (pick1 >= 0) {
+      const wx = candX[pick1], wz = candZ[pick1];
+      this.pushPortalGatewayEntry(1, wx, candY[pick1], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+
+    // 3. Crucible Trial Gate (SE broad flat gladiatorial approach, facing inward toward Sanctuary)
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pick0 >= 0) {
+        const sdx = wx - candX[pick0], sdz = wz - candZ[pick0];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      if (pick1 >= 0) {
+        const sdx = wx - candX[pick1], sdz = wz - candZ[pick1];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      const surf = candSurf[i];
+      let score = (dx >= 0 && dz >= 0 ? 22 : dx >= 0 || dz >= 0 ? 8 : 0) - Math.abs(dist - 40) * 0.55;
+      if (candSlope[i] === 0) score += 18;
+      if (candFlat2[i] === 1) score += 18;
+      if (surf === B.grass || surf === B.snowy_grass || surf === B.sand || surf === B.stone) score += 10;
+      score -= Math.abs(sy - spawnY) * 1.0;
+      score += hash01(wx, sy, wz, this.seed ^ 839) * 1.5;
+      if (score > bestScore) { bestScore = score; pick2 = i; }
+    }
+    if (pick2 >= 0) {
+      const wx = candX[pick2], wz = candZ[pick2];
+      this.pushPortalGatewayEntry(2, wx, candY[pick2], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+
+    // 4. Nightlord Void Rift (NW outer abyssal ridge, facing inward toward Sanctuary)
+    bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pick0 >= 0) {
+        const sdx = wx - candX[pick0], sdz = wz - candZ[pick0];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      if (pick1 >= 0) {
+        const sdx = wx - candX[pick1], sdz = wz - candZ[pick1];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      if (pick2 >= 0) {
+        const sdx = wx - candX[pick2], sdz = wz - candZ[pick2];
+        if (sdx * sdx + sdz * sdz < minSepSq) continue;
+      }
+      const dx = wx - sx, dz = wz - sz;
+      const dist = Math.hypot(dx, dz);
+      let score = (dx <= 0 && dz <= 0 ? 22 : dx <= 0 || dz <= 0 ? 8 : 0) - Math.abs(dist - 46) * 0.45;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 14;
+      score += Math.min(14, Math.max(-8, sy - spawnY)) * 0.9;
+      score += hash01(wx, sy, wz, this.seed ^ 853) * 1.5;
+      if (score > bestScore) { bestScore = score; pick3 = i; }
+    }
+    if (pick3 >= 0) {
+      const wx = candX[pick3], wz = candZ[pick3];
+      this.pushPortalGatewayEntry(3, wx, candY[pick3], wz, Math.atan2(sx - wx, sz - wz), 1.0);
+    }
+  }
+
+  private rebuildHollowPortalGateways(): void {
+    let ax = Math.floor(this.portalGatewayArrivalX);
+    let ay = Math.floor(this.portalGatewayArrivalY);
+    let az = Math.floor(this.portalGatewayArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 1) {
+        ax = Math.floor(g[2]);
+        ay = Math.floor(g[3]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+
+    const w = this.world;
+    let bestX = 0;
+    let bestY = -1;
+    let bestZ = 0;
+    let bestScore = -1e9;
+
+    // Grounded hollow_caldera_gate offset ~14..22 blocks from Hollow arrival (fallback up to 26, never < 12)
+    for (let dz = -26; dz <= 26; dz += 2) {
+      for (let dx = -26; dx <= 26; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 12 * 12 || d2 > 26 * 26) continue;
+        const wx = ax + dx;
+        const wz = az + dz;
+        const sy = this.sampleHollowPortalColumn(wx, wz, ay);
+        if (sy < 0) continue;
+        const slope = this.sampleHollowPortalFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+        const flat2 = this.sampleHollowPortalFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        const dist = Math.sqrt(d2);
+        const surf = w.getBlock(wx, sy, wz);
+
+        let score = dist >= 14 && dist <= 22 ? 36 - Math.abs(dist - 18) * 1.4 : -Math.abs(dist - 18) * 3.0;
+        if (slope === 0) score += 16;
+        if (flat2 === 1) score += 14;
+        if (surf === B.gloomstone || surf === B.mycel || surf === B.deepstone || surf === B.scoria) score += 10;
+        score -= Math.abs(sy - ay) * 2.2;
+        score += hash01(wx, sy, wz, this.seed ^ 907) * 1.5;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestX = wx;
+          bestY = sy;
+          bestZ = wz;
+        }
+      }
+    }
+
+    if (bestY >= 0) {
+      this.pushPortalGatewayEntry(4, bestX, bestY, bestZ, Math.atan2(ax - bestX, az - bestZ), 1.0);
+    }
+  }
+
+  private rebuildSkyPortalGateways(px: number, pz: number): void {
+    const w = this.world;
+    let ax = Math.floor(this.portalGatewayArrivalX);
+    let az = Math.floor(this.portalGatewayArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 2) {
+        ax = Math.floor(g[2]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+    const cx = Math.hypot(px - ax, pz - az) <= 96 ? ax : Math.round(px / 32) * 32;
+    const cz = Math.hypot(px - ax, pz - az) <= 96 ? az : Math.round(pz / 32) * 32;
+
+    const candX = this.pgCandX;
+    const candY = this.pgCandY;
+    const candZ = this.pgCandZ;
+    const candSurf = this.pgCandSurf;
+    const candSlope = this.pgCandSlope;
+    const candFlat2 = this.pgCandFlat2;
+    const candVoid = this.pgCandVoid;
+    let nCand = 0;
+
+    // Outer solid sky-island terraces (preferring dist ~ 20..30, strictly clear of central 12-block pad)
+    for (let dz = -34; dz <= 34 && nCand < PORTAL_GATEWAY_MAX_CANDIDATES; dz += 2) {
+      for (let dx = -34; dx <= 34 && nCand < PORTAL_GATEWAY_MAX_CANDIDATES; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 16 * 16 || d2 > 34 * 34) continue;
+        const wx = cx + dx;
+        const wz = cz + dz;
+        const adx = wx - ax, adz = wz - az;
+        if (adx * adx + adz * adz < 12 * 12 || wx * wx + wz * wz < 12 * 12) continue;
+        if (this.isNearWayfarerStructure(wx, wz, 10 * 10)) continue;
+
+        const sy = this.samplePortalGatewayColumn(wx, wz);
+        if (sy < 24) continue;
+        const slope = this.samplePortalGatewayFootprint(wx, sy, wz, 1);
+        if (slope < 0) continue;
+
+        let voidHits = 0;
+        for (let c = 0; c < 8; c++) {
+          const rty = w.topY(wx + WAYFARER_COMPASS_X[c] * 7, wz + WAYFARER_COMPASS_Z[c] * 7);
+          if (rty === 0) voidHits++;
+        }
+
+        candX[nCand] = wx;
+        candY[nCand] = sy;
+        candZ[nCand] = wz;
+        candSurf[nCand] = w.getBlock(wx, sy, wz);
+        candSlope[nCand] = slope;
+        candFlat2[nCand] = this.samplePortalGatewayFootprint(wx, sy, wz, 2) >= 0 ? 1 : 0;
+        candVoid[nCand] = voidHits;
+        nCand++;
+      }
+    }
+    if (nCand === 0) return;
+
+    // 1. Skyrift Citadel Gate on prime outer solid terrace (dist ~ 20..30)
+    let pickA = -1;
+    let bestScore = -1e9;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      const dist = Math.hypot(wx - cx, wz - cz);
+      let score = dist >= 20 && dist <= 30 ? 38 - Math.abs(dist - 25) * 1.4 : -Math.abs(dist - 25) * 3.0;
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 14;
+      if (candSurf[i] === B.skyturf) score += 10;
+      if (candVoid[i] >= 1 && candVoid[i] <= 5) score += 8;
+      score += hash01(wx, sy, wz, this.seed ^ 941) * 1.5;
+      if (score > bestScore) { bestScore = score; pickA = i; }
+    }
+    if (pickA >= 0) {
+      const wx = candX[pickA], wz = candZ[pickA];
+      this.pushPortalGatewayEntry(5, wx, candY[pickA], wz, Math.atan2(cx - wx, cz - wz), 1.0);
+    }
+
+    // 2. Nightlord Void Rift on opposite outer solid terrace (dist ~ 20..30, facing inward)
+    let pickB = -1;
+    bestScore = -1e9;
+    const axA = pickA >= 0 ? candX[pickA] - cx : 0;
+    const azA = pickA >= 0 ? candZ[pickA] - cz : 0;
+    const lenA = Math.hypot(axA, azA) || 1;
+    for (let i = 0; i < nCand; i++) {
+      const wx = candX[i], sy = candY[i], wz = candZ[i];
+      if (pickA >= 0) {
+        const sdx = wx - candX[pickA], sdz = wz - candZ[pickA];
+        if (sdx * sdx + sdz * sdz < 22 * 22) continue;
+      }
+      const dist = Math.hypot(wx - cx, wz - cz);
+      let score = dist >= 20 && dist <= 30 ? 38 - Math.abs(dist - 25) * 1.4 : -Math.abs(dist - 25) * 3.0;
+      if (pickA >= 0) {
+        const dot = ((wx - cx) * axA + (wz - cz) * azA) / (Math.max(1, dist) * lenA);
+        if (dot < -0.5) score += 40;
+        else if (dot < 0) score += 22;
+      }
+      if (candSlope[i] === 0) score += 16;
+      if (candFlat2[i] === 1) score += 14;
+      if (candSurf[i] === B.skyturf) score += 10;
+      if (candVoid[i] >= 1 && candVoid[i] <= 5) score += 8;
+      score += hash01(wx, sy, wz, this.seed ^ 953) * 1.5;
+      if (score > bestScore) { bestScore = score; pickB = i; }
+    }
+    if (pickB >= 0) {
+      const wx = candX[pickB], wz = candZ[pickB];
+      this.pushPortalGatewayEntry(6, wx, candY[pickB], wz, Math.atan2(cx - wx, cz - wz), 1.0);
     }
   }
 
