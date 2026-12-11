@@ -234,11 +234,11 @@ function evalWaterfallAt(
     yaw = -Math.PI * 0.5;
   }
 
-  const liqH = T_LIQH[id] || 14;
+  const belowH = T_LIQH[belowId] || 14;
   _evalWf.valid = true;
   _evalWf.height = h;
   _evalWf.facingYaw = yaw;
-  _evalWf.cy = isSolidBlock(belowId) ? y + 0.04 : y + (liqH / 16) * 0.15;
+  _evalWf.cy = isSolidBlock(belowId) ? y + 0.04 : (y - 1) + belowH / 16 + 0.015;
   _evalWf.intensity = clamp(0.7 + h * 0.12, 0.7, 1.4);
   return _evalWf;
 }
@@ -987,7 +987,7 @@ void main() {
 
   // Fine sunlit aquatic caustic glints & directional arc fade away from solid bank
   float sparkle = pow(0.5 + 0.5 * sin(ang * 7.0 - uTime * 2.1 + r * 6.0 + uPhase), 3.6);
-  float bankArc = smoothstep(-0.85, 0.25, p.y) * 0.72 + 0.28;
+  float bankArc = smoothstep(-0.85, 0.25, -p.y) * 0.72 + 0.28;
   float outerFade = smoothstep(1.0, 0.62, r);
   float centerFade = smoothstep(0.06, 0.28, r);
 
@@ -999,8 +999,8 @@ void main() {
   col *= (0.80 + 0.18 * clamp(uIntensity, 0.5, 1.4));
   col = min(col, vec3(1.8));
 
-  float alpha = (trough * 0.12 + shimmer * 0.46) * outerFade * centerFade;
-  alpha = clamp(alpha, 0.0, 0.54);
+  float alpha = (trough * 0.14 + shimmer * 0.62) * outerFade * centerFade;
+  alpha = clamp(alpha, 0.0, 0.64);
   if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
 }

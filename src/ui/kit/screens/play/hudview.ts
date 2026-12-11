@@ -425,7 +425,7 @@ export function combatCalloutChip(cx: number, y: number, c: CombatCalloutHud, ma
   const w = Math.min(maxW, textX + measure(text, SMALL) + rightPad);
   const x = cx - Math.floor(w / 2);
   const rem = Math.max(0, Math.min(1, c.remaining));
-  const readText = combo > 1 ? `${c.label} x${combo}` : c.label;
+  const readText = combo > 1 ? `${c.label} (${combo})` : c.label;
 
   return {
     id: 'combat-callout',
