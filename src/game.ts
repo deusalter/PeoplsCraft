@@ -43,6 +43,7 @@ import { ArtVfxView } from './render/artView';
 import { BeamView } from './render/beamView';
 import { TrialView } from './render/trialView';
 import { EventSkyView } from './render/eventSkyView';
+import { PortalView } from './render/portalView';
 import { gauntletColorsOf } from './render/armorModels';
 import { StarfallView } from './render/starfallView';
 import { UltView, type UltKind } from './render/ultView';
@@ -120,7 +121,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
@@ -229,6 +230,7 @@ export class Game {
     this.beamView = new BeamView(this.gfx.scene);
     this.trialView = new TrialView(this.gfx.scene);
     this.eventSkyView = new EventSkyView(this.gfx.scene);
+    this.portalView = new PortalView(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
     this.pool = cfg.pool;
     // seed and dimension come with the welcome; nothing is generated before it
@@ -450,7 +452,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -459,7 +461,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
@@ -545,6 +547,7 @@ export class Game {
   stop(): void { cancelAnimationFrame(this.raf); }
   dispose(): void {
     this.stop();
+    this.portalView.dispose();
     this.eventSkyView.dispose();
     this.trialView.dispose();
     this.beamView.dispose();
@@ -1003,6 +1006,7 @@ export class Game {
       this.artView.update(dt);
       this.beamView.update(dt, this.time);
       this.trialView.update(dt, this.time, this.world, this.player.x, this.player.y, this.player.z, this.dim);
+      this.portalView.update(dt, this.time, this.world, this.player.x, this.player.y, this.player.z, this.dim);
       this.eventSkyView.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, this.dim);
       this.pedestals.update(this.time);
     }
