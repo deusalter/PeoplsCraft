@@ -61,6 +61,7 @@ import type { VanguardSpreadView } from '../kit/screens/books/vanguard';
 import type { ZenithSpreadView } from '../kit/screens/books/zenith';
 import type { DominionSpreadView } from '../kit/screens/books/dominion';
 import type { FirmamentSpreadView } from '../kit/screens/books/firmament';
+import type { BastionSpreadView } from '../kit/screens/books/bastion';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -263,6 +264,16 @@ import {
   setMeteorElementFilter,
   setObservatoryFilter,
 } from '../models/observatoriesMeteorsGuide';
+import {
+  citadelGatesModel,
+  getGatesRiftsRev,
+  getGatesRiftsState,
+  riftTearsModel,
+  selectCitadelGate,
+  selectRiftTear,
+  setGateFilter,
+  setRiftElementFilter,
+} from '../models/gatesRiftsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1672,6 +1683,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       zenithTab: tx('ui.books:zn_tab'),
       dominionTab: tx('ui.books:dm_tab'),
       firmamentTab: tx('ui.books:fm_tab'),
+      bastionTab: tx('ui.books:bs_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1752,6 +1764,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onFirmamentMode: () => {
       kept.standingMode = 'firmament';
+      bump();
+    },
+    onBastionMode: () => {
+      kept.standingMode = 'bastion';
       bump();
     },
     onGroup: (grp) => {
@@ -3437,6 +3453,120 @@ function buildFirmamentView(g: PlayGame, bump: () => void): FirmamentSpreadView 
   };
 }
 
+function buildBastionView(g: PlayGame, bump: () => void): BastionSpreadView {
+  const st = getGatesRiftsState();
+  const filter = st.gateFilter;
+  const gm = citadelGatesModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedGateId: st.selectedGateId,
+    onFilter: (f) => {
+      setGateFilter(f);
+      bump();
+    },
+    onSelectGate: (id) => {
+      selectCitadelGate(id);
+      bump();
+    },
+  });
+  const rm = riftTearsModel({
+    flags: g.flags,
+    elementFilter: st.tearFilter,
+    selectedTearId: st.selectedTearId,
+    onElementFilter: (el) => {
+      setRiftElementFilter(el);
+      bump();
+    },
+    onSelectTear: (id) => {
+      selectRiftTear(id);
+      bump();
+    },
+  });
+
+  return {
+    gateFilter: gm.filter,
+    gates: gm.entries.map((gt) => ({
+      id: gt.id,
+      name: gt.name,
+      roadLabel: gt.roadLabel,
+      passageM: gt.passageM,
+      passageText: gt.passageText,
+      craftSummary: gt.craftSummary,
+      unsealed: gt.unsealed,
+      statusLabel: gt.statusLabel,
+      selected: gt.selected,
+      actionLabel: gt.actionLabel,
+      accent: gt.accent,
+    })),
+    gateShortTally: gm.shortTally,
+    gateTally: gm.tallyText,
+    selectedGateId: gm.selectedGateId,
+    tearFilter: rm.elementFilter,
+    tears: rm.entries.map((rt) => ({
+      id: rt.id,
+      element: rt.element,
+      name: rt.name,
+      slashLenM: rt.slashLenM,
+      slashText: rt.slashText,
+      cutTag: rt.cutTag,
+      seamSummary: rt.seamSummary,
+      effectSummary: rt.effectSummary,
+      mastered: rt.mastered,
+      selected: rt.selected,
+      accent: rt.accent,
+    })),
+    tearTally: rm.tallyText,
+    selectedTearId: rm.selectedTearId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      dominionTab: tx('ui.books:dm_tab'),
+      firmamentTab: tx('ui.books:fm_tab'),
+      bastionTab: tx('ui.books:bs_tab'),
+      leftTitle: tx('ui.books:bs_left_title'),
+      rightTitle: tx('ui.books:bs_right_title'),
+      gateFilters: {
+        all: tx('ui.books:bs_gf_all'),
+        unsealed: tx('ui.books:bs_gf_unsealed'),
+        locked: tx('ui.books:bs_gf_locked'),
+      },
+      riftFilters: {
+        all: tx('ui.books:bs_rf_all'),
+        solar: tx('ui.books:bs_rf_solar'),
+        frost: tx('ui.books:bs_rf_frost'),
+        storm: tx('ui.books:bs_rf_storm'),
+        void: tx('ui.books:bs_rf_void'),
+      },
+      emptyGate: tx('ui.books:bs_gt_empty'),
+      emptyTear: tx('ui.books:bs_rt_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onDominionMode: () => {
+      kept.standingMode = 'dominion';
+      bump();
+    },
+    onFirmamentMode: () => {
+      kept.standingMode = 'firmament';
+      bump();
+    },
+    onGateFilter: (f) => {
+      gm.onFilter(f);
+    },
+    onSelectGate: (id) => {
+      gm.onSelectGate(id);
+    },
+    onTearFilter: (el) => {
+      rm.onElementFilter(el);
+    },
+    onSelectTear: (id) => {
+      rm.onSelectTear(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -3505,6 +3635,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const zenith = buildZenithView(g, bump);
   const dominion = buildDominionView(g, bump);
   const firmament = buildFirmamentView(g, bump);
+  const bastion = buildBastionView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -3621,6 +3752,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     zenith,
     dominion,
     firmament,
+    bastion,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -3670,7 +3802,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
