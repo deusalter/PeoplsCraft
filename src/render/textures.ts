@@ -759,6 +759,48 @@ PAINTERS.seam_beacon_side = (t) => {
   t.rect(3, 2, 12, 3, 0xc8a4ff); t.rect(3, 12, 12, 13, 0x7a4ea8);
   t.rect(6, 4, 9, 11, 0xdf3a98, 22); t.rect(7, 4, 8, 11, 0xffb8f0, 8);
 };
+PAINTERS.trial_altar_top = (t) => {
+  t.each((x, y) => {
+    const dx = Math.abs(x - 7.5), dy = Math.abs(y - 7.5);
+    const oct = Math.max(dx, dy, (dx + dy) * 0.72);
+    if (oct > 6.8) return sh(0x161420, (x + y) & 1 ? 0.08 : -0.14);
+    if (oct > 5.7) return x + y < 15 ? 0xf2ce64 : 0xb88628;
+    if (oct > 4.6) return sh(0x1c1828, dx > dy ? 0.12 : -0.10);
+    if (oct > 3.7) return x + y < 15 ? 0xdca83a : 0x9c6e1e;
+    return sh(0x120f1c, (x + y) & 1 ? 0.06 : -0.08);
+  });
+  // Diagonal brushed-gold corner filigree accents
+  for (const [bx, by] of [[2, 2], [13, 2], [2, 13], [13, 13], [4, 4], [11, 4], [4, 11], [11, 11]] as const) {
+    t.put(bx, by, bx + by < 15 ? 0xf8dc78 : 0xc4902c);
+  }
+  // Glowing warm-amber diamond core sigil
+  for (let y = 5; y <= 10; y++) {
+    for (let x = 5; x <= 10; x++) {
+      const m = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+      if (m <= 1.2) t.set(x, y, 0xfff4c8, 10);
+      else if (m <= 2.4) t.set(x, y, 0xffd25a, 22);
+      else if (m <= 3.2) t.set(x, y, 0xe88c24, 40);
+    }
+  }
+};
+PAINTERS.trial_altar_side = (t) => {
+  t.each((x, y) => {
+    const bevel = x === 2 || x === 13 ? -0.22 : x === 3 || x === 12 ? 0.18 : 0;
+    const step = y <= 1 || y >= 14 ? -0.20 : y === 4 || y === 11 ? -0.12 : 0;
+    return sh(0x1a1726, bevel + step + ((x + y) % 5 === 0 ? 0.06 : 0));
+  });
+  // Brushed gold upper and lower filigree collar trims
+  t.rect(2, 2, 13, 3, 0xc8962e);
+  t.rect(2, 2, 13, 2, 0xf2ce64);
+  t.rect(2, 12, 13, 13, 0x9e7020);
+  t.rect(2, 12, 13, 12, 0xdca83a);
+  // Gold filigree corner notches & recessed obsidian sigil channel
+  for (const x of [4, 11]) { t.put(x, 5, 0xdca83a); t.put(x, 10, 0xb88628); }
+  t.rect(6, 4, 9, 11, 0x100d18);
+  t.rect(6, 5, 9, 10, 0xd87a1c, 42);
+  t.rect(7, 5, 8, 10, 0xffc648, 20);
+  t.rect(7, 7, 8, 8, 0xfff2c0, 10);
+};
 PAINTERS.zipline_post_top = (t) => {
   t.each((x, y) => (x < 4 || x > 11 || y < 4 || y > 11 ? 0x505868 : 0xf4cb3a));
   t.rect(6, 6, 9, 9, 0x6ce8ff, 18); t.rect(7, 7, 8, 8, 0xffffff, 8);

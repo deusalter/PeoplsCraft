@@ -5,9 +5,12 @@ import { tx } from '../core/text';
 import { AWAKENING_MILESTONES } from '../data/awakening';
 import { ITEMS, MOD_BY_KEY, TIERS } from '../data/items';
 import { ALL_BOSSES, MOBS } from '../data/mobs';
+import { TRIAL_MODS, TRIAL_TIERS, type TrialModKey, type TrialTierKey } from '../data/trials';
 import { Climate } from '../world/gen/climate';
+import { DUNGEON_KINDS, DUNGEON_SPECS, type DungeonKind, type DungeonPlacement, buildDungeon } from '../world/gen/dungeons';
 import { LANDMARK_KINDS, type LandmarkKind, buildLandmark } from '../world/gen/landmarks';
 import { locate, structDim } from '../world/gen/structures';
+import type { ChunkWriter } from '../world/gen/types';
 import { BODY_Y_MAX, BODY_Y_MIN, XZ_MAX } from '../net/protocol';
 import { hashBlocks } from './genjob';
 import { type SimPlayer, toRecord } from './player';
@@ -27,6 +30,7 @@ import { CONCERTO_MAX, setConcerto } from './synergy';
 import { cycleActiveSkill, equipActiveSkill, getSkillState, learnAllActiveSkills } from './activeSkills';
 import { awakeningBonusesOf, getAwakeningState, nextMilestoneFor, tickAwakening } from './awakening';
 import { harmTest } from './states';
+import { getPlayerTrialMods, startBossRush, startTrial, stopTrial, togglePlayerTrialMod } from './trials';
 import { eruptTurningSeamVeins, summonWarband } from './worldEvolution';
 
 let climate: Climate | null = null, climateSeed = NaN;
@@ -97,7 +101,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       const packs: Record<string, [string, number][]> = {
         mobility: [['solar_cairn_wings', 1], ['prism_blink', 1], ['prism_tether', 1], ['sovereign_light', 1], ['stormplume_wings', 1], ['leaf_glider', 1]],
         apex: [['world_breaker', 1], ['eclipse_cleaver', 1], ['sky_weaver_bow', 1], ['nova_conduit', 1], ['sovereign_lash', 1], ['sand_chakram', 1], ['prism_arrow', 99], ['greater_tonic', 10]],
-        arena: [['hearth_brazier', 2], ['resonance_pylon', 2], ['whetstone_post', 1], ['updraft_pad', 6], ['ward_turret', 2], ['ash_mine', 6], ['town_pylon', 2], ['relic_pedestal', 4], ['seam_beacon', 1]],
+        arena: [['hearth_brazier', 2], ['resonance_pylon', 2], ['whetstone_post', 1], ['updraft_pad', 6], ['ward_turret', 2], ['ash_mine', 6], ['town_pylon', 2], ['relic_pedestal', 4], ['seam_beacon', 1], ['trial_altar', 1]],
         faction: [['house_ward_charm', 1], ['ash_pyre_charm', 1], ['ward_aegis_blade', 1], ['ash_cinder_bow', 1], ['ember_arrow', 99]],
         mythic: [['eclipse_cleaver', 1], ['blink_shard', 1], ['halo_scepter', 1], ['seeker_harp', 1], ['splitter_glaive', 1], ['ember_flail', 1], ['void_harpoon', 1], ['vampire_fang', 1], ['berserk_heart', 1], ['seam_elixir', 5], ['seam_beacon', 1], ['relic_pedestal', 2]],
         mounts: [['ash_hound_whistle', 1], ['cloud_strider_bridle', 1], ['astral_hoverboard', 1], ['starfall_blade', 1], ['comet_bow', 1], ['star_shard', 12], ['prism_arrow', 99]],
@@ -229,6 +233,109 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
         oz,
       );
       return `${kind} ${ox} ${oy} ${oz}`;
+    }
+    case 'dungeon': {
+      const kind = a[1] as DungeonKind | undefined;
+      if (!kind || !(DUNGEON_KINDS as readonly string[]).includes(kind)) {
+        return DUNGEON_KINDS.join(' ');
+      }
+      const spec = DUNGEON_SPECS[kind];
+      const fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw);
+      const dir: 0 | 1 | 2 | 3 = Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? 3 : 1) : (fz > 0 ? 0 : 2);
+      const ox = Math.floor(b.x + fx * 30);
+      const oz = Math.floor(b.z + fz * 30);
+      const groundY = realm.ready(ox, oz)
+        ? Math.floor(standSpot(realm, ox, Math.floor(b.y + 8), oz)[1])
+        : Math.floor(b.y);
+      const oy = kind === 'seam_catacomb'
+        ? Math.max(18, groundY - 12)
+        : kind === 'sun_reliquary'
+          ? Math.max(20, groundY)
+          : kind === 'celestial_citadel'
+            ? Math.max(14, Math.min(BUILD_MAX - 22, Math.floor(b.y)))
+            : Math.max(12, Math.min(BUILD_MAX - 16, groundY));
+      const surfaceY = kind === 'seam_catacomb' ? Math.max(oy + 10, groundY) : oy;
+      const room = { id: 'entry' as const, x0: ox, y0: oy, z0: oz, x1: ox, y1: oy, z1: oz, cx: ox, cy: oy, cz: oz };
+      const placement: DungeonPlacement = {
+        kind,
+        x: ox,
+        y: oy,
+        z: oz,
+        surfaceY,
+        dim: spec.dim,
+        dir,
+        reach: spec.reach,
+        vaultLoot: spec.vaultLoot,
+        rooms: [room, { ...room, id: 'nave' }, { ...room, id: 'vault' }],
+        vaultDoor: [ox, oy, oz],
+        altarPos: [ox, oy, oz],
+        chests: [],
+      };
+      const writer = {
+        ents: [],
+        blocks: new Uint8Array(0),
+        ox: 0,
+        oz: 0,
+        inside: (lx: number, ly: number, lz: number) => ly >= 1 && ly <= BUILD_MAX && realm.ready(lx, lz),
+        get: (lx: number, ly: number, lz: number) => (ly >= 1 && ly <= BUILD_MAX && realm.ready(lx, lz) ? realm.getBlock(lx, ly, lz) : -1),
+        set: (lx: number, ly: number, lz: number, id: number) => {
+          if (ly >= 1 && ly <= BUILD_MAX && realm.ready(lx, lz)) realm.setBlock(lx, ly, lz, id);
+        },
+        soft: (lx: number, ly: number, lz: number, id: number) => {
+          if (ly >= 1 && ly <= BUILD_MAX && realm.ready(lx, lz) && realm.getBlock(lx, ly, lz) === 0) realm.setBlock(lx, ly, lz, id);
+        },
+        fill: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, id: number) => {
+          for (let lz = z0; lz <= z1; lz++) for (let lx = x0; lx <= x1; lx++) {
+            if (!realm.ready(lx, lz)) continue;
+            for (let ly = Math.max(1, y0); ly <= Math.min(BUILD_MAX, y1); ly++) realm.setBlock(lx, ly, lz, id);
+          }
+        },
+        ent: (lx: number, ly: number, lz: number, ekind: string, data = '') => {
+          if (ly < 1 || ly > BUILD_MAX || !realm.ready(lx, lz)) return;
+          const payload = ekind === 'nest' ? { mob: data, t: 0 } : ekind === 'fire' ? {} : { loot: data, s: null };
+          realm.setEnt(lx, ly, lz, ekind, payload);
+        },
+      } as unknown as ChunkWriter;
+      buildDungeon(writer, placement);
+      return `${kind} ${ox} ${oy} ${oz}`;
+    }
+    case 'trial': {
+      const sub = a[1];
+      if (sub === 'stop') {
+        sim.trial = stopTrial(sim, sim.trial);
+        sim.sink.emit({ p: p.slot }, ['t', tx('toast:trial_stopped'), '#cfd9e8']);
+        return 'trial ' + 'stopped';
+      }
+      const isMod = (k: string | undefined): k is TrialModKey => !!k && TRIAL_MODS.some((m) => m.key === k);
+      const isTier = (k: string | undefined): k is TrialTierKey => !!k && TRIAL_TIERS.some((t) => t.key === k);
+      if (sub === 'mod') {
+        if (!isMod(a[2])) return TRIAL_MODS.map((m) => m.key).join(' ');
+        const on = togglePlayerTrialMod(sim, p, a[2]);
+        return 'trial_mod ' + a[2] + ' ' + on;
+      }
+      if (isMod(sub) && a.length === 2) {
+        const on = togglePlayerTrialMod(sim, p, sub);
+        return 'trial_mod ' + sub + ' ' + on;
+      }
+      const tier: TrialTierKey | undefined = isTier(sub) ? sub : undefined;
+      const argStart = tier ? 2 : 1;
+      const parsedMods: TrialModKey[] = [];
+      for (let i = argStart; i < a.length; i++) if (isMod(a[i])) parsedMods.push(a[i] as TrialModKey);
+      const mods = parsedMods.length > 0 ? parsedMods : getPlayerTrialMods(p.id);
+      const bx = Math.floor(b.x), bz = Math.floor(b.z);
+      const by = realm.ready(bx, bz) ? Math.floor(standSpot(realm, bx, Math.floor(b.y + 2), bz)[1]) : Math.floor(b.y);
+      sim.trial = startTrial(sim, p, bx, by, bz, tier, mods);
+      return 'trial ' + (sim.trial ? sim.trial.tier : 'none');
+    }
+    case 'bossrush': {
+      const isMod = (k: string | undefined): k is TrialModKey => !!k && TRIAL_MODS.some((m) => m.key === k);
+      const parsedMods: TrialModKey[] = [];
+      for (let i = 1; i < a.length; i++) if (isMod(a[i])) parsedMods.push(a[i] as TrialModKey);
+      const mods = parsedMods.length > 0 ? parsedMods : getPlayerTrialMods(p.id);
+      const bx = Math.floor(b.x), bz = Math.floor(b.z);
+      const by = realm.ready(bx, bz) ? Math.floor(standSpot(realm, bx, Math.floor(b.y + 2), bz)[1]) : Math.floor(b.y);
+      sim.trial = startBossRush(sim, p, bx, by, bz, mods);
+      return 'bossrush ' + (sim.trial ? sim.trial.totalWaves : 0);
     }
     case 'awakening': {
       const newly = tickAwakening(sim, p);

@@ -34,6 +34,7 @@ import { askTalk, asksTick, initAsks } from './asks';
 import { sitMsg, stonesTick } from './stones';
 import { storesTick } from './stores';
 import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './arena';
+import { type TrialState, tickTrial } from './trials';
 import { type MoonswordState, tickMoonsword } from './moonsword';
 import { type TempestBossState, tickTempestBoss } from './tempestBoss';
 import { type SolarBossState, tickSolarBoss } from './solarBoss';
@@ -143,6 +144,8 @@ export class Sim {
   readonly realms: [Realm, Realm, Realm];
   /** Active Cleft-Moon Obelisk 3-wave Hardmode gauntlet, if running. */
   breach: SeamBreach | null = null;
+  /** Active Crucible Trial / Boss Rush gauntlet, if running. */
+  trial: TrialState | null = null;
   /** Active Cleft-Moon Duelist sword-boss encounter, if running. */
   moonsword: MoonswordState | null = null;
   /** Active Tempest-Spear Sovereign boss encounter, if running. */
@@ -452,6 +455,7 @@ export class Sim {
     // step 5's once-a-second jobs, each on its own tick (docs/rpg/DESIGN.md 0.5)
     if (this.tick % 60 === 5) statesSweep(this);
     if (this.tick % 60 === 10) arenaTick(this);
+    if (this.trial) this.trial = tickTrial(this, this.trial, dt);
     if (this.moonsword) this.moonsword = tickMoonsword(this, this.moonsword, dt);
     if (this.tempest) this.tempest = tickTempestBoss(this, this.tempest, dt);
     if (this.solar) this.solar = tickSolarBoss(this, this.solar, dt);

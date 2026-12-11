@@ -29,6 +29,7 @@ import { armMul, drank, torchWound } from './states';
 import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
 import { pedestalBroken, pylonBroken, pylonPlaced, useBlink, usePedestal, usePylon, useSeamBeacon, useWhetstone } from './arena';
+import { useTrialAltar } from './trials';
 import { activeSetProc, evalAstralSiphon, evalBastionShock, evalGaleSurge, evalPackBlitz } from './setBonuses';
 import { gainResonance } from './ultimates';
 import { getSkillState, learnActiveSkill } from './activeSkills';
@@ -373,6 +374,7 @@ export function useBlock(sim: Sim, p: SimPlayer, hit: BlockHit, use: string): bo
   if (use === 'pylon') return usePylon(sim, p, x, y, z);
   if (use === 'pedestal') return usePedestal(sim, p, x, y, z);
   if (use === 'seam_beacon') return useSeamBeacon(sim, p, x, y, z);
+  if (use === 'trial_altar') return useTrialAltar(sim, p, x, y, z);
   if (use === 'zipline') {
     const posts = (sim.shared.ziplines ??= []);
     ziplinePlaced(posts, p.dim, x, y, z);

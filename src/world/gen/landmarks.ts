@@ -1726,6 +1726,32 @@ function overlapsEarlierLandmark(
   return false;
 }
 
+/** Read-only check whether any biome landmark candidate lies within `radius + spec.radius + 16` of `(x, z)` in `dim`. */
+export function isLandmarkNear(
+  x: number,
+  z: number,
+  radius: number,
+  dim: number,
+  seed: number,
+  cl: Climate | null,
+  gen: number,
+): boolean {
+  if (gen < LANDMARK_SINCE_GEN) return false;
+  for (const kind of LANDMARK_KINDS) {
+    const spec = LANDMARK_SPECS[kind];
+    if (spec.dim !== dim) continue;
+    const minDist = radius + spec.radius + 16;
+    const size = spec.cell * 16;
+    for (let rz = Math.floor((z - minDist) / size); rz <= Math.floor((z + minDist) / size); rz++) {
+      for (let rx = Math.floor((x - minDist) / size); rx <= Math.floor((x + minDist) / size); rx++) {
+        const q = rawLandmarkAt(spec, rx, rz, seed, cl, gen);
+        if (q && (q.x - x) ** 2 + (q.z - z) ** 2 < minDist * minDist) return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** Deterministic landmark placement for a region, or null if skipped/blocked. */
 export function landmarkAt(
   kind: LandmarkKind,

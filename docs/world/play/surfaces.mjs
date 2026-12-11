@@ -308,6 +308,9 @@ const SURFACES = {
   'task.said':    { about: 'Journal task from the first room on: the householders\' telling of it, what to do and what it opens', voice: 'born', limit: 130, assign: 'system' },
   'awakening.act':   { about: 'Awakening progression act label on the HUD tracker', voice: 'label', limit: 24, assign: 'system' },
   'awakening.title': { about: 'Awakening milestone title shown on the HUD tracker and completion toast', voice: 'label', limit: 34, assign: 'system' },
+  'trial.tier':      { about: 'Crucible trial tier name shown in trial banners', voice: 'label', limit: 28, assign: 'system' },
+  'trial.grade':     { about: 'Crucible trial clear grade label', voice: 'label', limit: 16, assign: 'system' },
+  'trial.mod':       { about: 'Crucible trial combat modifier label', voice: 'label', limit: 28, assign: 'system' },
   'banner':       { about: 'Banner title in the middle of the screen', voice: 'sight', limit: 40, assign: 'system' },
   'banner.sub':   { about: 'Small line under a banner title', voice: 'sight', limit: 60, assign: 'system' },
   'toast':        { about: 'Toast at the lower left', voice: 'label', limit: 90, assign: 'system' },
@@ -795,6 +798,39 @@ L('banner', 'turning', 'src/sim/worldEvolution.ts', 'The Turning', { voice: 'sig
 L('banner.sub', 'turning', 'src/sim/worldEvolution.ts', 'Seam veins and pale crystal spires split open', { voice: 'sight' });
 L('banner', 'void_sovereign', 'src/sim/voidBoss.ts', 'Kāla-Nāsa, Shape of Night', { voice: 'sight' });
 L('banner', 'void_domain', 'src/sim/voidBoss.ts', 'The Astral Singularity', { voice: 'sight' });
+// ---- crucible trials ----
+add('banner', 'trial.start', { file: 'src/sim/trials.ts', now: 'Crucible: {tier}', slots: ['{tier}'], note: 'banner title when a crucible trial opens' });
+add('banner.sub', 'trial.start', { file: 'src/sim/trials.ts', now: 'Waves: {waves}, active modifiers: {mods}', slots: ['{waves}', '{mods}'], note: 'banner subtitle when a crucible trial opens' });
+add('banner', 'trial.wave', { file: 'src/sim/trials.ts', now: 'Wave {wave} of {total}', slots: ['{wave}', '{total}'], note: 'banner title when the next crucible wave starts' });
+add('banner.sub', 'trial.wave', { file: 'src/sim/trials.ts', now: '{tier} presses on', slots: ['{tier}'], note: 'banner subtitle under the wave number' });
+add('banner', 'trial.clear', { file: 'src/sim/trials.ts', now: 'Trial Cleared: {grade}', slots: ['{grade}'], note: 'banner title when all crucible waves are cleared' });
+add('banner.sub', 'trial.clear', { file: 'src/sim/trials.ts', now: '{tier} finished in {sec}s', slots: ['{tier}', '{sec}'], note: 'banner subtitle on crucible clear with elapsed seconds' });
+add('banner', 'trial.fail', { file: 'src/sim/trials.ts', now: 'The Trial Breaks Off', note: 'banner title when a crucible trial is abandoned or times out' });
+add('banner.sub', 'trial.fail', { file: 'src/sim/trials.ts', now: 'The ring closes and the feeders scatter', note: 'banner subtitle when a crucible trial fails' });
+add('toast', 'trial_busy', { file: 'src/sim/trials.ts', now: 'A Crucible trial is already under way.', note: 'toast when using a Crucible Altar while another trial is active' });
+add('toast', 'trial_stopped', { file: 'src/data/trials.ts', now: 'The Crucible trial has stopped.', note: 'toast when an active crucible trial is stopped' });
+add('toast', 'trial_mod_on', { file: 'src/sim/trials.ts', now: 'Trial modifier set: {mod}.', slots: ['{mod}'], note: 'toast when toggling a trial modifier on' });
+add('toast', 'trial_mod_off', { file: 'src/sim/trials.ts', now: 'Trial modifier cleared: {mod}.', slots: ['{mod}'], note: 'toast when toggling a trial modifier off' });
+add('toast', 'trial_reward', { file: 'src/sim/trials.ts', now: 'Crucible reward ({grade}): +{coins} lees.', slots: ['{grade}', '{coins}'], note: 'toast when a crucible trial pays out its graded reward' });
+for (const [k, now] of [
+  ['meadow', 'Meadow Trial'],
+  ['hollow', 'Hollow Trial'],
+  ['rift', 'Island Trial'],
+  ['mythic', 'Apex Trial'],
+  ['bossrush', 'Great Feeder Rush'],
+]) add('trial.tier', k, { file: 'src/data/trials.ts', now, note: 'crucible trial tier name, fills {tier} in trial banners' });
+for (const [k, now] of [
+  ['bronze', 'Bronze'],
+  ['silver', 'Silver'],
+  ['gold', 'Gold'],
+  ['mythic', 'Apex'],
+]) add('trial.grade', k, { file: 'src/data/trials.ts', now, note: 'crucible trial clear grade, fills {grade} in trial clear banner and reward toast' });
+for (const [k, now] of [
+  ['glass_cannon', 'Glass Cannon'],
+  ['resonance_surge', 'Resonance Surge'],
+  ['gale_born', 'Gale-Born'],
+  ['no_mercy', 'No Mercy'],
+]) add('trial.mod', k, { file: 'src/data/trials.ts', now, note: 'crucible trial combat modifier label, fills {mod} in toggle toasts' });
 // ---- toasts ----
 L('toast', 'task_done', 'src/sim/quests.ts', 'Guide: ${q.title} ✔  (+${xp} xp)', { now: 'Guide: {title} ✔  (+{xp} xp)', note: 'the tick is not in the font' });
 L('toast', 'folk_leaves', NPC, '${d.name} has nowhere to stay and leaves.', { now: '{name} has nowhere to stay and leaves.' });

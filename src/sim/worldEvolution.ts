@@ -95,6 +95,7 @@ const PROTECTED_BLOCK_KEYS = [
   'town_pylon',
   'relic_pedestal',
   'seam_beacon',
+  'trial_altar',
   'zipline_post',
 ] as const;
 
