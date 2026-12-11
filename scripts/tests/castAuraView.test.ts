@@ -318,7 +318,7 @@ test('CastAuraView is NaN/Infinity-safe, supports clear(), and has clean idempot
   assert.equal(scene.children.includes(aura.group), true, 'constructor attaches group to provided scene');
 
   // Feed NaN / Infinity / invalid element inputs
-  aura.setCharge({ x: Number.NaN, y: Number.POSITIVE_INFINITY, z: -Number.INFINITY }, Number.NaN, 'invalid' as unknown as CastAuraElement);
+  aura.setCharge({ x: Number.NaN, y: Number.POSITIVE_INFINITY, z: -Number.POSITIVE_INFINITY }, Number.NaN, 'invalid' as unknown as CastAuraElement);
   aura.update(Number.NaN, Number.POSITIVE_INFINITY);
   assertAllTransformsFinite(aura.group, 'after NaN setCharge');
 
