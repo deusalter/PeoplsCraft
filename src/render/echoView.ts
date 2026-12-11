@@ -16,9 +16,10 @@
 //    polar crowns & crater rings, dark-core crimson-violet rift prism core, rune-studded gilded astrolabe halo,
 //    dual 2-segment trailing lunar-veil ribbons & 2 razor-sculpted obsidian-steel curved mini-Odachi blades)
 import * as THREE from 'three';
-import { clamp, lerp } from '../core/noise';
+import { clamp, lerp, smoothstep } from '../core/noise';
 import {
   type RGB,
+  WeaponTrailRibbon,
   angleDiff,
   bakeSculptedGeo,
   buildCurvedHornGeo,
@@ -46,6 +47,7 @@ export const ECHO_KEYS: readonly EchoKey[] = [
 ];
 
 const PULSE_DURATION = 0.35;
+const DEFAULT_STRIKE_DURATION = 0.55;
 const FOLLOW_SPEED = 8;
 const SHOULDER_OFFSET_X = -0.92;
 const SHOULDER_OFFSET_Z = 0.28;
@@ -54,6 +56,14 @@ const BOB_AMP = 0.14;
 const BOB_FREQ = 2.8;
 const TELEPORT_SNAP_SQ = 100 * 100;
 const ECHO_MAX_HDR = 1.8;
+
+const ECHO_TRAIL_PALETTES: Record<EchoKey, { core: RGB; rim: RGB }> = {
+  wisp_lantern_echo: { core: [0.16, 0.05, 0.03], rim: [1.74, 0.78, 0.20] },
+  spore_sprite_echo: { core: [0.06, 0.14, 0.16], rim: [0.38, 1.56, 1.46] },
+  storm_owl_echo: { core: [0.06, 0.09, 0.20], rim: [0.46, 1.48, 1.76] },
+  prism_seraph_echo: { core: [0.12, 0.06, 0.20], rim: [1.42, 0.72, 1.76] },
+  cleft_moon_echo: { core: [0.16, 0.04, 0.12], rim: [1.72, 0.34, 1.02] },
+};
 
 function isEchoKey(key: string | null): key is EchoKey {
   return (
@@ -379,12 +389,24 @@ interface RibbonChain {
   side: number;
 }
 
+interface TrailAnchors {
+  baseL: THREE.Object3D;
+  tipL: THREE.Object3D;
+  baseR: THREE.Object3D;
+  tipR: THREE.Object3D;
+}
+
 export class EchoView {
   readonly group = new THREE.Group();
 
   private readonly scene: THREE.Scene;
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
+
+  // Live dark-core + clamped HDR-rim world-space strike motion-trail ribbons
+  private readonly strikeTrailL: WeaponTrailRibbon;
+  private readonly strikeTrailR: WeaponTrailRibbon;
+  private readonly trailAnchors: Record<EchoKey, TrailAnchors>;
 
   // Velocity-driven banking & cast-surge pivot -> pulsePivot ('echoPivot') -> 5 companion groups
   private readonly bankPivot = new THREE.Group();
@@ -404,6 +426,10 @@ export class EchoView {
   private readonly wispRuneRing = new THREE.Group();
   private readonly wispTassel1 = new THREE.Group();
   private readonly wispTassel2 = new THREE.Group();
+  private readonly wispArmL = new THREE.Group();
+  private readonly wispArmR = new THREE.Group();
+  private readonly wispSpearL = new THREE.Group();
+  private readonly wispSpearR = new THREE.Group();
   private readonly wispCloak: RibbonChain;
   private readonly wispEmbers: THREE.Group[] = [];
   private readonly wispCoreMat: THREE.MeshBasicMaterial;
@@ -417,6 +443,10 @@ export class EchoView {
   private readonly sporeWingR = new THREE.Group();
   private readonly sporeWingTipL = new THREE.Group();
   private readonly sporeWingTipR = new THREE.Group();
+  private readonly sporeArmL = new THREE.Group();
+  private readonly sporeArmR = new THREE.Group();
+  private readonly sporeScytheL = new THREE.Group();
+  private readonly sporeScytheR = new THREE.Group();
   private readonly sporeRuneRing = new THREE.Group();
   private readonly sporeVeils: RibbonChain[] = [];
   private readonly sporeMotes: THREE.Group[] = [];
@@ -432,6 +462,10 @@ export class EchoView {
   private readonly owlWingR = new THREE.Group();
   private readonly owlWingOuterL = new THREE.Group();
   private readonly owlWingOuterR = new THREE.Group();
+  private readonly owlTalonL = new THREE.Group();
+  private readonly owlTalonR = new THREE.Group();
+  private readonly owlClawL = new THREE.Group();
+  private readonly owlClawR = new THREE.Group();
   private readonly owlTail = new THREE.Group();
   private readonly owlStreamers: RibbonChain[] = [];
   private readonly stormCrown = new THREE.Group();
@@ -445,6 +479,10 @@ export class EchoView {
   private readonly astrolabeRingA = new THREE.Group();
   private readonly astrolabeRingB = new THREE.Group();
   private readonly seraphWings: THREE.Group[] = [];
+  private readonly seraphArmL = new THREE.Group();
+  private readonly seraphArmR = new THREE.Group();
+  private readonly seraphLanceL = new THREE.Group();
+  private readonly seraphLanceR = new THREE.Group();
   private readonly seraphRibbons: RibbonChain[] = [];
   private readonly prismCoreMat: THREE.MeshBasicMaterial;
   private readonly prismHeartMat: THREE.MeshBasicMaterial;
@@ -465,8 +503,9 @@ export class EchoView {
   private readonly swordEdgeMat: THREE.MeshBasicMaterial;
   private readonly swordHaloMat: THREE.MeshBasicMaterial;
 
-  // Spring-follow, velocity-banking & cast-surge pulse state
+  // Spring-follow, velocity-banking, strike & cast-surge pulse state
   private _activeEcho: EchoKey | null = null;
+  private lastTrailEcho: EchoKey | null = null;
   private curX = 0;
   private curY = 0;
   private curZ = 0;
@@ -478,6 +517,8 @@ export class EchoView {
   private trailLagZ = 0;
   private smoothSpeed = 0;
   private pulseTime = 0;
+  private strikeTime = 0;
+  private strikeDuration = DEFAULT_STRIKE_DURATION;
   private wispSpinPhase = 0;
   private wispRunePhase = 0;
   private sporeRunePhase = 0;
@@ -802,6 +843,116 @@ export class EchoView {
       this.wispGroup.add(mote);
     }
 
+    // Articulated floating spectral arms (`wispArmL`, `wispArmR`) wielding miniature ember flame-spears
+    const wispPauldronGeo = trackGeo(buildCurvedPlateGeo(
+      0.066, 0.052, 0.018, 0.010, OBSIDIAN_IRON, GILDED_GOLD,
+      { taperBot: 0.60, flareOut: 0.06, notchBot: 0.010 },
+    ));
+    const wispCuffRingGeo = trackGeo(bakeSculptedGeo(
+      new THREE.TorusGeometry(0.028, 0.007, 5, 14),
+      GILDED_GOLD,
+      WARM_RIM,
+      { metallicSpec: 0.42 },
+    ));
+    const wispGauntletGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.056, rx: 0.016, rz: 0.018 },
+      { y: -0.028, rx: 0.024, rz: 0.026, sideFlare: 0.12 },
+      { y: 0.004, rx: 0.028, rz: 0.030, frontCrest: 0.008 },
+      { y: 0.034, rx: 0.022, rz: 0.024 },
+      { y: 0.054, rx: 0.014, rz: 0.014 },
+    ], 6, OBSIDIAN_IRON, WARM_RIM, { aoStrength: 0.28, metallicSpec: 0.36 }));
+    const wispElbowFinGeo = trackGeo(buildCurvedHornGeo(
+      0.058, 0.009, 0.014, -0.008, 0.024, 5, 4, GILDED_GOLD, WARM_RIM,
+    ));
+    const wispSpearHaftGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.155, rx: 0.007, rz: 0.007 },
+      { y: -0.060, rx: 0.009, rz: 0.009 },
+      { y: 0.040, rx: 0.010, rz: 0.010 },
+      { y: 0.095, rx: 0.014, rz: 0.014, sideFlare: 0.14 },
+      { y: 0.118, rx: 0.009, rz: 0.009 },
+    ], 6, ANTIQUE_BRONZE, WARM_RIM, { metallicSpec: 0.34 }));
+    const wispSpearProngGeo = trackGeo(buildCurvedHornGeo(
+      0.066, 0.009, 0.024, 0.016, 0.0, 5, 4, GILDED_GOLD, WARM_RIM,
+    ));
+    const wispSpearCoreGeo = trackGeo(bakeSculptedGeo(
+      buildCrystalPinionGeo(0.168, 0.046, 0.016, 0.0, 0.0),
+      EMBER_CORE_OBS,
+      WARM_RIM,
+      { aoStrength: 0.24, metallicSpec: 0.36 },
+    ));
+    const wispSpearFlameGeo = trackGeo(buildCrystalPinionGeo(0.196, 0.064, 0.012, 0.0, 0.0));
+    const wispSpearGemGeo = trackGeo(new THREE.OctahedronGeometry(0.016, 0));
+
+    const wispTrailBaseL = new THREE.Object3D();
+    const wispTrailTipL = new THREE.Object3D();
+    const wispTrailBaseR = new THREE.Object3D();
+    const wispTrailTipR = new THREE.Object3D();
+
+    const buildWispArm = (
+      armGroup: THREE.Group,
+      spearGroup: THREE.Group,
+      name: string,
+      side: -1 | 1,
+      trailBase: THREE.Object3D,
+      trailTip: THREE.Object3D,
+    ): void => {
+      armGroup.name = name;
+      armGroup.position.set(side * 0.225, -0.015, -0.025);
+
+      const pauldron = new THREE.Mesh(wispPauldronGeo, shadedMat);
+      pauldron.position.set(side * 0.018, 0.044, 0.012);
+      pauldron.rotation.set(0.16, side * 1.15, side * -0.26);
+
+      const cuff = new THREE.Mesh(wispCuffRingGeo, shadedMat);
+      cuff.position.set(0, 0.018, 0);
+      cuff.rotation.x = Math.PI * 0.5;
+
+      const gauntlet = new THREE.Mesh(wispGauntletGeo, shadedMat);
+      gauntlet.rotation.x = 0.52;
+
+      const fin = new THREE.Mesh(wispElbowFinGeo, shadedMat);
+      fin.position.set(side * 0.018, 0.010, 0.026);
+      fin.scale.x = side;
+      fin.rotation.set(-0.55, 0, side * -0.22);
+
+      spearGroup.name = `${name}Spear`;
+      spearGroup.position.set(0, -0.028, -0.046);
+      // Point spear forward (-Z) and slightly upward in local frame
+      const spearAxis = new THREE.Group();
+      spearAxis.rotation.x = -Math.PI * 0.48;
+
+      const haft = new THREE.Mesh(wispSpearHaftGeo, shadedMat);
+      const prongA = new THREE.Mesh(wispSpearProngGeo, shadedMat);
+      prongA.position.set(0.008, 0.092, 0);
+      prongA.rotation.z = -0.32;
+      const prongB = new THREE.Mesh(wispSpearProngGeo, shadedMat);
+      prongB.position.set(-0.008, 0.092, 0);
+      prongB.scale.x = -1;
+      prongB.rotation.z = 0.32;
+
+      const bladeCore = new THREE.Mesh(wispSpearCoreGeo, shadedMat);
+      bladeCore.position.set(0, 0.104, 0);
+      bladeCore.rotation.z = Math.PI * 0.5;
+      const bladeRim = new THREE.Mesh(wispSpearFlameGeo, this.wispEmberMat);
+      bladeRim.position.set(0, 0.098, 0);
+      bladeRim.rotation.z = Math.PI * 0.5;
+      const bladeGem = new THREE.Mesh(wispSpearGemGeo, this.wispCoreMat);
+      bladeGem.position.set(0, 0.106, 0);
+
+      trailBase.name = `${name}TrailBase`;
+      trailBase.position.set(0, 0.095, 0);
+      trailTip.name = `${name}TrailTip`;
+      trailTip.position.set(0, 0.305, 0);
+
+      spearAxis.add(haft, prongA, prongB, bladeCore, bladeRim, bladeGem, trailBase, trailTip);
+      spearGroup.add(spearAxis);
+      armGroup.add(pauldron, cuff, gauntlet, fin, spearGroup);
+      this.wispGroup.add(armGroup);
+    };
+
+    buildWispArm(this.wispArmL, this.wispSpearL, 'wispArmL', -1, wispTrailBaseL, wispTrailTipL);
+    buildWispArm(this.wispArmR, this.wispSpearR, 'wispArmR', 1, wispTrailBaseR, wispTrailTipR);
+
     // =========================================================================
     // 2. HOLLOW SPORE-SPRITE (`spore_sprite_echo`)
     // Sculpted dark-indigo/teal bioluminescent mushroom-cap spirit with curved
@@ -1062,6 +1213,82 @@ export class EchoView {
       this.sporeGroup.add(m);
     }
 
+    // Articulated floating mycelial tendril-arms (`sporeArmL`, `sporeArmR`) tipped with spore-scythes
+    const sporeShoulderRingGeo = trackGeo(bakeSculptedGeo(
+      new THREE.TorusGeometry(0.024, 0.006, 5, 12),
+      SPORE_OBSIDIAN,
+      SPORE_RIM,
+    ));
+    const sporeTendrilGeo = trackGeo(buildCurvedHornGeo(
+      0.115, 0.015, 0.026, -0.018, -0.044, 6, 5, SPORE_INDIGO, SPORE_RIM,
+    ));
+    const sporeForearmGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.046, rx: 0.012, rz: 0.014 },
+      { y: -0.018, rx: 0.019, rz: 0.020, sideFlare: 0.14 },
+      { y: 0.014, rx: 0.022, rz: 0.022, frontCrest: 0.008 },
+      { y: 0.044, rx: 0.015, rz: 0.016 },
+    ], 6, SPORE_OBSIDIAN, SPORE_RIM, { aoStrength: 0.28, metallicSpec: 0.30 }));
+    const sporeScytheBladeGeo = trackGeo(buildCurvedOdachiGeo(
+      0.215, 0.036, 0.012, -0.088, { base: SPORE_OBSIDIAN, rim: SPORE_RIM },
+    ));
+    const sporeScytheEdgeGeo = trackGeo(buildOdachiEdgeArcGeo(0.215, 0.036, -0.088));
+    const sporeScytheGlandGeo = trackGeo(new THREE.OctahedronGeometry(0.016, 0));
+
+    const sporeTrailBaseL = new THREE.Object3D();
+    const sporeTrailTipL = new THREE.Object3D();
+    const sporeTrailBaseR = new THREE.Object3D();
+    const sporeTrailTipR = new THREE.Object3D();
+
+    const buildSporeArm = (
+      armGroup: THREE.Group,
+      scytheGroup: THREE.Group,
+      name: string,
+      side: -1 | 1,
+      trailBase: THREE.Object3D,
+      trailTip: THREE.Object3D,
+    ): void => {
+      armGroup.name = name;
+      armGroup.position.set(side * 0.132, -0.052, -0.026);
+
+      const shoulderRing = new THREE.Mesh(sporeShoulderRingGeo, shadedMat);
+      shoulderRing.rotation.y = Math.PI * 0.5;
+
+      const tendril = new THREE.Mesh(sporeTendrilGeo, shadedMat);
+      tendril.scale.x = side;
+      tendril.rotation.set(-1.18, 0, side * -0.45);
+
+      scytheGroup.name = `${name}Scythe`;
+      scytheGroup.position.set(side * 0.068, -0.032, -0.066);
+
+      const forearm = new THREE.Mesh(sporeForearmGeo, shadedMat);
+      forearm.rotation.x = 0.68;
+
+      const gland = new THREE.Mesh(sporeScytheGlandGeo, this.sporeWingVioletMat);
+      gland.position.set(0, 0.008, -0.022);
+
+      // Curved spore-scythe sweeping forward (-Z) and curving inward toward centerline
+      const bladeWrap = new THREE.Group();
+      bladeWrap.position.set(0, 0.0, -0.024);
+      bladeWrap.rotation.set(-Math.PI * 0.50, 0, side * 0.24);
+      bladeWrap.scale.x = side;
+
+      const blade = new THREE.Mesh(sporeScytheBladeGeo, shadedMat);
+      const edge = new THREE.Mesh(sporeScytheEdgeGeo, this.sporeWingTealMat);
+
+      trailBase.name = `${name}TrailBase`;
+      trailBase.position.set(0, 0.012, 0);
+      trailTip.name = `${name}TrailTip`;
+      trailTip.position.set(-0.095, 0.232, 0);
+
+      bladeWrap.add(blade, edge, trailBase, trailTip);
+      scytheGroup.add(forearm, gland, bladeWrap);
+      armGroup.add(shoulderRing, tendril, scytheGroup);
+      this.sporeBody.add(armGroup);
+    };
+
+    buildSporeArm(this.sporeArmL, this.sporeScytheL, 'sporeArmL', -1, sporeTrailBaseL, sporeTrailTipL);
+    buildSporeArm(this.sporeArmR, this.sporeScytheR, 'sporeArmR', 1, sporeTrailBaseR, sporeTrailTipR);
+
     this.sporeGroup.add(this.sporeBody);
 
     // =========================================================================
@@ -1265,15 +1492,71 @@ export class EchoView {
       ));
     }
 
-    // Curled gilded raptor talons
-    for (const sx of [-1, 1] as const) {
+    // Articulated raptor lightning-talon legs & claws (`owlTalonL`, `owlTalonR`)
+    const owlThighGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.056, rx: 0.018, rz: 0.020 },
+      { y: -0.028, rx: 0.030, rz: 0.032, sideFlare: 0.10 },
+      { y: 0.002, rx: 0.034, rz: 0.036, frontCrest: 0.008 },
+      { y: 0.022, rx: 0.026, rz: 0.028 },
+    ], 6, OWL_SAPPHIRE, OWL_RIM, { aoStrength: 0.28, metallicSpec: 0.28 }));
+    const owlKneeBandGeo = trackGeo(bakeSculptedGeo(
+      new THREE.TorusGeometry(0.022, 0.006, 5, 12),
+      OWL_GOLD,
+      OWL_RIM,
+      { metallicSpec: 0.40 },
+    ));
+    const owlTarsusGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.052, rx: 0.014, rz: 0.016 },
+      { y: -0.026, rx: 0.012, rz: 0.014 },
+      { y: 0.004, rx: 0.016, rz: 0.018 },
+    ], 5, OWL_OBSIDIAN, OWL_GOLD, { metallicSpec: 0.36 }));
+    const owlArcTipGeo = trackGeo(buildRuneChevronGeo(0.024, 0.044, 0.012));
+
+    const buildOwlTalon = (
+      legGroup: THREE.Group,
+      clawGroup: THREE.Group,
+      name: string,
+      side: -1 | 1,
+    ): void => {
+      legGroup.name = name;
+      legGroup.position.set(side * 0.062, -0.102, -0.010);
+
+      const thigh = new THREE.Mesh(owlThighGeo, shadedMat);
+      const kneeBand = new THREE.Mesh(owlKneeBandGeo, shadedMat);
+      kneeBand.position.set(0, -0.052, -0.004);
+      kneeBand.rotation.x = Math.PI * 0.5;
+
+      clawGroup.name = `${name}Claw`;
+      clawGroup.position.set(0, -0.054, -0.006);
+
+      const tarsus = new THREE.Mesh(owlTarsusGeo, shadedMat);
+      clawGroup.add(tarsus);
+
+      // 3 forward gilded/obsidian talons + crackling cyan arc tips
       for (let c = -1; c <= 1; c++) {
         const claw = new THREE.Mesh(owlTalonGeo, shadedMat);
-        claw.position.set(sx * 0.056 + c * 0.016, -0.132, -0.015);
-        claw.rotation.set(-2.35, c * 0.28, 0);
-        this.owlBody.add(claw);
+        claw.position.set(c * 0.015, -0.046, -0.012);
+        claw.rotation.set(-2.22, c * 0.30, 0);
+        clawGroup.add(claw);
+
+        const arcTip = new THREE.Mesh(owlArcTipGeo, c === 0 ? this.owlEyeMat : this.owlCrownMat);
+        arcTip.position.set(c * 0.022, -0.072, -0.046);
+        arcTip.rotation.set(-0.85, c * 0.28, 0);
+        clawGroup.add(arcTip);
       }
-    }
+      // Rear hallux talon
+      const rearClaw = new THREE.Mesh(owlTalonGeo, shadedMat);
+      rearClaw.position.set(0, -0.044, 0.014);
+      rearClaw.rotation.set(2.35, 0, 0);
+      rearClaw.scale.setScalar(0.80);
+      clawGroup.add(rearClaw);
+
+      legGroup.add(thigh, kneeBand, clawGroup);
+      this.owlBody.add(legGroup);
+    };
+
+    buildOwlTalon(this.owlTalonL, this.owlClawL, 'owlTalonL', -1);
+    buildOwlTalon(this.owlTalonR, this.owlClawR, 'owlTalonR', 1);
 
     this.owlBody.add(oTorso, oChest, this.owlHead, this.owlTail);
 
@@ -1297,11 +1580,18 @@ export class EchoView {
     ));
     const owlPrimaryRimGeo = trackGeo(buildCrystalPinionGeo(0.238, 0.036, 0.011, 0.014, 0.042));
 
+    const owlTrailBaseL = new THREE.Object3D();
+    const owlTrailTipL = new THREE.Object3D();
+    const owlTrailBaseR = new THREE.Object3D();
+    const owlTrailTipR = new THREE.Object3D();
+
     const buildOwlWing = (
       innerWing: THREE.Group,
       outerWing: THREE.Group,
       name: string,
       side: -1 | 1,
+      trailBase: THREE.Object3D,
+      trailTip: THREE.Object3D,
     ): void => {
       innerWing.name = name;
       innerWing.position.set(side * 0.105, 0.042, 0.012);
@@ -1340,12 +1630,19 @@ export class EchoView {
         }
       }
 
+      // Pinion wingtip trail anchors (span inner pinion root to razor cyan wingtip)
+      trailBase.name = `${name}TrailBase`;
+      trailBase.position.set(0.045, 0.0, 0.026);
+      trailTip.name = `${name}TrailTip`;
+      trailTip.position.set(0.258, 0.016, 0.052);
+      outerWing.add(trailBase, trailTip);
+
       mirrorWrap.add(innerCovert, ivoryBand, spar, outerWing);
       innerWing.add(mirrorWrap);
       this.owlBody.add(innerWing);
     };
-    buildOwlWing(this.owlWingL, this.owlWingOuterL, 'wingL', -1);
-    buildOwlWing(this.owlWingR, this.owlWingOuterR, 'wingR', 1);
+    buildOwlWing(this.owlWingL, this.owlWingOuterL, 'wingL', -1, owlTrailBaseL, owlTrailTipL);
+    buildOwlWing(this.owlWingR, this.owlWingOuterR, 'wingR', 1, owlTrailBaseR, owlTrailTipR);
 
     // Crackling sculpted lightning rune-crown halo above horned brow (`stormCrown`)
     this.stormCrown.name = 'stormCrown';
@@ -1626,6 +1923,109 @@ export class EchoView {
       this.seraphGroup.add(wg);
     }
 
+    // Articulated floating prismatic lance-arms (`seraphArmL`, `seraphArmR`) wielding crystal spears
+    const seraphArmHaloGeo = trackGeo(bakeSculptedGeo(
+      new THREE.TorusGeometry(0.034, 0.007, 5, 14),
+      ASTRO_GOLD,
+      PRISM_RIM,
+      { metallicSpec: 0.42 },
+    ));
+    const seraphPylonGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.052, rx: 0.014, rz: 0.016 },
+      { y: -0.020, rx: 0.024, rz: 0.024, sideFlare: 0.16 },
+      { y: 0.018, rx: 0.026, rz: 0.026, frontCrest: 0.010 },
+      { y: 0.048, rx: 0.014, rz: 0.014 },
+    ], 6, ASTRO_OBSIDIAN, PRISM_RIM, { aoStrength: 0.28, metallicSpec: 0.38 }));
+    const seraphLanceShaftGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.180, rx: 0.006, rz: 0.006 },
+      { y: -0.080, rx: 0.009, rz: 0.009 },
+      { y: 0.040, rx: 0.011, rz: 0.011 },
+      { y: 0.092, rx: 0.018, rz: 0.018, sideFlare: 0.18 },
+      { y: 0.112, rx: 0.010, rz: 0.010 },
+    ], 6, ASTRO_GOLD, PRISM_RIM, { metallicSpec: 0.44 }));
+    const seraphCrossWingGeo = trackGeo(buildCurvedHornGeo(
+      0.072, 0.010, 0.032, 0.012, 0.006, 5, 4, ASTRO_OBSIDIAN, ASTRO_GOLD,
+    ));
+    const seraphBladeCoreGeo = trackGeo(buildLoftedArmorGeo([
+      { y: 0.105, rx: 0.018, rz: 0.012 },
+      { y: 0.168, rx: 0.026, rz: 0.014, sideFlare: 0.16 },
+      { y: 0.242, rx: 0.014, rz: 0.009 },
+      { y: 0.305, rx: 0.003, rz: 0.003 },
+    ], 4, ASTRO_OBSIDIAN, PRISM_RIM, { aoStrength: 0.24, metallicSpec: 0.40 }));
+    const seraphBladeCrystalGeo = trackGeo(buildCrystalPinionGeo(0.228, 0.056, 0.016, 0.0, 0.0));
+    const seraphBladeFinGeo = trackGeo(buildCrystalPinionGeo(0.168, 0.038, 0.012, 0.0, 0.0));
+
+    const seraphTrailBaseL = new THREE.Object3D();
+    const seraphTrailTipL = new THREE.Object3D();
+    const seraphTrailBaseR = new THREE.Object3D();
+    const seraphTrailTipR = new THREE.Object3D();
+
+    const buildSeraphArm = (
+      armGroup: THREE.Group,
+      lanceGroup: THREE.Group,
+      name: string,
+      side: -1 | 1,
+      trailBase: THREE.Object3D,
+      trailTip: THREE.Object3D,
+    ): void => {
+      armGroup.name = name;
+      armGroup.position.set(side * 0.245, -0.012, -0.028);
+
+      const halo = new THREE.Mesh(seraphArmHaloGeo, shadedMat);
+      halo.position.set(0, 0.028, 0);
+      halo.rotation.x = Math.PI * 0.5;
+
+      const pylon = new THREE.Mesh(seraphPylonGeo, shadedMat);
+      pylon.rotation.x = 0.48;
+
+      const cowl = new THREE.Mesh(seraphShoulderGeo, shadedMat);
+      cowl.position.set(side * 0.018, 0.044, 0.012);
+      cowl.scale.setScalar(0.68);
+      cowl.rotation.set(0.14, side * 1.18, side * -0.22);
+
+      lanceGroup.name = `${name}Lance`;
+      lanceGroup.position.set(0, -0.020, -0.046);
+
+      const lanceAxis = new THREE.Group();
+      lanceAxis.rotation.x = -Math.PI * 0.48;
+
+      const shaft = new THREE.Mesh(seraphLanceShaftGeo, shadedMat);
+      const pommel = new THREE.Mesh(ringNodeGeo, this.prismNodeMat);
+      pommel.position.set(0, -0.188, 0);
+      pommel.scale.setScalar(0.80);
+
+      const wingA = new THREE.Mesh(seraphCrossWingGeo, shadedMat);
+      wingA.position.set(0.010, 0.088, 0);
+      wingA.rotation.z = -0.36;
+      const wingB = new THREE.Mesh(seraphCrossWingGeo, shadedMat);
+      wingB.position.set(-0.010, 0.088, 0);
+      wingB.scale.x = -1;
+      wingB.rotation.z = 0.36;
+
+      const coreBlade = new THREE.Mesh(seraphBladeCoreGeo, shadedMat);
+      const crystalMatMain = side === -1 ? this.seraphWingMatA : this.seraphWingMatB;
+      const crystalMatAlt = side === -1 ? this.seraphWingMatB : this.seraphWingMatA;
+      const crystalEdge = new THREE.Mesh(seraphBladeCrystalGeo, crystalMatMain);
+      crystalEdge.position.set(0, 0.100, 0);
+      crystalEdge.rotation.z = Math.PI * 0.5;
+      const crystalFin = new THREE.Mesh(seraphBladeFinGeo, crystalMatAlt);
+      crystalFin.position.set(0, 0.118, 0);
+      crystalFin.rotation.set(0, Math.PI * 0.5, Math.PI * 0.5);
+
+      trailBase.name = `${name}TrailBase`;
+      trailBase.position.set(0, 0.095, 0);
+      trailTip.name = `${name}TrailTip`;
+      trailTip.position.set(0, 0.335, 0);
+
+      lanceAxis.add(shaft, pommel, wingA, wingB, coreBlade, crystalEdge, crystalFin, trailBase, trailTip);
+      lanceGroup.add(lanceAxis);
+      armGroup.add(halo, pylon, cowl, lanceGroup);
+      this.seraphGroup.add(armGroup);
+    };
+
+    buildSeraphArm(this.seraphArmL, this.seraphLanceL, 'seraphArmL', -1, seraphTrailBaseL, seraphTrailTipL);
+    buildSeraphArm(this.seraphArmR, this.seraphLanceR, 'seraphArmR', 1, seraphTrailBaseR, seraphTrailTipR);
+
     this.seraphGroup.add(this.prismCore, this.astrolabeRingA, this.astrolabeRingB);
 
     // =========================================================================
@@ -1852,7 +2252,20 @@ export class EchoView {
       0.315, 0.038, 0.014, -0.072, { base: MOON_OBS_STEEL, rim: MOON_RIM },
     ));
     const odachiEdgeGeo = trackGeo(buildOdachiEdgeArcGeo(0.315, 0.038, -0.072));
+    const odachiHabakiGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.018, rx: 0.018, rz: 0.012 },
+      { y: 0.008, rx: 0.022, rz: 0.011, sideFlare: 0.14 },
+      { y: 0.026, rx: 0.017, rz: 0.009 },
+    ], 6, MOON_OBSIDIAN, MOON_GOLD, { metallicSpec: 0.42 }));
+    const odachiGuardHornGeo = trackGeo(buildCurvedHornGeo(
+      0.056, 0.008, 0.022, 0.014, 0.0, 5, 4, MOON_OBSIDIAN, MOON_RIM,
+    ));
     const odachiPommelGeo = trackGeo(new THREE.OctahedronGeometry(0.018, 0));
+
+    const moonTrailBaseL = new THREE.Object3D();
+    const moonTrailTipL = new THREE.Object3D();
+    const moonTrailBaseR = new THREE.Object3D();
+    const moonTrailTipR = new THREE.Object3D();
 
     for (let i = 0; i < 2; i++) {
       const sword = new THREE.Group();
@@ -1862,6 +2275,14 @@ export class EchoView {
       const tsuba = new THREE.Mesh(odachiTsubaGeo, shadedMat);
       tsuba.position.set(0, -0.014, 0);
       tsuba.rotation.x = Math.PI * 0.5;
+      const habaki = new THREE.Mesh(odachiHabakiGeo, shadedMat);
+      const hornA = new THREE.Mesh(odachiGuardHornGeo, shadedMat);
+      hornA.position.set(0.016, -0.010, 0);
+      hornA.rotation.z = -0.45;
+      const hornB = new THREE.Mesh(odachiGuardHornGeo, shadedMat);
+      hornB.position.set(-0.016, -0.010, 0);
+      hornB.scale.x = -1;
+      hornB.rotation.z = 0.45;
       const pommel = new THREE.Mesh(odachiPommelGeo, this.swordHaloMat);
       pommel.position.set(0, -0.124, 0);
 
@@ -1870,10 +2291,33 @@ export class EchoView {
       const edge = new THREE.Mesh(odachiEdgeGeo, this.swordEdgeMat);
       edge.position.set(0, -0.018, 0);
 
-      sword.add(hilt, tsuba, pommel, blade, edge);
+      const trailBase = i === 0 ? moonTrailBaseL : moonTrailBaseR;
+      const trailTip = i === 0 ? moonTrailTipL : moonTrailTipR;
+      trailBase.name = `crescentSword${i}TrailBase`;
+      trailBase.position.set(0, 0.016, 0);
+      trailTip.name = `crescentSword${i}TrailTip`;
+      trailTip.position.set(-0.078, 0.326, 0);
+
+      sword.add(hilt, tsuba, habaki, hornA, hornB, pommel, blade, edge, trailBase, trailTip);
       this.crescentSwords.push(sword);
       this.moonGroup.add(sword);
     }
+
+    this.trailAnchors = {
+      wisp_lantern_echo: { baseL: wispTrailBaseL, tipL: wispTrailTipL, baseR: wispTrailBaseR, tipR: wispTrailTipR },
+      spore_sprite_echo: { baseL: sporeTrailBaseL, tipL: sporeTrailTipL, baseR: sporeTrailBaseR, tipR: sporeTrailTipR },
+      storm_owl_echo: { baseL: owlTrailBaseL, tipL: owlTrailTipL, baseR: owlTrailBaseR, tipR: owlTrailTipR },
+      prism_seraph_echo: { baseL: seraphTrailBaseL, tipL: seraphTrailTipL, baseR: seraphTrailBaseR, tipR: seraphTrailTipR },
+      cleft_moon_echo: { baseL: moonTrailBaseL, tipL: moonTrailTipL, baseR: moonTrailBaseR, tipR: moonTrailTipR },
+    };
+
+    const initPal = ECHO_TRAIL_PALETTES.wisp_lantern_echo;
+    this.strikeTrailL = new WeaponTrailRibbon(this.scene, initPal.core, initPal.rim, 20, 0.28);
+    this.strikeTrailR = new WeaponTrailRibbon(this.scene, initPal.core, initPal.rim, 20, 0.28);
+    this.strikeTrailL.mesh.name = 'echoStrikeTrailL';
+    this.strikeTrailR.mesh.name = 'echoStrikeTrailR';
+    (this.strikeTrailL.mesh.material as THREE.ShaderMaterial).blending = THREE.NormalBlending;
+    (this.strikeTrailR.mesh.material as THREE.ShaderMaterial).blending = THREE.NormalBlending;
 
     // Assemble hierarchy: group -> bankPivot -> pulsePivot ('echoPivot') -> 5 companions
     this.pulsePivot.add(
@@ -1893,10 +2337,44 @@ export class EchoView {
     return this._activeEcho;
   }
 
-  /** Triggers a 0.35s cast-surge anticipation -> explosive snap -> weighted follow-through flare. */
+  get isStriking(): boolean {
+    return this.strikeTime > 0;
+  }
+
+  get strikeProgress(): number {
+    return this.strikeTime > 0 && this.strikeDuration > 0
+      ? clamp(1 - this.strikeTime / this.strikeDuration, 0, 1)
+      : 0;
+  }
+
+  getTrailMeshes(): readonly THREE.Mesh[] {
+    return [this.strikeTrailL.mesh, this.strikeTrailR.mesh];
+  }
+
+  /** Triggers an articulated boss-spirit combat strike (anticipation -> explosive snap -> recovery). */
+  strike(duration = DEFAULT_STRIKE_DURATION): void {
+    if (this.disposed) return;
+    this.strikeDuration = Math.max(0.15, duration);
+    this.strikeTime = this.strikeDuration;
+  }
+
+  /** Triggers a 0.35s cast-surge flare on echoPivot AND synchronised strike choreography + trails. */
   pulse(): void {
     if (this.disposed) return;
     this.pulseTime = PULSE_DURATION;
+    this.strikeDuration = PULSE_DURATION;
+    this.strikeTime = PULSE_DURATION;
+  }
+
+  private applyTrailPalette(echoKey: EchoKey): void {
+    const pal = ECHO_TRAIL_PALETTES[echoKey];
+    const clampedRim: RGB = [
+      clamp(pal.rim[0], 0, ECHO_MAX_HDR),
+      clamp(pal.rim[1], 0, ECHO_MAX_HDR),
+      clamp(pal.rim[2], 0, ECHO_MAX_HDR),
+    ];
+    this.strikeTrailL.setColors(pal.core, clampedRim);
+    this.strikeTrailR.setColors(pal.core, clampedRim);
   }
 
   /** Drives velocity-lagged angular whip & cast-surge recoil on a 2-segment spectral ribbon chain. */
@@ -1906,19 +2384,21 @@ export class EchoView {
     speedNorm: number,
     castSnap: number,
     basePitch = -0.20,
+    recoveryWhip = 0,
   ): void {
-    const wave1 = Math.sin(time * 4.4 + chain.phase) * (0.11 + speedNorm * 0.12 + castSnap * 0.16);
-    const wave2 = Math.sin(time * 4.9 + chain.phase - 1.15) * (0.15 + speedNorm * 0.16 + castSnap * 0.22);
-    const sway1 = Math.cos(time * 3.6 + chain.phase) * 0.09 + chain.side * (0.06 + castSnap * 0.14);
-    const sway2 = Math.cos(time * 4.1 + chain.phase - 1.0) * 0.13;
+    const whip = castSnap + recoveryWhip * 0.55;
+    const wave1 = Math.sin(time * 4.4 + chain.phase) * (0.11 + speedNorm * 0.12 + whip * 0.16);
+    const wave2 = Math.sin(time * 4.9 + chain.phase - 1.15) * (0.15 + speedNorm * 0.16 + whip * 0.24);
+    const sway1 = Math.cos(time * 3.6 + chain.phase) * 0.09 + chain.side * (0.06 + whip * 0.15);
+    const sway2 = Math.cos(time * 4.1 + chain.phase - 1.0) * 0.13 + chain.side * recoveryWhip * 0.12;
 
     chain.seg1.rotation.set(
-      basePitch - this.trailLagX * 0.68 - castSnap * 0.32 + wave1,
+      basePitch - this.trailLagX * 0.68 - whip * 0.34 + wave1,
       0,
       this.trailLagZ * 0.56 + sway1,
     );
     chain.seg2.rotation.set(
-      -0.12 - this.trailLagX * 0.48 - castSnap * 0.24 + wave2,
+      -0.12 - this.trailLagX * 0.48 - whip * 0.28 + wave2,
       0,
       this.trailLagZ * 0.44 + sway2,
     );
@@ -1935,8 +2415,10 @@ export class EchoView {
   ): void {
     if (this.disposed || !isEchoKey(echoKey)) {
       this._activeEcho = null;
+      this.lastTrailEcho = null;
       this.hasPos = false;
       this.pulseTime = 0;
+      this.strikeTime = 0;
       this.bankPitch = 0;
       this.bankRoll = 0;
       this.trailLagX = 0;
@@ -1948,7 +2430,16 @@ export class EchoView {
       this.owlGroup.visible = false;
       this.seraphGroup.visible = false;
       this.moonGroup.visible = false;
+      this.strikeTrailL.clear();
+      this.strikeTrailR.clear();
       return;
+    }
+
+    if (this.lastTrailEcho !== echoKey) {
+      this.lastTrailEcho = echoKey;
+      this.applyTrailPalette(echoKey);
+      this.strikeTrailL.clear();
+      this.strikeTrailR.clear();
     }
 
     this._activeEcho = echoKey;
@@ -1999,6 +2490,8 @@ export class EchoView {
         this.trailLagX = 0;
         this.trailLagZ = 0;
         this.smoothSpeed = 0;
+        this.strikeTrailL.clear();
+        this.strikeTrailR.clear();
       } else {
         const prevX = this.curX;
         const prevY = this.curY;
@@ -2038,71 +2531,146 @@ export class EchoView {
     this.group.position.set(this.curX, this.curY, this.curZ);
     this.group.rotation.set(0, this.curYaw, 0);
 
-    // Cast-surge pulse choreography: anticipation -> explosive snap (overshoot) -> weighted follow-through
+    // 1) Cast-surge pulse burst on echoPivot (strictly 0.35s, cleanly 1.0 / 0 at rest)
     if (this.pulseTime > 0) {
       this.pulseTime = Math.max(0, this.pulseTime - step);
     }
     const pulseNorm = this.pulseTime > 0 ? this.pulseTime / PULSE_DURATION : 0;
-    const elapsed = pulseNorm > 0 ? 1 - pulseNorm : 0;
-    const surgeEnv = pulseNorm > 0 ? Math.sin(pulseNorm * Math.PI * 0.5) : 0;
-    const snapCurve = strikeSnapCurve(elapsed, 0.08, 0.44, 0.20);
-    const anticipation = pulseNorm > 0 && elapsed < 0.12 ? Math.sin((elapsed / 0.12) * Math.PI) : 0;
-    const castSnap = pulseNorm > 0 ? snapCurve.strike * surgeEnv : 0;
-    const followThrough = pulseNorm > 0 ? easeOutExpo(elapsed) * pulseNorm : 0;
-    const flare = surgeEnv;
-
-    // Velocity-banked attitude + expressive anticipation/snap/follow-through on bankPivot
-    const breathBob = Math.sin(time * BOB_FREQ * 2.0) * 0.016;
-    this.bankPivot.position.set(
-      0,
-      breathBob - anticipation * 0.048 + castSnap * 0.086,
-      anticipation * 0.068 + castSnap * 0.132,
-    );
-    this.bankPivot.rotation.set(
-      this.bankPitch - anticipation * 0.20 + castSnap * 0.34,
-      0,
-      this.bankRoll + Math.sin(elapsed * Math.PI * 2) * 0.16 * followThrough,
-    );
-
-    // Exact scale & full spin burst on echoPivot (returns cleanly to 1.0 / 0 at rest)
-    const scaleEnv = pulseNorm > 0 ? easeOutBack(clamp(elapsed / 0.22, 0, 1), 1.35) * surgeEnv : 0;
+    const pulseElapsed = pulseNorm > 0 ? 1 - pulseNorm : 0;
+    const pulseSurgeEnv = pulseNorm > 0 ? Math.sin(pulseNorm * Math.PI * 0.5) : 0;
+    const scaleEnv = pulseNorm > 0 ? easeOutBack(clamp(pulseElapsed / 0.22, 0, 1), 1.35) * pulseSurgeEnv : 0;
     const pulseScale = pulseNorm > 0 ? Math.max(0.92, 1.0 + scaleEnv * 0.36) : 1.0;
-    const pulseSpinY = pulseNorm > 0 ? easeOutExpo(elapsed) * Math.PI * 2 : 0;
+    const pulseSpinY = pulseNorm > 0 ? easeOutExpo(pulseElapsed) * Math.PI * 2 : 0;
     this.pulsePivot.scale.setScalar(pulseScale);
     this.pulsePivot.rotation.set(0, pulseSpinY, 0);
 
-    const glowBoost = 1.0 + castSnap * 0.28;
+    // 2) Articulated 3-phase combat strike envelope:
+    //    Anticipation (0%..24%) -> Explosive Snap + Overshoot (24%..56%) -> Weighted Recovery (56%..100%)
+    if (this.strikeTime > 0) {
+      this.strikeTime = Math.max(0, this.strikeTime - step);
+    }
+    const strikeActive = this.strikeTime > 0;
+    const strikeElapsed = strikeActive
+      ? clamp(1 - this.strikeTime / Math.max(1e-4, this.strikeDuration), 0, 1)
+      : 0;
+
+    let anticipation = 0;
+    let strikeSnap = 0;
+    let strikeRecovery = 0;
+    let strikeBlend = 0;
+    let impactPulse = 0;
+
+    if (strikeActive) {
+      const snapCurve = strikeSnapCurve(strikeElapsed, 0.24, 0.56, 0.22);
+      impactPulse = snapCurve.impactPulse;
+      if (strikeElapsed < 0.24) {
+        const w = strikeElapsed / 0.24;
+        anticipation = smoothstep(0, 1, w);
+        strikeBlend = anticipation;
+      } else if (strikeElapsed < 0.56) {
+        const s = (strikeElapsed - 0.24) / 0.32;
+        anticipation = strikeElapsed < 0.34 ? 1 - smoothstep(0, 1, (strikeElapsed - 0.24) / 0.10) : 0;
+        const backOvershoot = easeOutBack(s, 1.65);
+        strikeSnap = clamp(lerp(snapCurve.strike, backOvershoot, 0.55), 0, 1.24);
+        strikeBlend = 1;
+      } else {
+        const r = (strikeElapsed - 0.56) / 0.44;
+        // Brief hitstop hold at peak extension, then weighted settle back to idle hover poise
+        const holdSettle = r < 0.20
+          ? lerp(1.0, 0.94, r / 0.20)
+          : (1 - smoothstep(0, 1, (r - 0.20) / 0.80)) * 0.94;
+        strikeSnap = holdSettle;
+        strikeRecovery = Math.sin(clamp(r, 0, 1) * Math.PI);
+        strikeBlend = r < 0.20 ? 1 : 1 - smoothstep(0, 1, (r - 0.20) / 0.80);
+      }
+    }
+
+    const activeStrikeSnap = strikeActive && strikeElapsed >= 0.18 && strikeElapsed <= 0.72;
+    const castSnap = strikeSnap;
+    const flare = Math.max(pulseSurgeEnv, strikeSnap * 0.85);
+
+    // Velocity-banked attitude + anticipation coil (+Z/+Y) -> forward strike lunge (-Z, pitch forward)
+    const breathBob = Math.sin(time * BOB_FREQ * 2.0) * 0.016;
+    this.bankPivot.position.set(
+      0,
+      breathBob + anticipation * 0.056 - castSnap * 0.028 + impactPulse * 0.020,
+      anticipation * 0.095 - castSnap * 0.185,
+    );
+    this.bankPivot.rotation.set(
+      this.bankPitch + anticipation * 0.22 - castSnap * 0.36,
+      0,
+      this.bankRoll + Math.sin(strikeElapsed * Math.PI * 2) * 0.14 * strikeRecovery,
+    );
+
+    // Gather dark-core contrast in anticipation, then flare crisply on snap (clamped <= 1.80)
+    const glowBoost = 1.0 - anticipation * 0.14 + castSnap * 0.30;
     const speedNorm = clamp(this.smoothSpeed / 10, 0, 1);
 
-    // Per-companion bespoke sculpted animation
+    // Per-companion bespoke sculpted animation & combat strike choreography
     if (echoKey === 'wisp_lantern_echo') {
-      this.wispSpinPhase += step * (0.68 + castSnap * 2.6);
-      this.wispRunePhase -= step * (1.85 + castSnap * 4.2);
+      this.wispSpinPhase += step * (0.68 + castSnap * 2.8);
+      this.wispRunePhase -= step * (1.85 + castSnap * 4.5);
 
       const swayX = Math.sin(time * 2.2) * 0.075 - this.trailLagX * 0.28;
       const swayZ = Math.cos(time * 1.9) * 0.085 + this.trailLagZ * 0.32;
       this.wispCage.rotation.set(swayX, this.wispSpinPhase, swayZ);
 
-      // Hovering ember rune-ring counter-rotates and expands on cast-surge snap
+      // Hovering ember rune-ring tightens on anticipation, flares wide on explosive snap
       this.wispRuneRing.rotation.set(
-        0.16 + Math.sin(time * 2.1) * 0.10,
+        0.16 + Math.sin(time * 2.1) * 0.10 - castSnap * 0.22,
         this.wispRunePhase,
         Math.cos(time * 1.8) * 0.10,
       );
-      this.wispRuneRing.scale.setScalar(1.0 - anticipation * 0.12 + castSnap * 0.24);
+      this.wispRuneRing.scale.setScalar(1.0 - anticipation * 0.16 + castSnap * 0.26);
+
+      // Articulated floating spectral arms wielding twin ember flame-spears
+      const armBobL = Math.sin(time * 3.1) * 0.018;
+      const armBobR = Math.sin(time * 3.1 + 1.8) * 0.018;
+      this.wispArmL.position.set(
+        -0.225 - anticipation * 0.068 + castSnap * 0.145,
+        -0.008 + armBobL + anticipation * 0.072 - castSnap * 0.056,
+        -0.032 + anticipation * 0.105 - castSnap * 0.225,
+      );
+      this.wispArmL.rotation.set(
+        0.10 + anticipation * 0.48 - castSnap * 0.68,
+        0.18 - anticipation * 0.42 + castSnap * 0.96,
+        -0.14 - anticipation * 0.30 + castSnap * 0.56,
+      );
+      this.wispSpearL.rotation.set(
+        0.08 + Math.sin(time * 2.7) * 0.06 + anticipation * 0.46 - castSnap * 0.72,
+        castSnap * 0.34,
+        -0.12 + castSnap * 0.44,
+      );
+
+      this.wispArmR.position.set(
+        0.225 + anticipation * 0.068 - castSnap * 0.145,
+        -0.024 + armBobR + anticipation * 0.048 + castSnap * 0.042,
+        -0.018 + anticipation * 0.115 - castSnap * 0.235,
+      );
+      this.wispArmR.rotation.set(
+        0.04 + anticipation * 0.38 - castSnap * 0.58,
+        -0.22 + anticipation * 0.44 - castSnap * 0.96,
+        0.16 + anticipation * 0.30 - castSnap * 0.54,
+      );
+      this.wispSpearR.rotation.set(
+        0.12 + Math.cos(time * 2.5) * 0.06 + anticipation * 0.42 - castSnap * 0.68,
+        -castSnap * 0.34,
+        0.14 - castSnap * 0.42,
+      );
 
       // Dangling 2-segment gilded tassel chain & flowing crimson-gold spectral cloak
+      const whip = castSnap + strikeRecovery * 0.50;
       this.wispTassel1.rotation.set(
-        -0.12 - this.trailLagX * 0.62 - castSnap * 0.22 + Math.sin(time * 3.8 - 0.6) * (0.10 + speedNorm * 0.10),
+        -0.12 - this.trailLagX * 0.62 - whip * 0.26 + Math.sin(time * 3.8 - 0.6) * (0.10 + speedNorm * 0.10),
         0,
         this.trailLagZ * 0.58 + Math.cos(time * 3.3 - 0.5) * 0.10,
       );
       this.wispTassel2.rotation.set(
-        -0.08 - this.trailLagX * 0.45 - castSnap * 0.18 + Math.sin(time * 4.4 - 1.5) * (0.14 + speedNorm * 0.14),
+        -0.08 - this.trailLagX * 0.45 - whip * 0.22 + Math.sin(time * 4.4 - 1.5) * (0.14 + speedNorm * 0.14),
         0,
         this.trailLagZ * 0.42 + Math.cos(time * 3.9 - 1.4) * 0.14,
       );
-      this.animateRibbon(this.wispCloak, time, speedNorm, castSnap, -0.18);
+      this.animateRibbon(this.wispCloak, time, speedNorm, castSnap, -0.18, strikeRecovery);
 
       const flicker = 0.92 + 0.12 * Math.sin(time * 15.0) + 0.06 * Math.cos(time * 26.0);
       this.wispCore.scale.set(0.94 * flicker, (1.05 + castSnap * 0.24) * flicker, 0.94 * flicker);
@@ -2118,7 +2686,7 @@ export class EchoView {
 
       for (let i = 0; i < this.wispEmbers.length; i++) {
         const a = time * (2.65 + i * 0.45) + (i * Math.PI * 2) / 3;
-        const rad = 0.275 + 0.036 * Math.sin(time * 3.4 + i * 2.0) - anticipation * 0.045 + castSnap * 0.10;
+        const rad = 0.275 + 0.036 * Math.sin(time * 3.4 + i * 2.0) - anticipation * 0.052 + castSnap * 0.11;
         const mote = this.wispEmbers[i];
         mote.position.set(
           Math.cos(a) * rad,
@@ -2129,27 +2697,27 @@ export class EchoView {
         mote.scale.setScalar(0.86 + 0.22 * Math.sin(time * 11.0 + i * 2.3) + castSnap * 0.22);
       }
     } else if (echoKey === 'spore_sprite_echo') {
-      this.sporeRunePhase += step * (1.55 + castSnap * 3.6);
+      this.sporeRunePhase += step * (1.55 + castSnap * 3.8);
       this.sporeBody.rotation.set(
-        Math.sin(time * 2.6) * 0.08 + this.trailLagX * 0.14,
+        Math.sin(time * 2.6) * 0.08 + this.trailLagX * 0.14 + anticipation * 0.14 - castSnap * 0.18,
         Math.sin(time * 1.7) * 0.16,
         Math.cos(time * 2.2) * 0.07,
       );
 
-      // Hovering mycelial rune-ring precesses & expands on cast-surge snap
+      // Hovering mycelial rune-ring tightens on anticipation, expands wide on strike snap
       this.sporeRuneRing.rotation.set(
-        Math.sin(time * 1.9) * 0.14,
+        Math.sin(time * 1.9) * 0.14 - castSnap * 0.18,
         this.sporeRunePhase,
         Math.cos(time * 1.7) * 0.12,
       );
-      this.sporeRuneRing.scale.setScalar(1.0 - anticipation * 0.10 + castSnap * 0.24);
+      this.sporeRuneRing.scale.setScalar(1.0 - anticipation * 0.16 + castSnap * 0.28);
 
-      // High-frequency fairy flutter with mirrored left/right symmetry & articulated outer wing tip lag
+      // High-frequency fairy flutter with exact mirrored left/right symmetry (`wingL.rot.y + wingR.rot.y === 0`)
       const wingFreq = 18.5 + flare * 13.0 + speedNorm * 4.5;
       const flutter = Math.sin(time * wingFreq);
       const flutterLag = Math.sin(time * wingFreq - 0.85);
-      const flapY = 0.34 + flutter * (0.54 + castSnap * 0.16) - anticipation * 0.18;
-      const flapZ = 0.14 + flutter * 0.28 + castSnap * 0.10;
+      const flapY = 0.34 + flutter * (0.54 + castSnap * 0.18) - anticipation * 0.22;
+      const flapZ = 0.14 + flutter * 0.28 + castSnap * 0.14;
       this.sporeWingL.rotation.set(0.08, flapY, -flapZ);
       this.sporeWingR.rotation.set(0.08, -flapY, flapZ);
 
@@ -2157,9 +2725,43 @@ export class EchoView {
       this.sporeWingTipL.rotation.set(0, tipFlexY, flutterLag * 0.16);
       this.sporeWingTipR.rotation.set(0, tipFlexY, flutterLag * 0.16);
 
+      // Articulated floating mycelial tendril-arms & spore-scythe scissor-cleave choreography
+      const swayS = Math.sin(time * 3.4) * 0.08;
+      this.sporeArmL.position.set(
+        -0.132 - anticipation * 0.072 + castSnap * 0.086,
+        -0.052 + anticipation * 0.058 - castSnap * 0.032,
+        -0.026 + anticipation * 0.075 - castSnap * 0.145,
+      );
+      this.sporeArmL.rotation.set(
+        0.12 + swayS + anticipation * 0.56 - castSnap * 0.62,
+        0.20 - anticipation * 0.64 + castSnap * 0.94,
+        -0.16 - anticipation * 0.38 + castSnap * 0.46,
+      );
+      this.sporeScytheL.rotation.set(
+        -0.08 + anticipation * 0.36 - castSnap * 0.52,
+        -0.18 - anticipation * 0.42 + castSnap * 0.86,
+        0.10 + castSnap * 0.34,
+      );
+
+      this.sporeArmR.position.set(
+        0.132 + anticipation * 0.072 - castSnap * 0.086,
+        -0.052 + anticipation * 0.058 - castSnap * 0.018,
+        -0.026 + anticipation * 0.075 - castSnap * 0.145,
+      );
+      this.sporeArmR.rotation.set(
+        0.12 - swayS + anticipation * 0.56 - castSnap * 0.56,
+        -0.20 + anticipation * 0.64 - castSnap * 0.94,
+        0.16 + anticipation * 0.38 - castSnap * 0.46,
+      );
+      this.sporeScytheR.rotation.set(
+        -0.08 + anticipation * 0.36 - castSnap * 0.48,
+        0.18 + anticipation * 0.42 - castSnap * 0.86,
+        -0.10 - castSnap * 0.34,
+      );
+
       // Dual 2-segment trailing spectral veil ribbons
       for (let i = 0; i < this.sporeVeils.length; i++) {
-        this.animateRibbon(this.sporeVeils[i], time, speedNorm, castSnap, -0.22);
+        this.animateRibbon(this.sporeVeils[i], time, speedNorm, castSnap, -0.22, strikeRecovery);
       }
 
       const bioPulse = (0.94 + 0.10 * Math.sin(time * 5.2)) * glowBoost;
@@ -2170,7 +2772,7 @@ export class EchoView {
 
       for (let i = 0; i < this.sporeMotes.length; i++) {
         const a = time * (1.9 + (i % 2) * 0.55) + (i * Math.PI) / 2;
-        const rad = 0.19 + (i % 2) * 0.055 - anticipation * 0.03 + castSnap * 0.085;
+        const rad = 0.19 + (i % 2) * 0.055 - anticipation * 0.042 + castSnap * 0.095;
         const m = this.sporeMotes[i];
         m.position.set(
           Math.cos(a) * rad,
@@ -2185,39 +2787,74 @@ export class EchoView {
       const wingCycle = Math.sin(time * beatFreq);
       const wingLag = Math.sin(time * beatFreq - 0.92);
 
-      // Subtle raptor heave opposite wing downstroke
-      this.owlBody.position.y = -wingCycle * 0.036;
+      // Subtle raptor heave opposite wing downstroke + predator dive attitude during strike
+      this.owlBody.position.y = -wingCycle * 0.036 + anticipation * 0.028 - castSnap * 0.022;
       this.owlBody.rotation.set(
-        0.06 + Math.cos(time * beatFreq) * 0.055,
+        0.06 + Math.cos(time * beatFreq) * 0.055 + anticipation * 0.18 - castSnap * 0.28,
         Math.sin(time * 1.6) * 0.10,
         0,
       );
       this.owlHead.rotation.set(
-        -0.06 - this.bankPitch * 0.35 + Math.sin(time * 2.4) * 0.05,
+        -0.06 - this.bankPitch * 0.35 + Math.sin(time * 2.4) * 0.05 - anticipation * 0.16 + castSnap * 0.22,
         Math.sin(time * 1.8) * 0.18,
         -this.bankRoll * 0.42,
       );
-      this.owlTail.rotation.x = 0.12 - this.trailLagX * 0.28 + wingCycle * 0.12;
+      this.owlTail.rotation.x = 0.12 - this.trailLagX * 0.28 + wingCycle * 0.12 - castSnap * 0.26;
       for (let i = 0; i < this.owlStreamers.length; i++) {
-        this.animateRibbon(this.owlStreamers[i], time, speedNorm, castSnap, -0.68);
+        this.animateRibbon(this.owlStreamers[i], time, speedNorm, castSnap, -0.68, strikeRecovery);
       }
 
-      // 2-segment articulated raptor wing beat (inner shoulder + delayed outer wrist snap)
-      const flapZ = 0.08 + wingCycle * (0.56 + castSnap * 0.26) - anticipation * 0.24;
-      const sweepY = 0.16 - wingCycle * 0.12 + speedNorm * 0.14 - castSnap * 0.16;
-      this.owlWingL.rotation.set(0.06, sweepY, -flapZ);
-      this.owlWingR.rotation.set(0.06, -sweepY, flapZ);
+      // Articulated raptor lightning-talon legs: draw up/back on windup, rake forward on strike
+      const talonIdleL = 0.22 + wingCycle * 0.12;
+      const talonIdleR = 0.22 + Math.sin(time * beatFreq + 0.45) * 0.12;
+      this.owlTalonL.position.set(
+        -0.062 - castSnap * 0.026,
+        -0.102 + anticipation * 0.034 - castSnap * 0.024,
+        -0.010 + anticipation * 0.028 - castSnap * 0.088,
+      );
+      this.owlTalonL.rotation.set(
+        talonIdleL + anticipation * 0.56 - castSnap * 1.24,
+        -0.08 + castSnap * 0.18,
+        -0.06 - castSnap * 0.14,
+      );
+      this.owlClawL.rotation.set(
+        0.18 + anticipation * 0.48 - castSnap * 0.72,
+        0,
+        -castSnap * 0.12,
+      );
 
-      const outerFoldZ = -0.18 + wingLag * (0.48 + castSnap * 0.20);
-      const outerSweepY = -0.10 - wingLag * 0.18;
+      this.owlTalonR.position.set(
+        0.062 + castSnap * 0.026,
+        -0.102 + anticipation * 0.034 - castSnap * 0.016,
+        -0.010 + anticipation * 0.028 - castSnap * 0.096,
+      );
+      this.owlTalonR.rotation.set(
+        talonIdleR + anticipation * 0.56 - castSnap * 1.32,
+        0.08 - castSnap * 0.18,
+        0.06 + castSnap * 0.14,
+      );
+      this.owlClawR.rotation.set(
+        0.18 + anticipation * 0.48 - castSnap * 0.76,
+        0,
+        castSnap * 0.12,
+      );
+
+      // 2-segment articulated raptor wing beat + thunderous forward-downward wing-buffet strike sweep
+      const flapZ = 0.08 + wingCycle * (0.56 + castSnap * 0.24) + anticipation * 0.58 - castSnap * 0.62;
+      const sweepY = 0.16 - wingCycle * 0.12 + speedNorm * 0.14 + anticipation * 0.36 - castSnap * 0.68;
+      this.owlWingL.rotation.set(0.06 + castSnap * 0.22, sweepY, -flapZ);
+      this.owlWingR.rotation.set(0.06 + castSnap * 0.22, -sweepY, flapZ);
+
+      const outerFoldZ = -0.18 + wingLag * (0.48 + castSnap * 0.20) - anticipation * 0.34 + castSnap * 0.44;
+      const outerSweepY = -0.10 - wingLag * 0.18 + anticipation * 0.22 - castSnap * 0.36;
       this.owlWingOuterL.rotation.set(0, outerSweepY, outerFoldZ);
       this.owlWingOuterR.rotation.set(0, outerSweepY, outerFoldZ);
 
       // Crackling lightning rune-crown halo
-      this.stormCrownPhase += step * (3.6 + castSnap * 6.5);
+      this.stormCrownPhase += step * (3.6 + castSnap * 6.8);
       this.stormCrown.rotation.y = this.stormCrownPhase;
       this.stormCrown.rotation.z = Math.sin(time * 5.0) * 0.08;
-      this.stormCrown.scale.setScalar(1.0 - anticipation * 0.10 + castSnap * 0.22);
+      this.stormCrown.scale.setScalar(1.0 - anticipation * 0.14 + castSnap * 0.26);
 
       const crackle = 0.88 + 0.18 * Math.abs(Math.sin(time * 29.0)) + 0.08 * Math.cos(time * 43.0);
       for (let i = 0; i < this.stormSparks.length; i++) {
@@ -2232,29 +2869,29 @@ export class EchoView {
       setEchoHDR(this.owlFeatherGlowMat.color, 0.36 * stormK, 1.32 * stormK, 1.66 * stormK);
       setEchoHDR(this.owlCrownMat.color, 0.56 * stormK, 1.44 * stormK, 1.70 * stormK);
     } else if (echoKey === 'prism_seraph_echo') {
-      this.prismSpinPhase += step * (2.2 + castSnap * 4.2);
-      this.astrolabePhase += step * (2.15 + speedNorm * 0.65 + castSnap * 2.8);
+      this.prismSpinPhase += step * (2.2 + castSnap * 4.4);
+      this.astrolabePhase += step * (2.15 + speedNorm * 0.65 + castSnap * 3.0);
       this.prismCore.rotation.set(
         Math.sin(time * 1.8) * 0.18,
         this.prismSpinPhase,
         Math.cos(time * 1.5) * 0.14,
       );
-      const corePulse = 0.94 + 0.08 * Math.sin(time * 6.0) - anticipation * 0.08 + castSnap * 0.18;
+      const corePulse = 0.94 + 0.08 * Math.sin(time * 6.0) - anticipation * 0.10 + castSnap * 0.20;
       this.prismCore.scale.setScalar(corePulse);
 
-      // Twin counter-rotating gilded rune-studded astrolabe rings (A forward, B backward)
+      // Twin counter-rotating gilded rune-studded astrolabe rings (A strictly +Y, B strictly -Y)
       this.astrolabeRingA.rotation.set(
         0.55 + Math.sin(time * 1.1) * 0.16,
         this.astrolabePhase,
         this.astrolabePhase * 0.42,
       );
-      this.astrolabeRingA.scale.setScalar(1.0 - anticipation * 0.08 + castSnap * 0.16);
+      this.astrolabeRingA.scale.setScalar(1.0 - anticipation * 0.14 + castSnap * 0.20);
       this.astrolabeRingB.rotation.set(
         -0.72 + Math.cos(time * 1.3) * 0.12,
         -this.astrolabePhase * 1.32,
         -this.astrolabePhase * 0.62,
       );
-      this.astrolabeRingB.scale.setScalar(1.0 + anticipation * 0.06 + castSnap * 0.12);
+      this.astrolabeRingB.scale.setScalar(1.0 - anticipation * 0.08 + castSnap * 0.16);
 
       // 4 sculpted obsidian-ribbed stained-glass wings: anticipation tuck -> explosive flare snap
       const fanBeat = Math.sin(time * 4.6) * 0.16;
@@ -2262,15 +2899,50 @@ export class EchoView {
         const side = i % 2 === 0 ? -1 : 1;
         const upper = i < 2;
         const w = this.seraphWings[i];
-        const spreadY = (upper ? 0.28 : 0.40) + anticipation * 0.22 - castSnap * 0.38 + fanBeat * 0.42;
+        const spreadY = (upper ? 0.28 : 0.40) + anticipation * 0.28 - castSnap * 0.42 + fanBeat * 0.42;
         const liftZ = (upper ? 0.18 : -0.16)
           + fanBeat * (upper ? 1.0 : -0.8)
-          + (castSnap - anticipation * 0.45) * (upper ? 0.40 : -0.28);
-        w.rotation.set(castSnap * (upper ? -0.16 : 0.16), side * -spreadY, side * liftZ);
+          + (castSnap - anticipation * 0.50) * (upper ? 0.44 : -0.32);
+        w.rotation.set(castSnap * (upper ? -0.18 : 0.18), side * -spreadY, side * liftZ);
       }
 
+      // Articulated floating prismatic lance-arms: cruciform windup -> converging X-lance thrust & cleave
+      const lanceBobL = Math.sin(time * 2.8) * 0.020;
+      const lanceBobR = Math.sin(time * 2.8 + Math.PI) * 0.020;
+      this.seraphArmL.position.set(
+        -0.245 - anticipation * 0.085 + castSnap * 0.165,
+        -0.012 + lanceBobL + anticipation * 0.068 - castSnap * 0.044,
+        -0.028 + anticipation * 0.115 - castSnap * 0.255,
+      );
+      this.seraphArmL.rotation.set(
+        0.08 + anticipation * 0.42 - castSnap * 0.64,
+        0.16 - anticipation * 0.48 + castSnap * 0.92,
+        -0.12 - anticipation * 0.34 + castSnap * 0.52,
+      );
+      this.seraphLanceL.rotation.set(
+        0.06 + Math.sin(time * 2.4) * 0.05 + anticipation * 0.44 - castSnap * 0.68,
+        castSnap * 0.32,
+        -0.10 + castSnap * 0.38,
+      );
+
+      this.seraphArmR.position.set(
+        0.245 + anticipation * 0.085 - castSnap * 0.165,
+        -0.012 + lanceBobR + anticipation * 0.044 + castSnap * 0.046,
+        -0.028 + anticipation * 0.115 - castSnap * 0.255,
+      );
+      this.seraphArmR.rotation.set(
+        0.08 + anticipation * 0.36 - castSnap * 0.56,
+        -0.16 + anticipation * 0.48 - castSnap * 0.92,
+        0.12 + anticipation * 0.34 - castSnap * 0.52,
+      );
+      this.seraphLanceR.rotation.set(
+        0.06 + Math.cos(time * 2.4) * 0.05 + anticipation * 0.40 - castSnap * 0.64,
+        -castSnap * 0.32,
+        0.10 - castSnap * 0.38,
+      );
+
       for (let i = 0; i < this.seraphRibbons.length; i++) {
-        this.animateRibbon(this.seraphRibbons[i], time, speedNorm, castSnap, -0.24);
+        this.animateRibbon(this.seraphRibbons[i], time, speedNorm, castSnap, -0.24, strikeRecovery);
       }
 
       const prismK = (0.94 + 0.10 * Math.sin(time * 7.2)) * glowBoost;
@@ -2287,14 +2959,17 @@ export class EchoView {
         0.28 + Math.cos(time * 1.7) * 0.06,
       );
 
-      // Split gap compresses slightly in anticipation and sunders wide on cast-surge snap
-      this.moonRiftPhase += step * (1.8 + castSnap * 4.2);
-      const splitGap = 0.046 + Math.sin(time * 3.6) * 0.012 - anticipation * 0.012 + castSnap * 0.048;
+      // Split gap compresses on anticipation (strictly >= 0.032 > 0.02) and sunders wide on snap
+      this.moonRiftPhase += step * (1.8 + castSnap * 4.4);
+      const splitGap = Math.max(
+        0.032,
+        0.046 + Math.sin(time * 3.6) * 0.012 - anticipation * 0.014 + castSnap * 0.056,
+      );
       this.moonHalfL.position.x = -splitGap;
       this.moonHalfR.position.x = splitGap;
       this.moonCleftCore.rotation.x = this.moonRiftPhase;
       this.moonCleftCore.scale.set(
-        1 - anticipation * 0.12 + castSnap * 0.54,
+        1 - anticipation * 0.14 + castSnap * 0.56,
         1 + Math.sin(time * 7.0) * 0.08 + castSnap * 0.18,
         1 + Math.cos(time * 6.0) * 0.08 + castSnap * 0.18,
       );
@@ -2305,11 +2980,11 @@ export class EchoView {
         -this.moonRiftPhase * 0.85,
         0.38 + this.moonRiftPhase * 0.32,
       );
-      this.moonAstrolabe.scale.setScalar(1.0 - anticipation * 0.08 + castSnap * 0.16);
+      this.moonAstrolabe.scale.setScalar(1.0 - anticipation * 0.14 + castSnap * 0.22);
 
       // Dual 2-segment trailing lunar-veil ribbons
       for (let i = 0; i < this.moonRibbons.length; i++) {
-        this.animateRibbon(this.moonRibbons[i], time, speedNorm, castSnap, -0.22);
+        this.animateRibbon(this.moonRibbons[i], time, speedNorm, castSnap, -0.22, strikeRecovery);
       }
 
       const riftK = (0.92 + 0.12 * Math.sin(time * 9.5)) * glowBoost;
@@ -2318,33 +2993,79 @@ export class EchoView {
       setEchoHDR(this.swordEdgeMat.color, 1.66 * glowBoost, 0.36 * glowBoost, 0.98 * glowBoost);
       setEchoHDR(this.swordHaloMat.color, 1.64 * glowBoost, 1.02 * glowBoost, 1.48 * glowBoost);
 
-      // 2 razor-sculpted obsidian-steel curved mini-Odachi blades orbiting in opposing inclined planes
+      // 2 razor-sculpted obsidian-steel curved mini-Odachi blades:
+      // Idle inclined orbit -> dramatic mirrored Twin-Moon X-Cross-Cleave during strike
+      // Strictly preserves `sword0.position.x + sword1.position.x === 0` at every single frame!
       this.swordOrbitPhase += step * (3.25 + castSnap * 8.4 + speedNorm * 1.1);
-      for (let i = 0; i < this.crescentSwords.length; i++) {
-        const a = this.swordOrbitPhase + i * Math.PI;
-        const rad = 0.345 - anticipation * 0.04 + castSnap * 0.095;
-        const incline = i === 0 ? 0.48 : -0.48;
-        const sw = this.crescentSwords[i];
-        sw.position.set(
-          Math.cos(a) * rad,
-          Math.sin(a) * rad * incline,
-          Math.sin(a) * rad * 0.88,
-        );
-        sw.rotation.set(
-          0.35 + Math.sin(a) * 0.45 + time * 2.8 + i * Math.PI,
-          -a + Math.PI * 0.5,
-          incline * 1.15 + Math.cos(a) * 0.32,
-        );
-      }
+      const a0 = this.swordOrbitPhase;
+      const orbitRad = 0.345 - anticipation * 0.04 + castSnap * 0.08;
+      const orbX0 = Math.cos(a0) * orbitRad;
+      const orbY0 = Math.sin(a0) * orbitRad * 0.48;
+      const orbZ0 = Math.sin(a0) * orbitRad * 0.88;
+
+      // Cross-cleave arc: draw wide & high on anticipation, whip across centerline forward (-Z) on snap
+      const cleaveX0 = -0.44 * anticipation + (-0.44 + castSnap * 0.68) * (1 - anticipation * 0.85);
+      const cleaveY0 = 0.16 * anticipation + (0.14 - castSnap * 0.30) * (1 - anticipation * 0.75);
+      const cleaveY1 = 0.16 * anticipation + (-0.12 + castSnap * 0.28) * (1 - anticipation * 0.75);
+      const cleaveZ = 0.14 * anticipation - castSnap * 0.32;
+
+      const x0 = lerp(orbX0, cleaveX0, strikeBlend);
+      const y0 = lerp(orbY0, cleaveY0, strikeBlend);
+      const z0 = lerp(orbZ0, cleaveZ, strikeBlend);
+      const y1 = lerp(orbY0, cleaveY1, strikeBlend);
+      const z1 = lerp(-orbZ0, cleaveZ, strikeBlend);
+
+      const sw0 = this.crescentSwords[0];
+      const sw1 = this.crescentSwords[1];
+
+      // Exact negated X guarantees `sw0.position.x + sw1.position.x === 0` always
+      sw0.position.set(x0, y0, z0);
+      sw1.position.set(-x0, y1, z1);
+
+      const orbRx0 = 0.35 + Math.sin(a0) * 0.45 + time * 2.8;
+      const orbRy0 = -a0 + Math.PI * 0.5;
+      const orbRz0 = 0.48 * 1.15 + Math.cos(a0) * 0.32;
+
+      const a1 = a0 + Math.PI;
+      const orbRx1 = 0.35 + Math.sin(a1) * 0.45 + time * 2.8 + Math.PI;
+      const orbRy1 = -a1 + Math.PI * 0.5;
+      const orbRz1 = -0.48 * 1.15 + Math.cos(a1) * 0.32;
+
+      const clvRx0 = -0.45 + anticipation * 0.85 - castSnap * 1.65;
+      const clvRy0 = 0.35 - anticipation * 0.55 + castSnap * 1.45;
+      const clvRz0 = -0.78 - anticipation * 0.38 + castSnap * 1.68;
+
+      const clvRx1 = -0.45 + anticipation * 0.85 - castSnap * 1.55;
+      const clvRy1 = -0.35 + anticipation * 0.55 - castSnap * 1.45;
+      const clvRz1 = 0.78 + anticipation * 0.38 - castSnap * 1.68;
+
+      sw0.rotation.set(
+        lerp(orbRx0, clvRx0, strikeBlend),
+        lerp(orbRy0, clvRy0, strikeBlend),
+        lerp(orbRz0, clvRz0, strikeBlend),
+      );
+      sw1.rotation.set(
+        lerp(orbRx1, clvRx1, strikeBlend),
+        lerp(orbRy1, clvRy1, strikeBlend),
+        lerp(orbRz1, clvRz1, strikeBlend),
+      );
     }
+
+    // Update world matrices before sampling left/right weapon/pinion anchors into live trail ribbons
+    this.group.updateMatrixWorld(true);
+    const anchors = this.trailAnchors[echoKey];
+    this.strikeTrailL.update(step, time, anchors.baseL, anchors.tipL, activeStrikeSnap);
+    this.strikeTrailR.update(step, time, anchors.baseR, anchors.tipR, activeStrikeSnap);
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this._activeEcho = null;
+    this.lastTrailEcho = null;
     this.hasPos = false;
     this.pulseTime = 0;
+    this.strikeTime = 0;
     this.bankPitch = 0;
     this.bankRoll = 0;
     this.trailLagX = 0;
@@ -2352,6 +3073,8 @@ export class EchoView {
     this.smoothSpeed = 0;
     this.group.visible = false;
     this.scene.remove(this.group);
+    this.strikeTrailL.dispose(this.scene);
+    this.strikeTrailR.dispose(this.scene);
     for (let i = 0; i < this.geometries.length; i++) this.geometries[i].dispose();
     for (let i = 0; i < this.materials.length; i++) this.materials[i].dispose();
     this.geometries.length = 0;
