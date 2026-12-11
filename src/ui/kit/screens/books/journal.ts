@@ -46,6 +46,13 @@ import {
   encounterGuidePages,
 } from './encounters';
 import {
+  BRIEFING_EVENT_KEYS,
+  CRUCIBLE_MOD_KEYS,
+  CRUCIBLE_TIER_KEYS,
+  type CrucibleBriefingSpreadView,
+  crucibleBriefingPages,
+} from './crucible';
+import {
   type LoadoutSpreadView,
   loadoutPages,
 } from './loadout';
@@ -88,6 +95,8 @@ import {
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
 export type { BestiaryView } from './bestiary';
+export { BRIEFING_EVENT_KEYS, CRUCIBLE_MOD_KEYS, CRUCIBLE_TIER_KEYS, crucibleBriefingPages } from './crucible';
+export type { CrucibleBriefingSpreadView } from './crucible';
 export type { EncounterGuideView } from './encounters';
 export { JUKEBOX_LIST_VISIBLE, JUKEBOX_REALM_KEYS, jukeboxPhotoPages } from './jukebox';
 export type { JukeboxPhotoView } from './jukebox';
@@ -99,7 +108,7 @@ export type { LoreCodexView } from './lore';
 export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
-export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters';
+export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
 export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'milestones' | 'lore';
 
@@ -202,12 +211,13 @@ export interface JournalView {
   chapters: GuideChapterView[];
   /** The Guide's page open and the step chosen on it. */
   chapter: number; step: number;
-  /** Guide sub-mode: quest tasks, interactive recipe codex, boss & elder bestiary, or world encounters guide. */
+  /** Guide sub-mode: quest tasks, interactive recipe codex, boss & elder bestiary, world encounters guide, or crucible briefing. */
   guideMode?: GuideMode;
   onGuideMode?(mode: GuideMode): void;
   recipes?: RecipeCodexView;
   bestiary?: BestiaryView;
   encounters?: EncounterGuideView;
+  crucible?: CrucibleBriefingSpreadView;
   /** Awakening Compendium 7-spread data & selection state. */
   awakening?: AwakeningCompendiumView;
   awakeningSpread?: number;
@@ -302,6 +312,7 @@ function guidePages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.guideMode === 'recipes' && v.recipes) return recipeCodexPages(v.recipes);
   if (v.guideMode === 'bestiary' && v.bestiary) return bestiaryPages(v.bestiary);
   if (v.guideMode === 'encounters' && v.encounters) return encounterGuidePages(v.encounters);
+  if (v.guideMode === 'crucible' && v.crucible) return crucibleBriefingPages(v.crucible);
   const ch = v.chapters[v.chapter];
   const hasRecipes = Boolean(v.recipes && v.onGuideMode);
   const hasBestiary = Boolean(v.bestiary && v.onGuideMode);
@@ -894,6 +905,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inRecipes = sec === 'guide' && v.guideMode === 'recipes' && !!v.recipes;
   const inBestiary = sec === 'guide' && v.guideMode === 'bestiary' && !!v.bestiary;
   const inEncounters = sec === 'guide' && v.guideMode === 'encounters' && !!v.encounters;
+  const inCrucible = sec === 'guide' && v.guideMode === 'crucible' && !!v.crucible;
   const inTown = sec === 'standing' && v.standingMode === 'town' && !!v.townRoster;
   const inAtlas = sec === 'standing' && v.standingMode === 'atlas' && !!v.atlas;
   const inStudio = sec === 'standing' && v.standingMode === 'studio' && !!v.jukebox;
@@ -905,6 +917,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const rows = inRecipes ? v.recipes!.items.length
     : inBestiary ? v.bestiary!.items.length
     : inEncounters ? v.encounters!.items.length
+    : inCrucible ? v.crucible!.events.length
     : inTown ? v.townRoster!.rows.length
     : inAtlas ? v.atlas!.rows.length
     : inStudio ? v.jukebox!.rows.length
@@ -919,6 +932,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const chosen = inRecipes ? v.recipes!.row
     : inBestiary ? v.bestiary!.row
     : inEncounters ? v.encounters!.row
+    : inCrucible ? v.crucible!.events.findIndex((ev) => ev.id === v.crucible!.trackedEventId)
     : inTown ? v.townRoster!.rowIdx
     : inAtlas ? v.atlas!.rowIdx
     : inStudio ? v.jukebox!.rowIdx
@@ -944,12 +958,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inTown || inAtlas || inStudio ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inTown || inAtlas || inStudio ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -988,6 +1002,15 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     on: {
       key: (e: KeyEv) => {
         if (v.onClose && (e.key === 'Escape' || e.key === 'g' || e.key === 'G')) { v.onClose(); return true; }
+        if (inCrucible && e.key >= '1' && e.key <= '5') {
+          const tierId = CRUCIBLE_TIER_KEYS[Number(e.key) - 1];
+          if (tierId) {
+            ui.cue('page');
+            v.crucible!.onSelectTier(tierId);
+            ui.focusOn(`cr.tier.${tierId}`, true);
+            return true;
+          }
+        }
         if (inPresets && e.key >= '1' && e.key <= '4') {
           const slotId = BUILD_ARCHETYPE_KEYS[Number(e.key) - 1];
           if (slotId) {
@@ -1036,6 +1059,15 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           const next = ENCOUNTER_FILTER_KEYS[(idx + dir + ENCOUNTER_FILTER_KEYS.length) % ENCOUNTER_FILTER_KEYS.length];
           ui.cue('page');
           v.encounters!.onFilter(next);
+          return true;
+        }
+        if (inCrucible && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const idx = Math.max(0, CRUCIBLE_TIER_KEYS.indexOf(v.crucible!.selectedTier));
+          const next = CRUCIBLE_TIER_KEYS[(idx + dir + CRUCIBLE_TIER_KEYS.length) % CRUCIBLE_TIER_KEYS.length];
+          ui.cue('page');
+          v.crucible!.onSelectTier(next);
+          ui.focusOn(`cr.tier.${next}`, true);
           return true;
         }
         if (inTown && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -1101,6 +1133,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             v.encounters!.onRow(j);
             const focusIdx = Math.max(0, Math.min(ENCOUNTER_LIST_VISIBLE - 1, j - nextScroll));
             ui.focusOn(`enc.row.${focusIdx}`, true);
+          } else if (inCrucible) {
+            const ev = v.crucible!.events[j];
+            if (ev) {
+              v.crucible!.onFocusEvent(ev.id);
+              ui.focusOn(`cr.ev.${ev.id}`, true);
+            }
           } else if (inTown) {
             const curScroll = v.townRoster!.scroll;
             const nextScroll = j < curScroll ? j : j >= curScroll + TOWN_LIST_VISIBLE ? j - TOWN_LIST_VISIBLE + 1 : curScroll;

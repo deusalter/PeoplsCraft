@@ -47,6 +47,8 @@ export interface EncounterGuideWords {
   readonly title: string;
   readonly bestiaryTab: string;
   readonly tasksTab: string;
+  readonly worldTab?: string;
+  readonly crucibleTab?: string;
   readonly filters: Readonly<Record<EncounterFilterKey, string>>;
   readonly filterHead: Readonly<Record<EncounterFilterKey, string>>;
   readonly clearedTally: string;
@@ -69,6 +71,7 @@ export interface EncounterGuideView {
   onScroll(d: number): void;
   onBestiaryMode(): void;
   onTasksMode(): void;
+  onCrucibleMode?(): void;
 }
 
 const PW = PAGE_TEXT.w;
@@ -167,10 +170,22 @@ export function encounterGuidePages(v: EncounterGuideView): { left: Node[]; righ
   const anyCleared = w.clearedTally.length > 0 && !w.clearedTally.startsWith('0/');
 
   // ---- Left Page (126 x 148): Header + 2-Row Category Filter Pills + Tally + 8-Row Scrollable List ----
+  const hasCrucible = Boolean(v.onCrucibleMode && w.crucibleTab);
+  const topHeader: Node[] = hasCrucible
+    ? [
+      smallPill('enc.mode.tasks', 0, 0, 25, cutSmall(w.tasksTab, 21), false, () => v.onTasksMode()),
+      smallPill('enc.mode.bestiary', 27, 0, 29, cutSmall(w.bestiaryTab, 25), false, () => v.onBestiaryMode()),
+      smallPill('enc.mode.encounters', 58, 0, 27, cutSmall(w.worldTab ?? w.title, 23), true, () => {}, { activeBg: 'ember.dk' }),
+      smallPill('enc.mode.crucible', 87, 0, 39, cutSmall(w.crucibleTab!, 35), false, () => v.onCrucibleMode?.()),
+    ]
+    : [
+      pageHeading({ x: 0, y: 0, w: 54, text: cut(w.title, 54) }),
+      smallPill('enc.mode.bestiary', 56, 0, 34, cutSmall(w.bestiaryTab, 30), false, () => v.onBestiaryMode()),
+      smallPill('enc.mode.tasks', 92, 0, 34, cutSmall(w.tasksTab, 30), false, () => v.onTasksMode()),
+    ];
+
   const left: Node[] = [
-    pageHeading({ x: 0, y: 0, w: 54, text: cut(w.title, 54) }),
-    smallPill('enc.mode.bestiary', 56, 0, 34, cutSmall(w.bestiaryTab, 30), false, () => v.onBestiaryMode()),
-    smallPill('enc.mode.tasks', 92, 0, 34, cutSmall(w.tasksTab, 30), false, () => v.onTasksMode()),
+    ...topHeader,
     // Row 1 filters (y = 14): All (0..26) | Events (28..74) | Dungeons (76..126)
     smallPill('enc.cat.all', 0, 14, 26, cutSmall(w.filters.all, 22), v.filter === 'all', () => v.onFilter('all'), { tip: w.filterHead.all }),
     smallPill('enc.cat.events', 28, 14, 46, cutSmall(w.filters.events, 42), v.filter === 'events', () => v.onFilter('events'), { tip: w.filterHead.events, activeBg: 'ember.dk' }),
