@@ -184,7 +184,7 @@ function place(e: Env, v: Cell, one: boolean): boolean {
 }
 /** Take one batch of `r` off the grid. Having made a thing is world knowledge: the guide and the townsfolk read `craft:<key>`. */
 function craft(e: Env, r: Recipe): Item {
-  const out = takeCraft(r, e.inv.craft, e.ctx.rnd, e.cells);
+  const out = takeCraft(r, e.inv.craft, e.ctx.rnd, e.cells, e.s.stats.townAura.craft);
   e.ctx.flag('craft:' + r.out);
   return out;
 }

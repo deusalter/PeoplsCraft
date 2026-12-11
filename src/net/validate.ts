@@ -97,7 +97,20 @@ const CHECKS = new Map<string, (m: Rec) => boolean>([
   ['sit', (m) => fields(m, 5) && int(m.npc, 0, 7) && (m.n === 1 || m.n === 2 || m.n === 3 || m.n === 5 || m.n === 7 || m.n === 8) && int(m.x, -XZ_MAX, XZ_MAX) && int(m.z, -XZ_MAX, XZ_MAX)],
   ['mark', (m) => fields(m, 5) && int(m.d, 0, 2) && int(m.x, -XZ_MAX, XZ_MAX) && int(m.z, -XZ_MAX, XZ_MAX) && int(m.i, 0, 7)],
   ['unmark', (m) => fields(m, 2) && int(m.id, 1, 32)],
-  ['travel', (m) => fields(m, 1)],
+  ['travel', (m) => {
+    if (!fields(m, 1, 'to')) return false;
+    if (m.to === undefined) return true;
+    if (typeof m.to !== 'object' || m.to === null || Array.isArray(m.to)) return false;
+    const to = m.to as Rec;
+    if (!fields(to, 1, 'dim', 'x', 'y', 'z')) return false;
+    if (to.kind !== 'home' && to.kind !== 'town' && to.kind !== 'waystone') return false;
+    if (to.dim !== undefined && !int(to.dim, 0, 2)) return false;
+    if (to.x !== undefined && !int(to.x, -XZ_MAX, XZ_MAX)) return false;
+    if (to.y !== undefined && !int(to.y, -256, 512)) return false;
+    if (to.z !== undefined && !int(to.z, -XZ_MAX, XZ_MAX)) return false;
+    return true;
+  }],
+  ['bounty', (m) => fields(m, 2, 'id') && (m.act === 'accept' || m.act === 'claim' || m.act === 'refresh') && (m.id === undefined || str(m.id, 1, 48))],
   ['ult', (m) => fields(m, 2) && dir(m.d)],
   ['mount', (m) => fields(m, 2) && bool(m.on)],
   ['heavy', (m) => fields(m, 2) && dir(m.d)],

@@ -3,13 +3,16 @@ import { SEA } from '../core/constants';
 import { PLACES, tx } from '../core/text';
 import { B, BLOCKS, T_LIQUID, T_OPAQUE, T_SOLID } from '../data/blocks';
 import { DIMS } from '../data/dims';
+import type { TravelTarget } from '../net/protocol';
 import { endDig, endWindow, fillCredits, spillEnt } from './actions';
 import { buildGate, cellClear, gateClear, gateIntact, gateStand, gatesNear, portalNear } from './gates';
+import { inFight } from './known';
 import { checkPosition } from './movement';
-import { mailDrops, type SimPlayer } from './player';
+import { active, mailDrops, recall, type SimPlayer } from './player';
 import type { Realm } from './realm';
 import { standSpot } from './rules';
 import type { Sim } from './sim';
+import { consumeWaystoneCharge, townHubOf } from './townProgression';
 import { SIM_RADIUS } from './voxels';
 
 /** Tell the client where its body now is. `load`: it must load that place and say so before the player is in play again.
@@ -180,5 +183,175 @@ export function tickPortal(sim: Sim, p: SimPlayer, dt: number): void {
   if (p.portalT === 0) sim.sink.emit({ p: p.slot }, ['s', 'portal', 1, 1]);
   p.portalT += dt;
   if (p.portalT >= 1.6) travel(sim, p, p.dim === kind ? 0 : kind);
+}
+
+// ---- Waystone & Town Hub fast-travel ---------------------------------------------------------
+
+const PYLON_MATCH_R = 4;
+const SHRINE_MATCH_R = 8;
+const PYLON_FREE_R = 6;
+
+interface WaystoneMatch {
+  kind: 'pylon' | 'shrine';
+  dim: 0 | 1 | 2;
+  x: number;
+  y: number | null;
+  z: number;
+}
+
+const refuseTravel = (sim: Sim, p: SimPlayer, text: string): false => {
+  sim.sink.emit({ p: p.slot }, ['t', text, '#ff9a8a']);
+  return false;
+};
+
+function resolveWaystone(sim: Sim, dim: number, x: number, z: number): WaystoneMatch | null {
+  if (dim !== 0 && dim !== 1 && dim !== 2) return null;
+  const pylons = sim.shared.pylons;
+  if (pylons) {
+    const r2 = PYLON_MATCH_R * PYLON_MATCH_R;
+    for (let i = 0; i < pylons.length; i++) {
+      const [d, px, py, pz] = pylons[i];
+      if (d === dim && (px - x) ** 2 + (pz - z) ** 2 <= r2) {
+        return { kind: 'pylon', dim, x: px, y: py, z: pz };
+      }
+    }
+  }
+  const landmarks = sim.shared.landmarks;
+  if (landmarks) {
+    const r2 = SHRINE_MATCH_R * SHRINE_MATCH_R;
+    for (let i = 0; i < landmarks.length; i++) {
+      const [kind, d, lx, lz] = landmarks[i];
+      if (kind === 'seam_wayshrine' && d === dim && (lx - x) ** 2 + (lz - z) ** 2 <= r2) {
+        return { kind: 'shrine', dim, x: lx, y: null, z: lz };
+      }
+    }
+  }
+  return null;
+}
+
+/** True when (dim, x, z) matches a placed Waystone Pylon (within 4 blocks) or a discovered Seam Wayshrine (within 8 blocks). */
+export function waystoneMatches(sim: Sim, dim: number, x: number, z: number): boolean {
+  return resolveWaystone(sim, dim, x, z) !== null;
+}
+
+/** True when `p` is standing within `radius` blocks of any placed Waystone Pylon in their current realm. */
+function nearPlacedPylon(sim: Sim, p: SimPlayer, radius = PYLON_FREE_R): boolean {
+  const pylons = sim.shared.pylons;
+  if (!pylons?.length) return false;
+  const b = p.body, r2 = radius * radius;
+  for (let i = 0; i < pylons.length; i++) {
+    const [d, px, py, pz] = pylons[i];
+    if (d !== p.dim) continue;
+    const dx = px + 0.5 - b.x, dy = py - b.y, dz = pz + 0.5 - b.z;
+    if (dx * dx + dy * dy + dz * dz <= r2) return true;
+  }
+  return false;
+}
+
+/** Cleanly relocate `p` to `(dim, x, y, z)` across or within realms, suspending vacated realms and landing safely. */
+function warpTo(sim: Sim, p: SimPlayer, dim: 0 | 1 | 2, x: number, y: number | null, z: number, loadMsg: string): void {
+  const b = p.body, fromDim = p.dim;
+  endWindow(sim, p);
+  endDig(sim, p);
+  p.pendingBed = false;
+  p.retCheck = false;
+  if (dim !== fromDim) {
+    const from = sim.realms[fromDim];
+    if (from.dim === 0 && from.players.length === 1 && sim.events.active) sim.events.end(false);
+    const i = from.players.indexOf(p);
+    if (i >= 0) from.players.splice(i, 1);
+    if (!from.players.length) suspendRealm(sim, from);
+    p.dim = dim;
+    sim.realms[dim].players.push(p);
+    p.portalT = 0;
+    p.portalArmed = false;
+  }
+  const dest = sim.realms[dim];
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const ready = dest.store.areaReady(ix, iz, 1);
+  if (dim === fromDim && ready) {
+    let sy = y;
+    if (sy === null) {
+      let top = dest.topY(ix, iz);
+      while (top > 2 && !T_SOLID[dest.getBlock(ix, top, iz)]) top--;
+      sy = top > 2 ? top + 1 : SEA + 1;
+    }
+    const q = standSpot(dest, ix, Math.floor(sy), iz);
+    b.teleport(q[0], q[1], q[2]);
+    checkPosition(sim, p);
+    p.safe[0] = b.x; p.safe[1] = b.y; p.safe[2] = b.z;
+    sendTp(sim, p, false);
+    return;
+  }
+  if (y !== null) {
+    if (ready) {
+      const q = standSpot(dest, ix, Math.floor(y), iz);
+      b.teleport(q[0], q[1], q[2]);
+    } else {
+      b.teleport(ix + 0.5, Math.floor(y) + 1.05, iz + 0.5);
+    }
+    p.arriving = -1;
+    sendTp(sim, p, true, loadMsg);
+    return;
+  }
+  b.teleport(ix + 0.5, dim === 0 ? SEA + 60 : 120, iz + 0.5);
+  p.arriving = dim;
+  sendTp(sim, p, true, loadMsg);
+}
+
+/** Map fast-travel to Home (bedroll/spawn), Living Town Hub, or a validated Waystone Pylon / Seam Wayshrine. */
+export function fastTravelTo(sim: Sim, p: SimPlayer, target: TravelTarget): boolean {
+  if (!active(p) || p.stats.dead) return false;
+  if (p.recallT > 0) return refuseTravel(sim, p, tx('map.ui:cooling', { s: Math.ceil(p.recallT) }));
+  if (inFight(sim, p)) return false;
+
+  if (target.kind === 'home') {
+    if (p.inv.count('recall_stone') <= 0) return refuseTravel(sim, p, tx('map.ui:no_stone'));
+    return recall(sim, p);
+  }
+
+  if (target.kind === 'town') {
+    const hasStone = p.inv.count('recall_stone') > 0;
+    if (!hasStone && !consumeWaystoneCharge(sim, p)) return refuseTravel(sim, p, tx('map.ui:no_charge'));
+    p.recallT = 20;
+    p.statsDirty = true;
+    const hub = townHubOf(sim);
+    const ws = sim.shared.worldSpawn;
+    const tx0 = hub ? hub[0] : ws[0];
+    const ty0 = hub ? hub[1] : null;
+    const tz0 = hub ? hub[2] : ws[1];
+    sim.sink.emit({ p: p.slot }, ['s', 'teleport', 1, 1]);
+    sim.sink.emit({ p: p.slot }, ['t', tx('toast:waystone_travel'), '#8ef0ff']);
+    warpTo(sim, p, 0, tx0, ty0, tz0, p.dim !== 0 ? tx('realm:cross.home') : tx('realm:returning'));
+    return true;
+  }
+
+  if (target.kind === 'waystone') {
+    if (target.dim === undefined || target.x === undefined || target.z === undefined) {
+      return refuseTravel(sim, p, tx('map.ui:waystone_invalid'));
+    }
+    const dim = target.dim as 0 | 1 | 2;
+    if (dim !== 0 && !sim.flags.has('dim:' + dim)) {
+      return refuseTravel(sim, p, tx('map.ui:no_crossing'));
+    }
+    const match = resolveWaystone(sim, dim, target.x, target.z);
+    if (!match) return refuseTravel(sim, p, tx('map.ui:waystone_invalid'));
+    if (!nearPlacedPylon(sim, p) && !consumeWaystoneCharge(sim, p)) {
+      return refuseTravel(sim, p, tx('map.ui:no_charge'));
+    }
+    p.recallT = 15;
+    p.statsDirty = true;
+    sim.sink.emit({ p: p.slot }, ['s', 'portal', 1, 1]);
+    sim.sink.emit({ p: p.slot }, ['t', tx('toast:waystone_travel'), '#8ef0ff']);
+    const loadMsg = dim === p.dim
+      ? tx('realm:raising')
+      : dim === 0
+        ? tx('realm:cross.home')
+        : tx('realm:cross.out', { place: tx(PLACES[dim]) });
+    warpTo(sim, p, match.dim, match.x, match.y, match.z, loadMsg);
+    return true;
+  }
+
+  return false;
 }
 

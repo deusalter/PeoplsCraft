@@ -6,6 +6,8 @@
  "map.ui:known_none": "Nothing walked here yet.",
  "map.ui:cooling": "Recall Stone cooling, {s} seconds left",
  "map.ui:no_stone": "No Recall Stone in the pack.",
+ "map.ui:no_charge": "No waystone charge left.",
+ "map.ui:waystone_invalid": "No active waystone stands there.",
  "map.ui:fight": "Not in a fight.",
  "map.ui:no_crossing": "Walk into a gate to cross.",
  "map.ui:mark_add": "Click the chart to set a mark",

@@ -367,3 +367,5 @@ export const PLACE_MARKS: Record<'village' | 'elder' | 'store' | 'site', PixelMa
   site: coded(['.......', '..KKK..', '.KAGHK.', 'KAGGHJK', 'KGHHJJK', '.KKKKK.', '.......'], 'chart.place.site'),
 };
 export const ELDER_GONE = coded(['.K...K.', 'K3K.K3K', 'K33K33K', '.K333K.', '.K343K.', '..K3K..', '...K...'].map((r) => r.replace(/3/g, 'g').replace(/4/g, 'W')), 'chart.place.elder.gone');
+
+export { ALTAR_DONE_MARK, LANDMARK_MARK, SEAM_MARK, TOWN_MARK, WAYSTONE_MARK } from '../art/chart';

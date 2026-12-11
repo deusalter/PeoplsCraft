@@ -44,6 +44,61 @@ export const ALTAR_MARK = coded([
   'KKKKKKK',
 ], 'chart.altar');
 
+/** Defeated boss altar: bright growth.lt check mark over the stone altar base. */
+export const ALTAR_DONE_MARK = coded([
+  '...KKK.',
+  '.KKKnK.',
+  'KnKnKK.',
+  'KKnKKKK',
+  'KAGGGHK',
+  'KGHHHJK',
+  'KKKKKKK',
+], 'chart.altar.done');
+
+/** Unlocked Waystone fast-travel obelisk: cyan/arm diamond crystal with salt heart. */
+export const WAYSTONE_MARK = coded([
+  '...K...',
+  '..KcK..',
+  '.KcWbK.',
+  'KcWWbBK',
+  '.KbBCK.',
+  '..KCK..',
+  '...K...',
+], 'chart.waystone');
+
+/** Living Town Hub: warm timber/ember gabled hearth hall with chimney crest. */
+export const TOWN_MARK = coded([
+  '...K.K.',
+  '..KeKfK',
+  '.KeoOKK',
+  'KeooOOK',
+  'KfTyTTK',
+  'KfToTTK',
+  'KKKKKKK',
+], 'chart.town');
+
+/** Explored biome landmark: gilt/clay stepped monolith pillar with salt highlight. */
+export const LANDMARK_MARK = coded([
+  '..KKK..',
+  '..KWK..',
+  '.KWFSK.',
+  '.KLFSK.',
+  '.KLFYK.',
+  'KLFSSYK',
+  'KKKKKKK',
+], 'chart.landmark');
+
+/** Era-II Turning Seam Vein: jagged violet/cyan crystalline fissure. */
+export const SEAM_MARK = coded([
+  '..KKK..',
+  '..KcK..',
+  '.KcvK..',
+  'KcvVKK.',
+  '.KKvcK.',
+  '..KVcK.',
+  '..KKKK.',
+], 'chart.seam');
+
 export const GATE_MARK = coded([
   '.KKKKK.',
   'KhhhhjK',

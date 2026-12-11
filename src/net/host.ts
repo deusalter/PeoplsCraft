@@ -16,7 +16,8 @@ import { LOCAL_ID } from '../sim/migrate';
 import { partLeft, refundSummons } from '../sim/boss';
 import type { SimPlayer } from '../sim/player';
 import { findSpawn } from '../sim/rules';
-import { Sim, playerInfo } from '../sim/sim';
+import { Sim, playerInfo, progressWireFor } from '../sim/sim';
+import { townWireFor } from '../sim/townProgression';
 import { rpgWelcome } from '../sim/rpgstate';
 import { PH, PHASES, type Phase, PhaseTimes, type Quantiles } from '../sim/phases';
 import { type Storage, type WorldRecord, formatOf } from '../sim/storage';
@@ -67,7 +68,7 @@ const SAVE_GAP_MS = 1000, SAVE_RETRY_MS = 10000;
 const CHANGE_SAVE_MS = 3000;
 const SEQ_KIND: Record<string, 1> = { op: 1, edit: 1, use: 1, item: 1, fire: 1 };
 /** The buckets of step 5's messages (docs/rpg/DESIGN.md 0.7). */
-const RPG_KIND: Record<string, keyof typeof RATE> = { walk: 'talk', sit: 'talk', mark: 'mark', unmark: 'mark', travel: 'travel' };
+const RPG_KIND: Record<string, keyof typeof RATE> = { walk: 'talk', sit: 'talk', mark: 'mark', unmark: 'mark', travel: 'travel', bounty: 'talk' };
 
 /** Equal, in time that depends only on the longer length. */
 function same(a: string, b: string): boolean {
@@ -276,6 +277,7 @@ export class SimHost {
       event: { a: s.events.a, k: s.events.k, g: s.events.g }, spawn: [s.worldSpawn[0], s.worldSpawn[1]],
       cfg: { cheats: c.local || o.cheats, simRadius: SIM_RADIUS, viewMax: o.viewMax, maxPlayers: o.maxPlayers }, players,
       ...(s.pedestals?.length ? { pedestals: s.pedestals } : {}), ...(s.ziplines?.length ? { ziplines: s.ziplines } : {}), ...rpgWelcome(sim),
+      town: townWireFor(sim, p), progress: progressWireFor(p),
     });
     sim.sink.send(p.slot, stOf(sim, p, true)!);
     sim.sink.send(p.slot, sim.statsNow(p));

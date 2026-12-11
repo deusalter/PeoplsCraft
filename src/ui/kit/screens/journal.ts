@@ -1,9 +1,19 @@
-// The journal's mock on the kit page (section 6, Journal; docs/ui/WIRING.md 3.1, 3.2): the sample Guide, asks, peoples
-// and crew read through the view the game fills (books/journal.ts).
+// The journal's mock on the kit page (section 6, Journal; docs/ui/WIRING.md 3.1, 3.2): the sample Guide, Awakening
+// Compendium, asks + Living Town Bounty Board, peoples and crew read through the view the game fills (books/journal.ts).
 import { count } from '../font/measure';
 import { CREW } from '../sample/crew';
 import { BOUNTIES, CHAPTERS, PEOPLES, PRESENT } from '../sample/journal';
-import { type AskedRowView, type GuideChapterView, type JournalSection, type JournalView, type PeopleSpreadView, journalScreen } from './books/journal';
+import {
+  type AskedRowView,
+  type AwakeningCompendiumView,
+  type BountyRowView,
+  type GuideChapterView,
+  type JournalSection,
+  type PeopleSpreadView,
+  type TownBoardView,
+  journalScreen,
+} from './books/journal';
+import { AWAKENING_LIST_VISIBLE, awakeningRowCount } from './books/awakening';
 import { go } from './books-common';
 import type { NamedScreen } from './index';
 import { BARE, type Tones } from './play/figure';
@@ -42,16 +52,162 @@ const PEOPLE: PeopleSpreadView[] = PEOPLES.map((p, k) => ({
     .map((text, i) => ({ text, state: i < p.notch ? 'open' : i === p.notch ? 'next' : 'later' } as const)),
 }));
 
-function sample(name: string, title: string, section: JournalSection, present = PRESENT): NamedScreen {
+const SAMPLE_BOUNTIES: BountyRowView[] = [
+  {
+    id: 'hunt_gloomshade', title: 'Clear Night Tama', region: 'Living Ground', tier: 1, tierLine: 'Living Ground, Tier 1',
+    state: 'ready', stateText: 'Ready', prog: 6, need: 6, progressText: 'Progress: 6 of 6',
+    rewardText: 'Pays 80 lees, 90 practice', objectiveText: 'Defeat 6 Tama across the Living Ground.',
+  },
+  {
+    id: 'gather_iron', title: 'Smelt Iron Stock', region: 'Living Ground', tier: 1, tierLine: 'Living Ground, Tier 1',
+    state: 'active', stateText: 'Active', prog: 4, need: 8, progressText: 'Progress: 4 of 8',
+    rewardText: 'Pays 60 lees, 70 practice', objectiveText: 'Gather 8 Iron Bar for the town stores.',
+  },
+  {
+    id: 'hunt_sporeling', title: 'Thin Hollow Kavak', region: 'The Hollow', tier: 2, tierLine: 'The Hollow, Tier 2',
+    state: 'offered', stateText: 'Posted', prog: 0, need: 5, progressText: 'Progress: 0 of 5',
+    rewardText: 'Pays 140 lees, 160 practice', objectiveText: 'Defeat 5 Kavak inside the Hollow.',
+  },
+];
+
+const SAMPLE_TOWN: TownBoardView = {
+  rank: 2, rankName: 'Outpost', rankLine: 'Town Rank 2: Outpost',
+  countsLine: '3 housed, 2 felled, Act 2', auraLine: 'Town aura: +5% life and harm',
+  bounties: SAMPLE_BOUNTIES,
+  emptyText: 'No bounties posted. Refresh the board.',
+  acceptLabel: 'Accept', claimLabel: 'Claim', refreshLabel: 'Refresh', rewardLabel: 'Reward',
+};
+
+const SAMPLE_AWAKENING: AwakeningCompendiumView = {
+  acts: [
+    {
+      title: 'Act I: Living Ground', tally: '4 of 5', done: 4, total: 5,
+      milestones: [
+        { title: 'First Hearth', state: 'done', orderText: 'Step 1 of 20', guidance: 'Craft or place a workbench, or win your first fight.', rewardText: 'Gives 40 practice, Leaf Glider' },
+        { title: 'First Skill Scroll', state: 'done', orderText: 'Step 2 of 20', guidance: 'Find a skill scroll in chests or ruins and use it.', rewardText: 'Gives 60 practice, Pays 40 lees' },
+        { title: 'First Heavy Arm', state: 'done', orderText: 'Step 3 of 20', guidance: 'Craft or claim a named heavy-art weapon for RMB arts.', rewardText: 'Gives 80 practice, Gale-Vault Scroll' },
+        { title: 'Canopy Breaker', state: 'done', orderText: 'Step 4 of 20', guidance: 'Lay a Vanahar Likeness on a Vanahar Altar and win.', rewardText: 'Gives 120 practice, +10 max life' },
+        { title: 'Dune Breaker', state: 'now', orderText: 'Step 5 of 20', guidance: 'Lay a Maruhar Lure on a Maruhar Altar in the desert.', rewardText: 'Gives 180 practice, Ash Hound Whistle' },
+      ],
+    },
+    {
+      title: 'Act II: The Turn', tally: '0 of 5', done: 0, total: 5,
+      milestones: [
+        { title: 'The Turn', state: 'next', orderText: 'Step 6 of 20', guidance: 'Break the seal by defeating Kankāl at its altar.', rewardText: 'Gives 250 practice, +5% weapon damage' },
+        { title: 'Into the Hollow', state: 'later', orderText: 'Step 7 of 20', guidance: 'Build a Hollow Gate from Kankāl Remains and step through.', rewardText: 'Gives 180 practice, 4x Zipline Post' },
+        { title: 'Echo Bond', state: 'later', orderText: 'Step 8 of 20', guidance: 'Hold or equip your first companion echo trinket.', rewardText: 'Gives 160 practice, Pays 90 lees' },
+        { title: 'Growing Arsenal', state: 'later', orderText: 'Step 9 of 20', guidance: 'Learn 5 distinct active skills from found scrolls.', rewardText: 'Gives 220 practice, +15% swap gain' },
+        { title: 'Hollow Breaker', state: 'later', orderText: 'Step 10 of 20', guidance: 'Defeat Guhamāt at its altar deep in the Hollow.', rewardText: 'Gives 300 practice, +15 max life' },
+      ],
+    },
+    {
+      title: 'Act III: The Islands', tally: '0 of 5', done: 0, total: 5,
+      milestones: [
+        { title: 'Above the Clouds', state: 'later', orderText: 'Step 11 of 20', guidance: 'Build an Island Gate from Jīmūt Remains and step through.', rewardText: 'Gives 260 practice, Cloud-Strider Bridle' },
+        { title: 'Full Regalia', state: 'later', orderText: 'Step 12 of 20', guidance: 'Wear a full 3-piece hero armour set.', rewardText: 'Gives 300 practice, +15% resonance gain' },
+        { title: 'Reaction Mastery', state: 'later', orderText: 'Step 13 of 20', guidance: 'Trigger 3 elemental reactions or quick-swap strikes.', rewardText: 'Gives 280 practice, Pays 150 lees' },
+        { title: 'Twin Skybreakers', state: 'later', orderText: 'Step 14 of 20', guidance: 'Defeat Jīmūt on the ground and Ratan on the Islands.', rewardText: 'Gives 400 practice, +8% weapon damage' },
+        { title: 'Starfall Witness', state: 'later', orderText: 'Step 15 of 20', guidance: 'Claim a Fallen Star Shard or weather a Starfall crash.', rewardText: 'Gives 320 practice, Astral Skiff' },
+      ],
+    },
+    {
+      title: 'Act IV: The Seam', tally: '0 of 5', done: 0, total: 5,
+      milestones: [
+        { title: 'The Last Two', state: 'later', orderText: 'Step 16 of 20', guidance: 'Defeat Kuranga on Amāvassa and Nihān at a Cairn.', rewardText: 'Gives 600 practice, +25 max life' },
+        { title: 'Grand Arsenal', state: 'later', orderText: 'Step 17 of 20', guidance: 'Learn 12 distinct active skills from world scrolls.', rewardText: 'Gives 500 practice, +10% weapon damage' },
+        { title: 'Sundered Moon', state: 'later', orderText: 'Step 18 of 20', guidance: 'Defeat Khanda-Candra inside the Sundered Moon Domain.', rewardText: 'Gives 800 practice, +10% crit chance' },
+        { title: 'Eye of the Tempest', state: 'later', orderText: 'Step 19 of 20', guidance: 'Defeat Vajra-Jīmūt inside the Tempest Eye Domain.', rewardText: 'Gives 900 practice, +10% strike speed' },
+        { title: 'Solar Crucible', state: 'later', orderText: 'Step 20 of 20', guidance: 'Defeat Sūrya-Kund inside the Solar Crucible Domain.', rewardText: 'Gives 1200 practice, +40 max life' },
+      ],
+    },
+  ],
+  bonusesText: '+10 max life',
+  skills: {
+    learned: 3, total: 36,
+    items: [
+      { name: 'Root-Snare', element: 'storm', tierText: 'Tier 1', costText: 'Arm cost: 12', cdText: 'Cooldown: 8 s', status: 'equipped', scrollName: 'Root-Snare Scroll' },
+      { name: 'Gale-Vault', element: 'storm', tierText: 'Tier 1', costText: 'Arm cost: 10', cdText: 'Cooldown: 7 s', status: 'learned', scrollName: 'Gale-Vault Scroll' },
+      { name: 'Ember-Brand', element: 'ember', tierText: 'Tier 2', costText: 'Arm cost: 12', cdText: 'Cooldown: 8 s', status: 'learned', scrollName: 'Ember-Brand Scroll' },
+      { name: 'Rime-Nova', element: 'frost', tierText: 'Tier 2', costText: 'Arm cost: 14', cdText: 'Cooldown: 10 s', status: 'pack', scrollName: 'Rime-Nova Scroll' },
+      { name: 'Lunar-Rift', element: 'rift', tierText: 'Tier 6', costText: 'Arm cost: 24', cdText: 'Cooldown: 12 s', status: 'unlearned', scrollName: 'Lunar-Rift Scroll' },
+    ],
+  },
+  reactions: {
+    items: [
+      { name: 'Eclipse Detonation', pair: ['ember', 'rift'], desc: 'Implodes around the target, loosening armour for heavy burst damage.' },
+      { name: 'Gravity Arc', pair: ['storm', 'rift'], desc: 'Pulls nearby foes inward and chains arc lightning across up to 4 targets.' },
+      { name: 'Overload Nova', pair: ['ember', 'storm'], desc: 'Volatile blast that launches foes skyward and sets them burning.' },
+      { name: 'Thermal Shatter', pair: ['frost', 'ember'], desc: 'Brittle fracture dealing a heavy critical shatter with strong knockback.' },
+      { name: 'Superconduct', pair: ['frost', 'storm'], desc: 'Frost-arc surge across up to 4 foes that pins and loosens defences.' },
+      { name: 'Crystal Collapse', pair: ['frost', 'rift'], desc: 'Collapsing prism burst firing 4 piercing crystal splinters outward.' },
+    ],
+  },
+  bosses: {
+    defeated: 2, total: 12,
+    items: [
+      { name: 'Vanahar', realm: 'The Living Ground', defeated: true, unlockNote: 'Joining Bench, Vanahar Remains, and +10 max life.', isDomain: false },
+      { name: 'Maruhar', realm: 'The Living Ground', defeated: true, unlockNote: 'Maruhar Furnace, Jalit smelting, and Ash Hound Whistle.', isDomain: false },
+      { name: 'Kankāl', realm: 'The Living Ground', defeated: false, unlockNote: 'The Turn, Hollow Gate, Seam Veins, and +5% weapon damage.', isDomain: false },
+      { name: 'Guhamāt', realm: 'The Hollow', defeated: false, unlockNote: 'Guhamāt Furnace, Tala smelting, and +15 max life.', isDomain: false },
+      { name: 'Jīmūt', realm: 'The Living Ground', defeated: false, unlockNote: 'Island Gate, storm materials, and sky travel access.', isDomain: false },
+      { name: 'Ratan', realm: 'The Islands', defeated: false, unlockNote: 'Ratan Furnace, Patik smelting, and +8% damage with Jīmūt.', isDomain: false },
+      { name: 'Kuranga', realm: 'The Living Ground', defeated: false, unlockNote: 'Kuranga Furnace, Gahan bars, and moon-sliver gear.', isDomain: false },
+      { name: 'Nihān', realm: 'The Living Ground', defeated: false, unlockNote: 'Cairn gear, Nihān Remains, and +25 max life with Kuranga.', isDomain: false },
+      { name: 'Khanda-Candra', realm: 'Sundered Moon Domain', defeated: false, unlockNote: 'Mythic moon relics, +10% crit, and +10% resonance gain.', isDomain: true },
+      { name: 'Vajra-Jīmūt', realm: 'Tempest Eye Domain', defeated: false, unlockNote: 'Vajra storm spear drops and +10% strike speed.', isDomain: true },
+      { name: 'Sūrya-Kund', realm: 'Solar Crucible Domain', defeated: false, unlockNote: 'Crucible maul drops, +40 max life, and +12% weapon damage.', isDomain: true },
+      { name: 'Nāga-Sīta', realm: 'Glacial Spire Domain', defeated: false, unlockNote: 'Glacial halberd drops and permafrost domain mastery.', isDomain: true },
+    ],
+  },
+  words: {
+    state: { done: 'Done', now: 'Current', next: 'Up next', later: 'Ahead' },
+    reward: 'Reward', bonuses: 'Bonuses earned', noBonuses: 'None earned yet',
+    totalLine: 'Progress: 4 of 20', nextLine: 'Next: Dune Breaker',
+    skillsTitle: 'Active Skills', skillsTally: '3 of 36',
+    elem: { ember: 'Ember', storm: 'Storm', rift: 'Rift', frost: 'Frost' },
+    skStatus: { equipped: 'Equipped', learned: 'Learned', pack: 'Scroll in pack', unlearned: 'Not yet learned' },
+    scrollLabel: 'Taught by', skillHint: 'Press B to cast, N to cycle learned skills.',
+    reactionsTitle: 'Elemental Reactions', reactionsTally: '6',
+    rxnCountLine: 'Reactions triggered: 4', introCountLine: 'Swap strikes: 2',
+    effectLabel: 'Combat effect', triggerLabel: 'How to trigger',
+    triggerHow: 'Prime a foe with one element, then swap weapons or cast another element.',
+    bossesTitle: 'Boss Checklist', bossesTally: '2 of 12',
+    eightKind: 'Great Feeder', domainKind: 'Domain Duel',
+    defeated: 'Defeated', remaining: 'Remaining',
+    unlocksLabel: 'Unlocks', bossSummary: 'Eight: 2 of 8, Domains: 0 of 4',
+    moreAbove: 'More above', moreBelow: 'More below',
+  },
+};
+
+function sample(name: string, title: string, section: JournalSection, present = PRESENT, awkSpread = 0): NamedScreen {
   let sec = section;
-  const st = { chapter: present.chapter, step: present.step, ask: 0, people: 0, member: 0 };
+  const st = { chapter: present.chapter, step: present.step, ask: 0, bounty: 0, people: 0, member: 0, awkSpread, awkRow: 0, awkScroll: 0 };
   const ch = chapters(present);
   return {
     name, title, world: true,
     build: (ui) => journalScreen({
       section: sec, chapters: ch, chapter: st.chapter, step: st.step,
+      awakening: SAMPLE_AWAKENING,
+      awakeningSpread: st.awkSpread,
+      awakeningRow: st.awkRow,
+      awakeningScroll: st.awkScroll,
+      onAwakeningRow: (i) => {
+        st.awkRow = i;
+        if (i < st.awkScroll) st.awkScroll = i;
+        else if (i >= st.awkScroll + AWAKENING_LIST_VISIBLE) st.awkScroll = i - AWAKENING_LIST_VISIBLE + 1;
+        ui.invalidate();
+      },
+      onAwakeningScroll: (d) => {
+        const max = Math.max(0, awakeningRowCount(SAMPLE_AWAKENING, st.awkSpread) - AWAKENING_LIST_VISIBLE);
+        st.awkScroll = Math.max(0, Math.min(max, st.awkScroll + d));
+        ui.invalidate();
+      },
+      town: SAMPLE_TOWN,
+      bountyIdx: st.bounty,
+      onBountyChoose: (i) => { st.bounty = i; ui.invalidate(); },
+      onBountyAction: () => { ui.invalidate(); },
       words: {
-        tabs: ['Guide', 'Asked', 'Standing', 'Crew'], asked: 'Asked', open: `${ASKED.length} open`, none: 'Nobody has asked anything yet', tonight: 'Tonight',
+        tabs: ['Guide', 'Awakening', 'Asked', 'Standing', 'Crew'], asked: 'Asked', open: `${ASKED.length} open`, none: 'Nobody has asked anything yet', tonight: 'Tonight',
         standing: 'Standing', raised: 'Raised by', lowered: 'Lowered by', opens: 'What each notch opens',
         crew: 'Crew', level: 'Level', away: 'away', worn: 'Worn', said: 'They say', skills: 'Skills',
       },
@@ -68,12 +224,13 @@ function sample(name: string, title: string, section: JournalSection, present = 
       member: st.member,
       onSection: (s) => { sec = s; ui.invalidate(); },
       onPage: (i) => {
-        if (sec === 'standing') st.people = i;
+        if (sec === 'awakening') { st.awkSpread = i; st.awkRow = 0; st.awkScroll = 0; }
+        else if (sec === 'standing') st.people = i;
         else { st.chapter = i; st.step = i === present.chapter ? present.step : 0; }
         ui.invalidate();
       },
       onChoose: (i) => {
-        if (sec === 'guide') st.step = i; else if (sec === 'asked') st.ask = i; else if (sec === 'crew') st.member = i;
+        if (sec === 'guide') st.step = i; else if (sec === 'asked') { st.bounty = -1; st.ask = i; } else if (sec === 'crew') st.member = i;
         ui.invalidate();
       },
       onClose: () => go('hud'),
@@ -84,6 +241,7 @@ function sample(name: string, title: string, section: JournalSection, present = 
 export const SCREENS: NamedScreen[] = [
   sample('journal', 'Journal: the Guide', 'guide'),
   sample('journal-later', 'Journal: the Guide further on, steps done, present, next and later', 'guide', { chapter: 1, step: 3, have: 0 }),
+  sample('journal-awakening', 'Journal: awakening', 'awakening'),
   sample('journal-asked', 'Journal: asked', 'asked'),
   sample('journal-standing', 'Journal: standing', 'standing'),
   sample('journal-crew', 'Journal: the crew', 'crew'),

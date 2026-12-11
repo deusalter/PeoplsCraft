@@ -9,6 +9,7 @@ import { active } from './player';
 import { standSpot } from './rules';
 import type { Sim } from './sim';
 import { mourned, sitting } from './stones';
+import { tickTownProgression } from './townProgression';
 
 /** A townsperson speaks unasked (`folk.idle`) to a player who has stood within IDLE_R strides of them for IDLE_WAIT
  *  looks of a second without trading, and then not again for IDLE_GAP seconds. */
@@ -31,6 +32,7 @@ export class NpcSim {
     const h = this.homes[i];
     if (h.npc) { sim.hub.emit('bedLost', h.npc); this.held(h, false); const d = NPCS.find((n) => n.key === h.npc)!; sim.sink.emit({ all: true }, ['t', tx('toast:folk_leaves', { name: d.name }), '#ff9a8a']); sim.sink.emit({ all: true }, ['t', tx('folk.leave:' + d.key), '#d8c8a0']); for (const m of mobs.list) if (m.active && m.def.key === d.mob) mobs.remove(m); sim.delFlag('npc:' + h.npc); }
     this.homes.splice(i, 1); this.sync();
+    tickTownProgression(this.sim);
   }
   /** A bed whose townsperson lives there carries the pot and the slab (plan C row 17); the block swaps back when they go. */
   private held(h: { x: number; y: number; z: number }, on: boolean): void {
@@ -97,6 +99,7 @@ export class NpcSim {
       if (n.key !== 'deserter') sim.hub.emit('housed', n.key);
       sim.sink.emit({ all: true }, ['n', tx('banner:moved_in', { name: n.name }), '', '#b8f070']); sim.sink.emit({ all: true }, ['s', 'quest', 1, 1]);
       this.sync();
+      tickTownProgression(this.sim);
       return;
     }
   }

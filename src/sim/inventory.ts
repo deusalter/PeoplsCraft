@@ -191,7 +191,7 @@ export function fillGrid(inv: Inventory, r: Recipe, grid: Slot[], w: number): bo
   return true;
 }
 /** Consume one unit from each of the first `cells` grid cells (the visible ones) and return the crafted item. */
-export function takeCraft(r: Recipe, grid: Slot[], rnd: () => number, cells = grid.length): Item {
+export function takeCraft(r: Recipe, grid: Slot[], rnd: () => number, cells = grid.length, craftBonus = 0): Item {
   for (let i = 0; i < cells; i++) { const s = grid[i]; if (s) { s.n--; if (s.n <= 0) grid[i] = null; } }
-  return { k: r.out, n: r.n, m: rollModifier(r.out, rnd, 0.3) };
+  return { k: r.out, n: r.n, m: rollModifier(r.out, rnd, Math.min(0.85, 0.3 + craftBonus)) };
 }

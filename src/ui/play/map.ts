@@ -10,7 +10,7 @@ import { clock } from '../kit/font/measure';
 import type { KeyEv } from '../kit/node';
 import { type GroundSource, type GroundTone, KeptPicture, type StorePlanView, chartUnit, groundJob, storeJob } from '../kit/parts/chart';
 import { CHART_H, CHART_W, type ChartThing, type MapRow, type MapView, type PlaceGlyph, mapScreen } from '../kit/screens/play/mapview';
-import { type MapModel, placesPending } from '../models/map';
+import { type MapFastTravel, type MapModel, type MapPlace, placesPending } from '../models/map';
 import type { PlayGame } from './game';
 import { type PlayWindow, makeHost, sendClosed } from './host';
 
@@ -91,11 +91,15 @@ function way(fx: number, fz: number, x: number, z: number): string {
 /** One's own arrow by the way one faces: north, east, south, west (the game faces -z at a yaw of 0). */
 const facing = (yaw: number): number => ((Math.round(-yaw / (Math.PI / 2)) % 4) + 4) % 4;
 
-function glyphOf(kind: string): PlaceGlyph {
-  if (kind === 'village') return 'village';
-  if (kind.startsWith('arena')) return 'altar';
-  if (kind === 'elder') return 'elder';
-  if (/store|dungeon/.test(kind)) return 'store';
+function glyphOf(p: MapPlace): PlaceGlyph {
+  if (p.category === 'town' || p.kind === 'town') return 'town';
+  if (p.category === 'waystone' || p.kind === 'waystone') return 'waystone';
+  if (p.category === 'seam' || p.kind === 'seam') return 'seam';
+  if (p.category === 'landmark') return 'landmark';
+  if (p.kind === 'village') return 'village';
+  if (p.kind.startsWith('arena')) return p.defeated ? 'altar_done' : 'altar';
+  if (p.kind === 'elder') return 'elder';
+  if (/store|dungeon/.test(p.kind)) return 'store';
   return 'site';
 }
 
@@ -108,9 +112,11 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
   /** Where the chart is centred when it was panned or a row chosen; null follows the player (or the store's plan). */
   let pan: { x: number; z: number } | null = null;
   let chosenId: string | null = null, kind = 0, allPlaces = false;
-  let m: MapModel = g.mapInput(tab, 4), modelAt = now(), stamp = 0, sig = '';
+  let m: MapModel = g.mapInput(tab, 4), modelAt = now(), stamp = 0, sig = '', lastRpgSig = '';
   let ui: { invalidate(): void } | null = null;
+  let travelTargets = new Map<string, MapFastTravel>();
   tab = m.tab;
+  const rpgRevSig = (): string => `${g.rpg.rev.town}|${g.rpg.rev.pylons}|${g.rpg.rev.landmarks}|${g.rpg.rev.seamVeins}|${g.flags?.size ?? 0}`;
 
   const isStore = (): boolean => typeof m.tab === 'string';
   const zooms = (): readonly number[] => (isStore() ? storeZooms(m) : ZOOMS);
@@ -196,10 +202,11 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
 
   function refresh(): void {
     m = g.mapInput(tab, isStore() ? 2 : scaleOf(ZOOMS[zoomI.ground]));
-    tab = m.tab; modelAt = now();
+    tab = m.tab; modelAt = now(); lastRpgSig = rpgRevSig();
     const z = zoom(), u = (v: number): number => Math.round(v / z);
     const next = JSON.stringify([m.tabs.map((t) => t.key), m.tab, m.me && [u(m.me.x), u(m.me.z), facing(m.me.yaw)], m.friends.map((f) => [f.seat, u(f.x), u(f.z)]),
       m.marks.map((k) => [k.id, k.by]), m.pings.map((p) => [p.seat, u(p.x), u(p.z)]), m.travel, m.places.length, m.places.filter((p) => p.killed).length,
+      m.places.filter((p) => p.defeated).length, m.landmarks?.length ?? 0, lastRpgSig,
       m.nearEnds.map((n) => [n.seat, u(n.x), u(n.z)]), m.fall, m.held.map((h) => h.roads.map((r) => [r.pending, r.here])), m.plan?.rooms.map((r) => r.entered)]);
     if (next !== sig) { sig = next; stamp++; }
   }
@@ -237,8 +244,23 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
 
   function things(): ChartThing[] {
     const out: ChartThing[] = [];
+    const targets = new Map<string, MapFastTravel>();
     const self = g.social.list().find((f) => f.self);
-    for (const p of m.places) out.push({ kind: 'place', x: p.x, z: p.z, name: p.killed ? `${p.name} ${tx('map.ui:killed')}` : p.name, glyph: glyphOf(p.kind), grey: p.killed });
+    const seenPlace = new Set<string>();
+    const allPlacesList = m.landmarks?.length ? [...m.places, ...m.landmarks] : m.places;
+    for (const p of allPlacesList) {
+      if (seenPlace.has(p.id)) continue;
+      seenPlace.add(p.id);
+      const hasFt = !!p.fastTravel;
+      if (p.fastTravel) targets.set(p.id, p.fastTravel);
+      out.push({
+        kind: 'place', x: p.x, z: p.z,
+        name: p.killed ? `${p.name} ${tx('map.ui:killed')}` : p.name,
+        glyph: glyphOf(p), grey: p.killed,
+        detail: p.detail, fastTravel: hasFt, travelKey: hasFt ? p.id : undefined,
+      });
+    }
+    travelTargets = targets;
     for (const q of m.gates) out.push({ kind: 'place', x: q.x, z: q.z, name: q.far, glyph: 'gate' });
     for (const h of m.held) for (const r of h.roads) out.push({ kind: 'road', x: r.x, z: r.z, name: tx('ui.crew:road', { n: r.pending }), count: r.pending, here: r.here, away: Math.atan2(r.z - h.z, r.x - h.x) });
     for (const k of m.marks) out.push({ kind: 'mark', x: k.x, z: k.z, name: tx(`mark.name:${['point', 'house', 'danger', 'store', 'stone', 'gate', 'ore', 'path'][k.icon] ?? 'point'}`), icon: k.icon, seat: k.by === null ? undefined : seatOf(k.by), id: k.id });
@@ -270,12 +292,25 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       dist: t.kind === 'me' ? undefined : distOf(t.x, t.z), group: 'crew', thing: t, at: { x: t.x, z: t.z },
     }));
     if (isStore()) return crewRows;
-    // places: beds first, then where one fell, then gates and the rest, as the chart draws them
-    const order: Record<string, number> = { bed: 0, fall: 1, place: 2 };
-    const places = list.filter((t) => t.kind in order).sort((a, b) => order[a.kind] - order[b.kind] || Number(b.mine ?? 0) - Number(a.mine ?? 0));
+    // places: beds first, then fast-travel destinations (Town Hub, Waystones), fall, altars, gates, landmarks, seams, and the rest
+    const rankOf = (t: ChartThing): number => {
+      if (t.kind === 'bed') return 0;
+      if (t.glyph === 'town') return 1;
+      if (t.glyph === 'waystone') return 2;
+      if (t.kind === 'fall') return 3;
+      if (t.glyph === 'altar' || t.glyph === 'altar_done') return 4;
+      if (t.glyph === 'gate') return 5;
+      if (t.glyph === 'landmark') return 6;
+      if (t.glyph === 'seam') return 7;
+      return 8;
+    };
+    const places = list.filter((t) => t.kind === 'bed' || t.kind === 'fall' || t.kind === 'place')
+      .sort((a, b) => rankOf(a) - rankOf(b) || Number(b.mine ?? 0) - Number(a.mine ?? 0));
     const placeRows: MapRow[] = places.map((t, i) => ({
-      id: `row:map.${t.kind}.${i}`, name: t.kind === 'place' && t.grey ? t.name.replace(` ${tx('map.ui:killed')}`, '') : t.name,
-      note: t.grey ? tx('map.ui:killed') : undefined, dist: distOf(t.x, t.z), group: 'place', thing: t, at: { x: t.x, z: t.z },
+      id: t.travelKey ? 'row:map.ft.' + t.travelKey : 'row:map.' + t.kind + '.' + i,
+      name: t.kind === 'place' && t.grey ? t.name.replace(` ${tx('map.ui:killed')}`, '') : t.name,
+      note: t.grey ? tx('map.ui:killed') : t.glyph === 'altar_done' ? tx('ui.crew:altar_tag') : undefined,
+      dist: distOf(t.x, t.z), group: 'place', thing: t, at: { x: t.x, z: t.z },
     }));
     // each held stone heads the places, with the road's mark, saying how many are still to come by its roads: the
     // numbers on the chart's road marks had nothing that said what they counted
@@ -299,10 +334,71 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
     return [...shown, ...crewRows, ...markRows];
   }
 
-  function travel(): MapView['travel'] {
+  const atTarget = (target: MapFastTravel): boolean =>
+    g.dim === target.dim && Math.hypot(g.player.x - (target.x + 0.5), g.player.z - (target.z + 0.5)) < AT_END;
+
+  const nearPylon = (): boolean =>
+    (g.rpg.pylons ?? []).some(([d, px, py, pz]) => d === g.dim && Math.hypot(px + 0.5 - g.player.x, py - g.player.y, pz + 0.5 - g.player.z) <= 8);
+
+  const fastTravelState = () => {
     const t = m.travel;
-    const label = t.can ? tx('map.ui:travel') : t.cooling > 0 && g.inv.count('recall_stone') > 0 ? tx('ui.crew:cooling', { s: clock(t.cooling) }) : tx('map.ui:travel');
-    if (g.inv.count('recall_stone') <= 0) return { label, disabled: true, line: tx('ui.crew:no_stone'), refused: true, way: null };
+    const hasRecall = t.hasRecall ?? g.inv.count('recall_stone') > 0;
+    const freeCharges = t.freeCharges ?? g.rpg.town?.freeCharges ?? 0;
+    const charges = t.charges ?? g.inv.count('waystone_charge');
+    return { t, hasRecall, freeCharges, charges, linked: nearPylon() };
+  };
+
+  const canFastTravelTo = (target: MapFastTravel): boolean => {
+    const { t, hasRecall, freeCharges, charges, linked } = fastTravelState();
+    if (t.cooling > 0 || atTarget(target)) return false;
+    if (target.kind === 'town') return hasRecall || freeCharges > 0 || charges > 0;
+    return linked || freeCharges > 0 || charges > 0;
+  };
+
+  const sendFastTravel = (target: MapFastTravel): void => {
+    g.session.send({
+      t: 'travel',
+      to: {
+        kind: target.kind,
+        dim: Math.round(target.dim),
+        x: Math.round(target.x),
+        y: Math.round(target.y),
+        z: Math.round(target.z),
+      },
+    });
+    close();
+  };
+
+  function travel(chosenRow: MapRow | undefined): MapView['travel'] {
+    const { t, hasRecall, freeCharges, charges, linked } = fastTravelState();
+    const target = chosenRow?.thing?.fastTravel && chosenRow.thing.travelKey ? travelTargets.get(chosenRow.thing.travelKey) : undefined;
+    if (target) {
+      const distWay = g.dim === target.dim ? way(g.player.x, g.player.z, target.x, target.z) : null;
+      if (target.kind === 'town') {
+        const hasWay = hasRecall || freeCharges > 0 || charges > 0;
+        const label = t.cooling > 0 && hasWay ? tx('ui.crew:cooling', { s: clock(t.cooling) }) : tx('ui.crew:travel_town');
+        if (!hasWay) return { label, disabled: true, line: tx('ui.crew:no_charges'), refused: true, way: distWay };
+        if (atTarget(target)) return { label, disabled: true, line: tx('ui.crew:travel_here'), refused: true, way: null };
+        const line = hasRecall
+          ? tx('ui.crew:town_recall')
+          : freeCharges > 0
+            ? tx('ui.crew:town_free_charges', { n: freeCharges })
+            : tx('ui.crew:waystone_charges', { n: charges });
+        return { label, disabled: t.cooling > 0, line, refused: false, way: distWay };
+      }
+      const hasWay = linked || freeCharges > 0 || charges > 0;
+      const label = t.cooling > 0 && hasWay ? tx('ui.crew:cooling', { s: clock(t.cooling) }) : tx('ui.crew:travel_waystone');
+      if (!hasWay) return { label, disabled: true, line: tx('ui.crew:no_waystone_charge'), refused: true, way: distWay };
+      if (atTarget(target)) return { label, disabled: true, line: tx('ui.crew:travel_here'), refused: true, way: null };
+      const line = linked
+        ? tx('ui.crew:waystone_linked')
+        : freeCharges > 0
+          ? tx('ui.crew:waystone_free', { n: freeCharges })
+          : tx('ui.crew:waystone_charges', { n: charges });
+      return { label, disabled: t.cooling > 0, line, refused: false, way: distWay };
+    }
+    const label = t.can && hasRecall ? tx('map.ui:travel') : t.cooling > 0 && hasRecall ? tx('ui.crew:cooling', { s: clock(t.cooling) }) : tx('map.ui:travel');
+    if (!hasRecall) return { label, disabled: true, line: tx('ui.crew:no_stone'), refused: true, way: null };
     const bed = m.nearEnds.find((n) => n.mine) ?? m.bed;
     const here = !isStore() && realm() === 0 && g.dim === 0 && bed;
     // Standing where the stone would take one, Travel is disabled and says so: pressed there, it closed the map, spent
@@ -378,13 +474,14 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
       const shownTabs: { key: 0 | 1 | 2 | string | null; icon: string; name: string }[] = [];
       for (const d of [0, 1, 2] as const) shownTabs.push({ key: m.tabs.some((t) => t.key === d) ? d : null, icon: TAB_ICONS[d], name: DIMS[d].name });
       for (const t of m.tabs) if (typeof t.key !== 'number') shownTabs.push({ key: t.key, icon: 'stone_bricks', name: t.name });
+      const chosenRow = rs[chosen];
       const view: MapView = {
         title: isStore() ? m.tabs.find((t) => t.key === m.tab)?.name ?? '' : country ? `${realmTitle}, ${country}` : realmTitle,
         tabs: shownTabs.map((t, i) => t.key === null ? { id: `tab:map.${i}`, icon: t.icon, name: t.name, off: true, why: tx('ui.crew:ground_unvisited') } : { id: `tab:map.${String(t.key)}`, icon: t.icon, name: t.name }),
         tab: Math.max(0, shownTabs.findIndex((t) => t.key === m.tab)),
         zoom: z, zooms: zooms(), centre: c, picture: pic, things: list, rings: m.held.map((h) => ({ x: h.x, z: h.z, r: h.r })),
         blink: (Math.floor(now() / 300) & 1) === 0,
-        grab, rows: rs, chosen, kind: isStore() ? null : kind, travel: travel(), under,
+        grab, rows: rs, chosen, kind: isStore() ? null : kind, travel: travel(chosenRow), under,
         store: isStore() ? [
           tx('ui.crew:rooms_entered', { n: m.plan?.rooms.filter((r) => r.entered).length ?? 0 }),
           tx('ui.crew:rooms_shut', { n: m.plan?.rooms.filter((r) => !r.entered && r.fitted).length ?? 0 }),
@@ -402,17 +499,36 @@ export function mapWindow(g: PlayGame, close: () => void): PlayWindow {
         onKind: (k) => { kind = k; u.invalidate(); },
         onMark: (x, zz) => { const d = realm(); if (d >= 0) g.session.send({ t: 'mark', d, x, z: zz, i: kind }); },
         onUnmark: (id) => g.session.send({ t: 'unmark', id }),
-        onTravel: () => { if (m.travel.can) { g.session.send({ t: 'travel' }); close(); } },
+        onFastTravel: (travelKey) => {
+          const target = travelTargets.get(travelKey);
+          if (!target) return;
+          if (canFastTravelTo(target)) {
+            sendFastTravel(target);
+          } else {
+            chosenId = `row:map.ft.${travelKey}`;
+            pan = { x: target.x, z: target.z };
+            u.invalidate();
+          }
+        },
+        onTravel: () => {
+          const target = chosenRow?.thing?.fastTravel && chosenRow.thing.travelKey ? travelTargets.get(chosenRow.thing.travelKey) : undefined;
+          if (target) {
+            if (canFastTravelTo(target)) sendFastTravel(target);
+            return;
+          }
+          if (m.travel.can && g.inv.count('recall_stone') > 0) { g.session.send({ t: 'travel' }); close(); }
+        },
         onClose: close,
       };
       return mapScreen(view, u);
     },
     rev: () => {
-      // places left unworked by the last model (placesPending) are worked on every frame until done
-      if (now() - modelAt > MODEL_MS || placesPending()) refresh();
+      // places left unworked by the last model (placesPending) or live town/pylon/landmark/seam/flag updates refresh immediately
+      const rSig = rpgRevSig();
+      if (now() - modelAt > MODEL_MS || placesPending() || rSig !== lastRpgSig) refresh();
       work();
       const blink = m.pings.length ? Math.floor(now() / 300) & 1 : 0;
-      return `${pic.rev}|${stamp}|${blink}|${builtRev}`;
+      return `${pic.rev}|${stamp}|${blink}|${builtRev}|${rSig}`;
     },
     key: keyed,
     opened: () => { builtRev++; },

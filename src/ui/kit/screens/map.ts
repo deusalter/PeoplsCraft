@@ -76,6 +76,8 @@ function sample(name: string, title: string, store: boolean): NamedScreen {
         for (const p of PINGS) things.push({ kind: 'ping', x: p.x, z: p.z, name: '', seat: p.seat });
         for (const m of st.marks) things.push({ kind: 'mark', x: m.x, z: m.z, name: ['Mark', 'House', 'Danger', 'Store', 'Stone', 'Gate', 'Ore', 'Way'][m.icon], icon: m.icon, seat: m.seat, id: m.id });
         things.push({ kind: 'place', x: -110, z: -180, name: 'Village', glyph: 'village' });
+        things.push({ kind: 'place', x: 180, z: -360, name: 'Waystone', glyph: 'waystone', detail: 'Waystone - {lmb} fast travel', fastTravel: true, travelKey: 'sample.waystone' });
+        things.push({ kind: 'place', x: 24, z: -90, name: 'Briar Bower', glyph: 'landmark', detail: 'Explored landmark' });
       } else {
         const at = STORE.at;
         things.push({ kind: 'friend', x: at.x, z: at.z, name: STORE_PLACES[0].name, seat: at.seat });
@@ -104,6 +106,7 @@ function sample(name: string, title: string, store: boolean): NamedScreen {
         onKind: (k) => { st.kind = k; ui.invalidate(); },
         onMark: (x, z) => { st.marks.push({ id: st.next++, icon: st.kind, x, z, seat: 1 }); ui.invalidate(); },
         onUnmark: (id) => { st.marks = st.marks.filter((m) => m.id !== id); ui.invalidate(); },
+        onFastTravel: () => { st.cool = 30; st.cooledFrom = ui.t; ui.invalidate(); },
         onTravel: () => { st.cool = 30; st.cooledFrom = ui.t; ui.invalidate(); },
         onClose: () => go('hud'),
       }, ui);

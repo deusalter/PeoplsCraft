@@ -6,6 +6,7 @@ import { S_NOTCH, hNotch } from '../data/standing';
 import { MS_BURN } from '../data/states';
 import { BURST } from './fx';
 import { active, type SimPlayer } from './player';
+import { pylonsWire } from './rpgstate';
 import { activeSetProc, evalStormcallerZap } from './setBonuses';
 import { newRayHit, raycast } from './physics';
 import { bodyFree, standSpot } from './rules';
@@ -153,7 +154,11 @@ export function useWhetstone(sim: Sim, p: SimPlayer, x: number, y: number, z: nu
 /** Register a newly placed Waystone Pylon (`town_pylon`) in the world's fast-travel circuit. */
 export function pylonPlaced(sim: Sim, dim: number, x: number, y: number, z: number): void {
   const list = (sim.shared.pylons ??= []);
-  if (!list.some((q) => q[0] === dim && q[1] === x && q[2] === y && q[3] === z)) list.push([dim, x, y, z]);
+  if (!list.some((q) => q[0] === dim && q[1] === x && q[2] === y && q[3] === z)) {
+    list.push([dim, x, y, z]);
+    sim.rpgRev++;
+    sim.sink.broadcast({ t: 'pylons', l: pylonsWire(sim) });
+  }
 }
 
 /** Remove a broken Waystone Pylon (`town_pylon`) from the world's fast-travel circuit. */
@@ -161,7 +166,11 @@ export function pylonBroken(sim: Sim, dim: number, x: number, y: number, z: numb
   const list = sim.shared.pylons;
   if (!list) return;
   const i = list.findIndex((q) => q[0] === dim && q[1] === x && q[2] === y && q[3] === z);
-  if (i >= 0) list.splice(i, 1);
+  if (i >= 0) {
+    list.splice(i, 1);
+    sim.rpgRev++;
+    sim.sink.broadcast({ t: 'pylons', l: pylonsWire(sim) });
+  }
 }
 
 /** Right-click a Waystone Pylon (`town_pylon`) to fast-travel to the next linked pylon in the same realm. */
@@ -170,9 +179,17 @@ export function usePylon(sim: Sim, p: SimPlayer, x: number, y: number, z: number
   pylonPlaced(sim, p.dim, x, y, z);
   const all = sim.shared.pylons!;
   // Prune any loaded pylon entries that were removed or replaced
+  let pruned = false;
   for (let i = all.length - 1; i >= 0; i--) {
     const [d, px, py, pz] = all[i];
-    if (d === p.dim && realm.ready(px, pz) && realm.getBlock(px, py, pz) !== pylonId) all.splice(i, 1);
+    if (d === p.dim && realm.ready(px, pz) && realm.getBlock(px, py, pz) !== pylonId) {
+      all.splice(i, 1);
+      pruned = true;
+    }
+  }
+  if (pruned) {
+    sim.rpgRev++;
+    sim.sink.broadcast({ t: 'pylons', l: pylonsWire(sim) });
   }
   const here = all.filter((q) => q[0] === p.dim);
   if (here.length < 2) {
