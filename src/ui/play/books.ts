@@ -27,6 +27,7 @@ import {
   type BuildPresetsSpreadView,
   type CrewMode,
   type CrewPageView,
+  type CrucibleBriefingSpreadView,
   type EncounterGuideView,
   type GuideChapterView,
   type GuideMode,
@@ -68,6 +69,17 @@ import {
   saveBuildPresetSlot,
 } from '../models/buildPresets';
 import { codexModel } from '../models/codex';
+import {
+  crucibleBriefingModel,
+  focusBriefingEvent,
+  formatParSec,
+  getCrucibleBriefingRev,
+  getCrucibleBriefingState,
+  selectCrucibleTier,
+  toggleCrucibleMod,
+  triggerBeginCrucibleTrial,
+  worldEventsBriefingModel,
+} from '../models/crucibleBriefing';
 import { type EncounterCategory, encounterGuideModel } from '../models/encounterGuide';
 import { journalModel } from '../models/journal';
 import {
@@ -696,6 +708,8 @@ function buildEncounterGuideView(g: PlayGame, bump: () => void): EncounterGuideV
       title: tx('ui.books:enc_title'),
       bestiaryTab: tx('ui.books:bst_tab'),
       tasksTab: tx('ui.books:rcp_tab_tasks'),
+      worldTab: tx('ui.books:enc_tab'),
+      crucibleTab: tx('ui.books:cr_tab'),
       filters: {
         all: tx('ui.books:enc_f.all'),
         events: tx('ui.books:enc_f.events'),
@@ -741,6 +755,128 @@ function buildEncounterGuideView(g: PlayGame, bump: () => void): EncounterGuideV
     onTasksMode: () => {
       kept.guideMode = 'tasks';
       bump();
+    },
+    onCrucibleMode: () => {
+      kept.guideMode = 'crucible';
+      bump();
+    },
+  };
+}
+
+function buildCrucibleBriefingView(g: PlayGame, bump: () => void): CrucibleBriefingSpreadView {
+  const st = getCrucibleBriefingState();
+  const cm = crucibleBriefingModel({
+    flags: g.flags,
+    rpg: g.rpg as { readonly trials?: unknown },
+    selectedTier: st.selectedTier,
+    activeMods: st.activeMods,
+    onSelectTier: (id) => {
+      selectCrucibleTier(id);
+      bump();
+    },
+    onToggleMod: (id) => {
+      toggleCrucibleMod(id);
+      bump();
+    },
+    onBeginTrial: () => {
+      triggerBeginCrucibleTrial();
+      bump();
+    },
+  });
+
+  const evSky = (g as { eventSkyView?: { readonly active: boolean; readonly eventId: string } }).eventSkyView;
+  const activeEventIds: string[] = [];
+  if (evSky?.active && evSky.eventId) activeEventIds.push(evSky.eventId);
+  if (g.event?.a) activeEventIds.push(g.event.a);
+
+  const em = worldEventsBriefingModel({
+    flags: g.flags,
+    activeEventId: evSky?.active ? evSky.eventId : null,
+    activeEventIds,
+    trackedEventId: st.trackedEventId,
+    onFocusEvent: (id) => {
+      focusBriefingEvent(id);
+      bump();
+    },
+  });
+
+  const eventsTally = em.activeCount > 0
+    ? tx('ui.books:cr_live_tally', { n: em.activeCount })
+    : tx('ui.books:cr_ev_dormant');
+
+  return {
+    selectedTier: cm.selectedTier,
+    tiers: cm.tiers.map((t) => ({
+      id: t.id,
+      roman: t.roman,
+      name: tx('ui.books:cr_t.' + t.id),
+      gpText: tx('ui.books:cr_gp', { n: t.recommendedPower }),
+      bestGrade: t.bestGrade,
+      gradeText: t.bestGrade ? tx('ui.books:cr_grade', { g: t.bestGrade }) : '--',
+      cleared: t.clears > 0 || t.bestGrade !== null,
+      accent: t.accent,
+    })),
+    mods: cm.mods.map((m) => ({
+      id: m.id,
+      name: tx('ui.books:cr_m.' + m.id),
+      effect: tx('ui.books:cr_me.' + m.id),
+      bonusText: m.multTag,
+      active: m.active,
+      accent: m.accent,
+    })),
+    parLine: cm.parLine,
+    sParTag: tx('ui.books:cr_s_par', { t: formatParSec(cm.selected.parS) }),
+    rewardMultiplier: cm.rewardMultiplier,
+    multiplierText: cm.multiplierText,
+    events: em.events.map((ev) => ({
+      id: ev.id,
+      name: tx('ui.books:cr_ev_n.' + ev.id),
+      locus: tx('ui.books:cr_ev_l.' + ev.id),
+      powerTag: ev.powerTag,
+      dropsSummary: tx('ui.books:cr_ev_d.' + ev.id),
+      active: ev.active,
+      tracked: ev.tracked,
+      accent: ev.accent,
+    })),
+    activeEventCount: em.activeCount,
+    trackedEventId: em.trackedEventId,
+    eventsTally,
+    words: {
+      tasksTab: tx('ui.books:rcp_tab_tasks'),
+      bestiaryTab: tx('ui.books:bst_tab'),
+      worldTab: tx('ui.books:enc_tab'),
+      crucibleTab: tx('ui.books:cr_tab'),
+      modsHead: tx('ui.books:cr_mods_head'),
+      rewardLabel: tx('ui.books:cr_reward_label'),
+      beginBtn: tx('ui.books:cr_begin'),
+      eventsTitle: tx('ui.books:cr_events_title'),
+      evLive: tx('ui.books:cr_ev_live'),
+      evTracked: tx('ui.books:cr_ev_track'),
+      evDormant: tx('ui.books:cr_ev_dormant'),
+    },
+    onTasksMode: () => {
+      kept.guideMode = 'tasks';
+      bump();
+    },
+    onBestiaryMode: () => {
+      kept.guideMode = 'bestiary';
+      bump();
+    },
+    onEncountersMode: () => {
+      kept.guideMode = 'encounters';
+      bump();
+    },
+    onSelectTier: (id) => {
+      cm.onSelectTier(id);
+    },
+    onToggleMod: (id) => {
+      cm.onToggleMod(id);
+    },
+    onBeginTrial: () => {
+      cm.onBeginTrial(cm.selectedTier, cm.activeMods, cm.rewardMultiplier);
+    },
+    onFocusEvent: (id) => {
+      em.onFocusEvent(id);
     },
   };
 }
@@ -1618,6 +1754,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const recipes = buildRecipesView(g, bump);
   const bestiary = buildBestiaryView(g, bump);
   const encounters = buildEncounterGuideView(g, bump);
+  const crucible = buildCrucibleBriefingView(g, bump);
   const townRoster = buildTownRosterView(g, bump);
   const atlas = buildAtlasView(g, bump);
   const jukebox = buildJukeboxPhotoView(g, bump);
@@ -1699,6 +1836,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     recipes,
     bestiary,
     encounters,
+    crucible,
     awakening: awk.view, awakeningSpread: kept.awkSpread, awakeningRow: kept.awkRow, awakeningScroll: kept.awkScroll,
     onAwakeningRow: (i) => {
       const len = awakeningRowCount(awk.view, kept.awkSpread);
@@ -1770,7 +1908,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getCrucibleBriefingRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

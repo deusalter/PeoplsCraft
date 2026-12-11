@@ -910,6 +910,17 @@ const UI_BOOKS = {
   bp_badge_empty: [], bp_badge_set: ['{n}'], bp_badge_max: ['{n}'], bp_badge_wing: ['{t}'],
   bp_badge_echo: ['{t}'], bp_badge_temper: ['{n}'], bp_badge_relics: ['{n}'], bp_badge_ready: [],
   bp_slot_empty: [], bp_slot_saved: [], bp_save_hint: [], bp_relic_count: ['{n}'], bp_no_extras: [],
+  cr_tab: [], cr_mods_head: [], cr_reward_label: [],
+  cr_s_par: ['{t}'], cr_par_line: ['{s}', '{a}', '{b}'],
+  cr_begin: [], cr_events_title: [],
+  cr_ev_live: [], cr_ev_track: [], cr_ev_dormant: [],
+  cr_live_tally: ['{n}'], cr_gp: ['{n}'], cr_grade: ['{g}'],
+  'cr_t.ash': [], 'cr_t.stone': [], 'cr_t.gale': [], 'cr_t.rift': [], 'cr_t.night': [],
+  'cr_m.fury_surge': [], 'cr_m.iron_posture': [], 'cr_m.void_eclipse': [], 'cr_m.dry_flask': [],
+  'cr_me.fury_surge': [], 'cr_me.iron_posture': [], 'cr_me.void_eclipse': [], 'cr_me.dry_flask': [],
+  'cr_ev_n.blood_moon': [], 'cr_ev_n.sky_storm': [], 'cr_ev_n.gloom_march': [], 'cr_ev_n.solar_eclipse': [], 'cr_ev_n.night_wake': [],
+  'cr_ev_l.blood_moon': [], 'cr_ev_l.sky_storm': [], 'cr_ev_l.gloom_march': [], 'cr_ev_l.solar_eclipse': [], 'cr_ev_l.night_wake': [],
+  'cr_ev_d.blood_moon': [], 'cr_ev_d.sky_storm': [], 'cr_ev_d.gloom_march': [], 'cr_ev_d.solar_eclipse': [], 'cr_ev_d.night_wake': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
