@@ -8,9 +8,10 @@ import { BOSS_TROPHIES } from '../data/trophies';
 import { ALL_BOSSES, MOBS } from '../data/mobs';
 import { TRIAL_MODS, TRIAL_TIERS, type TrialModKey, type TrialTierKey } from '../data/trials';
 import { Climate } from '../world/gen/climate';
+import { CAVERN_KINDS, type CavernKind, locateCavern } from '../world/gen/caverns';
 import { DUNGEON_KINDS, DUNGEON_SPECS, type DungeonKind, type DungeonPlacement, buildDungeon } from '../world/gen/dungeons';
 import { LANDMARK_KINDS, type LandmarkKind, buildLandmark } from '../world/gen/landmarks';
-import { locate, structDim } from '../world/gen/structures';
+import { isLandmarkBlocked, locate, structDim } from '../world/gen/structures';
 import type { ChunkWriter } from '../world/gen/types';
 import { BODY_Y_MAX, BODY_Y_MIN, XZ_MAX } from '../net/protocol';
 import { hashBlocks } from './genjob';
@@ -328,6 +329,27 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       } as unknown as ChunkWriter;
       buildDungeon(writer, placement);
       return `${kind} ${ox} ${oy} ${oz}`;
+    }
+    case 'cavern': {
+      const kind = a[1] as CavernKind | undefined;
+      if (!kind || !(CAVERN_KINDS as readonly string[]).includes(kind)) {
+        return CAVERN_KINDS.join(' ');
+      }
+      if (climateSeed !== sim.seed) { climate = new Climate(sim.seed); climateSeed = sim.seed; }
+      const hit = locateCavern(
+        kind,
+        b.x,
+        b.z,
+        sim.seed,
+        climate,
+        sim.gen,
+        (x, z, r, d) => isLandmarkBlocked(x, z, r, d, sim.seed, climate, sim.gen),
+      );
+      if (!hit) return tx('cmd:none_found');
+      if (p.dim !== 0) travel(sim, p, 0);
+      b.teleport(hit.standX + 0.5, hit.standY, hit.standZ + 0.5);
+      sendTp(sim, p, false);
+      return `${kind} ${hit.standX} ${hit.standY} ${hit.standZ}`;
     }
     case 'trial': {
       const sub = a[1];

@@ -12,6 +12,7 @@ import { skyColumn, skyOf } from './sky';
 import { buildStore, planAt, regionOf, sealDungeon, storePlan, storeRoomAt, type StorePlan } from './stores';
 import { placeLandmarksInChunk } from './landmarks';
 import { placeDungeonsInChunk } from './dungeons';
+import { placeCavernsInChunk } from './caverns';
 import type { ChunkWriter } from './types';
 
 export { crossingLine, fireRing, foldRuns, iceAt, lampRowSeen, loneTree, panClean, printsLine, quarryAxes, shaftTop, spireColumn, summitColumn, treeFloorRise, DIRS, DIRS8 } from './traces';
@@ -657,6 +658,7 @@ export function stampStructures(w: ChunkWriter, dim: number, cx: number, cz: num
   }
   placeLandmarksInChunk(w, dim, cx, cz, seed, cl, gen, (x, z, r, d) => isLandmarkBlocked(x, z, r, d, seed, cl, gen));
   placeDungeonsInChunk(w, dim, cx, cz, seed, cl, gen, (x, z, r, d) => isLandmarkBlocked(x, z, r, d, seed, cl, gen));
+  placeCavernsInChunk(w, dim, cx, cz, seed, cl, gen, (x, z, r, d) => isLandmarkBlocked(x, z, r, d, seed, cl, gen));
 }
 
 /** Nearest structure of a type to (x, z), searching outward ring by ring. */

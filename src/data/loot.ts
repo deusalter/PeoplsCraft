@@ -105,6 +105,48 @@ Object.assign(LOOT, {
       ['scroll_eclipse_domain', 1.4, 1, 1], ['scroll_abyssal_crown', 1.3, 1, 1], ['scroll_lunar_rift', 1.2, 1, 1],
     ],
   },
+  cavern_quartz: {
+    rolls: [4, 6], mod: 0.55, coins: [35, 95],
+    always: [['lumenite', 2, 4], ['mana_crystal', 2, 4]],
+    entries: [
+      ['lumenite', 5, 2, 5], ['mana_crystal', 5, 2, 5], ['prism_crystal', 4, 2, 6], ['gold_bar', 4, 2, 5],
+      ['iron_bar', 3.5, 2, 6], ['pot_crystal', 1.4, 1, 1], ['recall_stone', 1.2, 1, 1],
+      ['salve', 4, 2, 4], ['tonic', 4.5, 2, 4], ['greater_tonic', 3, 1, 2], ['barbed_arrow', 3, 10, 22],
+      ['lumenite_pickaxe', 1.1, 1, 1], ...gear('lumenite'),
+      ['delvers_charm', 0.9, 1, 1], ['mana_charm', 0.9, 1, 1], ['sages_ring', 0.9, 1, 1], ['soul_reliquary', 0.65, 1, 1],
+      ['magnet_shell', 0.75, 1, 1], ['cloud_bottle', 0.7, 1, 1],
+      ['scroll_aurora_shroud', 1.4, 1, 1], ['scroll_mirror_aegis', 1.4, 1, 1], ['scroll_glacial_lance', 1.3, 1, 1],
+      ['scroll_frost_ring', 1.3, 1, 1], ['scroll_thunder_step', 1.2, 1, 1], ['scroll_gravity_well', 1.2, 1, 1], ['scroll_prism_beam', 1.0, 1, 1],
+    ],
+  },
+  cavern_magma: {
+    rolls: [4, 6], mod: 0.6, coins: [50, 130],
+    always: [['cinder_bar', 2, 4], ['gold_bar', 2, 4]],
+    entries: [
+      ['cinder_bar', 5, 2, 5], ['gold_bar', 5, 2, 6], ['ember_dust', 4.5, 3, 6], ['iron_bar', 4, 3, 6], ['coal', 4, 4, 10],
+      ['ember_arrow', 4, 12, 26], ['salve', 4, 2, 4], ['greater_salve', 3.5, 1, 3], ['ironbark', 3, 1, 3],
+      ['ash_mine', 1.4, 2, 4], ['hearth_brazier', 1.1, 1, 2],
+      ['cinder_pickaxe', 1.1, 1, 1], ...gear('cinder'),
+      ['ember_flail', 0.75, 1, 1], ['ashen_katana', 0.75, 1, 1], ['ash_pyre_charm', 0.6, 1, 1], ['grit_sash', 0.7, 1, 1],
+      ['wisp_lantern_echo', 0.6, 1, 1], ['vampire_fang', 0.5, 1, 1],
+      ['scroll_ember_brand', 1.6, 1, 1], ['scroll_volcanic_spire', 1.5, 1, 1], ['scroll_iron_meteor', 1.4, 1, 1],
+      ['scroll_stone_bulwark', 1.4, 1, 1], ['scroll_solar_aegis', 1.1, 1, 1], ['scroll_crimson_blossom', 1.2, 1, 1],
+    ],
+  },
+  cavern_fungal: {
+    rolls: [5, 7], mod: 0.55, coins: [40, 110],
+    always: [['greater_salve', 1, 2], ['glow_broth', 1, 2]],
+    entries: [
+      ['greater_salve', 5, 1, 3], ['greater_tonic', 5, 1, 3], ['glow_broth', 4.5, 2, 4], ['seam_elixir', 2.8, 1, 2],
+      ['salve', 4, 2, 4], ['tonic', 4, 2, 4], ['ironbark', 3, 1, 3], ['swiftroot', 3, 1, 3], ['stew', 3, 1, 3],
+      ['spore_sac', 4, 2, 4], ['moth_dust', 3.5, 2, 4], ['mana_crystal', 3.5, 2, 4], ['glowshroom', 3, 3, 6], ['sporelamp', 2.5, 2, 4],
+      ['spore_grimoire', 0.75, 1, 1], ['spore_well_staff', 0.65, 1, 1], ['spore_sprite_echo', 0.65, 1, 1],
+      ['sporeveil_wings', 0.55, 1, 1], ['shadow_cloak', 0.6, 1, 1], ['root_tether', 0.7, 1, 1], ['binders_whistle', 0.7, 1, 1],
+      ['scroll_spore_nova', 1.8, 1, 1], ['scroll_bog_miasma', 1.7, 1, 1], ['scroll_root_snare', 1.6, 1, 1],
+      ['scroll_briar_whip', 1.6, 1, 1], ['scroll_moth_swarm', 1.5, 1, 1], ['scroll_gloom_chains', 1.5, 1, 1],
+      ['scroll_jade_tempest', 1.4, 1, 1], ['scroll_shadow_swap', 1.4, 1, 1],
+    ],
+  },
 } satisfies Record<string, LootTable>);
 const JAR: [string, number, number] = ['lees_jar', 1, 1], NET: [string, number, number] = ['flier_net', 1, 1];
 for (const [k, base, add] of [['sealed_jar', 'sealed', [JAR]], ['sea_inner_jar', 'sea_inner', [JAR]], ['quarry_inner_jar', 'quarry_inner', [JAR]],
