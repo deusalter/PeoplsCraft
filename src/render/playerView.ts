@@ -9,13 +9,14 @@ import { item } from '../data/items';
 import { type Part, rigOf } from '../data/mobs';
 import { HAND, HIP, PLAYER_PARTS, capeParts, trinketParts, wingParts } from '../data/playerModel';
 import { wingOf } from '../data/mobility';
-import { PF_AWAY, PF_DIG, PF_FLY, PF_GLIDE, PF_SLEEP, PF_SNEAK, PF_SPRINT, PF_USING, type PlayerInfo } from '../net/protocol';
+import { PF_AWAY, PF_DIG, PF_FLY, PF_GLIDE, PF_GROUND, PF_SLEEP, PF_SNEAK, PF_SPRINT, PF_USING, type PlayerInfo } from '../net/protocol';
 import type { World } from '../world/world';
 import { armorPartsFor } from './armorModels';
 import { type BoxBatch, type ShadowBatch, makeItemMaterial } from './batches';
 import { buildCurvedPlateGeo, buildLoftedArmorGeo, strikeSnapCurve, type RGB } from './bossRig';
 import { U } from './gfx';
 import type { ItemModels } from './itemModel';
+import { createWingRig, isWingKey, type WingFlightMode, type WingRig } from './wingModels';
 
 /** Seconds of one swing of the arm (2.5), of the hurt flash, of the topple of a death before the body is hidden. */
 export const SWING_T = 0.24, HURT_T = 0.22, TOPPLE_T = 0.6, DEAD_HIDE = 1.4;
@@ -66,6 +67,7 @@ const mBase = new THREE.Matrix4(), mPart = new THREE.Matrix4(), mRot = new THREE
 const mPelvis = new THREE.Matrix4(), mPelvisBase = new THREE.Matrix4();
 const mKneeA = new THREE.Matrix4(), mKneeB = new THREE.Matrix4();
 const mKneeCapA = new THREE.Matrix4(), mKneeCapB = new THREE.Matrix4();
+const mWingOffset = new THREE.Matrix4().makeTranslation(0, 9.8 * PU, -2.15 * PU);
 const eul = new THREE.Euler(), vS = new THREE.Vector3();
 
 /** Held-item meshes: one per player in view, eight at most (2.5). */
@@ -592,6 +594,12 @@ interface PlayerSculptRig {
   kneeA: THREE.Mesh;
   legB: THREE.Mesh;
   kneeB: THREE.Mesh;
+  wingAnchor: THREE.Group;
+  wingRig: WingRig | null;
+  wingKey: string;
+  slot: number;
+  prevBy: number;
+  hasPrevBy: boolean;
   light: THREE.Vector4;
   used: boolean;
 }
@@ -623,8 +631,16 @@ function createSculptRig(geos: PlayerBodyGeos, mat: THREE.ShaderMaterial): Playe
   const kneeA = makeSculptBone('kneeA', geos.shin, mat, light);
   const legB = makeSculptBone('legB', geos.thigh, mat, light);
   const kneeB = makeSculptBone('kneeB', geos.shin, mat, light);
-  root.add(pelvis, torso, head, armA, foreA, armB, foreB, legA, kneeA, legB, kneeB);
-  return { root, pelvis, torso, head, armA, foreA, armB, foreB, legA, kneeA, legB, kneeB, light, used: false };
+  const wingAnchor = new THREE.Group();
+  wingAnchor.name = 'wing_anchor';
+  wingAnchor.matrixAutoUpdate = false;
+  wingAnchor.visible = false;
+  root.add(pelvis, torso, head, armA, foreA, armB, foreB, legA, kneeA, legB, kneeB, wingAnchor);
+  return {
+    root, pelvis, torso, head, armA, foreA, armB, foreB, legA, kneeA, legB, kneeB,
+    wingAnchor, wingRig: null, wingKey: '', slot: -1, prevBy: 0, hasPrevBy: false,
+    light, used: false,
+  };
 }
 
 /** Pose state for the body currently being drawn, computed once in draw() and applied across all joints. */
@@ -650,6 +666,7 @@ export class PlayerRender {
   private models = new Map<string, Part[]>();
   /** Joint matrices of the model being drawn, one per box. */
   private joints: THREE.Matrix4[] = [];
+  private lastTime = -1;
 
   constructor(private items: ItemModels) {
     this.mat.side = THREE.DoubleSide;
@@ -681,15 +698,17 @@ export class PlayerRender {
 
   /** Every active view, blended `alpha` of the way from the last tick to this one. `info` is the roster's word on a slot. */
   render(batch: BoxBatch, list: readonly PlayerView[], alpha: number, time: number, info: (slot: number) => PlayerInfo | undefined, w: World, shadows: ShadowBatch | null, dayAmt: number): void {
+    const dt = this.lastTime >= 0 && time > this.lastTime ? clamp(time - this.lastTime, 1 / 240, 0.1) : 1 / 60;
+    this.lastTime = time;
     for (const r of this.rigs) r.used = false;
     for (const h of this.held) h.used = false;
     for (const v of list) {
       if (!v.active || (v.deadT >= DEAD_HIDE)) continue;
       const pi = info(v.slot);
-      this.draw(batch, v, alpha, time, pi ? pi.armor : EMPTY, pi ? pi.held : '', pi?.wings ?? '', pi?.trinket ?? '', pi?.cape ?? '');
+      this.draw(batch, v, alpha, time, dt, pi ? pi.armor : EMPTY, pi ? pi.held : '', pi?.wings ?? '', pi?.trinket ?? '', pi?.cape ?? '');
       if (shadows && v.deadT < 0 && !(v.flags & PF_FLY)) this.contact(w, shadows, v, alpha, dayAmt);
     }
-    for (const r of this.rigs) if (!r.used && r.root.visible) r.root.visible = false;
+    for (const r of this.rigs) if (!r.used && r.root.visible) { r.root.visible = false; r.hasPrevBy = false; }
     for (const h of this.held) if (!h.used && h.mesh.visible) h.mesh.visible = false;
     let ci = 0;
     for (const v of list) if (v.active && v.deadT < 0 && v.dgy >= 0 && v.dig > 0 && ci < MAX_CRACKS) {
@@ -725,20 +744,36 @@ export class PlayerRender {
   /** Held-item meshes made so far, and how many of them show. */
   get heldCount(): { made: number; shown: number } { let shown = 0; for (const h of this.held) if (h.mesh.visible) shown++; return { made: this.held.length, shown }; }
 
-  private acquireRig(): PlayerSculptRig | null {
-    let rig = this.rigs.find((r) => !r.used);
+  private acquireRig(slot: number): PlayerSculptRig | null {
+    let rig = this.rigs.find((r) => !r.used && r.slot === slot) ?? this.rigs.find((r) => !r.used);
     if (!rig) {
       if (this.rigs.length >= MAX_RIGS) return null;
       rig = createSculptRig(getPlayerBodyGeos(), this.bodyMat);
       this.rigs.push(rig);
       this.group.add(rig.root);
     }
+    if (rig.slot !== slot) {
+      rig.slot = slot;
+      rig.hasPrevBy = false;
+    }
     rig.used = true;
     rig.root.visible = true;
     return rig;
   }
 
-  private draw(batch: BoxBatch, v: PlayerView, alpha: number, time: number, armor: readonly string[], held: string, wings = '', trinket = '', cape = ''): void {
+  /** Releases pooled sculpted wing rigs and custom materials when tearing down a renderer. */
+  dispose(): void {
+    for (const r of this.rigs) {
+      if (r.wingRig) {
+        r.wingAnchor.remove(r.wingRig.root);
+        r.wingRig.dispose();
+        r.wingRig = null;
+        r.wingKey = '';
+      }
+    }
+  }
+
+  private draw(batch: BoxBatch, v: PlayerView, alpha: number, time: number, dt: number, armor: readonly string[], held: string, wings = '', trinket = '', cape = ''): void {
     const x = v.px + (v.x - v.px) * alpha, y = v.py + (v.y - v.py) * alpha, z = v.pz + (v.z - v.pz) * alpha;
     const by = v.pby + wrap(v.by - v.pby) * alpha, look = v.pyaw + wrap(v.yaw - v.pyaw) * alpha, pitch = v.ppitch + (v.pitch - v.ppitch) * alpha;
     const crouch = v.pcrouch + (v.crouch - v.pcrouch) * alpha, lie = v.plie + (v.lie - v.plie) * alpha;
@@ -1047,9 +1082,10 @@ export class PlayerRender {
 
       const r = part.r, s = part.s, o = part.o;
       if (r) { eul.set(r[0], r[1], r[2], 'XYZ'); mTmp.makeRotationFromEuler(eul); } else mTmp.identity();
-      // Base PLAYER_PARTS anatomy is rendered by the sculpted lofted 3D rig in `this.group`; emit invisible micro-scale
-      // placeholders in BoxBatch at the exact articulated part centers so tests/queries remain 100% backward-compatible.
-      if (i < PLAYER_PARTS.length) {
+      // Base PLAYER_PARTS anatomy and sculpted WingRig tiers are rendered by bespoke non-box 3D meshes in `this.group`;
+      // emit invisible micro-scale placeholders in BoxBatch at the articulated centers so tests remain 100% compatible.
+      const isSculptWingPart = (part.a === 'wingL' || part.a === 'wingR') && !!wings && isWingKey(wings);
+      if (i < PLAYER_PARTS.length || isSculptWingPart) {
         mTmp.scale(vS.set(HIDDEN_BOX_SCALE, HIDDEN_BOX_SCALE, HIDDEN_BOX_SCALE));
       } else {
         mTmp.scale(vS.set(s[0], s[1], s[2]));
@@ -1059,8 +1095,8 @@ export class PlayerRender {
       batch.add(mBox, part.c, sky, blk, flash, part.e ?? 0, part.t ?? 0, s[0], s[1], s[2]);
     }
 
-    // Update sculpted articulated 3D body meshes directly on the computed joint matrices
-    const sculpt = this.acquireRig();
+    // Update sculpted articulated 3D body & bespoke WingRig directly on the computed joint matrices
+    const sculpt = this.acquireRig(v.slot);
     if (sculpt) {
       sculpt.light.set(sky, blk, flash * 0.72, 0);
       sculpt.pelvis.matrix.copy(mPelvis);
@@ -1075,6 +1111,53 @@ export class PlayerRender {
       if (hasKneeA) { sculpt.kneeA.matrix.copy(mKneeA); sculpt.kneeA.matrixWorldNeedsUpdate = true; }
       if (idxLegB >= 0) { sculpt.legB.matrix.copy(J[idxLegB]); sculpt.legB.matrixWorldNeedsUpdate = true; }
       if (hasKneeB) { sculpt.kneeB.matrix.copy(mKneeB); sculpt.kneeB.matrixWorldNeedsUpdate = true; }
+
+      if (wings && isWingKey(wings) && idxBody >= 0) {
+        if (sculpt.wingKey !== wings || !sculpt.wingRig) {
+          if (sculpt.wingRig) {
+            sculpt.wingAnchor.remove(sculpt.wingRig.root);
+            sculpt.wingRig.dispose();
+            sculpt.wingRig = null;
+          }
+          const next = createWingRig(wings);
+          sculpt.wingRig = next;
+          sculpt.wingKey = next ? wings : '';
+          if (next) sculpt.wingAnchor.add(next.root);
+        }
+        if (sculpt.wingRig) {
+          sculpt.wingAnchor.matrix.multiplyMatrices(J[idxBody], mWingOffset);
+          sculpt.wingAnchor.matrixWorldNeedsUpdate = true;
+          sculpt.wingAnchor.visible = true;
+
+          const vy = (v.y - v.py) * 60;
+          const dYaw = sculpt.hasPrevBy ? wrap(by - sculpt.prevBy) : 0;
+          const bank = clamp((dYaw / Math.max(dt, 1 / 120)) * 0.28, -1, 1);
+          let mode: WingFlightMode = 'idle';
+          if (P.glide) {
+            if (vy > 0.35) mode = 'flap';
+            else if (vy < -6.5 || v.fallV > 8.0 || (pitch < -0.65 && vy < -2.5)) mode = 'dive';
+            else mode = 'glide';
+          } else if (P.fly) {
+            mode = v.moving > 7.5 && vy <= 0.2 ? 'glide' : 'flap';
+          } else if (!(f & PF_GROUND) && (v.fallV > 7.5 || vy < -8.5)) {
+            mode = 'dive';
+          }
+          sculpt.wingRig.update(dt, P.idle, {
+            mode,
+            speed: v.moving,
+            vy,
+            bank,
+            pitch,
+            skyLight: sky,
+            blockLight: blk,
+            hurtFlash: flash,
+          });
+        }
+      } else {
+        sculpt.wingAnchor.visible = false;
+      }
+      sculpt.prevBy = by;
+      sculpt.hasPrevBy = true;
     }
 
     if (held && hand >= 0) this.hold(J[hand], held, sky, blk);

@@ -82,6 +82,10 @@ const BOSS_ALIASES: Record<string, string> = {
   seraph: 'b_seraph',
   abyssal: 'b_abyssal',
   arbiter: 'b_arbiter',
+  nightlord: 'void_sovereign',
+  void: 'void_sovereign',
+  kalanasa: 'void_sovereign',
+  b_void_sovereign: 'void_sovereign',
 };
 
 const BOSS_META: Record<string, { title: string; sub: string; color: string; cA: number; cB: number }> = {
@@ -97,6 +101,7 @@ const BOSS_META: Record<string, { title: string; sub: string; color: string; cA:
   b_seraph: { title: 'MARĪCI', sub: 'Prism Cathedral Seraph', color: '#7ce4ff', cA: 0x7ce4ff, cB: 0xd858a8 },
   b_abyssal: { title: 'KĀLARĀTRI', sub: 'The Eclipse Weaver', color: '#d82a7a', cA: 0xd82a7a, cB: 0x9a3aff },
   b_arbiter: { title: 'SŪRYĀNT', sub: 'The Solar Arbiter', color: '#ffd268', cA: 0xffb838, cB: 0xfff4c8 },
+  void_sovereign: { title: 'KĀLA-NĀSA', sub: 'Shape of Night', color: '#a896ff', cA: 0x7e5cff, cB: 0xb8dcff },
 };
 
 /** Bespoke camera choreography + beat sheets for every boss awakening, The Turning, realms, and beacons. */
@@ -295,6 +300,24 @@ function buildSpecs(): Record<string, CutsceneSpec> {
         { at: 3.65, sound: ['cine_impact', 0.95, 1.04], chroma: 0.44, bloom: 0.52, ring: [m.b_arbiter.cB, 0xff6e1a, 1.8, 22, 0.75, 3.2] },
       ],
     },
+    // 13. Kāla-Nāsa (Shape of Night / Void-Rift Sovereign): 4.6s gothic reveal -> singularity core pull -> jagged purple-cyan rift slash -> pale starlight shockwave ring (clamped bloom, zero white-out!)
+    void_sovereign: {
+      id: 'void_sovereign', duration: 4.6,
+      keys: [
+        { t: 0.0, eye: [-4.8, 1.1, 15.8], look: [0, 2.2, 0], fov: 66, roll: -0.04 },
+        { t: 0.28, eye: [6.8, 3.8, 8.6], look: [0, 3.8, 0], fov: 54, roll: 0.08 },
+        { t: 0.56, eye: [2.6, 2.6, 5.6], look: [0, 4.9, 0], fov: 44, roll: -0.11 },
+        { t: 0.80, eye: [-10.4, 7.2, 8.8], look: [0, 3.9, 0], fov: 58, roll: 0.05 },
+        { t: 1.0, eye: [-2.2, 3.4, 12.2], look: [0, 3.6, 0], fov: 66, roll: 0 },
+      ],
+      beats: [
+        { at: 0.10, sound: ['cine_rise', 1.0, 0.72], bloom: 0.34, shake: 0.22, burst: ['vortex', 42, m.void_sovereign.cA, 0x9ce2ff] },
+        { at: 1.15, sound: ['cine_shimmer', 0.98, 0.86], chroma: 0.56, bloom: 0.54, shake: 0.42, singularity: [2.8, m.void_sovereign.cA, 0.16, 3.8, 2.3], banner: [m.void_sovereign.title, m.void_sovereign.sub, m.void_sovereign.color] },
+        { at: 2.15, sound: ['cine_impact', 1.0, 0.78], chroma: 0.76, bloom: 0.66, shake: 0.74, rift: [3, 6.2, 14, 0x9858ff, 0.22, 1.8], bolts: [2, 5.4, 0x8cd8ff, 44, 0.95, 0.65], fissures: [0x26184c, 0x8cd8ff, 6, 17] },
+        { at: 3.05, sound: ['cine_drop', 1.0, 0.74], chroma: 0.82, bloom: 0.72, shake: 0.80, ring: [m.void_sovereign.cB, m.void_sovereign.cA, 1.2, 23, 0.9, 3.2], dome: [22, m.void_sovereign.cA, 0.95, 0x9cc8ff], burst: ['burst', 62, m.void_sovereign.cB, m.void_sovereign.cA] },
+        { at: 3.85, sound: ['cine_shimmer', 0.88, 1.05], chroma: 0.42, bloom: 0.46, ring: [0x9ce2ff, 0xb44cff, 1.5, 19, 0.72, 1.4] },
+      ],
+    },
     // THE TURNING (Hardmode World-Fracture after boss:3): camera rockets 38 blocks skyward as violet-blue seams erupt!
     fracture: {
       id: 'fracture', duration: 5.2,
@@ -458,7 +481,7 @@ export class CutsceneDirector {
   /** Lookup a cutscene spec by resolved ID (read-only). */
   static spec(id: string): CutsceneSpec | null { return SPECS[id] ?? null; }
 
-  /** Resolve a friendly alias (`boss1`..`boss12`, `harrier`, `seraph`, `abyssal`, `arbiter`, `fracture`, `dim1`, `dim2`, `beacon`) to a spec ID. */
+  /** Resolve a friendly alias (`boss1`..`boss12`, `harrier`, `seraph`, `abyssal`, `arbiter`, `nightlord`, `void`, `kalanasa`, `fracture`, `dim1`, `dim2`, `beacon`) to a spec ID. */
   static resolve(name: string): string | null {
     const k = name.trim().toLowerCase();
     if (SPECS[k]) return k;
@@ -479,10 +502,10 @@ export class CutsceneDirector {
     const t = text.trim();
     if (!/^\/?cutscene\b/i.test(t)) return null;
     const arg = t.replace(/^\/?cutscene\s*/i, '').trim();
-    if (!arg || arg === 'list') return 'Cutscenes: boss1..boss12, harrier, seraph, abyssal, arbiter, fracture, dim1, dim2, beacon, stop';
+    if (!arg || arg === 'list') return 'Cutscenes: boss1..boss12, harrier, seraph, abyssal, arbiter, nightlord (void|kalanasa), fracture, dim1, dim2, beacon, stop';
     if (arg === 'stop') { this.stop(); return 'Cutscene stopped.'; }
     const resolved = CutsceneDirector.resolve(arg);
-    if (!resolved) return 'Unknown cutscene. Try: boss1..boss12, harrier, seraph, abyssal, arbiter, fracture, dim1, dim2, beacon';
+    if (!resolved) return 'Unknown cutscene. Try: boss1..boss12, harrier, seraph, abyssal, arbiter, nightlord, void, kalanasa, fracture, dim1, dim2, beacon';
     const ax = liveBoss ? liveBoss.x : px + fx * 12;
     const ay = liveBoss ? liveBoss.y : py - 1.6;
     const az = liveBoss ? liveBoss.z : pz + fz * 12;

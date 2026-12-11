@@ -1,7 +1,8 @@
-// Pooled 3D Ambient Biome, Realm & Boss-Domain Weather Particle System.
+// Pooled 3D Ambient Biome, Realm, Starfall, Turning & 5-Domain Weather Particle System.
 // Renders 160 camera-relative drifting 3D motes wrapped seamlessly inside a 36x20x36 box
 // around the player in a single instanced billboarded draw call with zero per-frame heap
-// allocations and strictly clamped HDR (<= 1.8 RGB) for dreamy dark-fantasy atmosphere.
+// allocations, zero BoxGeometry, zero additive whiteout (NormalBlending), and strictly
+// clamped HDR (<= 1.8 RGB) for crisp, depth-layered dark-fantasy atmosphere.
 import * as THREE from 'three';
 import { clamp, hash01, lerp } from '../core/noise';
 import { BIOME } from '../data/biomes';
@@ -28,10 +29,13 @@ export type AmbientPresetId =
   | 'swamp'
   | 'hollow'
   | 'rift'
+  | 'starfall'
+  | 'turning'
   | 'domain_moon'
   | 'domain_tempest'
   | 'domain_solar'
-  | 'domain_glacial';
+  | 'domain_glacial'
+  | 'domain_void';
 
 type RGB = readonly [number, number, number];
 type Vec4Tuple = readonly [number, number, number, number];
@@ -47,6 +51,7 @@ interface AmbientPreset {
   readonly swirlAmp: number;
   readonly swirlFreq: number;
   readonly turbulence: number;
+  readonly orbitSpeed: number;
   readonly sizeMin: number;
   readonly sizeMax: number;
   readonly stretchA: number;
@@ -58,7 +63,8 @@ interface AmbientPreset {
   readonly opacity: number;
   readonly ashMix: number;
   readonly prismatic: number;
-  /** Normalized weights: [orb/wisp, diamond/petal, streak/needle, snowflake/crystal] */
+  readonly darkCore: number;
+  /** Normalized weights: [orb/wisp, diamond/petal/star, streak/needle/meteor, snowflake/crystal] */
   readonly shapeA: Vec4Tuple;
   readonly shapeB: Vec4Tuple;
 }
@@ -73,6 +79,7 @@ interface MutableBlendState {
   swirlAmp: number;
   swirlFreq: number;
   turbulence: number;
+  orbitSpeed: number;
   sizeMin: number;
   sizeMax: number;
   stretchA: number;
@@ -84,319 +91,436 @@ interface MutableBlendState {
   opacity: number;
   ashMix: number;
   prismatic: number;
+  darkCore: number;
   shapeA: [number, number, number, number];
   shapeB: [number, number, number, number];
 }
 
 const PRESETS: Record<AmbientPresetId, AmbientPreset> = {
-  // Overworld meadows/forests by day: warm sunlit floating golden pollen motes
+  // Overworld meadows/forests by day: warm sunlit golden pollen orbs + fluttering blossom petals
   meadow_day: {
     id: 'meadow_day',
-    colorA: [1.38, 1.12, 0.54],
-    colorB: [1.50, 1.32, 0.80],
-    darkRim: [0.24, 0.16, 0.05],
-    velX: 0.42,
-    velY: 0.14,
-    velZ: 0.22,
-    swirlAmp: 0.55,
-    swirlFreq: 0.65,
-    turbulence: 0.45,
+    colorA: [1.42, 1.14, 0.48],
+    colorB: [1.58, 1.38, 0.94],
+    darkRim: [0.24, 0.16, 0.06],
+    velX: 0.48,
+    velY: 0.12,
+    velZ: 0.24,
+    swirlAmp: 0.62,
+    swirlFreq: 0.72,
+    turbulence: 0.48,
+    orbitSpeed: 0.0,
     sizeMin: 0.11,
-    sizeMax: 0.22,
+    sizeMax: 0.24,
     stretchA: 1.0,
-    stretchB: 1.25,
-    velAlign: 0.05,
-    spinSpeed: 0.9,
-    pulseAmp: 0.28,
-    pulseFreq: 1.4,
-    opacity: 0.68,
+    stretchB: 1.58,
+    velAlign: 0.08,
+    spinSpeed: 1.15,
+    pulseAmp: 0.30,
+    pulseFreq: 1.45,
+    opacity: 0.72,
     ashMix: 0.0,
     prismatic: 0.0,
-    shapeA: [0.65, 0.35, 0.0, 0.0],
-    shapeB: [0.30, 0.70, 0.0, 0.0],
+    darkCore: 0.0,
+    shapeA: [0.72, 0.28, 0.0, 0.0],
+    shapeB: [0.16, 0.84, 0.0, 0.0],
   },
-  // Overworld meadows/forests by night: gentle drifting bioluminescent fireflies
+  // Overworld meadows/forests by night: gentle drifting bioluminescent chartreuse & amber fireflies
   meadow_night: {
     id: 'meadow_night',
-    colorA: [1.24, 1.56, 0.42],
-    colorB: [1.54, 1.22, 0.36],
-    darkRim: [0.06, 0.10, 0.02],
+    colorA: [1.20, 1.58, 0.38],
+    colorB: [1.56, 1.24, 0.34],
+    darkRim: [0.05, 0.10, 0.02],
     velX: 0.16,
-    velY: 0.12,
+    velY: 0.14,
     velZ: -0.14,
-    swirlAmp: 0.85,
-    swirlFreq: 0.55,
-    turbulence: 0.75,
+    swirlAmp: 0.88,
+    swirlFreq: 0.56,
+    turbulence: 0.78,
+    orbitSpeed: 0.0,
     sizeMin: 0.14,
     sizeMax: 0.26,
     stretchA: 1.0,
     stretchB: 1.0,
     velAlign: 0.0,
-    spinSpeed: 0.4,
-    pulseAmp: 0.68,
-    pulseFreq: 2.2,
-    opacity: 0.86,
+    spinSpeed: 0.45,
+    pulseAmp: 0.72,
+    pulseFreq: 2.25,
+    opacity: 0.88,
     ashMix: 0.0,
     prismatic: 0.0,
-    shapeA: [0.92, 0.08, 0.0, 0.0],
-    shapeB: [0.85, 0.15, 0.0, 0.0],
+    darkCore: 0.0,
+    shapeA: [0.90, 0.10, 0.0, 0.0],
+    shapeB: [0.84, 0.16, 0.0, 0.0],
   },
-  // Desert / Savanna: windblown sweeping golden dust wisps & rising heat-haze motes
+  // Sand Country (Desert / Savanna): sweeping ochre heat-sand dust ribbons & shimmering mirage grit
   desert: {
     id: 'desert',
-    colorA: [1.28, 0.96, 0.52],
-    colorB: [1.54, 1.08, 0.44],
-    darkRim: [0.26, 0.16, 0.07],
-    velX: 3.4,
-    velY: 0.38,
-    velZ: 1.25,
-    swirlAmp: 0.65,
-    swirlFreq: 1.1,
-    turbulence: 0.55,
+    colorA: [1.34, 0.96, 0.48],
+    colorB: [1.58, 1.10, 0.42],
+    darkRim: [0.28, 0.15, 0.06],
+    velX: 3.65,
+    velY: 0.42,
+    velZ: 1.35,
+    swirlAmp: 0.70,
+    swirlFreq: 1.15,
+    turbulence: 0.58,
+    orbitSpeed: 0.0,
     sizeMin: 0.14,
     sizeMax: 0.30,
-    stretchA: 3.2,
-    stretchB: 1.45,
-    velAlign: 0.82,
-    spinSpeed: 1.2,
-    pulseAmp: 0.30,
-    pulseFreq: 2.0,
-    opacity: 0.62,
+    stretchA: 3.6,
+    stretchB: 1.35,
+    velAlign: 0.86,
+    spinSpeed: 1.3,
+    pulseAmp: 0.32,
+    pulseFreq: 2.1,
+    opacity: 0.66,
     ashMix: 0.0,
     prismatic: 0.0,
-    shapeA: [0.15, 0.10, 0.75, 0.0],
-    shapeB: [0.55, 0.45, 0.0, 0.0],
+    darkCore: 0.0,
+    shapeA: [0.10, 0.10, 0.80, 0.0],
+    shapeB: [0.42, 0.58, 0.0, 0.0],
   },
-  // Taiga / Tundra / Peaks: gently spiraling crystalline snowflakes
+  // Snow / Tundra / Taiga / Peaks: diagonal wind-slanted 6-point crystal snow & frost glints
   snow: {
     id: 'snow',
-    colorA: [1.26, 1.38, 1.56],
-    colorB: [0.96, 1.28, 1.58],
-    darkRim: [0.14, 0.22, 0.34],
-    velX: 0.55,
-    velY: -1.35,
-    velZ: 0.32,
-    swirlAmp: 0.95,
-    swirlFreq: 0.95,
-    turbulence: 0.50,
+    colorA: [1.26, 1.42, 1.62],
+    colorB: [0.92, 1.32, 1.66],
+    darkRim: [0.12, 0.22, 0.36],
+    velX: 1.38,
+    velY: -1.52,
+    velZ: 0.58,
+    swirlAmp: 0.92,
+    swirlFreq: 0.98,
+    turbulence: 0.48,
+    orbitSpeed: 0.0,
     sizeMin: 0.15,
-    sizeMax: 0.30,
+    sizeMax: 0.31,
     stretchA: 1.0,
-    stretchB: 1.05,
-    velAlign: 0.0,
-    spinSpeed: 1.45,
-    pulseAmp: 0.22,
-    pulseFreq: 1.8,
-    opacity: 0.82,
-    ashMix: 0.0,
-    prismatic: 0.0,
-    shapeA: [0.05, 0.15, 0.0, 0.80],
-    shapeB: [0.05, 0.35, 0.0, 0.60],
-  },
-  // Swamp / Bog / Mire: rising emerald-teal marsh wisps
-  swamp: {
-    id: 'swamp',
-    colorA: [0.42, 1.44, 1.06],
-    colorB: [0.78, 1.38, 0.56],
-    darkRim: [0.03, 0.14, 0.10],
-    velX: 0.18,
-    velY: 0.58,
-    velZ: -0.15,
-    swirlAmp: 0.78,
-    swirlFreq: 0.62,
-    turbulence: 0.68,
-    sizeMin: 0.16,
-    sizeMax: 0.30,
-    stretchA: 1.15,
-    stretchB: 1.0,
-    velAlign: 0.18,
-    spinSpeed: 0.55,
-    pulseAmp: 0.52,
-    pulseFreq: 1.65,
-    opacity: 0.78,
-    ashMix: 0.0,
-    prismatic: 0.0,
-    shapeA: [0.84, 0.16, 0.0, 0.0],
-    shapeB: [0.76, 0.24, 0.0, 0.0],
-  },
-  // The Hollow (Dim 1): rising bioluminescent violet-teal fungal spores & glowing cave motes
-  hollow: {
-    id: 'hollow',
-    colorA: [0.96, 0.52, 1.62],
-    colorB: [0.32, 1.48, 1.42],
-    darkRim: [0.08, 0.04, 0.18],
-    velX: 0.22,
-    velY: 0.72,
-    velZ: 0.18,
-    swirlAmp: 0.82,
-    swirlFreq: 0.78,
-    turbulence: 0.62,
-    sizeMin: 0.14,
-    sizeMax: 0.28,
-    stretchA: 1.05,
-    stretchB: 1.20,
-    velAlign: 0.12,
-    spinSpeed: 0.85,
-    pulseAmp: 0.55,
-    pulseFreq: 1.9,
+    stretchB: 1.12,
+    velAlign: 0.10,
+    spinSpeed: 1.65,
+    pulseAmp: 0.28,
+    pulseFreq: 2.1,
     opacity: 0.84,
     ashMix: 0.0,
     prismatic: 0.0,
-    shapeA: [0.78, 0.22, 0.0, 0.0],
-    shapeB: [0.42, 0.58, 0.0, 0.0],
+    darkCore: 0.0,
+    shapeA: [0.0, 0.12, 0.0, 0.88],
+    shapeB: [0.0, 0.42, 0.0, 0.58],
   },
-  // The Islands / Rift (Dim 2): ascending prismatic astral star-shards & drifting golden stardust
-  rift: {
-    id: 'rift',
-    colorA: [0.84, 1.34, 1.72],
-    colorB: [1.68, 1.38, 0.68],
-    darkRim: [0.10, 0.10, 0.22],
-    velX: 0.28,
-    velY: 0.96,
-    velZ: -0.24,
-    swirlAmp: 0.90,
-    swirlFreq: 0.88,
-    turbulence: 0.52,
+  // Marsh / Swamp: rising bioluminescent emerald-teal & lime-moss marsh spores
+  swamp: {
+    id: 'swamp',
+    colorA: [0.38, 1.48, 1.08],
+    colorB: [0.76, 1.44, 0.52],
+    darkRim: [0.03, 0.14, 0.10],
+    velX: 0.20,
+    velY: 0.62,
+    velZ: -0.16,
+    swirlAmp: 0.84,
+    swirlFreq: 0.64,
+    turbulence: 0.72,
+    orbitSpeed: 0.04,
     sizeMin: 0.15,
     sizeMax: 0.30,
-    stretchA: 1.45,
+    stretchA: 1.12,
     stretchB: 1.0,
-    velAlign: 0.25,
-    spinSpeed: 1.65,
-    pulseAmp: 0.48,
-    pulseFreq: 2.6,
-    opacity: 0.86,
+    velAlign: 0.16,
+    spinSpeed: 0.60,
+    pulseAmp: 0.58,
+    pulseFreq: 1.75,
+    opacity: 0.82,
     ashMix: 0.0,
-    prismatic: 0.32,
-    shapeA: [0.12, 0.88, 0.0, 0.0],
-    shapeB: [0.45, 0.55, 0.0, 0.0],
+    prismatic: 0.0,
+    darkCore: 0.0,
+    shapeA: [0.86, 0.14, 0.0, 0.0],
+    shapeB: [0.72, 0.28, 0.0, 0.0],
   },
-  // Domain 1 — Sundered Moon: swirling crimson-violet eclipse petals & embers
+  // The Hollows (Dim 1): rising cavern ash-embers & bioluminescent violet-teal fungal spores
+  hollow: {
+    id: 'hollow',
+    colorA: [0.98, 0.48, 1.66],
+    colorB: [0.30, 1.52, 1.44],
+    darkRim: [0.09, 0.04, 0.16],
+    velX: 0.24,
+    velY: 0.86,
+    velZ: 0.20,
+    swirlAmp: 0.88,
+    swirlFreq: 0.84,
+    turbulence: 0.66,
+    orbitSpeed: 0.08,
+    sizeMin: 0.14,
+    sizeMax: 0.29,
+    stretchA: 1.24,
+    stretchB: 1.10,
+    velAlign: 0.18,
+    spinSpeed: 1.05,
+    pulseAmp: 0.56,
+    pulseFreq: 2.05,
+    opacity: 0.86,
+    ashMix: 0.26,
+    prismatic: 0.0,
+    darkCore: 0.14,
+    shapeA: [0.46, 0.54, 0.0, 0.0],
+    shapeB: [0.70, 0.30, 0.0, 0.0],
+  },
+  // Sky Islands / The Rift (Dim 2): ascending drifting prism-motes & celestial stardust diamonds
+  rift: {
+    id: 'rift',
+    colorA: [0.78, 1.38, 1.74],
+    colorB: [1.68, 1.40, 0.66],
+    darkRim: [0.10, 0.12, 0.26],
+    velX: 0.34,
+    velY: 0.98,
+    velZ: -0.28,
+    swirlAmp: 0.96,
+    swirlFreq: 0.90,
+    turbulence: 0.54,
+    orbitSpeed: 0.16,
+    sizeMin: 0.15,
+    sizeMax: 0.31,
+    stretchA: 1.52,
+    stretchB: 1.05,
+    velAlign: 0.26,
+    spinSpeed: 1.75,
+    pulseAmp: 0.52,
+    pulseFreq: 2.75,
+    opacity: 0.88,
+    ashMix: 0.0,
+    prismatic: 0.46,
+    darkCore: 0.0,
+    shapeA: [0.06, 0.94, 0.0, 0.0],
+    shapeB: [0.30, 0.45, 0.0, 0.25],
+  },
+  // Nighttime Starfall Meteor Shower: diagonal shooting-star streaks & twinkling celestial star-motes
+  starfall: {
+    id: 'starfall',
+    colorA: [1.68, 1.42, 0.78],
+    colorB: [0.72, 1.48, 1.76],
+    darkRim: [0.06, 0.09, 0.22],
+    velX: 3.45,
+    velY: -5.60,
+    velZ: 1.55,
+    swirlAmp: 0.42,
+    swirlFreq: 1.20,
+    turbulence: 0.32,
+    orbitSpeed: 0.12,
+    sizeMin: 0.15,
+    sizeMax: 0.30,
+    stretchA: 5.5,
+    stretchB: 1.15,
+    velAlign: 0.92,
+    spinSpeed: 2.2,
+    pulseAmp: 0.64,
+    pulseFreq: 3.6,
+    opacity: 0.90,
+    ashMix: 0.0,
+    prismatic: 0.24,
+    darkCore: 0.0,
+    shapeA: [0.0, 0.10, 0.90, 0.0],
+    shapeB: [0.12, 0.58, 0.0, 0.30],
+  },
+  // The Turning (post-fracture Overworld): drifting smoldering ash & pale-violet seam sparks
+  turning: {
+    id: 'turning',
+    colorA: [1.42, 0.96, 0.62],
+    colorB: [1.12, 0.84, 1.54],
+    darkRim: [0.10, 0.06, 0.12],
+    velX: 0.65,
+    velY: 0.68,
+    velZ: -0.45,
+    swirlAmp: 1.05,
+    swirlFreq: 0.95,
+    turbulence: 0.76,
+    orbitSpeed: 0.18,
+    sizeMin: 0.14,
+    sizeMax: 0.29,
+    stretchA: 1.55,
+    stretchB: 1.18,
+    velAlign: 0.28,
+    spinSpeed: 1.7,
+    pulseAmp: 0.48,
+    pulseFreq: 2.4,
+    opacity: 0.84,
+    ashMix: 0.32,
+    prismatic: 0.0,
+    darkCore: 0.28,
+    shapeA: [0.14, 0.72, 0.14, 0.0],
+    shapeB: [0.35, 0.65, 0.0, 0.0],
+  },
+  // Domain 1 — Sundered Moon: swirling crimson-violet eclipse petals & dark-rimmed rift embers
   domain_moon: {
     id: 'domain_moon',
-    colorA: [1.68, 0.26, 0.54],
-    colorB: [1.24, 0.38, 1.66],
+    colorA: [1.70, 0.24, 0.52],
+    colorB: [1.26, 0.36, 1.68],
     darkRim: [0.14, 0.02, 0.10],
     velX: 1.65,
-    velY: 0.85,
+    velY: 0.88,
     velZ: -1.10,
     swirlAmp: 1.55,
     swirlFreq: 1.35,
     turbulence: 0.85,
+    orbitSpeed: 0.40,
     sizeMin: 0.18,
     sizeMax: 0.34,
-    stretchA: 1.95,
+    stretchA: 2.0,
     stretchB: 1.35,
     velAlign: 0.38,
-    spinSpeed: 2.4,
-    pulseAmp: 0.46,
-    pulseFreq: 2.8,
+    spinSpeed: 2.45,
+    pulseAmp: 0.48,
+    pulseFreq: 2.85,
     opacity: 0.90,
     ashMix: 0.0,
     prismatic: 0.0,
-    shapeA: [0.08, 0.72, 0.20, 0.0],
-    shapeB: [0.42, 0.58, 0.0, 0.0],
+    darkCore: 0.36,
+    shapeA: [0.06, 0.74, 0.20, 0.0],
+    shapeB: [0.38, 0.62, 0.0, 0.0],
   },
-  // Domain 2 — Tempest Eye: slanted crackling storm rain-streaks & electric cyan sparks
+  // Domain 2 — Tempest Eye: fast slanted storm rain-streaks & crackling electric cyan sparks
   domain_tempest: {
     id: 'domain_tempest',
-    colorA: [0.66, 1.24, 1.64],
-    colorB: [0.48, 1.62, 1.76],
-    darkRim: [0.04, 0.10, 0.20],
-    velX: 5.2,
-    velY: -11.5,
-    velZ: 2.4,
-    swirlAmp: 0.55,
-    swirlFreq: 2.4,
-    turbulence: 0.70,
+    colorA: [0.64, 1.26, 1.68],
+    colorB: [0.46, 1.64, 1.78],
+    darkRim: [0.04, 0.10, 0.22],
+    velX: 5.3,
+    velY: -11.6,
+    velZ: 2.45,
+    swirlAmp: 0.58,
+    swirlFreq: 2.5,
+    turbulence: 0.72,
+    orbitSpeed: 0.22,
     sizeMin: 0.15,
     sizeMax: 0.28,
-    stretchA: 6.4,
-    stretchB: 1.8,
+    stretchA: 6.6,
+    stretchB: 1.75,
     velAlign: 0.96,
-    spinSpeed: 3.0,
-    pulseAmp: 0.58,
-    pulseFreq: 6.5,
-    opacity: 0.84,
+    spinSpeed: 3.1,
+    pulseAmp: 0.62,
+    pulseFreq: 7.0,
+    opacity: 0.86,
     ashMix: 0.0,
     prismatic: 0.0,
+    darkCore: 0.0,
     shapeA: [0.0, 0.05, 0.95, 0.0],
-    shapeB: [0.10, 0.75, 0.15, 0.0],
+    shapeB: [0.08, 0.77, 0.15, 0.0],
   },
-  // Domain 3 — Solar Crucible: rising volcanic cinder-ash & molten gold embers
+  // Domain 3 — Solar Crucible: rising volcanic cinder-ash & molten gold-orange forge embers
   domain_solar: {
     id: 'domain_solar',
-    colorA: [1.74, 0.84, 0.22],
-    colorB: [1.68, 1.36, 0.42],
-    darkRim: [0.16, 0.05, 0.02],
+    colorA: [1.76, 0.84, 0.20],
+    colorB: [1.70, 1.38, 0.40],
+    darkRim: [0.16, 0.04, 0.02],
     velX: 0.95,
-    velY: 2.65,
+    velY: 2.80,
     velZ: -0.65,
-    swirlAmp: 1.25,
-    swirlFreq: 1.45,
-    turbulence: 0.90,
+    swirlAmp: 1.28,
+    swirlFreq: 1.48,
+    turbulence: 0.92,
+    orbitSpeed: 0.28,
     sizeMin: 0.16,
     sizeMax: 0.34,
-    stretchA: 1.65,
+    stretchA: 1.70,
     stretchB: 1.25,
-    velAlign: 0.32,
-    spinSpeed: 2.6,
-    pulseAmp: 0.52,
-    pulseFreq: 3.8,
+    velAlign: 0.34,
+    spinSpeed: 2.65,
+    pulseAmp: 0.54,
+    pulseFreq: 3.9,
     opacity: 0.90,
-    ashMix: 0.34,
+    ashMix: 0.36,
     prismatic: 0.0,
-    shapeA: [0.18, 0.62, 0.20, 0.0],
-    shapeB: [0.45, 0.55, 0.0, 0.0],
+    darkCore: 0.24,
+    shapeA: [0.16, 0.64, 0.20, 0.0],
+    shapeB: [0.40, 0.60, 0.0, 0.0],
   },
-  // Domain 4 — Glacial Spire: swirling horizontal blizzard ice-needles & frost diamonds
+  // Domain 4 — Glacial Abyssal Spire: swirling horizontal blizzard ice-needles & 6-point frost diamonds
   domain_glacial: {
     id: 'domain_glacial',
-    colorA: [0.96, 1.48, 1.76],
-    colorB: [1.36, 1.62, 1.78],
-    darkRim: [0.06, 0.14, 0.26],
-    velX: 8.6,
-    velY: -2.2,
-    velZ: 3.2,
-    swirlAmp: 1.35,
-    swirlFreq: 1.85,
-    turbulence: 0.85,
+    colorA: [0.94, 1.50, 1.78],
+    colorB: [1.34, 1.64, 1.78],
+    darkRim: [0.06, 0.14, 0.28],
+    velX: 8.8,
+    velY: -2.25,
+    velZ: 3.25,
+    swirlAmp: 1.38,
+    swirlFreq: 1.90,
+    turbulence: 0.86,
+    orbitSpeed: 0.32,
     sizeMin: 0.15,
     sizeMax: 0.30,
-    stretchA: 5.2,
-    stretchB: 1.25,
+    stretchA: 5.4,
+    stretchB: 1.22,
     velAlign: 0.88,
-    spinSpeed: 2.8,
-    pulseAmp: 0.40,
-    pulseFreq: 3.4,
+    spinSpeed: 2.9,
+    pulseAmp: 0.42,
+    pulseFreq: 3.5,
     opacity: 0.88,
     ashMix: 0.0,
     prismatic: 0.0,
-    shapeA: [0.0, 0.15, 0.85, 0.0],
-    shapeB: [0.0, 0.40, 0.0, 0.60],
+    darkCore: 0.0,
+    shapeA: [0.0, 0.14, 0.86, 0.0],
+    shapeB: [0.0, 0.38, 0.0, 0.62],
+  },
+  // Domain 5 — The Astral Singularity: swirling dark-core violet-crimson rift embers & twinkling pale moonlight star-motes
+  domain_void: {
+    id: 'domain_void',
+    colorA: [1.48, 0.22, 1.74],
+    colorB: [1.36, 1.54, 1.76],
+    darkRim: [0.05, 0.02, 0.10],
+    velX: 0.35,
+    velY: 0.78,
+    velZ: -0.30,
+    swirlAmp: 1.42,
+    swirlFreq: 0.96,
+    turbulence: 0.68,
+    orbitSpeed: 0.52,
+    sizeMin: 0.16,
+    sizeMax: 0.34,
+    stretchA: 1.72,
+    stretchB: 1.08,
+    velAlign: 0.26,
+    spinSpeed: 2.15,
+    pulseAmp: 0.66,
+    pulseFreq: 3.4,
+    opacity: 0.92,
+    ashMix: 0.0,
+    prismatic: 0.12,
+    darkCore: 0.88,
+    shapeA: [0.08, 0.76, 0.16, 0.0],
+    shapeB: [0.14, 0.58, 0.0, 0.28],
   },
 };
 
 /**
- * Resolves the active atmosphere preset from (dim, biomeId, isNight, domainId).
- * Boss Domains (domainId 1..4) always override dimension and biome.
+ * Resolves the active atmosphere preset from (dim, biomeId, isNight, domainId, turning?, starfall?).
+ * Boss Domains (domainId 1..5) always override dimension, biome, starfall, and turning state.
  */
 export function resolveAmbientPresetId(
   dim: number,
   biomeId: number,
   isNight: boolean,
   domainId: number,
+  turning = false,
+  starfall = false,
 ): AmbientPresetId {
   if (domainId === 1) return 'domain_moon';
   if (domainId === 2) return 'domain_tempest';
   if (domainId === 3) return 'domain_solar';
   if (domainId === 4) return 'domain_glacial';
+  if (domainId === 5) return 'domain_void';
 
   if (dim === 1 || biomeId === BIOME.hollows || biomeId === BIOME.hollows_crystal) {
     return 'hollow';
   }
   if (dim === 2 || biomeId === BIOME.rift || biomeId === BIOME.rift_shards) {
     return 'rift';
+  }
+
+  if (starfall && isNight) {
+    return 'starfall';
+  }
+  if (turning) {
+    return 'turning';
   }
 
   if (biomeId === BIOME.desert || biomeId === BIOME.savanna) {
@@ -436,6 +560,7 @@ function copyPresetToState(target: MutableBlendState, p: AmbientPreset): void {
   target.swirlAmp = p.swirlAmp;
   target.swirlFreq = p.swirlFreq;
   target.turbulence = p.turbulence;
+  target.orbitSpeed = p.orbitSpeed;
   target.sizeMin = p.sizeMin;
   target.sizeMax = p.sizeMax;
   target.stretchA = p.stretchA;
@@ -447,6 +572,7 @@ function copyPresetToState(target: MutableBlendState, p: AmbientPreset): void {
   target.opacity = p.opacity;
   target.ashMix = p.ashMix;
   target.prismatic = p.prismatic;
+  target.darkCore = p.darkCore;
   for (let i = 0; i < 4; i++) {
     target.shapeA[i] = p.shapeA[i];
     target.shapeB[i] = p.shapeB[i];
@@ -469,6 +595,7 @@ function blendStateToward(state: MutableBlendState, p: AmbientPreset, k: number)
   state.swirlAmp = lerp(state.swirlAmp, p.swirlAmp, k);
   state.swirlFreq = lerp(state.swirlFreq, p.swirlFreq, k);
   state.turbulence = lerp(state.turbulence, p.turbulence, k);
+  state.orbitSpeed = lerp(state.orbitSpeed, p.orbitSpeed, k);
   state.sizeMin = lerp(state.sizeMin, p.sizeMin, k);
   state.sizeMax = lerp(state.sizeMax, p.sizeMax, k);
   state.stretchA = lerp(state.stretchA, p.stretchA, k);
@@ -480,6 +607,7 @@ function blendStateToward(state: MutableBlendState, p: AmbientPreset, k: number)
   state.opacity = lerp(state.opacity, p.opacity, k);
   state.ashMix = lerp(state.ashMix, p.ashMix, k);
   state.prismatic = lerp(state.prismatic, p.prismatic, k);
+  state.darkCore = lerp(state.darkCore, p.darkCore, k);
   for (let i = 0; i < 4; i++) {
     state.shapeA[i] = lerp(state.shapeA[i], p.shapeA[i], k);
     state.shapeB[i] = lerp(state.shapeB[i], p.shapeB[i], k);
@@ -487,7 +615,8 @@ function blendStateToward(state: MutableBlendState, p: AmbientPreset, k: number)
 }
 
 // ============================================================================
-// Single-Draw-Call Instanced Billboarded Diamond / Petal / Streak / Snowflake Shader
+// Single-Draw-Call Instanced Billboarded Diamond / Petal / Streak / Snowflake /
+// Dark-Core Rift Ember Shader
 // ============================================================================
 
 const AMBIENT_VERT = /* glsl */ `
@@ -507,6 +636,7 @@ uniform vec2 uPulse;
 uniform float uOpacity;
 uniform float uAshMix;
 uniform float uPrismatic;
+uniform float uDarkCore;
 uniform vec4 uShapeA;
 uniform vec4 uShapeB;
 
@@ -514,6 +644,8 @@ varying vec2 vUv;
 varying vec3 vColor;
 varying vec4 vShape;
 varying float vAlpha;
+varying float vDarkCore;
+varying float vDepth;
 
 void main() {
   vUv = uv;
@@ -524,31 +656,46 @@ void main() {
   float nearFade = smoothstep(1.9, 2.5, min(dCenter, dCam));
   vec3 boxNorm = abs(aOffset - uCenter) / vec3(18.0, 10.0, 18.0);
   float edgeFade = 1.0 - smoothstep(0.76, 1.0, max(boxNorm.x, max(boxNorm.y, boxNorm.z)));
-
-  // Organic per-particle twinkle / firefly / spore breathing
-  float pulseWave = 0.5 + 0.5 * sin(uTime * uPulse.y * (0.75 + 0.5 * aSeed.w) + aSeed.x * 2.0);
-  float pulse = (1.0 - uPulse.x) + uPulse.x * (pulseWave * pulseWave);
+  vDepth = clamp((dCam - 2.5) / 18.0, 0.0, 1.0);
 
   float isB = step(0.5, aSeed.z);
+
+  // Organic per-particle twinkle / firefly / spore breathing (sharper starlight sparkle on variant B in Singularity)
+  float pulseFreq = uPulse.y * (0.75 + 0.5 * aSeed.w) * mix(1.0, 1.18, isB);
+  float pulseWave = 0.5 + 0.5 * sin(uTime * pulseFreq + aSeed.x * 2.0);
+  float twinkle = mix(pulseWave * pulseWave, pulseWave * pulseWave * pulseWave, isB * smoothstep(0.35, 0.8, uDarkCore));
+  float pulse = (1.0 - uPulse.x) + uPulse.x * twinkle;
+
   vShape = mix(uShapeA, uShapeB, isB);
 
   vec3 baseCol = mix(uColorA, uColorB, isB);
-  // Subtle Rift prismatic astral tint shimmer (strictly clamped <= 1.8)
+
+  // Domain 5 (Astral Singularity) dual violet-crimson rift embers on variant A
+  float voidEmber = (1.0 - isB) * smoothstep(0.5, 0.85, uDarkCore);
+  if (voidEmber > 0.001) {
+    float crimsonMix = smoothstep(0.32, 0.72, fract(aSeed.x * 2.71 + aSeed.y * 1.13));
+    vec3 riftCrimson = vec3(1.66, 0.20, 0.52);
+    baseCol = mix(baseCol, riftCrimson, crimsonMix * voidEmber * 0.82);
+  }
+
+  // Subtle Rift / Starfall prismatic astral tint shimmer (strictly clamped <= 1.8)
   if (uPrismatic > 0.001) {
-    float h = aSeed.x + uTime * 0.9;
+    float h = aSeed.x + uTime * 0.92;
     vec3 prism = vec3(
       0.5 + 0.5 * sin(h),
       0.5 + 0.5 * sin(h + 2.0944),
       0.5 + 0.5 * sin(h + 4.1888)
     );
-    baseCol = mix(baseCol, baseCol * (0.72 + 0.46 * prism), uPrismatic);
+    baseCol = mix(baseCol, baseCol * (0.74 + 0.44 * prism), uPrismatic);
   }
-  // Volcanic charred cinder-ash fraction for Solar Crucible domain
+
+  // Volcanic / cavern / Turning charred cinder-ash fraction
   if (uAshMix > 0.001) {
     float ashFlag = 1.0 - step(uAshMix, fract(aSeed.x * 3.17));
-    baseCol = mix(baseCol, vec3(0.24, 0.14, 0.11), ashFlag * 0.78);
+    baseCol = mix(baseCol, vec3(0.24, 0.14, 0.12), ashFlag * 0.78);
   }
   vColor = min(baseCol * (0.86 + 0.24 * pulse), vec3(1.8));
+  vDarkCore = uDarkCore * (1.0 - isB);
 
   // Camera-facing billboard basis extracted from viewMatrix
   vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
@@ -562,13 +709,14 @@ void main() {
   float spinAng = aSeed.x + uTime * uSpinSpeed * (0.55 + 0.65 * aSeed.w) * (isB > 0.5 ? -1.0 : 1.0);
   vec2 dirSpin = vec2(cos(spinAng), sin(spinAng));
 
-  float alignFactor = uVelAlign * smoothstep(0.04, 0.45, velLen);
+  float rawStretch = mix(uStretch.x, uStretch.y, isB);
+  float streakAlign = clamp(0.28 + 0.72 * smoothstep(1.15, 2.4, rawStretch), 0.0, 1.0);
+  float alignFactor = uVelAlign * streakAlign * smoothstep(0.04, 0.45, velLen);
   vec2 axisY = mix(dirSpin, dirVel, alignFactor);
   float axLen = length(axisY);
   axisY = axLen > 0.001 ? (axisY / axLen) : vec2(0.0, 1.0);
   vec2 axisX = vec2(axisY.y, -axisY.x);
 
-  float rawStretch = mix(uStretch.x, uStretch.y, isB);
   float projRatio = v3Len > 0.001 ? clamp(velLen / v3Len, 0.18, 1.0) : 1.0;
   float effStretch = mix(1.0, rawStretch, mix(1.0, projRatio, alignFactor));
 
@@ -579,7 +727,8 @@ void main() {
   vec2 local2d = axisX * (position.x * wSize) + axisY * (position.y * hSize);
   vec3 worldPos = aOffset + camRight * local2d.x + camUp * local2d.y;
 
-  vAlpha = nearFade * edgeFade * uOpacity * (0.42 + 0.58 * pulse);
+  float depthAlpha = mix(1.0, 0.66, vDepth * vDepth);
+  vAlpha = nearFade * edgeFade * depthAlpha * uOpacity * (0.42 + 0.58 * pulse);
   gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
 }
 `;
@@ -593,6 +742,8 @@ varying vec2 vUv;
 varying vec3 vColor;
 varying vec4 vShape;
 varying float vAlpha;
+varying float vDarkCore;
+varying float vDepth;
 
 void main() {
   if (vAlpha < 0.008) discard;
@@ -601,30 +752,31 @@ void main() {
   float r = length(p);
 
   // 1. Soft luminous firefly / marsh wisp / spore orb
-  float orbCore = exp(-r * r * 5.6);
-  float orbHalo = smoothstep(1.0, 0.10, r) * 0.62;
-  float orbMask = clamp(orbCore * 0.92 + orbHalo * 0.56, 0.0, 1.0);
+  float orbCore = exp(-r * r * 5.8);
+  float orbHalo = smoothstep(1.0, 0.12, r) * 0.60;
+  float orbMask = clamp(orbCore * 0.94 + orbHalo * 0.54, 0.0, 1.0);
   float orbHot = clamp(orbCore * 1.15, 0.0, 1.0);
 
-  // 2. Faceted 4-point diamond / astral star-shard / eclipse petal
+  // 2. Crisp faceted 4-point diamond / astral star-mote / fluttering petal / rift shard
   float dDia = ap.x + ap.y;
-  float dStar = pow(max(ap.x, 1e-4), 0.68) + pow(max(ap.y, 1e-4), 0.68);
-  float diaMask = 1.0 - smoothstep(0.80, 1.0, mix(dDia, dStar, 0.34));
-  float diaHot = 1.0 - smoothstep(0.16, 0.58, dDia);
+  float dStar = pow(max(ap.x, 1e-4), 0.64) + pow(max(ap.y, 1e-4), 0.64);
+  float diaMask = 1.0 - smoothstep(0.76, 1.0, mix(dDia, dStar, 0.38));
+  float starCross = exp(-min(ap.x, ap.y) * 9.0) * (1.0 - smoothstep(0.18, 0.92, r));
+  float diaHot = clamp((1.0 - smoothstep(0.14, 0.56, dDia)) + starCross * 0.35, 0.0, 1.0);
 
-  // 3. Tapered aerodynamic streak / storm rain / blizzard ice-needle / dust wisp
-  float taperX = max(0.08, 1.0 - ap.y * 0.92);
+  // 3. Tapered aerodynamic streak / storm rain / blizzard ice-needle / meteor streak / dust ribbon
+  float taperX = max(0.07, 1.0 - ap.y * 0.93);
   float dx = ap.x / taperX;
-  float envY = 1.0 - smoothstep(0.74, 1.0, ap.y);
-  float streakMask = (1.0 - smoothstep(0.42, 1.0, dx)) * envY;
-  float streakHot = (1.0 - smoothstep(0.0, 0.56, dx)) * (1.0 - smoothstep(0.32, 0.95, ap.y));
+  float envY = 1.0 - smoothstep(0.72, 1.0, ap.y);
+  float streakMask = (1.0 - smoothstep(0.38, 1.0, dx)) * envY;
+  float streakHot = (1.0 - smoothstep(0.0, 0.52, dx)) * (1.0 - smoothstep(0.28, 0.94, ap.y));
 
-  // 4. 6-point crystalline snowflake / frost diamond
+  // 4. Crisp 6-point dendritic crystalline snowflake / frost diamond / 6-ray star-mote
   float ang = atan(p.y, p.x + 1e-5);
   float hex6 = abs(cos(ang * 3.0));
-  float hexRad = r / (0.58 + 0.42 * pow(max(hex6, 1e-4), 2.2));
-  float crystalMask = 1.0 - smoothstep(0.78, 1.0, hexRad);
-  float crystalHot = clamp((1.0 - smoothstep(0.12, 0.46, r)) + (1.0 - smoothstep(0.55, 0.85, hexRad)) * 0.45, 0.0, 1.0);
+  float hexRad = r / (0.54 + 0.46 * pow(max(hex6, 1e-4), 2.4));
+  float crystalMask = 1.0 - smoothstep(0.74, 1.0, hexRad);
+  float crystalHot = clamp((1.0 - smoothstep(0.10, 0.44, r)) + (1.0 - smoothstep(0.50, 0.84, hexRad)) * 0.48, 0.0, 1.0);
 
   float mask = dot(vShape, vec4(orbMask, diaMask, streakMask, crystalMask));
   float hot = dot(vShape, vec4(orbHot, diaHot, streakHot, crystalHot));
@@ -632,10 +784,26 @@ void main() {
   float a = clamp(mask * vAlpha, 0.0, 0.92);
   if (a < 0.01) discard;
 
-  // Dark-rim framing + clamped HDR <= 1.8 luminous core
-  vec3 col = mix(uDarkRim, vColor, smoothstep(0.10, 0.54, mask));
-  vec3 hotCol = min(vColor * 1.15 + vec3(0.08), vec3(1.8));
-  col = mix(col, hotCol, clamp(hot, 0.0, 1.0) * 0.52);
+  // Dark-rim framing + clamped HDR <= 1.8 luminous core (or dark-core void rift ember)
+  float rimEdge = smoothstep(0.08, 0.46, mask);
+  vec3 col = mix(uDarkRim, vColor, rimEdge);
+
+  if (vDarkCore > 0.001) {
+    // Dark-core void/rift ember: abyssal obsidian center ringed by razor-sharp HDR corona
+    float coronaRing = smoothstep(0.16, 0.54, mask) * (1.0 - smoothstep(0.46, 0.86, hot));
+    float coreVoid = smoothstep(0.40, 0.84, hot);
+    vec3 rimGlow = min(vColor * 1.20 + vec3(0.05, 0.01, 0.06), vec3(1.8));
+    vec3 darkVoid = uDarkRim * 0.35;
+    vec3 riftCol = mix(col, rimGlow, coronaRing * 0.72);
+    riftCol = mix(riftCol, darkVoid, coreVoid * 0.86);
+    col = mix(col, riftCol, vDarkCore);
+  } else {
+    vec3 hotCol = min(vColor * 1.15 + vec3(0.07), vec3(1.8));
+    col = mix(col, hotCol, clamp(hot, 0.0, 1.0) * 0.52);
+  }
+
+  // Subtle depth-layered atmospheric contrast softening on distant motes
+  col = mix(col, mix(uDarkRim, col, 0.84), vDepth * 0.25);
   col = min(col, vec3(1.8));
 
   gl_FragColor = vec4(col, a);
@@ -669,7 +837,7 @@ export class AmbientFxView {
     const geo = new THREE.InstancedBufferGeometry();
     geo.instanceCount = AMBIENT_PARTICLE_COUNT;
 
-    // Shared 4-vertex unit billboard quad
+    // Shared 4-vertex unit billboard quad (zero BoxGeometry)
     const quadPos = new Float32Array([
       -0.5, -0.5, 0,
        0.5, -0.5, 0,
@@ -721,6 +889,7 @@ export class AmbientFxView {
       swirlAmp: initPreset.swirlAmp,
       swirlFreq: initPreset.swirlFreq,
       turbulence: initPreset.turbulence,
+      orbitSpeed: initPreset.orbitSpeed,
       sizeMin: initPreset.sizeMin,
       sizeMax: initPreset.sizeMax,
       stretchA: initPreset.stretchA,
@@ -732,6 +901,7 @@ export class AmbientFxView {
       opacity: initPreset.opacity,
       ashMix: initPreset.ashMix,
       prismatic: initPreset.prismatic,
+      darkCore: initPreset.darkCore,
       shapeA: [initPreset.shapeA[0], initPreset.shapeA[1], initPreset.shapeA[2], initPreset.shapeA[3]],
       shapeB: [initPreset.shapeB[0], initPreset.shapeB[1], initPreset.shapeB[2], initPreset.shapeB[3]],
     };
@@ -759,6 +929,7 @@ export class AmbientFxView {
         uOpacity: { value: initPreset.opacity },
         uAshMix: { value: initPreset.ashMix },
         uPrismatic: { value: initPreset.prismatic },
+        uDarkCore: { value: initPreset.darkCore },
         uShapeA: { value: new THREE.Vector4(...initPreset.shapeA) },
         uShapeB: { value: new THREE.Vector4(...initPreset.shapeB) },
       },
@@ -826,6 +997,8 @@ export class AmbientFxView {
     biomeId: number,
     isNight: boolean,
     domainId: number,
+    turning = false,
+    starfall = false,
   ): void {
     if (this.disposed) return;
 
@@ -835,7 +1008,7 @@ export class AmbientFxView {
     const cy = Number.isFinite(py) ? py : 0;
     const cz = Number.isFinite(pz) ? pz : 0;
 
-    const nextId = resolveAmbientPresetId(dim, biomeId, isNight, domainId);
+    const nextId = resolveAmbientPresetId(dim, biomeId, isNight, domainId, turning, starfall);
     const target = PRESETS[nextId];
     this._presetId = nextId;
 
@@ -844,7 +1017,7 @@ export class AmbientFxView {
       copyPresetToState(this.state, target);
       this.seedPositionsAround(cx, cy, cz);
     } else if (safeDt > 0) {
-      const rate = domainId >= 1 && domainId <= 4 ? 4.5 : 2.6;
+      const rate = (domainId >= 1 && domainId <= 5) ? 4.5 : (starfall && isNight ? 3.8 : 2.6);
       const k = 1 - Math.exp(-safeDt * rate);
       blendStateToward(this.state, target, k);
     }
@@ -860,6 +1033,7 @@ export class AmbientFxView {
     const swirlAmp = st.swirlAmp;
     const swirlFreq = st.swirlFreq;
     const turb = st.turbulence;
+    const orbitSpeed = st.orbitSpeed;
 
     for (let i = 0; i < AMBIENT_PARTICLE_COUNT; i++) {
       const i3 = i * 3;
@@ -868,12 +1042,12 @@ export class AmbientFxView {
       const variant = seeds[i4 + 2];
       const speedMul = seeds[i4 + 3];
 
-      // Secondary particles (sparks/embers/frost diamonds) drift slightly more dynamically
+      // Secondary particles (star-motes/sparks/frost diamonds) drift slightly more dynamically
       const varScale = variant > 0.5 ? 1.12 : 0.94;
       const tSwirl = safeTime * swirlFreq * speedMul + phase;
       const tTurb = safeTime * 0.73 + phase * 1.7;
 
-      const vx =
+      let vx =
         baseVx * speedMul * varScale +
         Math.cos(tSwirl) * swirlAmp +
         Math.sin(tTurb * 1.3) * turb * 0.55;
@@ -881,10 +1055,23 @@ export class AmbientFxView {
         baseVy * speedMul * (variant > 0.5 ? 0.88 : 1.06) +
         Math.sin(tSwirl * 0.85 + 0.9) * swirlAmp * 0.42 +
         Math.cos(tTurb * 0.9) * turb * 0.35;
-      const vz =
+      let vz =
         baseVz * speedMul * varScale +
         Math.sin(tSwirl) * swirlAmp +
         Math.cos(tTurb * 1.15) * turb * 0.55;
+
+      // Tangential orbital vortex swirl around player center for Domains, Rift & Starfall
+      if (orbitSpeed > 0.001) {
+        const relX = off[i3] - cx;
+        const relZ = off[i3 + 2] - cz;
+        const rHoriz = Math.hypot(relX, relZ);
+        if (rHoriz > 0.5) {
+          const invR = 1 / rHoriz;
+          const orbitMag = orbitSpeed * (0.65 + 0.55 * speedMul) * (variant > 0.5 ? 0.85 : 1.12);
+          vx += -relZ * invR * orbitMag;
+          vz += relX * invR * orbitMag;
+        }
+      }
 
       let x = wrapAxis(off[i3] + vx * safeDt, cx, AMBIENT_BOX_X, HALF_X);
       let y = wrapAxis(off[i3 + 1] + vy * safeDt, cy, AMBIENT_BOX_Y, HALF_Y);
@@ -946,6 +1133,7 @@ export class AmbientFxView {
     u.uOpacity.value = st.opacity;
     u.uAshMix.value = st.ashMix;
     u.uPrismatic.value = st.prismatic;
+    u.uDarkCore.value = st.darkCore;
     (u.uShapeA.value as THREE.Vector4).set(st.shapeA[0], st.shapeA[1], st.shapeA[2], st.shapeA[3]);
     (u.uShapeB.value as THREE.Vector4).set(st.shapeB[0], st.shapeB[1], st.shapeB[2], st.shapeB[3]);
   }

@@ -41,6 +41,9 @@ const EXPECTED_WEAPONS = [
   'seraph_prismbow',
   'abyssal_twinblades',
   'arbiter_greatsword',
+  // 2 Mythic Nightlord / Void-Rift Sovereign Relics (Kāla-Nāsa)
+  'nightlord_greatsword',
+  'night_tear_orb',
 ] as const;
 
 const MYTHIC_BOSS_WEAPONS = new Set<string>([
@@ -50,9 +53,11 @@ const MYTHIC_BOSS_WEAPONS = new Set<string>([
   'seraph_prismbow',
   'abyssal_twinblades',
   'arbiter_greatsword',
+  'nightlord_greatsword',
+  'night_tear_orb',
 ]);
 
-test('registry exposes all 26 signature hero & mythic boss weapons with valid glow metadata', () => {
+test('registry exposes all 28 signature hero & mythic boss weapons with valid glow metadata', () => {
   assert.equal(SCULPTED_WEAPON_KEYS.length, EXPECTED_WEAPONS.length);
   for (const key of EXPECTED_WEAPONS) {
     assert.ok(SCULPTED_WEAPON_KEYS.includes(key), `missing ${key} in SCULPTED_WEAPON_KEYS`);

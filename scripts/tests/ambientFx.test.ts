@@ -1,4 +1,4 @@
-// Unit tests for the Pooled 3D Ambient Biome, Realm & Boss-Domain Weather Particle System (`AmbientFxView`).
+// Unit tests for the Pooled 3D Ambient Biome, Realm, Starfall, Turning & 5-Domain Weather Particle System (`AmbientFxView`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -75,6 +75,27 @@ function averageVelocity(fx: AmbientFxView): { vx: number; vy: number; vz: numbe
   };
 }
 
+/** Average horizontal tangential (counter-clockwise) orbital velocity around `(px, pz)`. */
+function averageTangentialOrbit(fx: AmbientFxView, px: number, pz: number): number {
+  const geo = fx.mesh.geometry as THREE.InstancedBufferGeometry;
+  const off = (geo.getAttribute('aOffset') as THREE.InstancedBufferAttribute).array as Float32Array;
+  const vel = (geo.getAttribute('aVel') as THREE.InstancedBufferAttribute).array as Float32Array;
+  let sum = 0;
+  let count = 0;
+  for (let i = 0; i < AMBIENT_PARTICLE_COUNT; i++) {
+    const dx = off[i * 3] - px;
+    const dz = off[i * 3 + 2] - pz;
+    const r = Math.hypot(dx, dz);
+    if (r > 0.5) {
+      const tx = -dz / r;
+      const tz = dx / r;
+      sum += vel[i * 3] * tx + vel[i * 3 + 2] * tz;
+      count++;
+    }
+  }
+  return count > 0 ? sum / count : 0;
+}
+
 function maxUniformHdr(fx: AmbientFxView): number {
   const mat = fx.mesh.material as THREE.ShaderMaterial;
   const cols = [
@@ -89,14 +110,14 @@ function maxUniformHdr(fx: AmbientFxView): number {
   return m;
 }
 
-test('resolveAmbientPresetId maps all biomes, day/night, dims 0/1/2, and overriding domains 1..4', () => {
-  // Overworld meadows/forests day -> golden pollen, night -> fireflies
+test('resolveAmbientPresetId maps all biomes, day/night, dims 0/1/2, starfall, turning, and overriding domains 1..5', () => {
+  // Overworld meadows/forests day -> golden pollen & petals, night -> fireflies
   for (const key of ['ocean', 'beach', 'plains', 'forest', 'palewood', 'bloomvale', 'jungle', 'crags']) {
     assert.equal(resolveAmbientPresetId(0, BIOME[key], false, 0), 'meadow_day', `${key} day`);
     assert.equal(resolveAmbientPresetId(0, BIOME[key], true, 0), 'meadow_night', `${key} night`);
   }
 
-  // Desert & Savanna
+  // Desert & Savanna (Sand Country)
   assert.equal(resolveAmbientPresetId(0, BIOME.desert, false, 0), 'desert');
   assert.equal(resolveAmbientPresetId(0, BIOME.savanna, true, 0), 'desert');
 
@@ -105,27 +126,41 @@ test('resolveAmbientPresetId maps all biomes, day/night, dims 0/1/2, and overrid
   assert.equal(resolveAmbientPresetId(0, BIOME.tundra, false, 0), 'snow');
   assert.equal(resolveAmbientPresetId(0, BIOME.peaks, true, 0), 'snow');
 
-  // Swamp
+  // Swamp / Marsh
   assert.equal(resolveAmbientPresetId(0, BIOME.swamp, false, 0), 'swamp');
   assert.equal(resolveAmbientPresetId(0, BIOME.swamp, true, 0), 'swamp');
 
-  // The Hollow (Dim 1 or hollow biome IDs)
+  // The Hollows (Dim 1 or hollow biome IDs)
   assert.equal(resolveAmbientPresetId(1, BIOME.hollows, false, 0), 'hollow');
   assert.equal(resolveAmbientPresetId(1, BIOME.hollows_crystal, true, 0), 'hollow');
   assert.equal(resolveAmbientPresetId(1, BIOME.plains, false, 0), 'hollow');
 
-  // The Islands / Rift (Dim 2 or rift biome IDs)
+  // Sky Islands / The Rift (Dim 2 or rift biome IDs)
   assert.equal(resolveAmbientPresetId(2, BIOME.rift, false, 0), 'rift');
   assert.equal(resolveAmbientPresetId(2, BIOME.rift_shards, true, 0), 'rift');
   assert.equal(resolveAmbientPresetId(2, BIOME.plains, true, 0), 'rift');
 
-  // Boss Domains 1..4 ALWAYS override dim, biome, and time of day
+  // Nighttime Starfall Meteor Shower overrides Overworld biomes & Turning, only at night
+  assert.equal(resolveAmbientPresetId(0, BIOME.plains, true, 0, false, true), 'starfall');
+  assert.equal(resolveAmbientPresetId(0, BIOME.desert, true, 0, true, true), 'starfall');
+  assert.equal(resolveAmbientPresetId(0, BIOME.plains, false, 0, false, true), 'meadow_day');
+  // Realms 1 & 2 take precedence over Overworld starfall/turning
+  assert.equal(resolveAmbientPresetId(1, BIOME.hollows, true, 0, true, true), 'hollow');
+  assert.equal(resolveAmbientPresetId(2, BIOME.rift, true, 0, true, true), 'rift');
+
+  // The Turning overrides Overworld biomes when not in Starfall / Realms / Boss Domains
+  assert.equal(resolveAmbientPresetId(0, BIOME.plains, false, 0, true, false), 'turning');
+  assert.equal(resolveAmbientPresetId(0, BIOME.tundra, true, 0, true, false), 'turning');
+
+  // Boss Domains 1..5 ALWAYS override dim, biome, time of day, turning, and starfall
   for (const dim of [0, 1, 2]) {
     for (const biome of [BIOME.plains, BIOME.desert, BIOME.tundra, BIOME.swamp, BIOME.hollows, BIOME.rift]) {
-      assert.equal(resolveAmbientPresetId(dim, biome, false, 1), 'domain_moon');
-      assert.equal(resolveAmbientPresetId(dim, biome, true, 2), 'domain_tempest');
-      assert.equal(resolveAmbientPresetId(dim, biome, false, 3), 'domain_solar');
-      assert.equal(resolveAmbientPresetId(dim, biome, true, 4), 'domain_glacial');
+      assert.equal(resolveAmbientPresetId(dim, biome, false, 1, true, true), 'domain_moon');
+      assert.equal(resolveAmbientPresetId(dim, biome, true, 2, true, true), 'domain_tempest');
+      assert.equal(resolveAmbientPresetId(dim, biome, false, 3, true, true), 'domain_solar');
+      assert.equal(resolveAmbientPresetId(dim, biome, true, 4, true, true), 'domain_glacial');
+      assert.equal(resolveAmbientPresetId(dim, biome, true, 5, true, true), 'domain_void');
+      assert.equal(resolveAmbientPresetId(dim, biome, false, 5, false, false), 'domain_void');
     }
   }
 
@@ -136,7 +171,7 @@ test('resolveAmbientPresetId maps all biomes, day/night, dims 0/1/2, and overrid
   }
 });
 
-test('AmbientFxView builds a single instanced draw call, maintains 36x20x36 wrap & >= 2.2 camera clearance', () => {
+test('AmbientFxView builds a single instanced draw call (zero BoxGeometry, NormalBlending), maintains 36x20x36 wrap & >= 2.2 camera clearance', () => {
   const scene = new THREE.Scene();
   const fx = new AmbientFxView(scene);
 
@@ -144,6 +179,16 @@ test('AmbientFxView builds a single instanced draw call, maintains 36x20x36 wrap
   assert.equal(fx.group.frustumCulled, false, 'group disables frustum culling');
   assert.equal(fx.group.children.length, 1, 'single draw call (exactly 1 mesh child)');
   assert.equal(fx.particleCount, 160, '160 pooled particles');
+
+  // Verify zero BoxGeometry anywhere in AmbientFxView hierarchy
+  let meshCount = 0;
+  fx.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      meshCount++;
+      assert.equal(obj.geometry instanceof THREE.BoxGeometry, false, 'zero BoxGeometry allowed');
+    }
+  });
+  assert.equal(meshCount, 1, 'exactly 1 mesh draw call');
 
   const geo = fx.mesh.geometry as THREE.InstancedBufferGeometry;
   assert.ok(geo instanceof THREE.InstancedBufferGeometry, 'uses InstancedBufferGeometry');
@@ -156,8 +201,9 @@ test('AmbientFxView builds a single instanced draw call, maintains 36x20x36 wrap
   assert.equal(mat.depthWrite, false, 'depthWrite disabled for transparent motes');
   assert.ok(mat.vertexShader.includes('2.5'), 'vertex shader includes radius 2.5 proximity fade');
   assert.ok(mat.fragmentShader.includes('1.8'), 'fragment shader enforces <= 1.8 HDR clamp');
+  assert.ok(mat.fragmentShader.includes('vDarkCore'), 'fragment shader supports dark-core rift embers');
 
-  // Initial update around (10, 64, -20)
+  // Backward-compatible 9-arg update around (10, 64, -20)
   let t = 0;
   fx.update(0.016, (t += 0.016), 10, 64, -20, 0, BIOME.plains, false, 0);
   assertBoxAndRadiusInvariants(fx, 10, 64, -20, 'initial');
@@ -193,28 +239,45 @@ test('AmbientFxView builds a single instanced draw call, maintains 36x20x36 wrap
   fx.dispose();
   assert.equal(scene.children.includes(fx.group), false, 'dispose removes group from scene');
   // Post-dispose updates and duplicate dispose are safe no-ops
-  fx.update(0.05, (t += 0.05), 0, 0, 0, 0, BIOME.plains, false, 1);
+  fx.update(0.05, (t += 0.05), 0, 0, 0, 0, BIOME.plains, false, 5);
   fx.dispose();
 });
 
-test('AmbientFxView smoothly adapts kinematics & strictly clamped <= 1.8 HDR palettes across biomes, realms, and domains 1..4', () => {
+test('AmbientFxView smoothly adapts kinematics & strictly clamped <= 1.8 HDR palettes across all biomes, realms, starfall, turning, and domains 1..5', () => {
   const scene = new THREE.Scene();
   const fx = new AmbientFxView(scene);
   const mat = fx.mesh.material as THREE.ShaderMaterial;
   let t = 0;
 
-  const stepToSettle = (dim: number, biomeId: number, isNight: boolean, domainId: number, steps = 50): void => {
+  const stepToSettle = (
+    dim: number,
+    biomeId: number,
+    isNight: boolean,
+    domainId: number,
+    turning = false,
+    starfall = false,
+    steps = 55,
+  ): void => {
     for (let i = 0; i < steps; i++) {
-      fx.update(0.05, (t += 0.05), 0, 64, 0, dim, biomeId, isNight, domainId);
+      fx.update(0.05, (t += 0.05), 0, 64, 0, dim, biomeId, isNight, domainId, turning, starfall);
       const hdr = maxUniformHdr(fx);
       assert.ok(hdr <= AMBIENT_MAX_HDR + 1e-6, `HDR exceeded ${AMBIENT_MAX_HDR} (got ${hdr.toFixed(4)})`);
+      assert.ok(hdr <= 2.2, `HDR exceeded 2.2 safety cap (got ${hdr.toFixed(4)})`);
     }
-    assertBoxAndRadiusInvariants(fx, 0, 64, 0, `settle dim=${dim} biome=${biomeId} night=${isNight} dom=${domainId}`);
+    assertBoxAndRadiusInvariants(
+      fx,
+      0,
+      64,
+      0,
+      `settle dim=${dim} biome=${biomeId} night=${isNight} dom=${domainId} turn=${turning} sf=${starfall}`,
+    );
   };
 
-  // Start in daytime meadow (snaps immediately on first update)
+  // Start in daytime meadow (snaps immediately on first update): golden pollen + fluttering petals
   fx.update(0.05, (t += 0.05), 0, 64, 0, 0, BIOME.plains, false, 0);
   assert.equal(fx.presetId, 'meadow_day');
+  assert.ok((mat.uniforms.uStretch.value as THREE.Vector2).y > 1.3, 'meadow day stretches secondary floating petals');
+  assert.ok((mat.uniforms.uShapeB.value as THREE.Vector4).y > 0.7, 'meadow day uses faceted petal silhouette on variant B');
   const dayColorA = (mat.uniforms.uColorA.value as THREE.Color).clone();
 
   // Switch to night fireflies: single small step should blend gradually (not hard snap!)
@@ -229,40 +292,65 @@ test('AmbientFxView smoothly adapts kinematics & strictly clamped <= 1.8 HDR pal
   const nightColorA = mat.uniforms.uColorA.value as THREE.Color;
   assert.ok(nightColorA.g > nightColorA.b * 2.5, 'night fireflies glow warm chartreuse-gold');
 
-  // Snowfall (tundra): gentle downward drift
+  // Snow / Tundra: diagonal wind-slanted 6-point crystal snow
   stepToSettle(0, BIOME.tundra, false, 0);
   assert.equal(fx.presetId, 'snow');
-  assert.ok(averageVelocity(fx).vy < -0.9, 'snowflakes drift downward');
+  const snowVel = averageVelocity(fx);
+  assert.ok(snowVel.vy < -1.1 && snowVel.vx > 0.9, 'snowflakes fall diagonally on mountain wind');
+  assert.ok((mat.uniforms.uShapeA.value as THREE.Vector4).w > 0.8, 'snow uses 6-point crystal snowflake mask');
 
-  // Desert: sweeping horizontal wind + slight upward heat-haze
+  // Sand Country (Desert): sweeping horizontal heat-sand dust ribbons + slight upward mirage rise
   stepToSettle(0, BIOME.desert, false, 0);
   assert.equal(fx.presetId, 'desert');
   const desertVel = averageVelocity(fx);
-  assert.ok(desertVel.vx > 2.5 && desertVel.vy > 0.1, 'desert sweeps windblown dust horizontally with heat rise');
+  assert.ok(desertVel.vx > 2.8 && desertVel.vy > 0.15, 'desert sweeps windblown dust horizontally with heat rise');
+  assert.ok((mat.uniforms.uStretch.value as THREE.Vector2).x > 3.0, 'desert stretches sweeping dust ribbons');
 
-  // Swamp: rising emerald-teal wisps
+  // Marsh (Swamp): rising bioluminescent emerald-teal spores
   stepToSettle(0, BIOME.swamp, false, 0);
   assert.equal(fx.presetId, 'swamp');
-  assert.ok(averageVelocity(fx).vy > 0.35, 'swamp marsh wisps rise');
+  assert.ok(averageVelocity(fx).vy > 0.35, 'swamp marsh spores rise');
   const swampCol = mat.uniforms.uColorA.value as THREE.Color;
-  assert.ok(swampCol.g > swampCol.r * 2.0, 'swamp wisps are emerald-teal');
+  assert.ok(swampCol.g > swampCol.r * 2.0, 'swamp spores are bioluminescent emerald-teal');
 
-  // The Hollow (Dim 1): rising violet-teal fungal spores
+  // The Hollows (Dim 1): rising cavern ash-embers + bioluminescent violet-teal fungal spores
   stepToSettle(1, BIOME.hollows, false, 0);
   assert.equal(fx.presetId, 'hollow');
-  assert.ok(averageVelocity(fx).vy > 0.45, 'hollow spores rise');
+  assert.ok(averageVelocity(fx).vy > 0.5, 'hollow ash-embers and spores rise');
+  assert.ok((mat.uniforms.uAshMix.value as number) > 0.15, 'hollow blends rising cavern ash-embers');
   const hollowColA = mat.uniforms.uColorA.value as THREE.Color;
   const hollowColB = mat.uniforms.uColorB.value as THREE.Color;
   assert.ok(hollowColA.b > hollowColA.g * 2.0, 'hollow primary spores are bioluminescent violet');
   assert.ok(hollowColB.g > hollowColB.r * 2.5, 'hollow secondary motes are glowing teal');
 
-  // The Islands / Rift (Dim 2): ascending prismatic astral star-shards & golden stardust
+  // Sky Islands / The Rift (Dim 2): ascending drifting prism-motes & golden stardust
   stepToSettle(2, BIOME.rift, false, 0);
   assert.equal(fx.presetId, 'rift');
-  assert.ok(averageVelocity(fx).vy > 0.65, 'rift star-shards ascend');
-  assert.ok((mat.uniforms.uPrismatic.value as number) > 0.2, 'rift enables prismatic astral shimmer');
+  assert.ok(averageVelocity(fx).vy > 0.7, 'rift prism-motes ascend');
+  assert.ok((mat.uniforms.uPrismatic.value as number) > 0.35, 'rift enables rich prismatic astral shimmer');
+  assert.ok((mat.uniforms.uShapeA.value as THREE.Vector4).y > 0.85, 'rift shapes primary prism-motes as faceted diamonds');
 
-  // Domain 1 — Sundered Moon: crimson-violet swirling petals & embers
+  // Nighttime Starfall Meteor Shower: fast diagonal meteor streaks & twinkling star-motes
+  stepToSettle(0, BIOME.plains, true, 0, false, true);
+  assert.equal(fx.presetId, 'starfall');
+  const starfallVel = averageVelocity(fx);
+  assert.ok(starfallVel.vy < -4.0 && starfallVel.vx > 2.5, 'starfall drives diagonal descending meteor streaks');
+  assert.ok((mat.uniforms.uStretch.value as THREE.Vector2).x > 4.5, 'starfall elongates meteor streaks');
+  assert.ok((mat.uniforms.uVelAlign.value as number) > 0.85, 'starfall aligns meteor streaks to fall vector');
+  assert.ok((mat.uniforms.uPrismatic.value as number) > 0.15, 'starfall shimmers with astral prism-tint');
+  const sfColA = mat.uniforms.uColorA.value as THREE.Color;
+  const sfColB = mat.uniforms.uColorB.value as THREE.Color;
+  assert.ok(sfColA.r > 1.4 && sfColA.g > 1.2, 'starfall primary streaks glow warm celestial gold');
+  assert.ok(sfColB.b > 1.5 && sfColB.g > 1.2, 'starfall secondary star-motes glow aether-cyan');
+
+  // The Turning (post-fracture Overworld): rising smoldering ash & pale-violet seam sparks
+  stepToSettle(0, BIOME.plains, false, 0, true, false);
+  assert.equal(fx.presetId, 'turning');
+  assert.ok(averageVelocity(fx).vy > 0.35, 'turning ash & seam sparks rise');
+  assert.ok((mat.uniforms.uAshMix.value as number) > 0.2, 'turning mixes fractured dark ash');
+  assert.ok((mat.uniforms.uDarkCore.value as number) > 0.2, 'turning adds dark-core seam contrast');
+
+  // Domain 1 — Sundered Moon: swirling crimson-violet eclipse petals & embers
   stepToSettle(0, BIOME.plains, false, 1);
   assert.equal(fx.presetId, 'domain_moon');
   const moonColA = mat.uniforms.uColorA.value as THREE.Color;
@@ -294,6 +382,23 @@ test('AmbientFxView smoothly adapts kinematics & strictly clamped <= 1.8 HDR pal
   assert.ok((mat.uniforms.uStretch.value as THREE.Vector2).x > 4.5, 'domain 4 elongates ice-needles');
   const glacialColB = mat.uniforms.uColorB.value as THREE.Color;
   assert.ok(glacialColB.b > 1.5 && glacialColB.b <= AMBIENT_MAX_HDR, 'domain 4 frost diamonds stay clamped <= 1.8 HDR');
+
+  // Domain 5 — The Astral Singularity: swirling dark-core violet-crimson rift embers + twinkling pale moonlight star-motes
+  stepToSettle(0, BIOME.plains, true, 5, true, true);
+  assert.equal(fx.presetId, 'domain_void');
+  const voidVel = averageVelocity(fx);
+  const voidOrbit = averageTangentialOrbit(fx, 0, 0);
+  assert.ok(voidVel.vy > 0.45 && voidVel.vy < 1.35, `domain 5 rises gently around player (vy=${voidVel.vy.toFixed(3)})`);
+  assert.ok(voidOrbit > 0.25, `domain 5 swirls orbitally around player (tangential=${voidOrbit.toFixed(3)})`);
+  assert.ok((mat.uniforms.uDarkCore.value as number) > 0.75, 'domain 5 activates dark-core violet-crimson rift embers');
+  assert.ok((mat.uniforms.uPulse.value as THREE.Vector2).x > 0.55, 'domain 5 drives vivid star-mote twinkle');
+  const voidColA = mat.uniforms.uColorA.value as THREE.Color;
+  const voidColB = mat.uniforms.uColorB.value as THREE.Color;
+  assert.ok(voidColA.b > 1.5 && voidColA.r > 1.2 && voidColA.g < 0.4, 'domain 5 primary rift embers are rich astral violet-crimson');
+  assert.ok(
+    voidColB.r > 1.1 && voidColB.g > 1.3 && voidColB.b > 1.5 && voidColB.b <= AMBIENT_MAX_HDR,
+    'domain 5 secondary motes are pale moonlight star-motes clamped <= 1.8 HDR',
+  );
 
   fx.dispose();
 });

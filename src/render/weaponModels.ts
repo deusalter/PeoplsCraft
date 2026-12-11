@@ -600,6 +600,167 @@ class WeaponBuilder {
     }
   }
 
+  /**
+   * Sculpted multi-sided beveled torus ring (e.g., 6-sided polygonal tube) lying in its local XY plane,
+   * then rotated by (rx, ry, rz) around (cx, cy, cz). Zero blocky quads — true faceted gothic/astral rings.
+   */
+  addBeveledRing(
+    cx: number, cy: number, cz: number,
+    radius: number, tubeR: number, tubeZ: number,
+    ringSegs: number, tubeSides: number,
+    rx: number, ry: number, rz: number,
+    color: number, glow = 1,
+    altColor?: number, altGlow?: number,
+  ): void {
+    const n = Math.max(6, Math.round(ringSegs));
+    const s = Math.max(4, Math.round(tubeSides));
+    const rings: Vec3[][] = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const pts: Vec3[] = [];
+      for (let k = 0; k < s; k++) {
+        const phi = (k / s) * Math.PI * 2;
+        const dr = Math.cos(phi) * tubeR;
+        const dz = Math.sin(phi) * tubeZ;
+        const lx = ca * (radius + dr);
+        const ly = sa * (radius + dr);
+        const r = rotXYZ(lx, ly, dz, rx, ry, rz);
+        pts.push([cx + r[0], cy + r[1], cz + r[2]]);
+      }
+      rings.push(pts);
+    }
+    for (let i = 0; i < n; i++) {
+      const inx = (i + 1) % n;
+      const c = altColor !== undefined && (i & 1) === 1 ? altColor : color;
+      const g = altGlow !== undefined && (i & 1) === 1 ? altGlow : glow;
+      for (let k = 0; k < s; k++) {
+        const kn = (k + 1) % s;
+        const shade = 0.88 + 0.16 * (0.5 + 0.5 * Math.sin((k / s) * Math.PI * 2));
+        this.pushQuad(rings[i][k], rings[inx][k], rings[inx][kn], rings[i][kn], c, g, shade);
+      }
+    }
+  }
+
+  /**
+   * Sculpted faceted 3D sphere centered at (cx, cy, cz) with exact outward normals (ideal for dark-core
+   * black-hole singularity orbs and reliquary cores).
+   */
+  addFacetedSphere(
+    cx: number, cy: number, cz: number,
+    radius: number, lonSegs: number, latSegs: number,
+    color: number, glow = 1,
+  ): void {
+    const lon = Math.max(6, Math.round(lonSegs));
+    const lat = Math.max(4, Math.round(latSegs));
+    const north: Vec3 = [cx, cy + radius, cz];
+    const south: Vec3 = [cx, cy - radius, cz];
+    const grid: Vec3[][] = [];
+    for (let j = 1; j < lat; j++) {
+      const theta = (j / lat) * Math.PI;
+      const st = Math.sin(theta), ct = Math.cos(theta);
+      const row: Vec3[] = [];
+      for (let i = 0; i < lon; i++) {
+        const phi = (i / lon) * Math.PI * 2;
+        row.push([cx + radius * st * Math.cos(phi), cy + radius * ct, cz + radius * st * Math.sin(phi)]);
+      }
+      grid.push(row);
+    }
+    // North pole cap
+    for (let i = 0; i < lon; i++) {
+      const inx = (i + 1) % lon;
+      this.pushTri(north, grid[0][inx], grid[0][i], color, glow, 1.04);
+    }
+    // Middle bands
+    for (let j = 0; j < grid.length - 1; j++) {
+      const shade = 0.88 + 0.14 * (1 - j / Math.max(1, grid.length - 1));
+      for (let i = 0; i < lon; i++) {
+        const inx = (i + 1) % lon;
+        this.pushQuad(grid[j][i], grid[j][inx], grid[j + 1][inx], grid[j + 1][i], color, glow, shade);
+      }
+    }
+    // South pole cap
+    const last = grid[grid.length - 1];
+    for (let i = 0; i < lon; i++) {
+      const inx = (i + 1) % lon;
+      this.pushTri(last[i], last[inx], south, color, glow, 0.86);
+    }
+  }
+
+  /**
+   * Sculpted 8-point concave-fuller battle-chipped Gothic greatsword blade along +X from x0 to x1,
+   * featuring asymmetrical edge notches, pale-silver cutting bevels, and a recessed obsidian central fuller.
+   */
+  addChippedGothicBlade(
+    x0: number, x1: number,
+    baseWidth: number, baseThick: number,
+    segs: number,
+    edgeColor: number, bevelColor: number, fullerColor: number,
+  ): void {
+    const n = Math.max(10, Math.round(segs));
+    const rings: Vec3[][] = [];
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const x = x0 + (x1 - x0) * u;
+      const prof = u < 0.14
+        ? 0.86 + (u / 0.14) * 0.18
+        : u < 0.76
+          ? 1.04 - ((u - 0.14) / 0.62) * 0.30
+          : Math.pow(Math.max(0, 1 - (u - 0.76) / 0.24), 0.72) * 0.74;
+
+      // Authentic battle-chipped asymmetrical edge notches carved into upper (+Y) and lower (-Y) cutting flanks
+      const chipU = (Math.abs(u - 0.27) < 0.036 ? 0.30 : 0)
+        + (Math.abs(u - 0.55) < 0.029 ? 0.25 : 0)
+        + (Math.abs(u - 0.72) < 0.022 ? 0.19 : 0);
+      const chipL = (Math.abs(u - 0.40) < 0.034 ? 0.28 : 0)
+        + (Math.abs(u - 0.64) < 0.026 ? 0.22 : 0);
+
+      const hwU = Math.max(0.008, baseWidth * 0.5 * prof * (1 - chipU));
+      const hwL = Math.max(0.008, baseWidth * 0.5 * prof * (1 - chipL));
+      const rY = Math.max(0.005, baseWidth * 0.23 * prof);
+      const th = Math.max(0.006, baseThick * 0.5 * Math.pow(1 - u * 0.80, 0.62));
+      const fuller = th * 0.64; // Recessed concave obsidian fuller groove
+
+      rings.push([
+        [x, hwU, 0],         // 0: +Y chipped pale-silver edge
+        [x, rY, th],         // 1: +Y/+Z beveled fuller ridge
+        [x, 0, fuller],      // 2: +Z recessed central obsidian fuller
+        [x, -rY, th],        // 3: -Y/+Z beveled fuller ridge
+        [x, -hwL, 0],        // 4: -Y chipped pale-silver edge
+        [x, -rY, -th],       // 5: -Y/-Z dark beveled ridge
+        [x, 0, -fuller],     // 6: -Z recessed central obsidian fuller
+        [x, rY, -th],        // 7: +Y/-Z beveled fuller ridge
+      ]);
+    }
+    const stripColors = [
+      edgeColor, bevelColor, fullerColor, edgeColor,
+      edgeColor, fullerColor, fullerColor, bevelColor,
+    ];
+    const stripShades = [1.06, 0.96, 0.86, 0.94, 0.92, 0.84, 0.82, 0.98];
+
+    for (let i = 0; i < n - 1; i++) {
+      const a = rings[i], b = rings[i + 1];
+      for (let k = 0; k < 8; k++) {
+        const kn = (k + 1) % 8;
+        this.pushQuad(a[k], a[kn], b[kn], b[k], stripColors[k], 1, stripShades[k]);
+      }
+    }
+    // Executioner pointed tip
+    const last = rings[n - 1];
+    const tip: Vec3 = [x1, 0, 0];
+    for (let k = 0; k < 8; k++) {
+      const kn = (k + 1) % 8;
+      this.pushTri(last[k], last[kn], tip, stripColors[k], 1, stripShades[k]);
+    }
+    // Base cap at ricasso
+    const first = rings[0];
+    const c0: Vec3 = [x0, 0, 0];
+    for (let k = 0; k < 8; k++) {
+      const kn = (k + 1) % 8;
+      this.pushTri(c0, first[kn], first[k], fullerColor, 1, 0.86);
+    }
+  }
+
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -2014,6 +2175,187 @@ function buildArbiterGreatsword(): THREE.BufferGeometry {
   return b.build();
 }
 
+/** 27. nightlord_greatsword (Kāla-Nāsa's Night-Tear Greatsword):
+ *      Sculpted lofted/beveled battle-chipped pale-silver & charcoal-obsidian gothic greatsword
+ *      with glowing astral-indigo fracture veins, dark-iron gothic crossguard ring, crooked swept
+ *      quillons, and a helically wrapped two-handed pommel & hilt. Zero BoxGeometry, HDR <= 2.2. */
+function buildNightlordGreatsword(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4, { rimColor: 0x809eff, rimStrength: 0.24, maxHdr: 2.2 });
+  const VOID_CORE = 0x090712, DARK_IRON = 0x1b1d28, OBSIDIAN = 0x26293a;
+  const TARNISHED = 0x5c6478, PALE_SILVER = 0x9aa6c0, MOON_STEEL = 0xc4d0e8;
+  const INDIGO_VEIN = 0x7a5cff, STAR_CYAN = 0x8ad8ff, RIFT_VIO = 0xb44cff;
+
+  // 1. Crowned gothic pommel spike & faceted obsidian-silver counterweight (-0.43 .. -0.26)
+  b.addLoftedTube([
+    { x: -0.43, y: 0, z: 0, ru: 0, rv: 0, color: PALE_SILVER },
+    { x: -0.35, y: 0, z: 0, ru: 0.044, rv: 0.040, color: TARNISHED },
+    { x: -0.31, y: 0, z: 0, ru: 0.062, rv: 0.056, color: DARK_IRON },
+    { x: -0.26, y: 0, z: 0, ru: 0.036, rv: 0.034, color: TARNISHED },
+  ], 8, DARK_IRON, 1, false, true);
+  b.addCrystal(-0.33, 0, 0, 0, 0, Math.PI / 4, 0.036, 0.042, 0.064, INDIGO_VEIN, 2.08);
+
+  // 2. Sculpted two-handed fluted gothic grip (-0.27 .. +0.12) with helical beveled iron wrap rings
+  b.addLoftedTube([
+    { x: -0.27, y: 0, z: 0, ru: 0.036, rv: 0.034, color: TARNISHED },
+    { x: -0.18, y: 0, z: 0, ru: 0.029, rv: 0.031, color: DARK_IRON },
+    { x: -0.06, y: 0, z: 0, ru: 0.032, rv: 0.034, color: OBSIDIAN },
+    { x: 0.05, y: 0, z: 0, ru: 0.030, rv: 0.032, color: DARK_IRON },
+    { x: 0.12, y: 0, z: 0, ru: 0.046, rv: 0.044, color: TARNISHED },
+  ], 8, DARK_IRON, 1, true, true);
+  for (let i = 0; i < 5; i++) {
+    const gx = -0.22 + i * 0.072;
+    const tilt = (i % 2 === 0 ? 1 : -1) * 0.28;
+    b.addBeveledRing(gx, 0, 0, 0.034, 0.008, 0.010, 10, 5, 0, Math.PI / 2, tilt, i % 2 === 0 ? TARNISHED : DARK_IRON);
+  }
+
+  // 3. Dark-iron gothic crossguard collar, swept crooked quillons & signature crossguard ring
+  b.addLoftedTube([
+    { x: 0.10, y: 0, z: 0, ru: 0.064, rv: 0.054, color: DARK_IRON },
+    { x: 0.15, y: 0, z: 0, ru: 0.088, rv: 0.072, color: OBSIDIAN },
+    { x: 0.21, y: 0, z: 0, ru: 0.078, rv: 0.056, color: DARK_IRON },
+  ], 8, DARK_IRON, 1, true, true);
+  // Recessed dark-void singularity jewel set into the crossguard heart
+  b.addCrystal(0.155, 0, 0, 0.2, 0.3, Math.PI / 4, 0.042, 0.048, 0.068, VOID_CORE, 1);
+  b.addCrystal(0.155, 0, 0.058, 0, 0, Math.PI / 4, 0.020, 0.024, 0.014, STAR_CYAN, 2.12);
+  b.addCrystal(0.155, 0, -0.058, 0, 0, Math.PI / 4, 0.020, 0.024, 0.014, STAR_CYAN, 2.12);
+
+  // Dark-iron gothic crossguard ring encircling the ricasso + inner astral-indigo halo filament
+  b.addBeveledRing(0.165, 0, 0, 0.152, 0.016, 0.018, 14, 6, 0.18, Math.PI / 2 - 0.14, 0.10, DARK_IRON, 1, TARNISHED, 1);
+  b.addBeveledRing(0.165, 0, 0, 0.122, 0.007, 0.008, 14, 5, 0.18, Math.PI / 2 - 0.14, 0.10, INDIGO_VEIN, 2.04, STAR_CYAN, 2.10);
+
+  // Swept asymmetrical crooked gothic horn-quillons (+Y / -Y) + lateral 3D iron guard spurs (+/-Z)
+  for (const sgn of [1, -1] as const) {
+    b.addSweptBlade([
+      [0.14, 0.06 * sgn, 0, 0.062, 0.044],
+      [0.17, 0.16 * sgn, 0.014 * sgn, 0.054, 0.036],
+      [0.24, 0.25 * sgn, 0.022 * sgn, 0.038, 0.026],
+      [0.31, 0.31 * sgn, 0.018 * sgn, 0, 0],
+    ], TARNISHED, 1, { color: INDIGO_VEIN, glow: 2.02, side: sgn, widthScale: 0.20 });
+    // Secondary reverse gothic barb curving back toward the wrist
+    b.addTaperedBlade(0.13, 0.10 * sgn, 0, 0.05, 0.20 * sgn, -0.024 * sgn, 0.036, 0, 0.024, 0, DARK_IRON);
+    // Lateral Z gothic guard spikes for commanding 3D depth
+    b.addTaperedBlade(0.15, 0, 0.055 * sgn, 0.21, 0, 0.145 * sgn, 0.048, 0, 0.032, 0, TARNISHED);
+  }
+
+  // 4. Sculpted lofted/beveled battle-chipped pale-silver & obsidian gothic blade (x = 0.19 .. 1.30)
+  b.addChippedGothicBlade(0.19, 1.30, 0.225, 0.072, 24, PALE_SILVER, TARNISHED, OBSIDIAN);
+
+  // 5. Jagged glowing astral-indigo fracture veins carving down BOTH recessed fuller faces (+Z & -Z)
+  const veinSegs = 18;
+  for (const sideZ of [1, -1] as const) {
+    const zBase = sideZ * 0.029;
+    let prevX = 0.22;
+    let prevY = 0;
+    for (let i = 1; i <= veinSegs; i++) {
+      const u = i / veinSegs;
+      const nx = 0.22 + u * 0.96;
+      const amp = (1 - u * 0.72) * 0.028;
+      const ny = (Math.sin(u * Math.PI * 9.0) * amp + Math.cos(u * Math.PI * 15.0 + 0.5) * amp * 0.42) * sideZ;
+      const zNow = zBase * Math.pow(1 - u * 0.76, 0.62);
+      const zPrev = zBase * Math.pow(1 - ((i - 1) / veinSegs) * 0.76, 0.62);
+      const col = i % 3 === 0 ? STAR_CYAN : i % 2 === 0 ? RIFT_VIO : INDIGO_VEIN;
+      const glw = i % 3 === 0 ? 2.14 : 2.08;
+      b.addRod(prevX, prevY, zPrev, nx, ny, zNow, 0.0085 * (1 - u * 0.45), 0.007, col, glw);
+      prevX = nx;
+      prevY = ny;
+    }
+    // Branching astral-indigo fracture cracks shooting into the chipped blade notches!
+    b.addRod(0.47, 0.015 * sideZ, zBase * 0.82, 0.49, 0.074, sideZ * 0.014, 0.006, 0.006, STAR_CYAN, 2.12);
+    b.addRod(0.62, -0.012 * sideZ, zBase * 0.72, 0.64, -0.068, sideZ * 0.012, 0.006, 0.006, RIFT_VIO, 2.08);
+    b.addRod(0.79, 0.010 * sideZ, zBase * 0.58, 0.81, 0.062, sideZ * 0.010, 0.0055, 0.0055, INDIGO_VEIN, 2.10);
+  }
+
+  // Subtle moonlight-silver & astral-indigo razor edge glints flanking the chipped executioner tip
+  b.addRod(0.88, 0.086, 0, 1.12, 0.056, 0, 0.0065, 0.0065, STAR_CYAN, 2.10);
+  b.addRod(1.12, 0.056, 0, 1.30, 0, 0, 0.0055, 0.0055, MOON_STEEL, 1.95);
+  b.addRod(0.88, -0.084, 0, 1.12, -0.054, 0, 0.0065, 0.0065, INDIGO_VEIN, 2.08);
+  b.addRod(1.12, -0.054, 0, 1.30, 0, 0, 0.0055, 0.0055, STAR_CYAN, 2.12);
+
+  // Floating micro-chip shard hovering beside the primary upper battle-notch (supernatural Night-Tear accent)
+  b.addTaperedBlade(0.46, 0.135, 0.012, 0.55, 0.155, 0.018, 0.026, 0, 0.016, 0, PALE_SILVER, 1, STAR_CYAN, 2.12);
+
+  return b.build();
+}
+
+/** 28. night_tear_orb (Fractured Night-Tear Reliquary):
+ *      Sculpted gothic dark-iron claw-chalice cradling an orbiting pitch-black singularity orb
+ *      split by glowing astral-indigo & crimson-violet fracture fissures, dual counter-tilted
+ *      beveled reliquary astrolabe rings, and hovering pale-silver shards. Zero BoxGeometry, HDR <= 2.2. */
+function buildNightTearOrb(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.20, -0.20, 0, Math.PI / 4, { rimColor: 0xa264ff, rimStrength: 0.24, maxHdr: 2.2 });
+  const VOID_BLACK = 0x05030a, DARK_IRON = 0x181a26, OBSIDIAN = 0x262238;
+  const TARNISHED = 0x5c6278, PALE_SILVER = 0xa2aec8;
+  const INDIGO = 0x7e5cff, CRIMSON_VIO = 0xd83294, STAR_CYAN = 0x9ce2ff;
+
+  // 1. Sculpted gothic hand-cradle scepter stem & pommel finial (-0.30 .. +0.20)
+  b.addLoftedTube([
+    { x: -0.30, y: 0, z: 0, ru: 0, rv: 0, color: PALE_SILVER },
+    { x: -0.22, y: 0, z: 0, ru: 0.042, rv: 0.042, color: TARNISHED },
+    { x: -0.16, y: 0, z: 0, ru: 0.028, rv: 0.030, color: DARK_IRON },
+    { x: -0.02, y: 0, z: 0, ru: 0.031, rv: 0.033, color: OBSIDIAN },
+    { x: 0.11, y: 0, z: 0, ru: 0.048, rv: 0.048, color: TARNISHED },
+    { x: 0.18, y: 0, z: 0, ru: 0.076, rv: 0.076, color: DARK_IRON },
+    { x: 0.22, y: 0, z: 0, ru: 0.052, rv: 0.052, color: OBSIDIAN },
+  ], 8, DARK_IRON, 1, false, true);
+  // Helical gothic collar rings on the hand-cradle stem
+  b.addBeveledRing(-0.10, 0, 0, 0.034, 0.008, 0.009, 10, 5, 0, Math.PI / 2, 0.24, TARNISHED);
+  b.addBeveledRing(0.04, 0, 0, 0.038, 0.009, 0.010, 10, 5, 0, Math.PI / 2, -0.24, INDIGO, 1.92);
+  b.addBeveledRing(0.17, 0, 0, 0.082, 0.012, 0.013, 12, 6, 0, Math.PI / 2, 0, DARK_IRON, 1, TARNISHED, 1);
+
+  // 2. Four curved skeletal-gothic claw prongs reaching forward around the hovering singularity orb
+  const ox = 0.44;
+  for (let k = 0; k < 4; k++) {
+    const ang = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    const cy = Math.cos(ang), cz = Math.sin(ang);
+    b.addLoftedTube([
+      { x: 0.17, y: cy * 0.068, z: cz * 0.068, ru: 0.020, rv: 0.018, color: DARK_IRON },
+      { x: 0.28, y: cy * 0.165, z: cz * 0.165, ru: 0.017, rv: 0.015, color: TARNISHED },
+      { x: 0.42, y: cy * 0.210, z: cz * 0.210, ru: 0.013, rv: 0.012, color: PALE_SILVER },
+      { x: 0.54, y: cy * 0.168, z: cz * 0.168, ru: 0, rv: 0, color: INDIGO, glow: 2.04 },
+    ], 5, TARNISHED, 1, true, false);
+  }
+
+  // 3. Dark-core black-hole singularity orb suspended inside the claw cradle (x = 0.44)
+  b.addFacetedSphere(ox, 0, 0, 0.152, 14, 10, VOID_BLACK, 1);
+  // Fractured astral-indigo & crimson-violet equatorial/meridian crack seams hugging the black-hole sphere
+  b.addBeveledRing(ox, 0, 0, 0.157, 0.010, 0.010, 18, 5, 0.34, -0.28, 0.12, CRIMSON_VIO, 2.10, INDIGO, 2.06);
+  b.addBeveledRing(ox, 0, 0, 0.157, 0.008, 0.008, 16, 5, -0.92, 0.58, 0.24, INDIGO, 2.06, STAR_CYAN, 2.12);
+  // Glowing pale-starlight fracture diamond slivers at the orb's fracture intersections
+  b.addCrystal(ox + 0.152, 0.02, 0.02, 0.3, 0.4, 0.2, 0.026, 0.022, 0.022, STAR_CYAN, 2.14);
+  b.addCrystal(ox - 0.02, 0.150, 0.03, 0.2, 0.5, 0.1, 0.022, 0.026, 0.022, CRIMSON_VIO, 2.12);
+  b.addCrystal(ox + 0.02, -0.150, -0.03, -0.2, -0.4, 0.3, 0.022, 0.026, 0.022, INDIGO, 2.10);
+
+  // 4. Dual counter-tilted orbiting gothic reliquary rings & floating pale-silver crown shards
+  const rx1 = 0.44, ry1 = 0.58, rz1 = 0.18;
+  b.addBeveledRing(ox, 0, 0, 0.242, 0.015, 0.017, 18, 6, rx1, ry1, rz1, DARK_IRON, 1, CRIMSON_VIO, 2.08);
+  const rx2 = -0.52, ry2 = 0.38, rz2 = -0.32;
+  b.addBeveledRing(ox, 0, 0, 0.322, 0.014, 0.016, 20, 6, rx2, ry2, rz2, TARNISHED, 1, INDIGO, 2.06);
+
+  // 4 orbiting pale-silver gothic shards & 4 pale-starlight astrolabe motes anchored to the outer rings
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const pIn = rotXYZ(ca * 0.295, sa * 0.295, 0, rx2, ry2, rz2);
+    const pOut = rotXYZ(ca * 0.395, sa * 0.395, 0, rx2, ry2, rz2);
+    b.addTaperedBlade(
+      ox + pIn[0], pIn[1], pIn[2],
+      ox + pOut[0], pOut[1], pOut[2],
+      0.036, 0, 0.024, 0,
+      i % 2 === 0 ? PALE_SILVER : DARK_IRON, 1,
+      i % 2 === 0 ? STAR_CYAN : CRIMSON_VIO, 2.10,
+    );
+    const m = rotXYZ(Math.cos(a + Math.PI / 4) * 0.245, Math.sin(a + Math.PI / 4) * 0.245, 0, rx1, ry1, rz1);
+    b.addCrystal(ox + m[0], m[1], m[2], 0.3, 0.4, 0.2, 0.024, 0.024, 0.024, i % 2 === 0 ? STAR_CYAN : INDIGO, 2.14);
+  }
+
+  // 5. Apex gothic crescent spire crowning the reliquary forward (+X)
+  b.addTaperedBlade(0.69, 0, 0, 0.83, 0, 0, 0.052, 0, 0.034, 0, PALE_SILVER, 1, STAR_CYAN, 2.12);
+  b.addTaperedBlade(0.67, 0.03, 0, 0.76, 0.11, 0, 0.030, 0, 0.020, 0, DARK_IRON, 1, INDIGO, 2.04);
+  b.addTaperedBlade(0.67, -0.03, 0, 0.76, -0.11, 0, 0.030, 0, 0.020, 0, DARK_IRON, 1, CRIMSON_VIO, 2.06);
+
+  return b.build();
+}
+
 // ---- Registry & Public API -------------------------------------------------------------------
 
 interface SculptedWeaponEntry {
@@ -2043,12 +2385,15 @@ const REGISTRY: Record<string, SculptedWeaponEntry> = {
   splitter_glaive:  { glow: { color: 0x4cf0ff, strength: 0.95 }, build: buildSplitterGlaive },
   tempest_halberd:  { glow: { color: 0x38d8ff, strength: 0.85 }, build: buildTempestHalberd },
   // 6 Mythic Boss Signature Weapons
-  glacial_halberd:    { glow: { color: 0x52f2ff, strength: 0.95 }, build: buildGlacialHalberd },
-  crucible_maul:      { glow: { color: 0xff7824, strength: 1.0  }, build: buildCrucibleMaul },
-  vajra_stormspear:   { glow: { color: 0x42e8ff, strength: 1.0  }, build: buildVajraStormspear },
-  seraph_prismbow:    { glow: { color: 0xff62b6, strength: 0.95 }, build: buildSeraphPrismbow },
-  abyssal_twinblades: { glow: { color: 0xf02e84, strength: 1.0  }, build: buildAbyssalTwinblades },
-  arbiter_greatsword: { glow: { color: 0xffd84a, strength: 1.0  }, build: buildArbiterGreatsword },
+  glacial_halberd:      { glow: { color: 0x52f2ff, strength: 0.95 }, build: buildGlacialHalberd },
+  crucible_maul:        { glow: { color: 0xff7824, strength: 1.0  }, build: buildCrucibleMaul },
+  vajra_stormspear:     { glow: { color: 0x42e8ff, strength: 1.0  }, build: buildVajraStormspear },
+  seraph_prismbow:      { glow: { color: 0xff62b6, strength: 0.95 }, build: buildSeraphPrismbow },
+  abyssal_twinblades:   { glow: { color: 0xf02e84, strength: 1.0  }, build: buildAbyssalTwinblades },
+  arbiter_greatsword:   { glow: { color: 0xffd84a, strength: 1.0  }, build: buildArbiterGreatsword },
+  // 2 Mythic Nightlord / Void-Rift Sovereign Relics (Kāla-Nāsa)
+  nightlord_greatsword: { glow: { color: 0x7e5cff, strength: 1.0  }, build: buildNightlordGreatsword },
+  night_tear_orb:       { glow: { color: 0x9858ff, strength: 1.0  }, build: buildNightTearOrb },
 };
 
 export const SCULPTED_WEAPON_KEYS: readonly string[] = Object.freeze(Object.keys(REGISTRY));

@@ -1005,7 +1005,7 @@ export class Game {
       this.voidView.update(vdt, this.time, vdbMob ? { x: vdbMob.x, y: vdbMob.y, z: vdbMob.z, yaw: vdbMob.yaw } : null);
       this.combatJuice.update(dt);
       const activeDomId = (this.domainShift.phase === 'cutscene' || this.domainShift.phase === 'active') ? this.domainShift.domainId : 0;
-      this.ambientFx.update(dt, this.time, p.ex, p.ey, p.ez, this.dim, this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), isNight(this.clock), activeDomId);
+      this.ambientFx.update(vdt, this.time, p.ex, p.ey, p.ez, this.dim, this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), isNight(this.clock), activeDomId, this.flags.has(BROKEN_FLAG));
       this.ultView.update(dt, this.time);
       this.starfallView.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez });
       this.mountView.update(dt, this.time, p.mount?.key ?? null, p.ex, p.ey - p.eye, p.ez, p.yaw, p.vx, p.vy, p.vz, p.onGround, true);
