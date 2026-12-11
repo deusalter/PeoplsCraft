@@ -1844,8 +1844,8 @@ void main() {
   col += uDuskGold * pow(fresnel, 2.4) * mistWave * (0.25 + 0.45 * k);
   col = min(col, vec3(1.8));
 
-  // Strictly low face-on alpha (~0.10-0.16), peaking gently along grazing edges
-  float alpha = clamp(vertEnv * (0.1 + 0.32 * fresnel + 0.1 * mistWave) * (0.36 + 0.64 * k), 0.0, 0.54);
+  // Strictly low face-on alpha (~0.07-0.12), peaking gently along grazing edges
+  float alpha = clamp(vertEnv * (0.07 + 0.22 * fresnel + 0.06 * mistWave) * (0.32 + 0.68 * k), 0.0, 0.34);
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(col, alpha);
 }
@@ -4854,14 +4854,14 @@ function buildNightlordRequiemGeos(): NightlordRequiemGeos {
 
   // 6. Subtle Low Face-On Alpha Grazing-Fresnel Violet Mist Corona (`REQUIEM_MIST_FRAG`, <= 1.78 HDR)
   const mistParts: THREE.BufferGeometry[] = [];
-  // Outer sweeping mist corona around sanctuary waist (y = 0.78..2.85m)
+  // Outer sweeping mist corona tucked strictly inside the 4 gothic rib-arches (r <= 0.76m, y = 0.78..2.60m)
   mistParts.push(
     buildUvRevolveShell(
       [
-        { y: 0.78, r: 1.08, twist: 0 },
-        { y: 1.38, r: 0.94, twist: 0.25 },
-        { y: 2.08, r: 0.82, twist: 0.55 },
-        { y: 2.86, r: 0.72, twist: 0.85 },
+        { y: 0.78, r: 0.76, twist: 0 },
+        { y: 1.32, r: 0.68, twist: 0.25 },
+        { y: 1.94, r: 0.60, twist: 0.55 },
+        { y: 2.60, r: 0.52, twist: 0.85 },
       ],
       20,
     ),
