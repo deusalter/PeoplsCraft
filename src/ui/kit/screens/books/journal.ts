@@ -97,6 +97,11 @@ import {
   type JukeboxPhotoView,
   jukeboxPhotoPages,
 } from './jukebox';
+import {
+  type ShrinesPortalsSpreadView,
+  WAYSHRINE_KEYS,
+  shrinesPortalsPages,
+} from './shrines';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -106,6 +111,8 @@ export type { CrucibleBriefingSpreadView } from './crucible';
 export type { EncounterGuideView } from './encounters';
 export { JUKEBOX_LIST_VISIBLE, JUKEBOX_REALM_KEYS, jukeboxPhotoPages } from './jukebox';
 export type { JukeboxPhotoView } from './jukebox';
+export { REALM_PORTAL_KEYS, WAYSHRINE_KEYS, shrinesPortalsPages } from './shrines';
+export type { ShrinesPortalsSpreadView } from './shrines';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -117,7 +124,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -241,12 +248,13 @@ export interface JournalView {
   tonight: string[];
   asked: AskedRowView[]; ask: number;
   peoples: PeopleSpreadView[]; people: number;
-  /** Standing sub-mode: peoples standing, Living Town Roster, Realm Atlas, or Soundtrack Jukebox & Photo Studio spread. */
+  /** Standing sub-mode: peoples standing, Living Town Roster, Realm Atlas, Soundtrack Jukebox & Photo Studio, or Elemental Wayshrines & Realm Gateways spread. */
   standingMode?: StandingMode;
   onStandingMode?(mode: StandingMode): void;
   townRoster?: TownRosterSpreadView;
   atlas?: AtlasSpreadView;
   jukebox?: JukeboxPhotoView;
+  shrines?: ShrinesPortalsSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -748,6 +756,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'town' && v.townRoster) return townRosterPages(v.townRoster);
   if (v.standingMode === 'atlas' && v.atlas) return atlasPages(v.atlas);
   if (v.standingMode === 'studio' && v.jukebox) return jukeboxPhotoPages(v.jukebox);
+  if (v.standingMode === 'shrines' && v.shrines) return shrinesPortalsPages(v.shrines);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -919,6 +928,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inTown = sec === 'standing' && v.standingMode === 'town' && !!v.townRoster;
   const inAtlas = sec === 'standing' && v.standingMode === 'atlas' && !!v.atlas;
   const inStudio = sec === 'standing' && v.standingMode === 'studio' && !!v.jukebox;
+  const inShrines = sec === 'standing' && v.standingMode === 'shrines' && !!v.shrines;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -932,6 +942,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inTown ? v.townRoster!.rows.length
     : inAtlas ? v.atlas!.rows.length
     : inStudio ? v.jukebox!.rows.length
+    : inShrines ? v.shrines!.portals.length
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -948,6 +959,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inTown ? v.townRoster!.rowIdx
     : inAtlas ? v.atlas!.rowIdx
     : inStudio ? v.jukebox!.rowIdx
+    : inShrines ? v.shrines!.portals.findIndex((p) => p.id === v.shrines!.focusedPortalId)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -971,12 +983,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -1058,6 +1070,15 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inShrines && e.key >= '1' && e.key <= '4') {
+          const shrineId = WAYSHRINE_KEYS[Number(e.key) - 1];
+          if (shrineId) {
+            ui.cue('page');
+            v.shrines!.onTrackShrine(shrineId);
+            ui.focusOn(`sh.card.${shrineId}`, true);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -1114,6 +1135,18 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           const next = JUKEBOX_REALM_KEYS[(idx + dir + JUKEBOX_REALM_KEYS.length) % JUKEBOX_REALM_KEYS.length];
           ui.cue('page');
           v.jukebox!.onRealm(next);
+          return true;
+        }
+        if (inShrines && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curIdx = v.shrines!.trackedShrineId ? WAYSHRINE_KEYS.indexOf(v.shrines!.trackedShrineId) : -1;
+          const nextIdx = curIdx < 0
+            ? (dir > 0 ? 0 : WAYSHRINE_KEYS.length - 1)
+            : (curIdx + dir + WAYSHRINE_KEYS.length) % WAYSHRINE_KEYS.length;
+          const next = WAYSHRINE_KEYS[nextIdx];
+          ui.cue('page');
+          v.shrines!.onTrackShrine(next);
+          ui.focusOn(`sh.card.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -1188,6 +1221,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             v.jukebox!.onRow(j);
             const focusIdx = Math.max(0, Math.min(JUKEBOX_LIST_VISIBLE - 1, j - nextScroll));
             ui.focusOn(`jk.row.${focusIdx}`, true);
+          } else if (inShrines) {
+            const portal = v.shrines!.portals[j];
+            if (portal) {
+              v.shrines!.onFocusPortal(portal.id);
+              ui.focusOn(`sh.portal.${portal.id}`, true);
+            }
           } else if (inLoadout) {
             v.loadout!.trials.onTrial(j);
             ui.focusOn(`bld.trial.${j}`, true);
