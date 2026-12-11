@@ -34,6 +34,7 @@ import { awakeningBonusesOf, getAwakeningState, nextMilestoneFor, tickAwakening 
 import { harmTest } from './states';
 import { getPlayerTrialMods, startBossRush, startTrial, stopTrial, togglePlayerTrialMod } from './trials';
 import { isWorldEventId } from '../data/worldEvents';
+import { parseWeatherOverride, WEATHER_OVERRIDE_MODES } from '../data/weather';
 import { startWorldEvent, stopWorldEvent } from './worldEvents';
 import { eruptTurningSeamVeins, summonWarband } from './worldEvolution';
 
@@ -111,6 +112,13 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       if (sim.worldEvent) sim.worldEvent = stopWorldEvent(sim, sim.worldEvent, false, true);
       sim.worldEvent = startWorldEvent(sim, sub, p.dim);
       return 'worldevent ' + sub;
+    }
+    case 'weather': {
+      const usage = 'weather ' + [...WEATHER_OVERRIDE_MODES, 'auto'].join('|');
+      if (!a[1]) return usage;
+      const parsed = parseWeatherOverride(a[1]);
+      if (!parsed.valid) return usage;
+      return 'weather ' + parsed.label;
     }
     case 'dim': travel(sim, p, (num(a[1], 0, sim.realms.length - 1, true) ?? 0) as 0 | 1 | 2); return tx('cmd:travelling');
     case 'gear': { const t = TIERS[num(a[1], 0, TIERS.length - 1, true) ?? 2]; for (const k of ['sword', 'pickaxe', 'axe', 'bow', 'staff', 'totem', 'melee_0', 'melee_1', 'melee_2']) if (ITEMS.has(`${t.key}_${k}`)) p.inv.add({ k: `${t.key}_${k}`, n: 1 }); p.inv.add({ k: 'arrow', n: 99 }); p.inv.add({ k: 'salve', n: 10 }); return tx('cmd:gear', { name: t.name }); }

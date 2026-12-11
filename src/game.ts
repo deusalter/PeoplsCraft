@@ -46,6 +46,7 @@ import { EventSkyView } from './render/eventSkyView';
 import { PortalView } from './render/portalView';
 import { SkyShrineView } from './render/skyShrineView';
 import { MonolithView } from './render/monolithView';
+import { WeatherView, type WaystoneAnchor } from './render/weatherView';
 import { gauntletColorsOf } from './render/armorModels';
 import { StarfallView } from './render/starfallView';
 import { UltView, type UltKind } from './render/ultView';
@@ -123,7 +124,9 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView; readonly weatherView: WeatherView;
+  private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
+  private readonly weatherAnchors: WaystoneAnchor[] = [];
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
@@ -235,6 +238,7 @@ export class Game {
     this.portalView = new PortalView(this.gfx.scene);
     this.skyShrineView = new SkyShrineView(this.gfx.scene);
     this.monolithView = new MonolithView(this.gfx.scene);
+    this.weatherView = new WeatherView(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
     this.pool = cfg.pool;
     // seed and dimension come with the welcome; nothing is generated before it
@@ -456,7 +460,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.skyShrineView.clear(); this.monolithView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -465,7 +469,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.skyShrineView.clear(); this.monolithView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.ziplineView.setPosts(this.ziplinePosts, m.dim);
@@ -551,6 +555,7 @@ export class Game {
   stop(): void { cancelAnimationFrame(this.raf); }
   dispose(): void {
     this.stop();
+    this.weatherView.dispose();
     this.monolithView.dispose();
     this.skyShrineView.dispose();
     this.portalView.dispose();
@@ -591,6 +596,8 @@ export class Game {
     const p = this.player, d = p.dir(this.v), live = this.ents.boss();
     const local = this.cutscene.handleCommand(text, p.x, p.y + p.eye, p.z, d.x, d.z, this.gfx.camera, live ? { x: live.x, y: live.y, z: live.z, key: live.def.key } : null);
     if (local !== null) return Promise.resolve(local);
+    const wLocal = this.weatherView.handleCommand(text);
+    if (wLocal !== null) return Promise.resolve(wLocal);
     const id = ++this.cmdId;
     return new Promise((res) => { this.cmds.set(id, res); this.session.send({ t: 'cmd', id, text }); });
   }
@@ -1015,6 +1022,7 @@ export class Game {
       this.portalView.update(dt, this.time, this.world, this.player.x, this.player.y, this.player.z, this.dim);
       this.skyShrineView.update(dt, this.time, this.seed, this.player.x, this.player.y, this.player.z, this.dim, this.gen);
       this.monolithView.update(dt, this.time, this.seed, this.player.x, this.player.y, this.player.z, this.dim, this.gen);
+      this.weatherView.update(dt, this.time, this.seed, this.clock, p.ex, p.ey, p.ez, this.dim, this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), this.syncWeatherAnchors(), p.y);
       this.eventSkyView.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, this.dim);
       this.pedestals.update(this.time);
     }
@@ -1041,6 +1049,9 @@ export class Game {
     if (this.dmFlashT > 0) {
       this.gfx.setFlash(Math.max(this.gfx.flash, this.dmFlashT), this.dmFlashCol);
       if (!this.still) this.dmFlashT = Math.max(0, this.dmFlashT - dt * 1.1);
+    }
+    if (this.weatherView.lightningFlash > this.gfx.flash) {
+      this.gfx.setFlash(this.weatherView.lightningFlash, 0x99d8ff);
     }
     if (ultFx) {
       if (ultFx.letterbox > this.gfx.letterbox) this.gfx.letterbox = ultFx.letterbox;
@@ -1240,6 +1251,40 @@ export class Game {
       `ents    ${this.ents.mobCount} creatures   ${this.ents.projCount} projectiles   ${this.ents.dropCount} drops   ${this.particles.alive} particles   boxes ${this.boxes.count}`,
       `view    ${w.renderDist} chunks   seed ${this.seedText}   ${p.onGround ? 'ground' : p.inWater ? 'water' : 'air'}${p.flying ? ' fly' : ''}${this.event.a ? '   event ' + this.event.a : ''}`,
     ];
+  }
+
+  private syncWeatherAnchors(): readonly WaystoneAnchor[] {
+    const out = this.weatherAnchors;
+    const pool = this.weatherAnchorPool;
+    const max = pool.length;
+    const p = this.player;
+    let n = 0;
+    if (this.dim === 0) {
+      const sx = this.worldSpawn[0], sz = this.worldSpawn[1];
+      const sy = this.world.topY(Math.floor(sx), Math.floor(sz));
+      const a = pool[n]; a.x = sx; a.y = sy > 1 ? sy : Math.max(64, p.y); a.z = sz; a.kind = 'hearth'; out[n++] = a;
+      if (this.spawn && n < max) {
+        const bx = this.spawn[0], by = this.spawn[1], bz = this.spawn[2];
+        if (Math.hypot(bx - sx, bz - sz) > 6) {
+          const b = pool[n]; b.x = bx; b.y = by; b.z = bz; b.kind = 'hearth'; out[n++] = b;
+        }
+      }
+    }
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length && n < max; i++) {
+      const g = gates[i];
+      if (g[1] !== this.dim) continue;
+      const a = pool[n]; a.x = g[2]; a.y = g[3]; a.z = g[4]; a.kind = this.dim === 2 || g[0] === 2 ? 'astral' : 'waystone'; out[n++] = a;
+    }
+    const marks = this.rpg.marks;
+    for (let i = 0; i < marks.length && n < max; i++) {
+      const mk = marks[i];
+      if (mk[1] !== this.dim || (mk[4] !== 4 && mk[4] !== 5)) continue;
+      const my = this.world.topY(Math.floor(mk[2]), Math.floor(mk[3]));
+      const a = pool[n]; a.x = mk[2]; a.y = my > 1 ? my : Math.max(64, p.y); a.z = mk[3]; a.kind = mk[4] === 5 ? 'astral' : 'waystone'; out[n++] = a;
+    }
+    out.length = n;
+    return out;
   }
 
   private domAudio(): DomainAudio {
