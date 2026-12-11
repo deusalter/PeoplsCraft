@@ -115,6 +115,12 @@ import {
   type InfusionGrimoireSpreadView,
   infusionGrimoirePages,
 } from './grimoire';
+import {
+  BIOME_RUIN_KEYS,
+  DUNGEON_TRAP_KEYS,
+  type ExpeditionsSpreadView,
+  expeditionsPages,
+} from './expeditions';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -135,6 +141,8 @@ export {
 export type { MarketReliquarySpreadView } from './reliquary';
 export { ECHO_SUMMON_KEYS, INFUSION_KEYS, infusionGrimoirePages } from './grimoire';
 export type { InfusionGrimoireSpreadView } from './grimoire';
+export { BIOME_RUIN_KEYS, DUNGEON_TRAP_KEYS, expeditionsPages } from './expeditions';
+export type { ExpeditionsSpreadView } from './expeditions';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -146,7 +154,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -279,6 +287,7 @@ export interface JournalView {
   shrines?: ShrinesPortalsSpreadView;
   reliquary?: MarketReliquarySpreadView;
   grimoire?: InfusionGrimoireSpreadView;
+  expeditions?: ExpeditionsSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -783,6 +792,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'shrines' && v.shrines) return shrinesPortalsPages(v.shrines);
   if (v.standingMode === 'reliquary' && v.reliquary) return marketReliquaryPages(v.reliquary);
   if (v.standingMode === 'grimoire' && v.grimoire) return infusionGrimoirePages(v.grimoire);
+  if (v.standingMode === 'expeditions' && v.expeditions) return expeditionsPages(v.expeditions);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -957,6 +967,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inShrines = sec === 'standing' && v.standingMode === 'shrines' && !!v.shrines;
   const inReliquary = sec === 'standing' && v.standingMode === 'reliquary' && !!v.reliquary;
   const inGrimoire = sec === 'standing' && v.standingMode === 'grimoire' && !!v.grimoire;
+  const inExpeditions = sec === 'standing' && v.standingMode === 'expeditions' && !!v.expeditions;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -973,6 +984,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inShrines ? v.shrines!.portals.length
     : inReliquary ? v.reliquary!.rows.length
     : inGrimoire ? v.grimoire!.echoes.length
+    : inExpeditions ? v.expeditions!.traps.length
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -992,6 +1004,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inShrines ? v.shrines!.portals.findIndex((p) => p.id === v.shrines!.focusedPortalId)
     : inReliquary ? v.reliquary!.rowIdx
     : inGrimoire ? Math.max(0, v.grimoire!.echoes.findIndex((ec) => ec.id === v.grimoire!.selectedEchoId))
+    : inExpeditions ? (v.expeditions!.pinnedTrapId ? v.expeditions!.traps.findIndex((tr) => tr.id === v.expeditions!.pinnedTrapId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1015,12 +1028,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -1185,6 +1198,44 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inExpeditions && e.key >= '1' && e.key <= '4') {
+          const ruinId = BIOME_RUIN_KEYS[Number(e.key) - 1];
+          if (ruinId) {
+            ui.cue('page');
+            v.expeditions!.onTrackRuin(ruinId);
+            ui.focusOn(`ex.ruin.${ruinId}`, true);
+            return true;
+          }
+        }
+        if (inExpeditions && e.key === 'Enter') {
+          const curFocus = ui.focused();
+          if (curFocus && curFocus.startsWith('ex.ruin.')) {
+            const ruinId = curFocus.slice('ex.ruin.'.length) as (typeof BIOME_RUIN_KEYS)[number];
+            if (BIOME_RUIN_KEYS.includes(ruinId)) {
+              ui.cue('page');
+              v.expeditions!.onTrackRuin(ruinId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('ex.trap.')) {
+            const trapId = curFocus.slice('ex.trap.'.length) as (typeof DUNGEON_TRAP_KEYS)[number];
+            if (DUNGEON_TRAP_KEYS.includes(trapId)) {
+              ui.cue('page');
+              v.expeditions!.onPinCounter(trapId);
+              return true;
+            }
+          }
+          if (v.expeditions!.pinnedTrapId) {
+            ui.cue('page');
+            v.expeditions!.onPinCounter(v.expeditions!.pinnedTrapId);
+            return true;
+          }
+          if (v.expeditions!.trackedRuinId) {
+            ui.cue('page');
+            v.expeditions!.onTrackRuin(v.expeditions!.trackedRuinId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -1273,6 +1324,18 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.grimoire!.onBindInfusion(next);
           ui.focusOn(`gr.inf.${next}`, true);
+          return true;
+        }
+        if (inExpeditions && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curIdx = v.expeditions!.trackedRuinId ? BIOME_RUIN_KEYS.indexOf(v.expeditions!.trackedRuinId) : -1;
+          const nextIdx = curIdx < 0
+            ? (dir > 0 ? 0 : BIOME_RUIN_KEYS.length - 1)
+            : (curIdx + dir + BIOME_RUIN_KEYS.length) % BIOME_RUIN_KEYS.length;
+          const next = BIOME_RUIN_KEYS[nextIdx];
+          ui.cue('page');
+          v.expeditions!.onTrackRuin(next);
+          ui.focusOn(`ex.ruin.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -1364,6 +1427,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             if (echo) {
               v.grimoire!.onAttuneEcho(echo.id);
               ui.focusOn(`gr.echo.${echo.id}`, true);
+            }
+          } else if (inExpeditions) {
+            const trap = v.expeditions!.traps[j];
+            if (trap) {
+              v.expeditions!.onPinCounter(trap.id);
+              ui.focusOn(`ex.trap.${trap.id}`, true);
             }
           } else if (inLoadout) {
             v.loadout!.trials.onTrial(j);

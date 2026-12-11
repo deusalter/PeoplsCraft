@@ -985,6 +985,19 @@ const UI_BOOKS = {
   'gr_rx_n.permafrost': [], 'gr_rx_e.permafrost': [],
   'gr_rx_n.thunder_chain': [], 'gr_rx_e.thunder_chain': [],
   'gr_rx_n.eclipse_rend': [], 'gr_rx_e.eclipse_rend': [],
+  ex_tab: [], ex_left_title: [], ex_right_title: [],
+  ex_surveyed: [], ex_charted: [], ex_unseen: [],
+  ex_track: [], ex_tracked: [], ex_pin: [], ex_pinned: [],
+  ex_ruins_tally: ['{n}'], ex_traps_tally: ['{n}'],
+  ex_danger: ['{n}'], ex_window: ['{ms}'],
+  ex_pin_none: [], ex_pin_head: ['{name}', '{win}'],
+  'ex_rn_n.sunstone_aqueduct_arch': [], 'ex_rn_n.glacial_observatory_dome': [], 'ex_rn_n.basalt_forge_monolith': [], 'ex_rn_n.void_spire_obelisk': [],
+  'ex_rn_b.sunstone_aqueduct_arch': [], 'ex_rn_b.glacial_observatory_dome': [], 'ex_rn_b.basalt_forge_monolith': [], 'ex_rn_b.void_spire_obelisk': [],
+  'ex_rn_t.sunstone_aqueduct_arch': [], 'ex_rn_t.glacial_observatory_dome': [], 'ex_rn_t.basalt_forge_monolith': [], 'ex_rn_t.void_spire_obelisk': [],
+  'ex_rn_r.sunstone_aqueduct_arch': [], 'ex_rn_r.glacial_observatory_dome': [], 'ex_rn_r.basalt_forge_monolith': [], 'ex_rn_r.void_spire_obelisk': [],
+  'ex_tr_n.swinging_pendulum_arch': [], 'ex_tr_n.ember_brazier_jet': [], 'ex_tr_n.frost_spike_portcullis': [], 'ex_tr_n.eclipse_prism_turret': [],
+  'ex_tr_c.swinging_pendulum_arch': [], 'ex_tr_c.ember_brazier_jet': [], 'ex_tr_c.frost_spike_portcullis': [], 'ex_tr_c.eclipse_prism_turret': [],
+  'ex_tr_w.swinging_pendulum_arch': [], 'ex_tr_w.ember_brazier_jet': [], 'ex_tr_w.frost_spike_portcullis': [], 'ex_tr_w.eclipse_prism_turret': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
