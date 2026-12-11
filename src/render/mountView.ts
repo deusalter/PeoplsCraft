@@ -1,10 +1,14 @@
 // Sculpted, Multi-Joint Articulated 3D Rideable Mount Models rendered directly underneath the riding player:
-// 1. `ash_hound_whistle`    — Cinder Hound (lofted volcanic war-hound, obsidian wolf skull, dorsal horns,
-//                             molten chest furnace vents, 3-segment bushy ember-tail, 4 multi-joint legs)
-// 2. `cloud_strider_bridle` — Sky-Strider Raptor (aerodynamic azure-ivory storm-raptor, curved crest horns,
-//                             hooked gilded beak, 2-segment folding feathered wings, articulated talons & tail plumes)
-// 3. `astral_hoverboard`    — Sundered Skiff (razor-sculpted crescent obsidian-gold hover-chassis, beveled dorsal
-//                             fins, counter-rotating runic grav-rings, clamped HDR thrusters & trailing wake plume)
+// 1. `ash_hound_whistle`    — Cinder Hound (lofted volcanic war-hound, armored cantled war-saddle with stirrup
+//                             fenders, layered ember-gold pauldrons, gorget collar, skull bridle & cheek-guards,
+//                             curved dorsal bone-horns, obsidian mane spikes, 4-joint articulated legs, 4-joint
+//                             velocity-whipped ember-crest tail)
+// 2. `cloud_strider_bridle` — Sky-Strider Raptor (aerodynamic azure-ivory storm-raptor, gilded war-saddle,
+//                             brow-plate & cheek-reins, curved feathered crest horns, hooked gilded beak,
+//                             2-segment folding feathered wings, 4-joint digitigrade talons, fanning tail plumes)
+// 3. `astral_hoverboard`    — Sundered Skiff (razor-sculpted crescent obsidian-gold hover-chassis, foot-binding
+//                             stirrup cradles, beveled dorsal fins, canted stabilizer winglets, twin counter-rotating
+//                             runic grav-rings, dark-core HDR-rimmed thrusters & sculpted energy-vane wake ribbons)
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep } from '../core/noise';
 import {
@@ -15,13 +19,24 @@ import {
   buildCurvedHornGeo,
   buildCurvedPlateGeo,
   buildLoftedArmorGeo,
+  easeInOutCubic,
+  easeOutExpo,
   setClampedRGB,
 } from './bossRig';
 
 export type MountKey = 'ash_hound_whistle' | 'cloud_strider_bridle' | 'astral_hoverboard';
 
+/** Strict maximum HDR channel value across all mounts (constructor & runtime). */
+const MAX_HDR = 1.8;
+const TAU = Math.PI * 2;
+
 function isMountKey(key: string | null): key is MountKey {
   return key === 'ash_hound_whistle' || key === 'cloud_strider_bridle' || key === 'astral_hoverboard';
+}
+
+function wrap01(rad: number): number {
+  const f = (rad / TAU) % 1;
+  return f < 0 ? f + 1 : f;
 }
 
 interface HorizontalRing {
@@ -154,46 +169,127 @@ function buildBeveledFinGeo(
 }
 
 /**
- * Razor-sculpted crescent obsidian hover-chassis (length ~2.12 along -Z..+Z, width ~0.88 along X):
+ * Sculpted arched strap / stirrup cradle / rein arch built along a smooth quadratic curve
+ * with faceted octagonal cross-section (zero blocky primitives).
+ */
+function buildCurvedStrapGeo(
+  p0: readonly [number, number, number],
+  p1: readonly [number, number, number],
+  p2: readonly [number, number, number],
+  radiusX: number,
+  radiusY: number,
+  segs: number,
+  sides: number,
+  base: RGB,
+  rim: RGB,
+  metallicSpec = 0.32,
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  const evalPt = (u: number): [number, number, number] => {
+    const inv = 1 - u;
+    return [
+      inv * inv * p0[0] + 2 * inv * u * p1[0] + u * u * p2[0],
+      inv * inv * p0[1] + 2 * inv * u * p1[1] + u * u * p2[1],
+      inv * inv * p0[2] + 2 * inv * u * p1[2] + u * u * p2[2],
+    ];
+  };
+
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const [cx, cy, cz] = evalPt(u);
+    const [nx, ny, nz] = evalPt(Math.min(1, u + 0.02));
+    const [px, py, pz] = evalPt(Math.max(0, u - 0.02));
+    const tx = nx - px;
+    const ty = ny - py;
+    const tz = nz - pz;
+    const tLen = Math.hypot(tx, ty, tz) || 1;
+    const ux = tx / tLen;
+    const uy = ty / tLen;
+    const uz = tz / tLen;
+
+    const refX = Math.abs(uy) < 0.85 ? 0 : 1;
+    const refY = Math.abs(uy) < 0.85 ? 1 : 0;
+    let bx = uy * 0 - uz * refY;
+    let by = uz * refX - ux * 0;
+    let bz = ux * refY - uy * refX;
+    const bLen = Math.hypot(bx, by, bz) || 1;
+    bx /= bLen; by /= bLen; bz /= bLen;
+    const rx = by * uz - bz * uy;
+    const ry = bz * ux - bx * uz;
+    const rz = bx * uy - by * ux;
+
+    const taper = 0.82 + 0.18 * Math.sin(u * Math.PI);
+    for (let s = 0; s < sides; s++) {
+      const a = (s / sides) * TAU;
+      const ca = Math.cos(a) * radiusX * taper;
+      const sa = Math.sin(a) * radiusY * taper;
+      positions.push(
+        cx + bx * ca + rx * sa,
+        cy + by * ca + ry * sa,
+        cz + bz * ca + rz * sa,
+      );
+    }
+  }
+
+  for (let i = 0; i < segs; i++) {
+    const rowA = i * sides;
+    const rowB = (i + 1) * sides;
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      indices.push(rowA + s, rowB + s, rowA + sn, rowA + sn, rowB + s, rowB + sn);
+    }
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  indexed.setIndex(indices);
+  const geo = indexed.toNonIndexed();
+  indexed.dispose();
+  geo.computeVertexNormals();
+  return bakeSculptedGeo(geo, base, rim, { aoStrength: 0.22, metallicSpec });
+}
+
+/**
+ * Razor-sculpted crescent obsidian hover-chassis (length ~2.14 along -Z..+Z, width ~0.90 along X):
  * upturned crescent prow, beveled 8-point faceted gunwales, recessed center rift channel,
- * chamfered under-hull chines, and twin swept crescent stern mandibles.
+ * chamfered under-hull chines, and swept crescent stern.
  */
 function buildCrescentDeckGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
-  const segs = 16;
-  const ringVerts = 8; // 8-vertex sculpted cross-section around perimeter
+  const segs = 18;
+  const ringVerts = 8;
   const pos: number[] = [];
   const idx: number[] = [];
 
   for (let i = 0; i <= segs; i++) {
     const u = i / segs; // 0 = nose (-Z), 1 = stern (+Z)
-    const z = lerp(-1.06, 1.04, u);
+    const z = lerp(-1.08, 1.06, u);
 
-    // Sleek crescent silhouette: needle prow -> swept shoulder -> taut waist -> flared crescent stern
     let halfW: number;
     if (u < 0.28) {
-      halfW = 0.02 + 0.42 * Math.pow(u / 0.28, 0.58);
+      halfW = 0.02 + 0.43 * Math.pow(u / 0.28, 0.56);
     } else if (u < 0.72) {
-      halfW = 0.44 * (1 - 0.10 * Math.sin(((u - 0.28) / 0.44) * Math.PI));
+      halfW = 0.45 * (1 - 0.11 * Math.sin(((u - 0.28) / 0.44) * Math.PI));
     } else {
-      halfW = 0.44 * (1 - 0.26 * Math.pow((u - 0.72) / 0.28, 1.35));
+      halfW = 0.45 * (1 - 0.25 * Math.pow((u - 0.72) / 0.28, 1.32));
     }
 
-    const liftY = u < 0.26 ? Math.pow(1 - u / 0.26, 1.85) * 0.16 : u > 0.82 ? ((u - 0.82) / 0.18) * 0.04 : 0;
-    const thick = lerp(0.035, 0.135, Math.sin(u * Math.PI));
-    const gunwaleLift = thick * 0.18 * Math.sin(u * Math.PI);
-    const channelDepth = thick * 0.16 * smoothstep(0.08, 0.26, u) * (1 - smoothstep(0.84, 1.0, u));
-    const keelDrop = thick * 0.34 * Math.sin(u * Math.PI);
+    const liftY = u < 0.26 ? Math.pow(1 - u / 0.26, 1.85) * 0.17 : u > 0.82 ? ((u - 0.82) / 0.18) * 0.045 : 0;
+    const thick = lerp(0.036, 0.14, Math.sin(u * Math.PI));
+    const gunwaleLift = thick * 0.20 * Math.sin(u * Math.PI);
+    const channelDepth = thick * 0.18 * smoothstep(0.08, 0.26, u) * (1 - smoothstep(0.84, 1.0, u));
+    const keelDrop = thick * 0.36 * Math.sin(u * Math.PI);
 
-    // 8-point ring ordered clockwise looking from +Z so outward normals point cleanly out
     const pts: readonly [number, number][] = [
       [0, liftY + thick * 0.52 - channelDepth],                     // 0: center deck trough
-      [halfW * 0.68, liftY + thick * 0.56 + gunwaleLift],           // 1: right upper gunwale
+      [halfW * 0.68, liftY + thick * 0.58 + gunwaleLift],           // 1: right upper gunwale
       [halfW, liftY + thick * 0.12],                                // 2: right razor chine
       [halfW * 0.66, liftY - thick * 0.42],                         // 3: right lower hull bevel
       [0, liftY - thick * 0.48 - keelDrop],                         // 4: ventral keel spine
       [-halfW * 0.66, liftY - thick * 0.42],                        // 5: left lower hull bevel
       [-halfW, liftY + thick * 0.12],                               // 6: left razor chine
-      [-halfW * 0.68, liftY + thick * 0.56 + gunwaleLift],          // 7: left upper gunwale
+      [-halfW * 0.68, liftY + thick * 0.58 + gunwaleLift],          // 7: left upper gunwale
     ];
 
     for (let k = 0; k < ringVerts; k++) {
@@ -210,9 +306,8 @@ function buildCrescentDeckGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
     }
   }
 
-  // Cap nose and stern
   const noseCenter = pos.length / 3;
-  pos.push(0, 0.16, -1.07);
+  pos.push(0, 0.17, -1.09);
   for (let k = 0; k < ringVerts; k++) {
     const k2 = (k + 1) % ringVerts;
     idx.push(noseCenter, k2, k);
@@ -220,7 +315,7 @@ function buildCrescentDeckGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
 
   const last = segs * ringVerts;
   const sternCenter = pos.length / 3;
-  pos.push(0, 0.04, 1.05);
+  pos.push(0, 0.045, 1.07);
   for (let k = 0; k < ringVerts; k++) {
     const k2 = (k + 1) % ringVerts;
     idx.push(sternCenter, last + k, last + k2);
@@ -232,50 +327,60 @@ function buildCrescentDeckGeo(base: RGB, rim: RGB): THREE.BufferGeometry {
   const geo = indexed.toNonIndexed();
   indexed.dispose();
   geo.computeVertexNormals();
-  return bakeSculptedGeo(geo, base, rim, { aoStrength: 0.24, metallicSpec: 0.34 });
+  return bakeSculptedGeo(geo, base, rim, { aoStrength: 0.24, metallicSpec: 0.36 });
 }
 
-/** Open-base plasma thruster exhaust cone stretching along +Z from nozzle z = 0 to tip z = length. */
-function buildThrusterConeGeo(radius: number, length: number): THREE.BufferGeometry {
-  const geo = new THREE.ConeGeometry(radius, length, 10, 1, true);
+/** Tapered open-base thruster plasma cone stretching along +Z from nozzle z = 0 to tip z = length. */
+function buildThrusterConeGeo(radius: number, length: number, segs = 12): THREE.BufferGeometry {
+  const geo = new THREE.ConeGeometry(radius, length, segs, 1, true);
   geo.rotateX(Math.PI * 0.5);
   geo.translate(0, 0, length * 0.5);
   return geo;
 }
 
 /**
- * Sleek multi-segment translucent wake plume ribbon trailing along +Z behind the hoverboard,
- * with vertex colors fading cleanly to black at the rear tips for crisp additive blending.
+ * Sculpted swept energy-vane wake ribbon trailing along +Z with crisp NormalBlending vertex shading:
+ * tapers geometrically to needle-sharp swallowtail tips while keeping vertex colors luminous and
+ * saturated (never fading to muddy dark grays/blacks) so it reads sharply in both daylight and night.
  */
-function buildWakePlumeGeo(width: number, length: number): THREE.BufferGeometry {
-  const segZ = 8;
+function buildEnergyVaneWakeGeo(
+  width: number,
+  length: number,
+  outerOffset: number,
+  archHeight: number,
+): THREE.BufferGeometry {
+  const segZ = 10;
   const segX = 4;
   const pos = new Float32Array((segZ + 1) * (segX + 1) * 3);
   const col = new Float32Array((segZ + 1) * (segX + 1) * 3);
   const idx: number[] = [];
 
   for (let iz = 0; iz <= segZ; iz++) {
-    const v = iz / segZ; // 0 = stern nozzle, 1 = trailing wake tip
+    const v = iz / segZ; // 0 = stern nozzle, 1 = sharp trailing tip
     const z = v * length;
-    const w = width * (0.68 + 0.52 * Math.sin(v * Math.PI * 0.65)) * (1 - v * 0.62);
-    const fadeZ = Math.pow(1 - v, 1.55);
+    // Swells slightly after nozzle then tapers cleanly to a razor point at v = 1
+    const env = v < 0.16
+      ? lerp(0.45, 1.0, v / 0.16)
+      : Math.pow(Math.max(0.015, 1 - (v - 0.16) / 0.84), 0.85);
+    const w = width * env;
+    const flareX = outerOffset * (0.35 + 0.65 * Math.sin(v * Math.PI * 0.72));
 
     for (let ix = 0; ix <= segX; ix++) {
       const u = ix / segX;
       const sx = (u - 0.5) * 2; // -1..1
-      const archY = (1 - Math.abs(sx)) * 0.05 * (1 - v) - v * 0.04;
-      const swallowtail = Math.abs(sx) * 0.22 * v;
+      const camberY = (1 - Math.abs(sx)) * archHeight * env - v * 0.03;
+      const sweepTip = Math.abs(sx) * 0.16 * v;
       const i = iz * (segX + 1) + ix;
-      pos[i * 3] = sx * w * 0.5;
-      pos[i * 3 + 1] = archY;
-      pos[i * 3 + 2] = z + swallowtail;
+      pos[i * 3] = flareX + sx * w * 0.5;
+      pos[i * 3 + 1] = camberY;
+      pos[i * 3 + 2] = z + sweepTip;
 
-      const edgeGlow = 0.55 + 0.45 * (1 - Math.abs(sx) * 0.55);
-      const energy = fadeZ * edgeGlow;
-      // Vertex tint modulated by clamped material color
-      col[i * 3] = energy * (0.95 - 0.20 * v);
-      col[i * 3 + 1] = energy * (0.48 + 0.35 * (1 - Math.abs(sx)));
-      col[i * 3 + 2] = energy * (1.0);
+      // Crisp luminous core-to-rim gradient (all channels stay >= 0.58; no muddy black fade)
+      const coreBoost = 1 - Math.abs(sx) * 0.32;
+      const tipShift = 1 - v * 0.22;
+      col[i * 3] = clamp((0.74 + 0.26 * coreBoost) * tipShift, 0.55, 1.0);
+      col[i * 3 + 1] = clamp((0.58 + 0.40 * coreBoost) * (0.92 + 0.08 * v), 0.55, 1.0);
+      col[i * 3 + 2] = clamp(0.86 + 0.14 * coreBoost, 0.75, 1.0);
     }
   }
 
@@ -297,11 +402,159 @@ function buildWakePlumeGeo(width: number, length: number): THREE.BufferGeometry 
   return geo;
 }
 
+// ============================================================================
+// Non-Sinusoidal Articulated Gait & Wingbeat Curves
+// ============================================================================
+
+interface HoundLegPose {
+  hip: number;
+  thigh: number;
+  knee: number;
+  shin: number;
+  paw: number;
+}
+
+/**
+ * Evaluates a real 4-phase quadruped stride curve (Reach -> Stance -> Push-Off -> High Tuck)
+ * with snappy anticipation, explosive push-off overshoot, and tight knee/shin/paw fold on recovery.
+ */
+function evalHoundGait(phaseRad: number, isFront: boolean, gallopWeight: number): HoundLegPose {
+  const u = wrap01(phaseRad);
+  const amp = lerp(0.76, 1.06, gallopWeight);
+
+  let swing: number;
+  let liftTuck: number;
+  let pushKick: number;
+
+  if (u < 0.24) {
+    // Phase 1: Explosive forward reach (easeOutExpo snap to strike readiness)
+    const p = u / 0.24;
+    const e = easeOutExpo(p);
+    swing = lerp(-0.35, 1.0, e);
+    liftTuck = (1 - p) * 0.78;
+    pushKick = 0;
+  } else if (u < 0.54) {
+    // Phase 2: Grounded stance weight sweep beneath ribcage/pelvis
+    const p = (u - 0.24) / 0.30;
+    swing = lerp(1.0, -0.58, p);
+    liftTuck = Math.sin(p * Math.PI) * 0.14; // slight mid-stance shock absorption
+    pushKick = smoothstep(0.65, 1.0, p) * 0.35;
+  } else if (u < 0.72) {
+    // Phase 3: Explosive rearward push-off with overshoot
+    const p = (u - 0.54) / 0.18;
+    const e = easeInOutCubic(p);
+    swing = lerp(-0.58, -1.08, e);
+    liftTuck = 0;
+    pushKick = Math.sin(p * Math.PI) * 1.0;
+  } else {
+    // Phase 4: High-velocity recovery fold tuck beneath belly
+    const p = (u - 0.72) / 0.28;
+    const e = easeInOutCubic(p);
+    swing = lerp(-1.08, -0.35, e);
+    liftTuck = Math.sin(p * Math.PI) * 1.0 + p * 0.22;
+    pushKick = 0;
+  }
+
+  if (isFront) {
+    const hip = swing * 0.62 * amp + 0.06;
+    const thigh = swing * 0.24 * amp - liftTuck * 0.16;
+    const knee = -0.18 - liftTuck * 0.86 * amp + pushKick * 0.12;
+    const shin = -0.06 - liftTuck * 0.42 * amp + pushKick * 0.16;
+    const paw = -(hip + thigh + knee + shin) * 0.46 - pushKick * 0.38 - liftTuck * 0.26;
+    return { hip, thigh, knee, shin, paw };
+  }
+
+  const hip = swing * 0.68 * amp - 0.08;
+  const thigh = swing * 0.24 * amp + liftTuck * 0.14;
+  const knee = 0.32 + liftTuck * 0.78 * amp - pushKick * 0.26;
+  const shin = -0.16 - liftTuck * 0.46 * amp + pushKick * 0.34;
+  const paw = -(hip + thigh + knee + shin) * 0.42 + pushKick * 0.42 - liftTuck * 0.22;
+  return { hip, thigh, knee, shin, paw };
+}
+
+interface RaptorLegPose {
+  hip: number;
+  knee: number;
+  ankle: number;
+  talon: number;
+}
+
+/** Non-sinusoidal avian digitigrade sprint cycle (High Tuck Swing -> Footplant -> Explosive Toe-Off). */
+function evalRaptorStride(phaseRad: number): RaptorLegPose {
+  const u = wrap01(phaseRad);
+  let swing: number;
+  let fold: number;
+  let push: number;
+
+  if (u < 0.36) {
+    const p = u / 0.36;
+    swing = lerp(-0.85, 0.96, easeOutExpo(p));
+    fold = Math.sin(p * Math.PI) * 1.05;
+    push = 0;
+  } else if (u < 0.76) {
+    const p = (u - 0.36) / 0.40;
+    swing = lerp(0.96, -0.58, p);
+    fold = Math.sin(p * Math.PI) * 0.24;
+    push = smoothstep(0.60, 1.0, p) * 0.45;
+  } else {
+    const p = (u - 0.76) / 0.24;
+    swing = lerp(-0.58, -0.85, easeInOutCubic(p));
+    fold = smoothstep(0.35, 1.0, p) * 0.55;
+    push = Math.sin(p * Math.PI) * 0.95;
+  }
+
+  const hip = swing * 0.78 - 0.12;
+  const knee = 0.44 + fold * 0.72 - push * 0.24;
+  const ankle = -0.32 - fold * 0.52 + push * 0.36;
+  const talon = -(hip + knee + ankle) * 0.52 - fold * 0.32 + push * 0.34;
+  return { hip, knee, ankle, talon };
+}
+
+interface AvianWingPose {
+  lift: number;
+  outerLagZ: number;
+  outerFoldY: number;
+  twistX: number;
+}
+
+/**
+ * Expressive avian power-stroke wingbeat:
+ * - [0.00..0.38]: Explosive downstroke snap (easeOutExpo with slight ventral overshoot & aero pitch-down)
+ * - [0.38..1.00]: Smooth elastic recovery upstroke (outer wing folds inward & trails downward)
+ */
+function evalAvianWingbeat(phaseRad: number): AvianWingPose {
+  const u = wrap01(phaseRad);
+  if (u < 0.38) {
+    const p = u / 0.38;
+    const e = easeOutExpo(p);
+    const overshoot = Math.sin(p * Math.PI) * 0.16;
+    const lift = lerp(0.96, -0.94, e) - overshoot;
+    const outerLagZ = lerp(-0.42, 0.56, easeInOutCubic(p));
+    const outerFoldY = lerp(0.18, -0.10, e);
+    const twistX = -0.22 * Math.sin(p * Math.PI);
+    return { lift, outerLagZ, outerFoldY, twistX };
+  }
+  const p = (u - 0.38) / 0.62;
+  const e = easeInOutCubic(p);
+  const lift = lerp(-0.94, 0.96, e);
+  const outerLagZ = lerp(0.56, -0.42, e) - Math.sin(p * Math.PI) * 0.28;
+  const outerFoldY = -0.10 + Math.sin(p * Math.PI) * 0.42 + p * 0.28;
+  const twistX = 0.26 * Math.sin(p * Math.PI);
+  return { lift, outerLagZ, outerFoldY, twistX };
+}
+
+// ============================================================================
+// Multi-Joint Skeletal Rig Records
+// ============================================================================
+
 interface HoundLegRig {
-  upper: THREE.Group;
+  hip: THREE.Group;
+  thigh: THREE.Group;
   knee: THREE.Group;
+  shin: THREE.Group;
   paw: THREE.Group;
   isFront: boolean;
+  side: -1 | 1;
 }
 
 interface StriderLegRig {
@@ -318,7 +571,7 @@ export class MountView {
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
 
-  // Local rig pivot for smooth turn banking, vy pitch tilt, and first-person offset
+  // Local rig pivot for smooth turn banking, vy pitch tilt, and first-person offset (group.children[0])
   private readonly rigPivot = new THREE.Group();
 
   // 3 distinct pre-allocated mount sub-groups (all face local -Z forward)
@@ -326,7 +579,7 @@ export class MountView {
   private readonly striderGroup = new THREE.Group();
   private readonly boardGroup = new THREE.Group();
 
-  // Cinder Hound articulated skeleton & clamped HDR mats
+  // Cinder Hound articulated skeleton & strictly clamped NormalBlending HDR mats
   private readonly houndBody = new THREE.Group();
   private readonly houndChest = new THREE.Group();
   private readonly houndHaunch = new THREE.Group();
@@ -341,11 +594,12 @@ export class MountView {
   private readonly houndTail = new THREE.Group();
   private readonly houndTail2 = new THREE.Group();
   private readonly houndTail3 = new THREE.Group();
+  private readonly houndTail4 = new THREE.Group();
   private readonly houndFlameTip: THREE.Mesh;
   private readonly houndEmberMat: THREE.MeshBasicMaterial;
   private readonly houndFlameMat: THREE.MeshBasicMaterial;
 
-  // Sky-Strider articulated skeleton & clamped HDR mats
+  // Sky-Strider articulated skeleton & strictly clamped NormalBlending HDR mats
   private readonly striderBody = new THREE.Group();
   private readonly striderNeck = new THREE.Group();
   private readonly striderHead = new THREE.Group();
@@ -357,12 +611,13 @@ export class MountView {
   private readonly wingR = new THREE.Group();
   private readonly wingOuterR = new THREE.Group();
   private readonly striderTail = new THREE.Group();
+  private readonly striderTailTip = new THREE.Group();
   private readonly striderTailPlumeL = new THREE.Group();
   private readonly striderTailPlumeR = new THREE.Group();
   private readonly striderCyanMat: THREE.MeshBasicMaterial;
   private readonly striderFeatherGlowMat: THREE.MeshBasicMaterial;
 
-  // Astral Hoverboard articulated parts & clamped HDR mats
+  // Astral Hoverboard articulated parts & strictly clamped NormalBlending HDR mats
   private readonly boardHull = new THREE.Group();
   private readonly antiGravRingF = new THREE.Group();
   private readonly antiGravRingR = new THREE.Group();
@@ -371,10 +626,12 @@ export class MountView {
   private readonly thrusterL = new THREE.Group();
   private readonly thrusterR = new THREE.Group();
   private readonly boardWake = new THREE.Group();
+  private readonly boardWakeSeg2 = new THREE.Group();
   private readonly boardRiftMat: THREE.MeshBasicMaterial;
   private readonly boardRingMat: THREE.MeshBasicMaterial;
   private readonly thrusterOuterMat: THREE.MeshBasicMaterial;
   private readonly thrusterCoreMat: THREE.MeshBasicMaterial;
+  private readonly wakeCoreMat: THREE.MeshBasicMaterial;
   private readonly wakePlumeMat: THREE.MeshBasicMaterial;
 
   // State & animation accumulators
@@ -391,6 +648,9 @@ export class MountView {
   private stridePhase = 0;
   private wingPhase = 0;
   private wingFlare = 0;
+  private tailWhipLag1 = 0;
+  private tailWhipLag2 = 0;
+  private tailWhipLag3 = 0;
   private disposed = false;
 
   constructor(scene: THREE.Scene) {
@@ -401,7 +661,11 @@ export class MountView {
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => { this.geometries.push(g); return g; };
     const trackMat = <T extends THREE.Material>(m: T): T => { this.materials.push(m); return m; };
 
-    const shadedMat = trackMat(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const shadedMat = trackMat(new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      blending: THREE.NormalBlending,
+    }));
 
     // =========================================================================
     // 1. CINDER HOUND (`ash_hound_whistle`) — Sculpted Volcanic War-Hound
@@ -409,151 +673,233 @@ export class MountView {
     this.houndGroup.name = 'ash_hound_whistle';
     this.houndGroup.visible = false;
 
-    const CHARCOAL: RGB = [0.105, 0.095, 0.125];
-    const BASALT_DARK: RGB = [0.06, 0.055, 0.08];
-    const EMBER_GOLD: RGB = [0.88, 0.55, 0.22];
-    const BONE_ASH: RGB = [0.78, 0.72, 0.62];
-    const EMBER_RIM: RGB = [0.54, 0.24, 0.09];
+    const CHARCOAL: RGB = [0.032, 0.026, 0.040];
+    const BASALT_DARK: RGB = [0.018, 0.015, 0.025];
+    const LEATHER_ASH: RGB = [0.078, 0.036, 0.026];
+    const EMBER_GOLD: RGB = [0.58, 0.30, 0.075];
+    const BONE_ASH: RGB = [0.68, 0.60, 0.48];
+    const EMBER_RIM: RGB = [0.46, 0.15, 0.045];
 
-    this.houndEmberMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false }));
-    setClampedRGB(this.houndEmberMat.color, 2.05, 0.86, 0.20, 2.2);
+    this.houndEmberMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false,
+      blending: THREE.NormalBlending,
+    }));
+    setClampedRGB(this.houndEmberMat.color, 1.74, 0.62, 0.14, MAX_HDR);
 
     this.houndFlameMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false,
       transparent: true,
-      opacity: 0.90,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.92,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.houndFlameMat.color, 2.15, 0.96, 0.22, 2.2);
+    setClampedRGB(this.houndFlameMat.color, 1.76, 0.56, 0.12, MAX_HDR);
 
-    this.houndBody.position.set(0, 0.58, 0);
+    this.houndBody.position.set(0, 0.625, 0);
 
-    // Articulated front ribcage (`houndChest`) & rear hindquarters (`houndHaunch`) for arched-spine bounding
+    // Articulated front ribcage (`houndChest`) & rear hindquarters (`houndHaunch`)
     this.houndChest.position.set(0, 0.02, -0.04);
     this.houndHaunch.position.set(0, 0.01, 0.12);
 
     // Muscular vaulted volcanic war-hound ribcage (7 rings, 8 sides, dorsal ridge & deep pectoral keel)
     const houndChestGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.22, rx: 0.22, ry: 0.17, yOff: 0.02, topCrest: 0.04, botCrest: 0.02 },
-      { z: 0.06, rx: 0.27, ry: 0.21, yOff: 0.03, topCrest: 0.06, botCrest: 0.04, sideFlare: 0.08 },
-      { z: -0.14, rx: 0.33, ry: 0.26, yOff: 0.03, topCrest: 0.07, botCrest: 0.07, sideFlare: 0.12 },
-      { z: -0.34, rx: 0.35, ry: 0.27, yOff: 0.02, topCrest: 0.08, botCrest: 0.09, sideFlare: 0.14 },
-      { z: -0.50, rx: 0.30, ry: 0.24, yOff: 0.04, topCrest: 0.06, botCrest: 0.07, sideFlare: 0.08 },
-      { z: -0.60, rx: 0.21, ry: 0.18, yOff: 0.09, topCrest: 0.03, botCrest: 0.03 },
-    ], 8, CHARCOAL, EMBER_RIM, { metallicSpec: 0.24 }));
+      { z: 0.24, rx: 0.22, ry: 0.17, yOff: 0.02, topCrest: 0.045, botCrest: 0.02 },
+      { z: 0.08, rx: 0.28, ry: 0.22, yOff: 0.03, topCrest: 0.065, botCrest: 0.045, sideFlare: 0.09 },
+      { z: -0.12, rx: 0.34, ry: 0.27, yOff: 0.03, topCrest: 0.075, botCrest: 0.075, sideFlare: 0.13 },
+      { z: -0.32, rx: 0.36, ry: 0.28, yOff: 0.02, topCrest: 0.085, botCrest: 0.095, sideFlare: 0.15 },
+      { z: -0.48, rx: 0.31, ry: 0.25, yOff: 0.04, topCrest: 0.065, botCrest: 0.075, sideFlare: 0.09 },
+      { z: -0.58, rx: 0.23, ry: 0.19, yOff: 0.08, topCrest: 0.04, botCrest: 0.04 },
+      { z: -0.64, rx: 0.18, ry: 0.16, yOff: 0.11, topCrest: 0.025 },
+    ], 8, CHARCOAL, EMBER_RIM, { metallicSpec: 0.26 }));
     this.houndChest.add(new THREE.Mesh(houndChestGeo, shadedMat));
 
     // Tapered athletic waist -> muscular haunches (6 rings, 8 sides)
     const houndHaunchGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.56, rx: 0.16, ry: 0.14, yOff: 0.07, topCrest: 0.03 },
-      { z: 0.44, rx: 0.27, ry: 0.22, yOff: 0.05, topCrest: 0.06, sideFlare: 0.10 },
-      { z: 0.28, rx: 0.29, ry: 0.22, yOff: 0.04, topCrest: 0.06, sideFlare: 0.12 },
-      { z: 0.12, rx: 0.23, ry: 0.17, yOff: 0.03, topCrest: 0.04 },
-      { z: -0.06, rx: 0.20, ry: 0.16, yOff: 0.02, topCrest: 0.03 },
-    ], 8, BASALT_DARK, EMBER_RIM, { metallicSpec: 0.22 }));
+      { z: 0.58, rx: 0.15, ry: 0.13, yOff: 0.075, topCrest: 0.03 },
+      { z: 0.46, rx: 0.27, ry: 0.22, yOff: 0.055, topCrest: 0.065, sideFlare: 0.11 },
+      { z: 0.30, rx: 0.30, ry: 0.23, yOff: 0.045, topCrest: 0.065, sideFlare: 0.13 },
+      { z: 0.14, rx: 0.24, ry: 0.18, yOff: 0.03, topCrest: 0.045 },
+      { z: 0.0, rx: 0.21, ry: 0.16, yOff: 0.02, topCrest: 0.035 },
+      { z: -0.08, rx: 0.20, ry: 0.16, yOff: 0.02, topCrest: 0.03 },
+    ], 8, BASALT_DARK, EMBER_RIM, { metallicSpec: 0.24 }));
     this.houndHaunch.add(new THREE.Mesh(houndHaunchGeo, shadedMat));
 
-    // Sculpted cantled war-saddle & gorget collar plates
-    const saddleShellGeo = trackGeo(buildCurvedPlateGeo(0.56, 0.44, 0.11, 0.045, EMBER_GOLD, EMBER_RIM, {
-      taperBot: 0.88, flareOut: 0.08, notchBot: 0.04,
+    // Sculpted Armored War-Saddle: body-hugging seat shell + sculpted pommel + cantle + fenders + stirrup loops
+    const saddleShellGeo = trackGeo(buildCurvedPlateGeo(0.50, 0.44, 0.08, 0.032, LEATHER_ASH, EMBER_RIM, {
+      taperBot: 0.86, flareOut: 0.01, notchBot: 0.02,
     }));
     const saddleMesh = new THREE.Mesh(saddleShellGeo, shadedMat);
     saddleMesh.rotation.x = -Math.PI * 0.5;
-    saddleMesh.position.set(0, 0.22, -0.18);
+    saddleMesh.position.set(0, 0.24, -0.18);
     this.houndChest.add(saddleMesh);
 
-    // Layered forged ember-gold shoulder pauldrons
-    const pauldronGeo = trackGeo(buildCurvedPlateGeo(0.36, 0.30, 0.10, 0.04, EMBER_GOLD, EMBER_RIM, {
-      taperBot: 0.68, flareOut: 0.16, notchBot: 0.06,
+    // Sculpted gilded saddle pommel arch (front)
+    const pommelGeo = trackGeo(buildCurvedPlateGeo(0.28, 0.15, 0.055, 0.026, EMBER_GOLD, EMBER_RIM, {
+      taperBot: 1.08, flareOut: 0.01, notchBot: 0.0,
     }));
-    const hPauldronL = new THREE.Mesh(pauldronGeo, shadedMat);
-    hPauldronL.position.set(-0.30, 0.20, -0.34);
-    hPauldronL.rotation.set(0.08, -Math.PI * 0.5, -0.26);
-    const hPauldronR = new THREE.Mesh(pauldronGeo, shadedMat);
-    hPauldronR.position.set(0.30, 0.20, -0.34);
-    hPauldronR.rotation.set(0.08, Math.PI * 0.5, 0.26);
-    this.houndChest.add(hPauldronL, hPauldronR);
+    const pommel = new THREE.Mesh(pommelGeo, shadedMat);
+    pommel.position.set(0, 0.36, -0.34);
+    pommel.rotation.set(-0.28, Math.PI, 0);
+    const pommelHornGeo = trackGeo(buildCurvedHornGeo(0.12, 0.028, 0, -0.01, -0.04, 5, 5, EMBER_GOLD, EMBER_RIM));
+    const pommelHorn = new THREE.Mesh(pommelHornGeo, shadedMat);
+    pommelHorn.position.set(0, 0.34, -0.37);
+    pommelHorn.rotation.x = -0.18;
+    this.houndChest.add(pommel, pommelHorn);
 
-    // Armored haunch flank plates
-    const flankPlateGeo = trackGeo(buildCurvedPlateGeo(0.28, 0.24, 0.08, 0.032, CHARCOAL, EMBER_RIM, {
-      taperBot: 0.72, flareOut: 0.10, notchBot: 0.04,
+    // Sculpted war-saddle cantle backrest (rear)
+    const cantleGeo = trackGeo(buildCurvedPlateGeo(0.34, 0.18, 0.065, 0.028, EMBER_GOLD, EMBER_RIM, {
+      taperBot: 1.04, flareOut: 0.01, notchBot: 0.015,
     }));
-    const flankL = new THREE.Mesh(flankPlateGeo, shadedMat);
-    flankL.position.set(-0.25, 0.17, 0.32);
-    flankL.rotation.set(0.06, -Math.PI * 0.5, -0.22);
-    const flankR = new THREE.Mesh(flankPlateGeo, shadedMat);
-    flankR.position.set(0.25, 0.17, 0.32);
-    flankR.rotation.set(0.06, Math.PI * 0.5, 0.22);
-    this.houndHaunch.add(flankL, flankR);
+    const cantle = new THREE.Mesh(cantleGeo, shadedMat);
+    cantle.position.set(0, 0.37, 0.10);
+    cantle.rotation.set(0.28, 0, 0);
+    this.houndChest.add(cantle);
 
-    // Glowing molten chest furnace vents (angled pectoral furnace slits + dorsal spine furnace vents)
+    // Sleek contoured side stirrup fenders + forged gold stirrup loops
+    const fenderGeo = trackGeo(buildCurvedPlateGeo(0.20, 0.22, 0.036, 0.020, LEATHER_ASH, EMBER_RIM, {
+      taperBot: 0.68, flareOut: 0.01, notchBot: 0.02,
+    }));
+    const stirrupLoopGeo = trackGeo(new THREE.TorusGeometry(0.055, 0.012, 6, 14));
+    bakeSculptedGeo(stirrupLoopGeo, EMBER_GOLD, EMBER_RIM, { metallicSpec: 0.40 });
+    const girthStrapGeo = trackGeo(buildCurvedStrapGeo(
+      [-0.31, 0.18, -0.14], [0, -0.26, -0.14], [0.31, 0.18, -0.14],
+      0.028, 0.016, 10, 6, EMBER_GOLD, EMBER_RIM, 0.34,
+    ));
+    this.houndChest.add(new THREE.Mesh(girthStrapGeo, shadedMat));
+
+    for (const side of [-1, 1] as const) {
+      const fender = new THREE.Mesh(fenderGeo, shadedMat);
+      fender.position.set(side * 0.31, 0.18, -0.12);
+      fender.rotation.set(0.04, side * Math.PI * 0.5, side * 0.10);
+      const stirrup = new THREE.Mesh(stirrupLoopGeo, shadedMat);
+      stirrup.position.set(side * 0.34, -0.08, -0.10);
+      stirrup.rotation.y = Math.PI * 0.5;
+      this.houndChest.add(fender, stirrup);
+    }
+
+    // Sleek contoured forged ember-gold shoulder pauldrons (hugging deltoid contour, zero boxy overhang)
+    const pauldronUpperGeo = trackGeo(buildCurvedPlateGeo(0.26, 0.18, 0.055, 0.026, EMBER_GOLD, EMBER_RIM, {
+      taperBot: 0.62, flareOut: 0.02, notchBot: 0.025,
+    }));
+    const pauldronLowerGeo = trackGeo(buildCurvedPlateGeo(0.20, 0.13, 0.042, 0.022, CHARCOAL, EMBER_RIM, {
+      taperBot: 0.58, flareOut: 0.01, notchBot: 0.02,
+    }));
+    const pauldronSpikeGeo = trackGeo(buildCurvedHornGeo(0.16, 0.026, 0, 0.01, 0.08, 5, 5, EMBER_GOLD, EMBER_RIM));
+    for (const side of [-1, 1] as const) {
+      const pTop = new THREE.Mesh(pauldronUpperGeo, shadedMat);
+      pTop.position.set(side * 0.30, 0.21, -0.35);
+      pTop.rotation.set(0.08, side * Math.PI * 0.5, side * 0.22);
+      const pBot = new THREE.Mesh(pauldronLowerGeo, shadedMat);
+      pBot.position.set(side * 0.31, 0.08, -0.34);
+      pBot.rotation.set(0.06, side * Math.PI * 0.5, side * 0.14);
+      const pSpike = new THREE.Mesh(pauldronSpikeGeo, shadedMat);
+      pSpike.position.set(side * 0.32, 0.22, -0.35);
+      pSpike.rotation.set(0.32, side * 0.22, -side * 0.48);
+      this.houndChest.add(pTop, pBot, pSpike);
+    }
+
+    // Sleek Armored Gorget Collar wrapping tightly around the neck-chest junction (leaves chest furnace visible)
+    const gorgetGeo = trackGeo(buildCurvedPlateGeo(0.30, 0.12, 0.062, 0.024, EMBER_GOLD, EMBER_RIM, {
+      taperBot: 0.88, flareOut: 0.02, notchBot: 0.02,
+    }));
+    const gorgetFront = new THREE.Mesh(gorgetGeo, shadedMat);
+    gorgetFront.position.set(0, 0.12, -0.56);
+    gorgetFront.rotation.set(-0.46, Math.PI, 0);
+    const gorgetRimGeo = trackGeo(buildCurvedStrapGeo(
+      [-0.22, 0.22, -0.52], [0, 0.31, -0.46], [0.22, 0.22, -0.52],
+      0.026, 0.020, 8, 6, EMBER_GOLD, EMBER_RIM, 0.38,
+    ));
+    this.houndChest.add(gorgetFront, new THREE.Mesh(gorgetRimGeo, shadedMat));
+
+    // Contoured armored haunch flank plates
+    const flankPlateGeo = trackGeo(buildCurvedPlateGeo(0.22, 0.18, 0.044, 0.022, CHARCOAL, EMBER_RIM, {
+      taperBot: 0.66, flareOut: 0.01, notchBot: 0.02,
+    }));
+    for (const side of [-1, 1] as const) {
+      const flank = new THREE.Mesh(flankPlateGeo, shadedMat);
+      flank.position.set(side * 0.25, 0.17, 0.32);
+      flank.rotation.set(0.06, side * Math.PI * 0.5, side * 0.18);
+      this.houndHaunch.add(flank);
+    }
+
+    // Glowing molten chest furnace vents (NormalBlending, HDR <= 1.8)
     const furnaceVentGeo = trackGeo(buildHorizontalLoftGeo([
       { z: 0.085, rx: 0.022, ry: 0.018 },
       { z: 0.0, rx: 0.042, ry: 0.032, topCrest: 0.01 },
       { z: -0.085, rx: 0.018, ry: 0.015 },
     ], 6, EMBER_GOLD, EMBER_RIM, { bakeColor: false }));
 
-    for (let side of [-1, 1] as const) {
+    for (const side of [-1, 1] as const) {
       for (let v = 0; v < 3; v++) {
         const chestVent = new THREE.Mesh(furnaceVentGeo, this.houndEmberMat);
-        chestVent.position.set(side * (0.29 - v * 0.02), -0.02 - v * 0.025, -0.44 + v * 0.13);
+        chestVent.position.set(side * (0.30 - v * 0.02), -0.02 - v * 0.025, -0.44 + v * 0.13);
         chestVent.rotation.set(0.24, side * 0.32, side * 0.45);
         this.houndChest.add(chestVent);
       }
     }
-    // Pectoral core furnace grille at chest prow
     const chestFurnaceCoreGeo = trackGeo(buildHorizontalLoftGeo([
       { z: 0.08, rx: 0.10, ry: 0.08 },
       { z: 0.0, rx: 0.14, ry: 0.11, botCrest: 0.03 },
       { z: -0.09, rx: 0.07, ry: 0.06 },
     ], 6, EMBER_GOLD, EMBER_RIM, { bakeColor: false }));
     const chestCore = new THREE.Mesh(chestFurnaceCoreGeo, this.houndEmberMat);
-    chestCore.position.set(0, -0.06, -0.52);
+    chestCore.position.set(0, -0.06, -0.53);
     this.houndChest.add(chestCore);
 
     // Dorsal magma spine vents along chest & haunch ridge
     for (let v = 0; v < 3; v++) {
       const spineVent = new THREE.Mesh(furnaceVentGeo, this.houndEmberMat);
-      spineVent.position.set(0, 0.31 - v * 0.014, -0.44 + v * 0.22);
+      spineVent.position.set(0, 0.32 - v * 0.014, -0.44 + v * 0.22);
       spineVent.rotation.x = -0.22;
-      spineVent.scale.set(1.25, 1.0, 1.15);
+      spineVent.scale.set(1.22, 1.0, 1.12);
       this.houndChest.add(spineVent);
     }
     const rearVent = new THREE.Mesh(furnaceVentGeo, this.houndEmberMat);
-    rearVent.position.set(0, 0.27, 0.34);
+    rearVent.position.set(0, 0.28, 0.34);
     rearVent.rotation.x = 0.16;
     rearVent.scale.set(1.15, 0.9, 1.1);
     this.houndHaunch.add(rearVent);
 
-    // Articulated Neck + Snarling Angular Obsidian Wolf Skull + Dorsal Bone-Horns
-    this.houndNeck.position.set(0, 0.16, -0.54);
+    // Articulated Neck + Obsidian Mane Spikes + Bridle Reins
+    this.houndNeck.position.set(0, 0.16, -0.55);
     const hNeckGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.12, rx: 0.22, ry: 0.20, yOff: -0.02, topCrest: 0.07 },
-      { z: -0.04, rx: 0.19, ry: 0.18, yOff: 0.06, topCrest: 0.08 },
-      { z: -0.20, rx: 0.16, ry: 0.15, yOff: 0.13, topCrest: 0.05 },
+      { z: 0.12, rx: 0.22, ry: 0.20, yOff: -0.02, topCrest: 0.075 },
+      { z: -0.04, rx: 0.19, ry: 0.18, yOff: 0.06, topCrest: 0.085 },
+      { z: -0.20, rx: 0.16, ry: 0.15, yOff: 0.13, topCrest: 0.055 },
     ], 8, CHARCOAL, EMBER_RIM));
     this.houndNeck.add(new THREE.Mesh(hNeckGeo, shadedMat));
 
-    // Obsidian mane dorsal spikes along neck
-    const maneSpikeGeo = trackGeo(buildCurvedHornGeo(0.22, 0.048, 0, -0.02, 0.14, 5, 5, BASALT_DARK, EMBER_RIM));
-    for (let s = 0; s < 3; s++) {
+    // Staggered obsidian mane dorsal spikes along neck crest
+    const maneSpikeGeo = trackGeo(buildCurvedHornGeo(0.24, 0.046, 0, -0.02, 0.15, 5, 5, BASALT_DARK, EMBER_RIM));
+    for (let s = 0; s < 5; s++) {
       const spike = new THREE.Mesh(maneSpikeGeo, shadedMat);
-      spike.position.set(0, 0.18 - s * 0.04, -0.10 + s * 0.10);
-      spike.rotation.x = 0.45 + s * 0.12;
+      const lat = s % 2 === 0 ? 0 : (s === 1 ? -0.065 : 0.065);
+      spike.position.set(lat, 0.20 - s * 0.032, -0.12 + s * 0.065);
+      spike.rotation.set(0.42 + s * 0.09, 0, -lat * 2.4);
+      spike.scale.setScalar(1.04 - s * 0.06);
       this.houndNeck.add(spike);
     }
 
+    // Swept leather/gold bridle reins running from head cheek-rings back along neck to saddle pommel
+    for (const side of [-1, 1] as const) {
+      const reinGeo = trackGeo(buildCurvedStrapGeo(
+        [side * 0.14, 0.15, -0.18],
+        [side * 0.24, 0.14, 0.02],
+        [side * 0.16, 0.22, 0.22],
+        0.015, 0.012, 8, 5, EMBER_GOLD, EMBER_RIM, 0.36,
+      ));
+      this.houndNeck.add(new THREE.Mesh(reinGeo, shadedMat));
+    }
+
+    // Articulated Head: Angular Obsidian Wolf Cranium + Skull Bridle Straps + Cheek-Guards + Dorsal Bone-Horns
     this.houndHead.position.set(0, 0.16, -0.18);
-    // Angular obsidian wolf cranium
     const hSkullGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.14, rx: 0.17, ry: 0.15, yOff: 0.02, topCrest: 0.05, sideFlare: 0.15 },
-      { z: 0.0, rx: 0.21, ry: 0.16, yOff: 0.03, topCrest: 0.07, sideFlare: 0.22 },
+      { z: 0.14, rx: 0.17, ry: 0.15, yOff: 0.02, topCrest: 0.055, sideFlare: 0.16 },
+      { z: 0.0, rx: 0.21, ry: 0.16, yOff: 0.03, topCrest: 0.075, sideFlare: 0.22 },
       { z: -0.16, rx: 0.16, ry: 0.13, yOff: 0.01, topCrest: 0.05, sideFlare: 0.16 },
       { z: -0.28, rx: 0.11, ry: 0.09, yOff: -0.01, topCrest: 0.03 },
     ], 8, CHARCOAL, EMBER_RIM, { metallicSpec: 0.30 }));
-    // Snarling tapered snout / upper muzzle
     const hMuzzleGeo = trackGeo(buildHorizontalLoftGeo([
       { z: -0.14, rx: 0.12, ry: 0.09, yOff: 0.01, topCrest: 0.03, sideFlare: 0.12 },
       { z: -0.30, rx: 0.095, ry: 0.072, yOff: -0.005, topCrest: 0.025 },
@@ -562,14 +908,40 @@ export class MountView {
     ], 6, BASALT_DARK, EMBER_RIM, { metallicSpec: 0.28 }));
     this.houndHead.add(new THREE.Mesh(hSkullGeo, shadedMat), new THREE.Mesh(hMuzzleGeo, shadedMat));
 
+    // Sculpted skull bridle straps (brow-band + noseband + cheek-guards)
+    const browStrapGeo = trackGeo(buildCurvedStrapGeo(
+      [-0.17, 0.08, -0.12], [0, 0.18, -0.14], [0.17, 0.08, -0.12],
+      0.018, 0.014, 8, 5, EMBER_GOLD, EMBER_RIM, 0.40,
+    ));
+    const noseStrapGeo = trackGeo(buildCurvedStrapGeo(
+      [-0.10, -0.01, -0.32], [0, 0.09, -0.34], [0.10, -0.01, -0.32],
+      0.016, 0.013, 8, 5, EMBER_GOLD, EMBER_RIM, 0.40,
+    ));
+    const cheekGuardGeo = trackGeo(buildCurvedPlateGeo(0.15, 0.095, 0.024, 0.016, EMBER_GOLD, EMBER_RIM, {
+      taperBot: 0.68, flareOut: 0.01, notchBot: 0.01,
+    }));
+    this.houndHead.add(new THREE.Mesh(browStrapGeo, shadedMat), new THREE.Mesh(noseStrapGeo, shadedMat));
+    for (const side of [-1, 1] as const) {
+      const cheek = new THREE.Mesh(cheekGuardGeo, shadedMat);
+      cheek.position.set(side * 0.175, 0.02, -0.12);
+      cheek.rotation.set(0.14, side * Math.PI * 0.46, side * 0.18);
+      const sideStrap = trackGeo(buildCurvedStrapGeo(
+        [side * 0.10, 0.01, -0.32],
+        [side * 0.16, 0.04, -0.16],
+        [side * 0.16, 0.09, 0.02],
+        0.014, 0.012, 6, 5, EMBER_GOLD, EMBER_RIM, 0.36,
+      ));
+      this.houndHead.add(cheek, new THREE.Mesh(sideStrap, shadedMat));
+    }
+
     // Articulated lower jaw with forged gold chin-guard & ivory bone fangs
     this.houndJaw.position.set(0, -0.06, -0.14);
     const hJawGeo = trackGeo(buildHorizontalLoftGeo([
       { z: 0.02, rx: 0.10, ry: 0.048, yOff: 0 },
-      { z: -0.16, rx: 0.082, ry: 0.042, yOff: -0.01, botCrest: 0.02 },
+      { z: -0.16, rx: 0.082, ry: 0.042, yOff: -0.01, botCrest: 0.022 },
       { z: -0.29, rx: 0.052, ry: 0.032, yOff: -0.005 },
-    ], 6, EMBER_GOLD, EMBER_RIM, { metallicSpec: 0.34 }));
-    const fangGeo = trackGeo(buildCurvedHornGeo(0.085, 0.018, 0, -0.01, -0.02, 4, 5, BONE_ASH, EMBER_RIM));
+    ], 6, EMBER_GOLD, EMBER_RIM, { metallicSpec: 0.36 }));
+    const fangGeo = trackGeo(buildCurvedHornGeo(0.088, 0.018, 0, -0.01, -0.02, 4, 5, BONE_ASH, EMBER_RIM));
     const fangL = new THREE.Mesh(fangGeo, shadedMat);
     fangL.position.set(-0.055, 0.015, -0.22);
     const fangR = new THREE.Mesh(fangGeo, shadedMat);
@@ -578,8 +950,8 @@ export class MountView {
     this.houndHead.add(this.houndJaw);
 
     // Curved dorsal bone-horns sweeping back from the obsidian wolf brow
-    const hornLGeo = trackGeo(buildCurvedHornGeo(0.46, 0.058, -0.18, 0.04, 0.28, 7, 6, BONE_ASH, EMBER_RIM));
-    const hornRGeo = trackGeo(buildCurvedHornGeo(0.46, 0.058, 0.18, 0.04, 0.28, 7, 6, BONE_ASH, EMBER_RIM));
+    const hornLGeo = trackGeo(buildCurvedHornGeo(0.48, 0.058, -0.18, 0.04, 0.28, 7, 6, BONE_ASH, EMBER_RIM));
+    const hornRGeo = trackGeo(buildCurvedHornGeo(0.48, 0.058, 0.18, 0.04, 0.28, 7, 6, BONE_ASH, EMBER_RIM));
     const hornL = new THREE.Mesh(hornLGeo, shadedMat);
     hornL.position.set(-0.11, 0.14, -0.04);
     hornL.rotation.set(0.46, 0, 0.18);
@@ -588,7 +960,7 @@ export class MountView {
     hornR.rotation.set(0.46, 0, -0.18);
 
     // Swept obsidian predator ears
-    const earGeo = trackGeo(buildCurvedHornGeo(0.20, 0.052, 0, 0, 0.08, 5, 4, CHARCOAL, EMBER_RIM));
+    const earGeo = trackGeo(buildCurvedHornGeo(0.21, 0.052, 0, 0, 0.08, 5, 4, CHARCOAL, EMBER_RIM));
     const earL = new THREE.Mesh(earGeo, shadedMat);
     earL.position.set(-0.15, 0.12, 0.04);
     earL.rotation.set(0.28, 0, 0.36);
@@ -596,7 +968,7 @@ export class MountView {
     earR.position.set(0.15, 0.12, 0.04);
     earR.rotation.set(0.28, 0, -0.36);
 
-    // Glowing amber-molten visor / fierce eye slits
+    // Glowing amber-molten eye slits (NormalBlending, HDR <= 1.8)
     const visorEyeGeo = trackGeo(buildHorizontalLoftGeo([
       { z: 0.06, rx: 0.014, ry: 0.012 },
       { z: 0.0, rx: 0.028, ry: 0.022 },
@@ -613,74 +985,104 @@ export class MountView {
     this.houndNeck.add(this.houndHead);
     this.houndChest.add(this.houndNeck);
 
-    // 4 Multi-Joint Articulated Legs: shoulder/hip -> knee/hock -> paw (with curved claws)
-    const frontUpperGeo = trackGeo(buildLoftedArmorGeo([
-      { y: -0.28, rx: 0.062, rz: 0.072, zOff: 0.01 },
-      { y: -0.20, rx: 0.078, rz: 0.088, frontCrest: 0.016 },
-      { y: -0.10, rx: 0.095, rz: 0.112, frontCrest: 0.022, sideFlare: 0.10 },
-      { y: 0.02, rx: 0.108, rz: 0.125, frontCrest: 0.018 },
+    // 4 True 4-Joint Articulated Legs:
+    // hip/shoulder (`legFL`..`legBR`) -> `*_thigh` -> `*_knee` -> `*_shin` -> `*_paw`
+    const socketCapGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.05, rx: 0.105, rz: 0.118, frontCrest: 0.016 },
+      { y: 0.01, rx: 0.118, rz: 0.132, frontCrest: 0.022, sideFlare: 0.10 },
+      { y: 0.06, rx: 0.088, rz: 0.098 },
     ], 6, CHARCOAL, EMBER_RIM));
 
-    const hindUpperGeo = trackGeo(buildLoftedArmorGeo([
-      { y: -0.28, rx: 0.064, rz: 0.078, zOff: 0.02 },
-      { y: -0.18, rx: 0.088, rz: 0.115, frontCrest: 0.024, backCrest: 0.022 },
-      { y: -0.06, rx: 0.108, rz: 0.148, frontCrest: 0.022, backCrest: 0.032, sideFlare: 0.12 },
+    const frontThighGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.26, rx: 0.062, rz: 0.072, zOff: 0.01 },
+      { y: -0.18, rx: 0.080, rz: 0.092, frontCrest: 0.018 },
+      { y: -0.08, rx: 0.098, rz: 0.118, frontCrest: 0.024, sideFlare: 0.12 },
+      { y: 0.02, rx: 0.106, rz: 0.124, frontCrest: 0.018 },
+    ], 6, CHARCOAL, EMBER_RIM));
+
+    const hindThighGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.26, rx: 0.064, rz: 0.078, zOff: 0.02 },
+      { y: -0.16, rx: 0.092, rz: 0.122, frontCrest: 0.026, backCrest: 0.024 },
+      { y: -0.05, rx: 0.112, rz: 0.154, frontCrest: 0.024, backCrest: 0.034, sideFlare: 0.14 },
       { y: 0.04, rx: 0.102, rz: 0.132 },
     ], 6, CHARCOAL, EMBER_RIM));
 
+    const kneeCapGeo = trackGeo(buildLoftedArmorGeo([
+      { y: -0.04, rx: 0.062, rz: 0.072 },
+      { y: 0.0, rx: 0.074, rz: 0.084, frontCrest: 0.020, backCrest: 0.016 },
+      { y: 0.04, rx: 0.064, rz: 0.074 },
+    ], 6, BASALT_DARK, EMBER_RIM));
+
     const lowerShinGeo = trackGeo(buildLoftedArmorGeo([
-      { y: -0.26, rx: 0.048, rz: 0.056 },
-      { y: -0.16, rx: 0.058, rz: 0.068, frontCrest: 0.016 },
-      { y: -0.05, rx: 0.072, rz: 0.082, frontCrest: 0.022 },
-      { y: 0.02, rx: 0.068, rz: 0.078 },
+      { y: -0.25, rx: 0.048, rz: 0.056 },
+      { y: -0.15, rx: 0.058, rz: 0.070, frontCrest: 0.018 },
+      { y: -0.05, rx: 0.072, rz: 0.084, frontCrest: 0.022 },
+      { y: 0.02, rx: 0.066, rz: 0.076 },
     ], 6, BASALT_DARK, EMBER_RIM));
 
     const fetlockCuffGeo = trackGeo(buildLoftedArmorGeo([
-      { y: -0.23, rx: 0.062, rz: 0.068 },
-      { y: -0.18, rx: 0.076, rz: 0.084, frontCrest: 0.018, sideFlare: 0.14 },
-      { y: -0.13, rx: 0.060, rz: 0.066 },
-    ], 6, EMBER_GOLD, EMBER_RIM, { metallicSpec: 0.36 }));
+      { y: -0.22, rx: 0.062, rz: 0.068 },
+      { y: -0.17, rx: 0.078, rz: 0.086, frontCrest: 0.020, sideFlare: 0.14 },
+      { y: -0.12, rx: 0.060, rz: 0.066 },
+    ], 6, EMBER_GOLD, EMBER_RIM, { metallicSpec: 0.38 }));
 
     const kneeCopGeo = trackGeo(buildCurvedPlateGeo(0.14, 0.12, 0.05, 0.025, EMBER_GOLD, EMBER_RIM, {
       taperBot: 0.65, flareOut: 0.10, notchBot: 0.02,
     }));
+    const hockSpurGeo = trackGeo(buildCurvedHornGeo(0.13, 0.024, 0, -0.01, 0.06, 4, 5, EMBER_GOLD, EMBER_RIM));
 
     const pawGeo = trackGeo(buildHorizontalLoftGeo([
       { z: 0.08, rx: 0.065, ry: 0.046, yOff: -0.02 },
-      { z: -0.03, rx: 0.088, ry: 0.052, yOff: -0.025, topCrest: 0.02, sideFlare: 0.14 },
-      { z: -0.14, rx: 0.076, ry: 0.038, yOff: -0.032 },
+      { z: -0.03, rx: 0.090, ry: 0.054, yOff: -0.025, topCrest: 0.022, sideFlare: 0.14 },
+      { z: -0.14, rx: 0.078, ry: 0.038, yOff: -0.032 },
       { z: -0.18, rx: 0.042, ry: 0.022, yOff: -0.036 },
     ], 6, BASALT_DARK, EMBER_RIM));
 
-    const houndClawGeo = trackGeo(buildCurvedHornGeo(0.085, 0.016, 0, -0.03, -0.05, 4, 4, EMBER_GOLD, EMBER_RIM));
+    const houndClawGeo = trackGeo(buildCurvedHornGeo(0.088, 0.016, 0, -0.03, -0.05, 4, 4, EMBER_GOLD, EMBER_RIM));
 
     const buildHoundLeg = (
       parent: THREE.Group,
-      upper: THREE.Group,
+      hip: THREE.Group,
       name: string,
       lx: number,
       ly: number,
       lz: number,
       isFront: boolean,
+      side: -1 | 1,
     ): HoundLegRig => {
-      upper.name = name;
-      upper.position.set(lx, ly, lz);
-      upper.add(new THREE.Mesh(isFront ? frontUpperGeo : hindUpperGeo, shadedMat));
+      hip.name = name;
+      hip.position.set(lx, ly, lz);
+      hip.add(new THREE.Mesh(socketCapGeo, shadedMat));
+
+      const thigh = new THREE.Group();
+      thigh.name = `${name}_thigh`;
+      thigh.position.set(0, -0.02, 0);
+      thigh.add(new THREE.Mesh(isFront ? frontThighGeo : hindThighGeo, shadedMat));
 
       const knee = new THREE.Group();
       knee.name = `${name}_knee`;
-      knee.position.set(0, -0.27, isFront ? 0.01 : 0.03);
-      knee.add(new THREE.Mesh(lowerShinGeo, shadedMat));
-      knee.add(new THREE.Mesh(fetlockCuffGeo, shadedMat));
+      knee.position.set(0, -0.25, isFront ? 0.01 : 0.028);
+      knee.add(new THREE.Mesh(kneeCapGeo, shadedMat));
 
       const cop = new THREE.Mesh(kneeCopGeo, shadedMat);
-      cop.position.set(0, 0.05, isFront ? -0.07 : 0.07);
+      cop.position.set(0, 0.05, isFront ? -0.072 : 0.072);
       cop.rotation.y = isFront ? Math.PI : 0;
       knee.add(cop);
+      if (!isFront) {
+        const spur = new THREE.Mesh(hockSpurGeo, shadedMat);
+        spur.position.set(0, 0.01, 0.075);
+        spur.rotation.x = 0.72;
+        knee.add(spur);
+      }
+
+      const shin = new THREE.Group();
+      shin.name = `${name}_shin`;
+      shin.position.set(0, -0.02, 0);
+      shin.add(new THREE.Mesh(lowerShinGeo, shadedMat), new THREE.Mesh(fetlockCuffGeo, shadedMat));
 
       const paw = new THREE.Group();
       paw.name = `${name}_paw`;
-      paw.position.set(0, -0.25, 0.0);
+      paw.position.set(0, -0.24, 0.0);
       paw.add(new THREE.Mesh(pawGeo, shadedMat));
       for (let c = -1; c <= 1; c++) {
         const claw = new THREE.Mesh(houndClawGeo, shadedMat);
@@ -689,58 +1091,86 @@ export class MountView {
         paw.add(claw);
       }
 
-      knee.add(paw);
-      upper.add(knee);
-      parent.add(upper);
-      return { upper, knee, paw, isFront };
+      shin.add(paw);
+      knee.add(shin);
+      thigh.add(knee);
+      hip.add(thigh);
+      parent.add(hip);
+      return { hip, thigh, knee, shin, paw, isFront, side };
     };
 
-    const rigFL = buildHoundLeg(this.houndChest, this.legFL, 'legFL', -0.27, -0.05, -0.34, true);
-    const rigFR = buildHoundLeg(this.houndChest, this.legFR, 'legFR', 0.27, -0.05, -0.34, true);
-    const rigBL = buildHoundLeg(this.houndHaunch, this.legBL, 'legBL', -0.25, -0.04, 0.34, false);
-    const rigBR = buildHoundLeg(this.houndHaunch, this.legBR, 'legBR', 0.25, -0.04, 0.34, false);
+    const rigFL = buildHoundLeg(this.houndChest, this.legFL, 'legFL', -0.28, -0.04, -0.34, true, -1);
+    const rigFR = buildHoundLeg(this.houndChest, this.legFR, 'legFR', 0.28, -0.04, -0.34, true, 1);
+    const rigBL = buildHoundLeg(this.houndHaunch, this.legBL, 'legBL', -0.26, -0.03, 0.34, false, -1);
+    const rigBR = buildHoundLeg(this.houndHaunch, this.legBR, 'legBR', 0.26, -0.03, 0.34, false, 1);
     this.houndLegRigs = [rigFL, rigFR, rigBL, rigBR];
 
-    // 3-Segment Articulated Bushy Ember-Tail (`houndTail` -> `houndTail2` -> `houndTail3`)
+    // 4-Segment Flowing Whip Tail (`houndTail` -> `houndTail2` -> `houndTail3` -> `houndTail4`)
+    // Sculpted basalt armor plates + dark-core / crisp NormalBlending HDR <= 1.8 ember-crest plumes
     this.houndTail.name = 'houndTail';
-    this.houndTail.position.set(0, 0.14, 0.54);
+    this.houndTail.position.set(0, 0.15, 0.55);
     const tailSeg1Geo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.24, rx: 0.078, ry: 0.082, yOff: 0.04, topCrest: 0.03 },
-      { z: 0.11, rx: 0.072, ry: 0.074, yOff: 0.02, topCrest: 0.025 },
-      { z: 0.0, rx: 0.062, ry: 0.062, yOff: 0 },
+      { z: 0.22, rx: 0.076, ry: 0.080, yOff: 0.035, topCrest: 0.032 },
+      { z: 0.10, rx: 0.072, ry: 0.074, yOff: 0.018, topCrest: 0.028 },
+      { z: 0.0, rx: 0.062, ry: 0.064, yOff: 0 },
     ], 6, CHARCOAL, EMBER_RIM));
-    this.houndTail.add(new THREE.Mesh(tailSeg1Geo, shadedMat));
+    const tailArmorPlateGeo = trackGeo(buildCurvedPlateGeo(0.14, 0.16, 0.042, 0.022, EMBER_GOLD, EMBER_RIM, {
+      taperBot: 0.72, flareOut: 0.10, notchBot: 0.02,
+    }));
+    const tPlate1 = new THREE.Mesh(tailArmorPlateGeo, shadedMat);
+    tPlate1.rotation.x = -Math.PI * 0.52;
+    tPlate1.position.set(0, 0.09, 0.04);
+    this.houndTail.add(new THREE.Mesh(tailSeg1Geo, shadedMat), tPlate1);
 
     this.houndTail2.name = 'houndTail2';
-    this.houndTail2.position.set(0, 0.04, 0.22);
+    this.houndTail2.position.set(0, 0.035, 0.21);
     const tailSeg2Geo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.26, rx: 0.088, ry: 0.095, yOff: 0.03, topCrest: 0.045, sideFlare: 0.16 },
-      { z: 0.13, rx: 0.112, ry: 0.118, yOff: 0.02, topCrest: 0.05, sideFlare: 0.20 },
-      { z: 0.0, rx: 0.074, ry: 0.078, yOff: 0 },
+      { z: 0.23, rx: 0.082, ry: 0.088, yOff: 0.025, topCrest: 0.040, sideFlare: 0.14 },
+      { z: 0.11, rx: 0.098, ry: 0.104, yOff: 0.018, topCrest: 0.046, sideFlare: 0.18 },
+      { z: 0.0, rx: 0.070, ry: 0.074, yOff: 0 },
     ], 7, BASALT_DARK, EMBER_RIM));
-    const tailEmberCoreGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.22, rx: 0.04, ry: 0.045, yOff: 0.05 },
-      { z: 0.10, rx: 0.06, ry: 0.065, yOff: 0.04 },
-      { z: 0.02, rx: 0.03, ry: 0.032, yOff: 0.02 },
-    ], 6, EMBER_GOLD, EMBER_RIM, { bakeColor: false }));
-    this.houndTail2.add(new THREE.Mesh(tailSeg2Geo, shadedMat), new THREE.Mesh(tailEmberCoreGeo, this.houndEmberMat));
+    const tailCrestBladeGeo = trackGeo(buildFeatherBladeGeo(0.26, 0.076, 0.024, 0, -0.04, EMBER_GOLD, EMBER_RIM, false));
+    const tCrest2 = new THREE.Mesh(tailCrestBladeGeo, this.houndEmberMat);
+    tCrest2.position.set(0, 0.085, 0.02);
+    tCrest2.rotation.x = 0.24;
+    this.houndTail2.add(new THREE.Mesh(tailSeg2Geo, shadedMat), tCrest2);
     this.houndTail.add(this.houndTail2);
 
     this.houndTail3.name = 'houndTail3';
-    this.houndTail3.position.set(0, 0.03, 0.24);
+    this.houndTail3.position.set(0, 0.025, 0.22);
+    const tailSeg3Geo = trackGeo(buildHorizontalLoftGeo([
+      { z: 0.24, rx: 0.068, ry: 0.076, yOff: 0.030, topCrest: 0.036, sideFlare: 0.16 },
+      { z: 0.11, rx: 0.088, ry: 0.094, yOff: 0.020, topCrest: 0.042, sideFlare: 0.18 },
+      { z: 0.0, rx: 0.066, ry: 0.070, yOff: 0 },
+    ], 7, BASALT_DARK, EMBER_RIM));
+    const tCrest3 = new THREE.Mesh(tailCrestBladeGeo, this.houndEmberMat);
+    tCrest3.position.set(0, 0.078, 0.02);
+    tCrest3.rotation.x = 0.28;
+    tCrest3.scale.set(1.12, 1.10, 1.12);
+    this.houndTail3.add(new THREE.Mesh(tailSeg3Geo, shadedMat), tCrest3);
+    this.houndTail2.add(this.houndTail3);
+
+    this.houndTail4.name = 'houndTail4';
+    this.houndTail4.position.set(0, 0.03, 0.23);
+    // Dark obsidian core spine inside the flaming brush so NormalBlending flame reads razor-sharp in daylight
+    const tailDarkCoreGeo = trackGeo(buildHorizontalLoftGeo([
+      { z: 0.26, rx: 0.016, ry: 0.020, yOff: 0.06 },
+      { z: 0.13, rx: 0.056, ry: 0.066, yOff: 0.03, topCrest: 0.025 },
+      { z: 0.0, rx: 0.052, ry: 0.056, yOff: 0 },
+    ], 6, BASALT_DARK, EMBER_RIM));
     const tailBrushGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.34, rx: 0.012, ry: 0.016, yOff: 0.08 },
-      { z: 0.22, rx: 0.076, ry: 0.094, yOff: 0.05, topCrest: 0.04, sideFlare: 0.22 },
-      { z: 0.08, rx: 0.105, ry: 0.115, yOff: 0.02, topCrest: 0.045, sideFlare: 0.18 },
-      { z: 0.0, rx: 0.068, ry: 0.072, yOff: 0 },
+      { z: 0.38, rx: 0.010, ry: 0.014, yOff: 0.095 },
+      { z: 0.24, rx: 0.080, ry: 0.098, yOff: 0.055, topCrest: 0.048, sideFlare: 0.24 },
+      { z: 0.10, rx: 0.104, ry: 0.114, yOff: 0.022, topCrest: 0.050, sideFlare: 0.20 },
+      { z: 0.0, rx: 0.062, ry: 0.066, yOff: 0 },
     ], 7, EMBER_GOLD, EMBER_RIM, { bakeColor: false }));
     this.houndFlameTip = new THREE.Mesh(tailBrushGeo, this.houndFlameMat);
-    const tailInnerFlameGeo = trackGeo(new THREE.OctahedronGeometry(0.11, 1));
-    const tailInnerFlame = new THREE.Mesh(tailInnerFlameGeo, this.houndEmberMat);
-    tailInnerFlame.position.set(0, 0.03, 0.10);
-    tailInnerFlame.scale.set(0.75, 0.92, 1.45);
-    this.houndTail3.add(tailInnerFlame, this.houndFlameTip);
-    this.houndTail2.add(this.houndTail3);
+    const tailCrest4 = new THREE.Mesh(tailCrestBladeGeo, this.houndEmberMat);
+    tailCrest4.position.set(0, 0.06, 0.04);
+    tailCrest4.rotation.x = 0.24;
+    tailCrest4.scale.set(1.18, 1.15, 1.32);
+    this.houndTail4.add(new THREE.Mesh(tailDarkCoreGeo, shadedMat), tailCrest4, this.houndFlameTip);
+    this.houndTail3.add(this.houndTail4);
     this.houndHaunch.add(this.houndTail);
 
     this.houndBody.add(this.houndChest, this.houndHaunch);
@@ -752,71 +1182,93 @@ export class MountView {
     this.striderGroup.name = 'cloud_strider_bridle';
     this.striderGroup.visible = false;
 
-    const AZURE: RGB = [0.16, 0.44, 0.80];
-    const AZURE_DEEP: RGB = [0.085, 0.23, 0.50];
-    const IVORY: RGB = [0.92, 0.90, 0.83];
-    const GOLD_BEAK: RGB = [0.94, 0.76, 0.30];
-    const SKY_RIM: RGB = [0.24, 0.58, 0.86];
+    const AZURE: RGB = [0.065, 0.25, 0.58];
+    const AZURE_DEEP: RGB = [0.032, 0.11, 0.32];
+    const IVORY: RGB = [0.84, 0.82, 0.76];
+    const GOLD_BEAK: RGB = [0.64, 0.42, 0.10];
+    const SKY_RIM: RGB = [0.18, 0.50, 0.82];
 
-    this.striderCyanMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false }));
-    setClampedRGB(this.striderCyanMat.color, 0.48, 1.56, 2.10, 2.2);
+    this.striderCyanMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false,
+      blending: THREE.NormalBlending,
+    }));
+    setClampedRGB(this.striderCyanMat.color, 0.44, 1.38, 1.76, MAX_HDR);
 
     this.striderFeatherGlowMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false,
       transparent: true,
-      opacity: 0.84,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.88,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.striderFeatherGlowMat.color, 0.42, 1.50, 2.08, 2.2);
+    setClampedRGB(this.striderFeatherGlowMat.color, 0.48, 1.46, 1.78, MAX_HDR);
 
-    this.striderBody.position.set(0, 0.74, 0);
+    this.striderBody.position.set(0, 0.80, 0);
 
     // Sleek aerodynamic azure-ivory storm-raptor torso (8 rings, 8 sides)
     const strTorsoGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.52, rx: 0.11, ry: 0.08, yOff: 0.07, topCrest: 0.02 },
-      { z: 0.36, rx: 0.21, ry: 0.15, yOff: 0.06, topCrest: 0.04, sideFlare: 0.10 },
-      { z: 0.16, rx: 0.27, ry: 0.21, yOff: 0.04, topCrest: 0.05, botCrest: 0.06, sideFlare: 0.12 },
-      { z: -0.08, rx: 0.28, ry: 0.23, yOff: 0.02, topCrest: 0.06, botCrest: 0.10, sideFlare: 0.14 },
-      { z: -0.32, rx: 0.23, ry: 0.21, yOff: 0.02, topCrest: 0.04, botCrest: 0.11, sideFlare: 0.08 },
-      { z: -0.46, rx: 0.15, ry: 0.15, yOff: 0.07, topCrest: 0.02, botCrest: 0.04 },
+      { z: 0.54, rx: 0.11, ry: 0.08, yOff: 0.075, topCrest: 0.025 },
+      { z: 0.38, rx: 0.21, ry: 0.15, yOff: 0.06, topCrest: 0.045, sideFlare: 0.10 },
+      { z: 0.18, rx: 0.27, ry: 0.21, yOff: 0.04, topCrest: 0.055, botCrest: 0.065, sideFlare: 0.12 },
+      { z: -0.06, rx: 0.29, ry: 0.24, yOff: 0.02, topCrest: 0.065, botCrest: 0.105, sideFlare: 0.14 },
+      { z: -0.28, rx: 0.24, ry: 0.22, yOff: 0.02, topCrest: 0.048, botCrest: 0.115, sideFlare: 0.09 },
+      { z: -0.44, rx: 0.16, ry: 0.16, yOff: 0.065, topCrest: 0.025, botCrest: 0.045 },
+      { z: -0.52, rx: 0.12, ry: 0.12, yOff: 0.10 },
     ], 8, AZURE, SKY_RIM, { metallicSpec: 0.26 }));
 
     // Sculpted ivory aerodynamic sternum keel breastplate
     const strBreastGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.12, rx: 0.16, ry: 0.09, yOff: -0.10, botCrest: 0.05 },
-      { z: -0.12, rx: 0.22, ry: 0.13, yOff: -0.12, botCrest: 0.09 },
-      { z: -0.34, rx: 0.19, ry: 0.12, yOff: -0.09, botCrest: 0.08 },
+      { z: 0.12, rx: 0.16, ry: 0.09, yOff: -0.10, botCrest: 0.055 },
+      { z: -0.12, rx: 0.22, ry: 0.13, yOff: -0.12, botCrest: 0.095 },
+      { z: -0.34, rx: 0.19, ry: 0.12, yOff: -0.09, botCrest: 0.085 },
       { z: -0.46, rx: 0.11, ry: 0.08, yOff: -0.02 },
     ], 6, IVORY, SKY_RIM, { metallicSpec: 0.18 }));
 
-    // Gilded curved avian riding saddle & shoulder bridle
-    const strSaddleGeo = trackGeo(buildCurvedPlateGeo(0.44, 0.40, 0.09, 0.036, GOLD_BEAK, SKY_RIM, {
-      taperBot: 0.82, flareOut: 0.10, notchBot: 0.04,
+    // Gilded curved avian war-saddle + cantle + pommel
+    const strSaddleGeo = trackGeo(buildCurvedPlateGeo(0.40, 0.38, 0.065, 0.026, GOLD_BEAK, SKY_RIM, {
+      taperBot: 0.84, flareOut: 0.01, notchBot: 0.02,
     }));
     const sSaddle = new THREE.Mesh(strSaddleGeo, shadedMat);
     sSaddle.rotation.x = -Math.PI * 0.5;
-    sSaddle.position.set(0, 0.24, -0.10);
+    sSaddle.position.set(0, 0.23, -0.10);
 
-    // Flank storm-cyan energy trim vanes
-    const flankVaneGeo = trackGeo(buildFeatherBladeGeo(0.46, 0.06, 0.022, 0, 0.01, AZURE, SKY_RIM, false));
-    const flankVaneL = new THREE.Mesh(flankVaneGeo, this.striderCyanMat);
-    flankVaneL.position.set(-0.26, 0.04, -0.22);
-    flankVaneL.rotation.set(0.08, -0.12, 0.25);
-    const flankVaneR = new THREE.Mesh(flankVaneGeo, this.striderCyanMat);
-    flankVaneR.position.set(0.26, 0.04, -0.22);
-    flankVaneR.rotation.set(0.08, 0.12, -0.25);
+    const strCantleGeo = trackGeo(buildCurvedPlateGeo(0.30, 0.16, 0.055, 0.024, GOLD_BEAK, SKY_RIM, {
+      taperBot: 1.02, flareOut: 0.01, notchBot: 0.015,
+    }));
+    const sCantle = new THREE.Mesh(strCantleGeo, shadedMat);
+    sCantle.position.set(0, 0.34, 0.14);
+    sCantle.rotation.set(0.32, 0, 0);
+
+    const strPommelGeo = trackGeo(buildCurvedPlateGeo(0.24, 0.13, 0.048, 0.022, GOLD_BEAK, SKY_RIM, {
+      taperBot: 1.06, flareOut: 0.01, notchBot: 0.0,
+    }));
+    const sPommel = new THREE.Mesh(strPommelGeo, shadedMat);
+    sPommel.position.set(0, 0.32, -0.27);
+    sPommel.rotation.set(-0.30, Math.PI, 0);
+
+    // Flank storm-cyan energy trim vanes backed by deep-azure dark-core housing
+    const flankBackGeo = trackGeo(buildFeatherBladeGeo(0.44, 0.08, 0.026, 0, 0.01, AZURE_DEEP, SKY_RIM));
+    const flankVaneGeo = trackGeo(buildFeatherBladeGeo(0.48, 0.056, 0.020, 0, 0.01, AZURE, SKY_RIM, false));
+    for (const side of [-1, 1] as const) {
+      const fBack = new THREE.Mesh(flankBackGeo, shadedMat);
+      fBack.position.set(side * 0.255, 0.045, -0.22);
+      fBack.rotation.set(0.08, side * 0.12, -side * 0.25);
+      const fVane = new THREE.Mesh(flankVaneGeo, this.striderCyanMat);
+      fVane.position.set(side * 0.27, 0.038, -0.21);
+      fVane.rotation.set(0.08, side * 0.12, -side * 0.25);
+      this.striderBody.add(fBack, fVane);
+    }
 
     this.striderBody.add(
       new THREE.Mesh(strTorsoGeo, shadedMat),
       new THREE.Mesh(strBreastGeo, shadedMat),
       sSaddle,
-      flankVaneL,
-      flankVaneR,
+      sCantle,
+      sPommel,
     );
 
-    // Graceful S-curved Raptor Neck & Head with Curved Feathered Crest Horns & Hooked Gilded Beak
+    // Graceful S-curved Raptor Neck & Head with Bridle Brow-Plate, Cheek-Reins, Curved Feathered Crest Horns & Hooked Gilded Beak
     this.striderNeck.position.set(0, 0.16, -0.40);
     const sNeckGeo = trackGeo(buildLoftedArmorGeo([
       { y: -0.04, rx: 0.145, rz: 0.155, zOff: 0.04, frontCrest: 0.03 },
@@ -825,14 +1277,24 @@ export class MountView {
       { y: 0.32, rx: 0.095, rz: 0.105, zOff: -0.04, backCrest: 0.025 },
       { y: 0.40, rx: 0.092, rz: 0.102, zOff: -0.02 },
     ], 8, IVORY, SKY_RIM));
-    // Azure neck hackle collar
-    const hackleGeo = trackGeo(buildCurvedPlateGeo(0.28, 0.20, 0.09, 0.025, AZURE, SKY_RIM, {
-      taperBot: 1.15, flareOut: 0.18, notchBot: 0.05,
+    const hackleGeo = trackGeo(buildCurvedPlateGeo(0.28, 0.22, 0.09, 0.026, AZURE, SKY_RIM, {
+      taperBot: 1.16, flareOut: 0.18, notchBot: 0.05,
     }));
     const hackle = new THREE.Mesh(hackleGeo, shadedMat);
     hackle.position.set(0, 0.14, 0.08);
     hackle.rotation.set(0.32, 0, 0);
     this.striderNeck.add(new THREE.Mesh(sNeckGeo, shadedMat), hackle);
+
+    // Gilded cheek-reins sweeping along the raptor neck from bridle back toward saddle pommel
+    for (const side of [-1, 1] as const) {
+      const sReinGeo = trackGeo(buildCurvedStrapGeo(
+        [side * 0.11, 0.36, -0.08],
+        [side * 0.18, 0.24, 0.02],
+        [side * 0.14, 0.16, 0.14],
+        0.013, 0.011, 8, 5, GOLD_BEAK, SKY_RIM, 0.38,
+      ));
+      this.striderNeck.add(new THREE.Mesh(sReinGeo, shadedMat));
+    }
 
     this.striderHead.position.set(0, 0.38, -0.04);
     const sSkullGeo = trackGeo(buildHorizontalLoftGeo([
@@ -843,8 +1305,21 @@ export class MountView {
     ], 8, AZURE, SKY_RIM, { metallicSpec: 0.26 }));
     this.striderHead.add(new THREE.Mesh(sSkullGeo, shadedMat));
 
-    // Hooked gilded raptor beak (upper curved raptor hook + crisp lower mandible)
-    const upperBeakGeo = trackGeo(buildCurvedHornGeo(0.30, 0.066, 0, -0.10, -0.02, 6, 5, GOLD_BEAK, SKY_RIM));
+    // Sculpted gilded bridle crest / brow-plate + cheek straps
+    const browPlateGeo = trackGeo(buildCurvedPlateGeo(0.20, 0.12, 0.065, 0.022, GOLD_BEAK, SKY_RIM, {
+      taperBot: 0.64, flareOut: 0.10, notchBot: 0.03,
+    }));
+    const sBrow = new THREE.Mesh(browPlateGeo, shadedMat);
+    sBrow.position.set(0, 0.13, -0.14);
+    sBrow.rotation.set(-0.56, Math.PI, 0);
+    const sCheekStrapGeo = trackGeo(buildCurvedStrapGeo(
+      [-0.12, 0.02, -0.14], [0, -0.06, -0.12], [0.12, 0.02, -0.14],
+      0.014, 0.011, 8, 5, GOLD_BEAK, SKY_RIM, 0.38,
+    ));
+    this.striderHead.add(sBrow, new THREE.Mesh(sCheekStrapGeo, shadedMat));
+
+    // Hooked gilded raptor beak
+    const upperBeakGeo = trackGeo(buildCurvedHornGeo(0.31, 0.066, 0, -0.11, -0.02, 6, 5, GOLD_BEAK, SKY_RIM));
     const upperBeak = new THREE.Mesh(upperBeakGeo, shadedMat);
     upperBeak.position.set(0, 0.02, -0.18);
     upperBeak.rotation.x = -Math.PI * 0.52;
@@ -854,11 +1329,11 @@ export class MountView {
     lowerBeak.rotation.x = -Math.PI * 0.44;
     this.striderHead.add(upperBeak, lowerBeak);
 
-    // Curved feathered crest horns sweeping dramatically back from crown
-    const crestCenterGeo = trackGeo(buildCurvedHornGeo(0.44, 0.042, 0, -0.04, 0.24, 7, 5, IVORY, SKY_RIM));
-    const crestSideLGeo = trackGeo(buildCurvedHornGeo(0.38, 0.038, -0.14, -0.04, 0.22, 6, 5, AZURE, SKY_RIM));
-    const crestSideRGeo = trackGeo(buildCurvedHornGeo(0.38, 0.038, 0.14, -0.04, 0.22, 6, 5, AZURE, SKY_RIM));
-    const crestGlowGeo = trackGeo(buildCurvedHornGeo(0.34, 0.022, 0, -0.03, 0.20, 5, 4, AZURE, SKY_RIM));
+    // Curved feathered crest horns sweeping back from crown
+    const crestCenterGeo = trackGeo(buildCurvedHornGeo(0.46, 0.042, 0, -0.04, 0.25, 7, 5, IVORY, SKY_RIM));
+    const crestSideLGeo = trackGeo(buildCurvedHornGeo(0.40, 0.038, -0.15, -0.04, 0.23, 6, 5, AZURE, SKY_RIM));
+    const crestSideRGeo = trackGeo(buildCurvedHornGeo(0.40, 0.038, 0.15, -0.04, 0.23, 6, 5, AZURE, SKY_RIM));
+    const crestGlowGeo = trackGeo(buildCurvedHornGeo(0.36, 0.022, 0, -0.03, 0.21, 5, 4, AZURE, SKY_RIM));
     crestGlowGeo.deleteAttribute('color');
 
     const crestC = new THREE.Mesh(crestCenterGeo, shadedMat);
@@ -871,11 +1346,11 @@ export class MountView {
     crestR.position.set(0.075, 0.09, -0.02);
     crestR.rotation.set(0.68, 0, -0.24);
     const crestGlow = new THREE.Mesh(crestGlowGeo, this.striderCyanMat);
-    crestGlow.position.set(0, 0.14, 0.02);
+    crestGlow.position.set(0, 0.145, 0.02);
     crestGlow.rotation.x = 0.78;
     this.striderHead.add(crestC, crestL, crestR, crestGlow);
 
-    // Fierce glowing cyan raptor eyes
+    // Fierce glowing cyan raptor eyes (NormalBlending, HDR <= 1.8)
     const sEyeGeo = trackGeo(buildHorizontalLoftGeo([
       { z: 0.045, rx: 0.012, ry: 0.012 },
       { z: 0.0, rx: 0.024, ry: 0.020 },
@@ -892,24 +1367,28 @@ export class MountView {
     this.striderNeck.add(this.striderHead);
     this.striderBody.add(this.striderNeck);
 
-    // Articulated 2-Segment Folding Raptor Wings (`wingL` -> `wingOuterL`, `wingR` -> `wingOuterR`)
+    // Articulated 2-Segment Folding Feathered Wings (`wingL` -> `wingL_outer`, `wingR` -> `wingR_outer`)
     const innerSparGeo = trackGeo(buildLoftedArmorGeo([
-      { y: 0.0, rx: 0.075, rz: 0.095, frontCrest: 0.02 },
-      { y: 0.28, rx: 0.062, rz: 0.082, frontCrest: 0.018 },
-      { y: 0.56, rx: 0.046, rz: 0.062, frontCrest: 0.012 },
+      { y: 0.0, rx: 0.078, rz: 0.098, frontCrest: 0.022 },
+      { y: 0.28, rx: 0.064, rz: 0.084, frontCrest: 0.018 },
+      { y: 0.58, rx: 0.048, rz: 0.064, frontCrest: 0.014 },
     ], 6, IVORY, SKY_RIM));
     const outerSparGeo = trackGeo(buildLoftedArmorGeo([
-      { y: 0.0, rx: 0.046, rz: 0.060, frontCrest: 0.012 },
-      { y: 0.32, rx: 0.034, rz: 0.046, frontCrest: 0.010 },
-      { y: 0.64, rx: 0.014, rz: 0.022 },
+      { y: 0.0, rx: 0.048, rz: 0.062, frontCrest: 0.014 },
+      { y: 0.34, rx: 0.036, rz: 0.048, frontCrest: 0.010 },
+      { y: 0.68, rx: 0.014, rz: 0.022 },
     ], 6, AZURE, SKY_RIM));
 
-    const covertPlateGeo = trackGeo(buildCurvedPlateGeo(0.52, 0.26, 0.07, 0.028, IVORY, SKY_RIM, {
-      taperBot: 0.78, flareOut: 0.12, notchBot: 0.04,
+    const covertPlateGeo = trackGeo(buildCurvedPlateGeo(0.54, 0.28, 0.075, 0.028, IVORY, SKY_RIM, {
+      taperBot: 0.78, flareOut: 0.14, notchBot: 0.04,
     }));
-    const secFeatherGeo = trackGeo(buildFeatherBladeGeo(0.54, 0.145, 0.026, 0, 0.025, AZURE, SKY_RIM));
-    const priFeatherGeo = trackGeo(buildFeatherBladeGeo(0.76, 0.135, 0.024, 0, 0.035, AZURE_DEEP, SKY_RIM));
-    const glowFeatherGeo = trackGeo(buildFeatherBladeGeo(0.84, 0.11, 0.018, 0, 0.025, IVORY, SKY_RIM, false));
+    const outerCovertGeo = trackGeo(buildCurvedPlateGeo(0.42, 0.20, 0.055, 0.024, GOLD_BEAK, SKY_RIM, {
+      taperBot: 0.70, flareOut: 0.12, notchBot: 0.03,
+    }));
+    const wristSpurGeo = trackGeo(buildCurvedHornGeo(0.18, 0.028, 0, -0.02, -0.08, 5, 5, GOLD_BEAK, SKY_RIM));
+    const secFeatherGeo = trackGeo(buildFeatherBladeGeo(0.56, 0.145, 0.026, 0, 0.025, AZURE, SKY_RIM));
+    const priFeatherGeo = trackGeo(buildFeatherBladeGeo(0.80, 0.135, 0.024, 0, 0.035, AZURE_DEEP, SKY_RIM));
+    const glowFeatherGeo = trackGeo(buildFeatherBladeGeo(0.88, 0.088, 0.016, 0, 0.022, IVORY, SKY_RIM, false));
 
     const buildRaptorWing = (
       inner: THREE.Group,
@@ -920,49 +1399,54 @@ export class MountView {
       inner.name = name;
       inner.position.set(side * 0.24, 0.15, -0.10);
 
-      // Inner leading-edge wing spar extending outward along side * +X
       const innerSpar = new THREE.Mesh(innerSparGeo, shadedMat);
       innerSpar.rotation.z = -side * Math.PI * 0.5;
       inner.add(innerSpar);
 
       // Layered ivory shoulder covert shell
       const covert = new THREE.Mesh(covertPlateGeo, shadedMat);
-      covert.position.set(side * 0.26, 0.045, 0.02);
+      covert.position.set(side * 0.27, 0.048, 0.02);
       covert.rotation.set(-Math.PI * 0.5, 0, side * 0.08);
       inner.add(covert);
 
-      // 4 overlapping sculpted secondary feather blades trailing behind inner wing
-      for (let f = 0; f < 4; f++) {
-        const u = f / 3;
+      // 5 overlapping sculpted secondary flight feathers
+      for (let f = 0; f < 5; f++) {
+        const u = f / 4;
         const blade = new THREE.Mesh(secFeatherGeo, shadedMat);
-        blade.position.set(side * (0.10 + u * 0.42), 0.01 - u * 0.01, 0.03 + u * 0.02);
-        blade.rotation.set(-0.04, side * (0.10 + u * 0.14), side * -0.05);
-        blade.scale.set(0.92 + u * 0.12, 1.0, 0.86 + u * 0.24);
+        blade.position.set(side * (0.09 + u * 0.46), 0.01 - u * 0.01, 0.03 + u * 0.02);
+        blade.rotation.set(-0.04, side * (0.08 + u * 0.15), side * -0.05);
+        blade.scale.set(0.90 + u * 0.14, 1.0, 0.84 + u * 0.26);
         inner.add(blade);
       }
 
-      // Articulated outer wing wrist joint (`wingOuterL` / `wingOuterR`)
+      // Articulated outer wing wrist joint
       outer.name = `${name}_outer`;
-      outer.position.set(side * 0.55, 0.0, 0.02);
+      outer.position.set(side * 0.56, 0.0, 0.02);
 
       const outerSpar = new THREE.Mesh(outerSparGeo, shadedMat);
       outerSpar.rotation.z = -side * Math.PI * 0.5;
-      outer.add(outerSpar);
+      const outerCovert = new THREE.Mesh(outerCovertGeo, shadedMat);
+      outerCovert.position.set(side * 0.22, 0.036, 0.01);
+      outerCovert.rotation.set(-Math.PI * 0.5, 0, side * 0.12);
+      const wristSpur = new THREE.Mesh(wristSpurGeo, shadedMat);
+      wristSpur.position.set(side * 0.04, 0.02, -0.04);
+      wristSpur.rotation.set(-Math.PI * 0.45, side * 0.25, 0);
+      outer.add(outerSpar, outerCovert, wristSpur);
 
-      // 5 graduated long sculpted primary flight feathers + luminous cyan edge plumes
-      for (let f = 0; f < 5; f++) {
-        const u = f / 4;
+      // 6 graduated primary flight feathers + crisp NormalBlending HDR <= 1.8 storm-cyan pinion trims
+      for (let f = 0; f < 6; f++) {
+        const u = f / 5;
         const blade = new THREE.Mesh(priFeatherGeo, shadedMat);
-        blade.position.set(side * (0.06 + u * 0.54), 0.005 - u * 0.01, 0.02 + u * 0.02);
-        blade.rotation.set(-0.03, side * (0.18 + u * 0.46), side * -0.04);
-        blade.scale.set(0.95 - u * 0.15, 1.0, 0.88 + Math.sin(u * Math.PI * 0.85) * 0.34);
+        blade.position.set(side * (0.05 + u * 0.60), 0.006 - u * 0.01, 0.02 + u * 0.02);
+        blade.rotation.set(-0.03, side * (0.16 + u * 0.48), side * -0.04);
+        blade.scale.set(0.96 - u * 0.16, 1.0, 0.88 + Math.sin(u * Math.PI * 0.85) * 0.34);
         outer.add(blade);
 
         if (f >= 2) {
           const glowEdge = new THREE.Mesh(glowFeatherGeo, this.striderFeatherGlowMat);
-          glowEdge.position.set(side * (0.08 + u * 0.56), -0.005, 0.06 + u * 0.02);
-          glowEdge.rotation.set(-0.02, side * (0.20 + u * 0.48), side * -0.04);
-          glowEdge.scale.set(0.82, 0.9, 0.96 + u * 0.16);
+          glowEdge.position.set(side * (0.07 + u * 0.62), -0.008, 0.06 + u * 0.02);
+          glowEdge.rotation.set(-0.02, side * (0.18 + u * 0.50), side * -0.04);
+          glowEdge.scale.set(0.76, 0.9, 0.98 + u * 0.15);
           outer.add(glowEdge);
         }
       }
@@ -974,33 +1458,41 @@ export class MountView {
     buildRaptorWing(this.wingL, this.wingOuterL, 'wingL', -1);
     buildRaptorWing(this.wingR, this.wingOuterR, 'wingR', 1);
 
-    // Articulated Multi-Joint Digitigrade Hind Talons (hip -> knee/hock -> ankle -> 3-clawed talon)
+    // True 4-Joint Articulated Digitigrade Legs (hip -> knee -> ankle -> talon)
     const sThighGeo = trackGeo(buildLoftedArmorGeo([
-      { y: -0.28, rx: 0.062, rz: 0.075, zOff: -0.02 },
-      { y: -0.16, rx: 0.092, rz: 0.125, frontCrest: 0.025, backCrest: 0.02, sideFlare: 0.12 },
-      { y: -0.04, rx: 0.105, rz: 0.140, frontCrest: 0.02 },
-      { y: 0.04, rx: 0.090, rz: 0.115 },
+      { y: -0.28, rx: 0.064, rz: 0.076, zOff: -0.02 },
+      { y: -0.16, rx: 0.095, rz: 0.130, frontCrest: 0.026, backCrest: 0.022, sideFlare: 0.14 },
+      { y: -0.04, rx: 0.108, rz: 0.144, frontCrest: 0.022 },
+      { y: 0.04, rx: 0.092, rz: 0.118 },
     ], 6, AZURE_DEEP, SKY_RIM));
+    const sThighCovertGeo = trackGeo(buildCurvedPlateGeo(0.22, 0.20, 0.065, 0.024, AZURE, SKY_RIM, {
+      taperBot: 0.68, flareOut: 0.14, notchBot: 0.04,
+    }));
 
     const sTibGeo = trackGeo(buildLoftedArmorGeo([
-      { y: -0.26, rx: 0.042, rz: 0.046 },
-      { y: -0.14, rx: 0.052, rz: 0.058, frontCrest: 0.012 },
-      { y: 0.0, rx: 0.060, rz: 0.068 },
+      { y: -0.26, rx: 0.044, rz: 0.048 },
+      { y: -0.14, rx: 0.054, rz: 0.060, frontCrest: 0.014 },
+      { y: 0.0, rx: 0.062, rz: 0.070 },
     ], 6, IVORY, SKY_RIM));
 
+    // Armored gilded greave tarsus with faceted dorsal ridge
     const sTarsusGeo = trackGeo(buildLoftedArmorGeo([
-      { y: -0.22, rx: 0.036, rz: 0.040 },
-      { y: -0.10, rx: 0.042, rz: 0.046, frontCrest: 0.010 },
-      { y: 0.0, rx: 0.044, rz: 0.048 },
-    ], 6, GOLD_BEAK, SKY_RIM, { metallicSpec: 0.34 }));
+      { y: -0.22, rx: 0.038, rz: 0.044, frontCrest: 0.012 },
+      { y: -0.11, rx: 0.048, rz: 0.054, frontCrest: 0.020, sideFlare: 0.14 },
+      { y: 0.0, rx: 0.046, rz: 0.052, frontCrest: 0.014 },
+    ], 6, GOLD_BEAK, SKY_RIM, { metallicSpec: 0.38 }));
 
-    const sToeGeo = trackGeo(buildCurvedHornGeo(0.20, 0.026, 0, -0.06, -0.02, 5, 4, GOLD_BEAK, SKY_RIM));
-    const sSpurGeo = trackGeo(buildCurvedHornGeo(0.11, 0.020, 0, -0.03, 0.02, 4, 4, GOLD_BEAK, SKY_RIM));
+    const sToeGeo = trackGeo(buildCurvedHornGeo(0.21, 0.026, 0, -0.06, -0.02, 5, 4, GOLD_BEAK, SKY_RIM));
+    const sSpurGeo = trackGeo(buildCurvedHornGeo(0.12, 0.020, 0, -0.03, 0.02, 4, 4, GOLD_BEAK, SKY_RIM));
 
-    const buildAvianLeg = (hip: THREE.Group, name: string, lx: number): StriderLegRig => {
+    const buildAvianLeg = (hip: THREE.Group, name: string, lx: number, side: -1 | 1): StriderLegRig => {
       hip.name = name;
       hip.position.set(lx, -0.06, 0.06);
       hip.add(new THREE.Mesh(sThighGeo, shadedMat));
+      const tCov = new THREE.Mesh(sThighCovertGeo, shadedMat);
+      tCov.position.set(side * 0.08, -0.04, 0.0);
+      tCov.rotation.set(0.06, side * Math.PI * 0.5, side * 0.12);
+      hip.add(tCov);
 
       const knee = new THREE.Group();
       knee.name = `${name}_knee`;
@@ -1017,9 +1509,9 @@ export class MountView {
       talon.position.set(0, -0.21, 0.0);
       for (let t = -1; t <= 1; t++) {
         const toe = new THREE.Mesh(sToeGeo, shadedMat);
-        toe.position.set(t * 0.032, 0.0, -0.02);
+        toe.position.set(t * 0.034, 0.0, -0.02);
         toe.rotation.set(-Math.PI * 0.48, t * 0.24, 0);
-        toe.scale.setScalar(t === 0 ? 1.15 : 0.92);
+        toe.scale.setScalar(t === 0 ? 1.16 : 0.94);
         talon.add(toe);
       }
       const rearSpur = new THREE.Mesh(sSpurGeo, shadedMat);
@@ -1035,33 +1527,53 @@ export class MountView {
     };
 
     this.striderLegRigs = [
-      buildAvianLeg(this.striderLegL, 'striderLegL', -0.22),
-      buildAvianLeg(this.striderLegR, 'striderLegR', 0.22),
+      buildAvianLeg(this.striderLegL, 'striderLegL', -0.22, -1),
+      buildAvianLeg(this.striderLegR, 'striderLegR', 0.22, 1),
     ];
 
-    // Sweeping Curved Tail Plumes (fan of sculpted avian tail feathers + glowing cyan streamers)
+    // Multi-segment Fanning Curved Tail Plumes (`striderTail` -> `striderTailTip` + L/R fans)
     this.striderTail.name = 'striderTail';
-    this.striderTail.position.set(0, 0.07, 0.48);
+    this.striderTail.position.set(0, 0.075, 0.49);
+    const tailBaseGeo = trackGeo(buildHorizontalLoftGeo([
+      { z: 0.24, rx: 0.13, ry: 0.065, yOff: 0.01, topCrest: 0.02 },
+      { z: 0.10, rx: 0.15, ry: 0.080, yOff: 0.005, topCrest: 0.025 },
+      { z: 0.0, rx: 0.12, ry: 0.075 },
+    ], 6, AZURE, SKY_RIM));
+    this.striderTail.add(new THREE.Mesh(tailBaseGeo, shadedMat));
 
-    const centerTailGeo = trackGeo(buildFeatherBladeGeo(0.74, 0.18, 0.028, 0, 0.06, AZURE_DEEP, SKY_RIM));
-    const sideTailLGeo = trackGeo(buildFeatherBladeGeo(0.68, 0.15, 0.024, -0.10, 0.05, AZURE, SKY_RIM));
-    const sideTailRGeo = trackGeo(buildFeatherBladeGeo(0.68, 0.15, 0.024, 0.10, 0.05, AZURE, SKY_RIM));
-    const tailGlowPlumeLGeo = trackGeo(buildFeatherBladeGeo(0.82, 0.095, 0.018, -0.14, 0.04, IVORY, SKY_RIM, false));
-    const tailGlowPlumeRGeo = trackGeo(buildFeatherBladeGeo(0.82, 0.095, 0.018, 0.14, 0.04, IVORY, SKY_RIM, false));
+    this.striderTailTip.name = 'striderTailTip';
+    this.striderTailTip.position.set(0, 0.01, 0.20);
+
+    const centerTailGeo = trackGeo(buildFeatherBladeGeo(0.76, 0.18, 0.028, 0, 0.06, AZURE_DEEP, SKY_RIM));
+    const sideTailLGeo = trackGeo(buildFeatherBladeGeo(0.70, 0.15, 0.024, -0.10, 0.05, AZURE, SKY_RIM));
+    const sideTailRGeo = trackGeo(buildFeatherBladeGeo(0.70, 0.15, 0.024, 0.10, 0.05, AZURE, SKY_RIM));
+    const outerTailLGeo = trackGeo(buildFeatherBladeGeo(0.58, 0.12, 0.020, -0.14, 0.04, IVORY, SKY_RIM));
+    const outerTailRGeo = trackGeo(buildFeatherBladeGeo(0.58, 0.12, 0.020, 0.14, 0.04, IVORY, SKY_RIM));
+    const tailGlowPlumeLGeo = trackGeo(buildFeatherBladeGeo(0.84, 0.078, 0.016, -0.14, 0.04, IVORY, SKY_RIM, false));
+    const tailGlowPlumeRGeo = trackGeo(buildFeatherBladeGeo(0.84, 0.078, 0.016, 0.14, 0.04, IVORY, SKY_RIM, false));
 
     const centerPlume = new THREE.Mesh(centerTailGeo, shadedMat);
     this.striderTailPlumeL.position.set(-0.08, 0.01, 0.02);
+    const outerL = new THREE.Mesh(outerTailLGeo, shadedMat);
+    outerL.position.set(-0.05, 0.005, 0.0);
+    outerL.rotation.y = -0.22;
     this.striderTailPlumeL.add(
       new THREE.Mesh(sideTailLGeo, shadedMat),
+      outerL,
       new THREE.Mesh(tailGlowPlumeLGeo, this.striderCyanMat),
     );
     this.striderTailPlumeR.position.set(0.08, 0.01, 0.02);
+    const outerR = new THREE.Mesh(outerTailRGeo, shadedMat);
+    outerR.position.set(0.05, 0.005, 0.0);
+    outerR.rotation.y = 0.22;
     this.striderTailPlumeR.add(
       new THREE.Mesh(sideTailRGeo, shadedMat),
+      outerR,
       new THREE.Mesh(tailGlowPlumeRGeo, this.striderCyanMat),
     );
 
-    this.striderTail.add(centerPlume, this.striderTailPlumeL, this.striderTailPlumeR);
+    this.striderTailTip.add(centerPlume, this.striderTailPlumeL, this.striderTailPlumeR);
+    this.striderTail.add(this.striderTailTip);
     this.striderBody.add(this.striderTail);
 
     this.striderGroup.add(this.striderBody);
@@ -1072,55 +1584,74 @@ export class MountView {
     this.boardGroup.name = 'astral_hoverboard';
     this.boardGroup.visible = false;
 
-    const SKIFF_OBSIDIAN: RGB = [0.075, 0.06, 0.138];
-    const SKIFF_GOLD: RGB = [0.92, 0.74, 0.34];
-    const SKIFF_RIM: RGB = [0.42, 0.16, 0.48];
+    const SKIFF_OBSIDIAN: RGB = [0.022, 0.016, 0.052];
+    const SKIFF_GOLD: RGB = [0.66, 0.46, 0.14];
+    const SKIFF_RIM: RGB = [0.36, 0.14, 0.46];
 
-    this.boardRiftMat = trackMat(new THREE.MeshBasicMaterial({ toneMapped: false }));
-    setClampedRGB(this.boardRiftMat.color, 1.92, 0.36, 1.56, 2.2);
+    this.boardRiftMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false,
+      blending: THREE.NormalBlending,
+    }));
+    setClampedRGB(this.boardRiftMat.color, 1.62, 0.34, 1.48, MAX_HDR);
 
     this.boardRingMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false,
       transparent: true,
-      opacity: 0.86,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.90,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.boardRingMat.color, 1.64, 0.56, 2.02, 2.2);
+    setClampedRGB(this.boardRingMat.color, 1.38, 0.56, 1.78, MAX_HDR);
+
+    const thrusterDarkCoreMat = trackMat(new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.09, 0.04, 0.16),
+      blending: THREE.NormalBlending,
+      side: THREE.DoubleSide,
+    }));
 
     this.thrusterOuterMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false,
       transparent: true,
-      opacity: 0.86,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.80,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.thrusterOuterMat.color, 1.95, 0.36, 1.62, 2.2);
+    setClampedRGB(this.thrusterOuterMat.color, 1.56, 0.36, 1.50, MAX_HDR);
 
     this.thrusterCoreMat = trackMat(new THREE.MeshBasicMaterial({
       toneMapped: false,
       transparent: true,
       opacity: 0.94,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.thrusterCoreMat.color, 2.15, 1.24, 2.04, 2.2);
+    setClampedRGB(this.thrusterCoreMat.color, 1.74, 1.06, 1.72, MAX_HDR);
+
+    this.wakeCoreMat = trackMat(new THREE.MeshBasicMaterial({
+      toneMapped: false,
+      transparent: true,
+      opacity: 0.74,
+      blending: THREE.NormalBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }));
+    setClampedRGB(this.wakeCoreMat.color, 0.24, 0.10, 0.38, MAX_HDR);
 
     this.wakePlumeMat = trackMat(new THREE.MeshBasicMaterial({
       vertexColors: true,
       toneMapped: false,
       transparent: true,
-      opacity: 0.78,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.84,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     }));
-    setClampedRGB(this.wakePlumeMat.color, 1.48, 0.42, 1.92, 2.2);
+    setClampedRGB(this.wakePlumeMat.color, 1.44, 0.54, 1.76, MAX_HDR);
 
-    this.boardHull.position.set(0, 0.26, 0);
+    this.boardHull.position.set(0, 0.34, 0);
 
     // Razor-sculpted crescent obsidian hover-chassis
     const deckGeo = trackGeo(buildCrescentDeckGeo(SKIFF_OBSIDIAN, SKIFF_RIM));
@@ -1128,13 +1659,13 @@ export class MountView {
 
     // Sweeping sculpted gilded side rails following the crescent hull silhouette
     const buildRailGeo = (side: -1 | 1): THREE.BufferGeometry => trackGeo(buildHorizontalLoftGeo([
-      { z: 0.96, rx: 0.022, ry: 0.026, xOff: side * 0.31, yOff: 0.055 },
-      { z: 0.54, rx: 0.036, ry: 0.042, xOff: side * 0.41, yOff: 0.045, topCrest: 0.015 },
-      { z: 0.0, rx: 0.040, ry: 0.044, xOff: side * 0.42, yOff: 0.045, topCrest: 0.018 },
-      { z: -0.46, rx: 0.036, ry: 0.040, xOff: side * 0.38, yOff: 0.055, topCrest: 0.015 },
-      { z: -0.82, rx: 0.024, ry: 0.028, xOff: side * 0.20, yOff: 0.11 },
-      { z: -1.04, rx: 0.014, ry: 0.018, xOff: side * 0.04, yOff: 0.175 },
-    ], 6, SKIFF_GOLD, SKIFF_RIM, { metallicSpec: 0.38 }));
+      { z: 0.98, rx: 0.022, ry: 0.026, xOff: side * 0.32, yOff: 0.056 },
+      { z: 0.54, rx: 0.036, ry: 0.042, xOff: side * 0.42, yOff: 0.046, topCrest: 0.016 },
+      { z: 0.0, rx: 0.040, ry: 0.044, xOff: side * 0.43, yOff: 0.046, topCrest: 0.018 },
+      { z: -0.46, rx: 0.036, ry: 0.040, xOff: side * 0.39, yOff: 0.056, topCrest: 0.016 },
+      { z: -0.84, rx: 0.024, ry: 0.028, xOff: side * 0.21, yOff: 0.115 },
+      { z: -1.06, rx: 0.014, ry: 0.018, xOff: side * 0.04, yOff: 0.18 },
+    ], 6, SKIFF_GOLD, SKIFF_RIM, { metallicSpec: 0.40 }));
 
     this.boardHull.add(
       new THREE.Mesh(buildRailGeo(-1), shadedMat),
@@ -1142,74 +1673,105 @@ export class MountView {
     );
 
     // Crescent gilded prow horns & central spearhead crest
-    const prowHornLGeo = trackGeo(buildCurvedHornGeo(0.38, 0.036, 0.09, 0.08, -0.02, 6, 5, SKIFF_GOLD, SKIFF_RIM));
-    const prowHornRGeo = trackGeo(buildCurvedHornGeo(0.38, 0.036, -0.09, 0.08, -0.02, 6, 5, SKIFF_GOLD, SKIFF_RIM));
+    const prowHornLGeo = trackGeo(buildCurvedHornGeo(0.40, 0.036, 0.09, 0.08, -0.02, 6, 5, SKIFF_GOLD, SKIFF_RIM));
+    const prowHornRGeo = trackGeo(buildCurvedHornGeo(0.40, 0.036, -0.09, 0.08, -0.02, 6, 5, SKIFF_GOLD, SKIFF_RIM));
     const prowHornL = new THREE.Mesh(prowHornLGeo, shadedMat);
-    prowHornL.position.set(-0.15, 0.13, -0.88);
+    prowHornL.position.set(-0.15, 0.135, -0.90);
     prowHornL.rotation.x = -Math.PI * 0.46;
     const prowHornR = new THREE.Mesh(prowHornRGeo, shadedMat);
-    prowHornR.position.set(0.15, 0.13, -0.88);
+    prowHornR.position.set(0.15, 0.135, -0.90);
     prowHornR.rotation.x = -Math.PI * 0.46;
 
     const prowSpearGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: -0.86, rx: 0.062, ry: 0.042, yOff: 0.13, topCrest: 0.02 },
-      { z: -1.04, rx: 0.042, ry: 0.032, yOff: 0.175, topCrest: 0.015 },
-      { z: -1.24, rx: 0.008, ry: 0.008, yOff: 0.22 },
-    ], 6, SKIFF_GOLD, SKIFF_RIM, { metallicSpec: 0.40 }));
+      { z: -0.88, rx: 0.064, ry: 0.042, yOff: 0.135, topCrest: 0.022 },
+      { z: -1.06, rx: 0.042, ry: 0.032, yOff: 0.18, topCrest: 0.016 },
+      { z: -1.26, rx: 0.008, ry: 0.008, yOff: 0.23 },
+    ], 6, SKIFF_GOLD, SKIFF_RIM, { metallicSpec: 0.42 }));
     this.boardHull.add(prowHornL, prowHornR, new THREE.Mesh(prowSpearGeo, shadedMat));
 
-    // Glowing carved central magenta-violet rift conduit & side runic channels (zero BoxGeometry!)
+    // Sculpted Foot-Binding Stirrup Cradles (asymmetric surfer riding stance: front-left & rear-right)
+    const footPadGeo = trackGeo(buildHorizontalLoftGeo([
+      { z: 0.14, rx: 0.088, ry: 0.022, yOff: 0.01, topCrest: 0.008 },
+      { z: 0.0, rx: 0.105, ry: 0.026, yOff: 0.012, topCrest: 0.010, sideFlare: 0.10 },
+      { z: -0.14, rx: 0.082, ry: 0.020, yOff: 0.01, topCrest: 0.008 },
+    ], 6, SKIFF_OBSIDIAN, SKIFF_RIM, { metallicSpec: 0.30 }));
+    const heelCupGeo = trackGeo(buildCurvedPlateGeo(0.18, 0.095, 0.055, 0.020, SKIFF_GOLD, SKIFF_RIM, {
+      taperBot: 1.06, flareOut: 0.08, notchBot: 0.0,
+    }));
+    const archStrapGeo = trackGeo(buildCurvedStrapGeo(
+      [-0.10, 0.01, -0.02], [0, 0.12, -0.03], [0.10, 0.01, -0.02],
+      0.020, 0.014, 8, 6, SKIFF_GOLD, SKIFF_RIM, 0.40,
+    ));
+
+    const buildFootCradle = (px: number, pz: number, rotY: number): THREE.Group => {
+      const cradle = new THREE.Group();
+      cradle.position.set(px, 0.072, pz);
+      cradle.rotation.y = rotY;
+      cradle.add(new THREE.Mesh(footPadGeo, shadedMat), new THREE.Mesh(archStrapGeo, shadedMat));
+      const heel = new THREE.Mesh(heelCupGeo, shadedMat);
+      heel.position.set(0, 0.09, 0.12);
+      heel.rotation.x = 0.22;
+      cradle.add(heel);
+      return cradle;
+    };
+    this.boardHull.add(
+      buildFootCradle(-0.08, -0.32, 0.38),
+      buildFootCradle(0.08, 0.26, -0.30),
+    );
+
+    // Glowing carved central magenta-violet rift conduit & side runic channels (NormalBlending, HDR <= 1.8)
     const riftCoreGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.84, rx: 0.026, ry: 0.018, yOff: 0.06 },
+      { z: 0.86, rx: 0.026, ry: 0.018, yOff: 0.06 },
       { z: 0.35, rx: 0.056, ry: 0.026, yOff: 0.072, topCrest: 0.014 },
       { z: -0.25, rx: 0.058, ry: 0.026, yOff: 0.074, topCrest: 0.014 },
-      { z: -0.78, rx: 0.022, ry: 0.016, yOff: 0.112 },
+      { z: -0.80, rx: 0.022, ry: 0.016, yOff: 0.114 },
     ], 6, SKIFF_GOLD, SKIFF_RIM, { bakeColor: false }));
     const runeBladeGeo = trackGeo(buildFeatherBladeGeo(0.76, 0.042, 0.016, 0, 0, SKIFF_GOLD, SKIFF_RIM, false));
     const runeL = new THREE.Mesh(runeBladeGeo, this.boardRiftMat);
-    runeL.position.set(-0.22, 0.068, -0.26);
+    runeL.position.set(-0.23, 0.068, -0.26);
     runeL.rotation.y = -0.05;
     const runeR = new THREE.Mesh(runeBladeGeo, this.boardRiftMat);
-    runeR.position.set(0.22, 0.068, -0.26);
+    runeR.position.set(0.23, 0.068, -0.26);
     runeR.rotation.y = 0.05;
     this.boardHull.add(new THREE.Mesh(riftCoreGeo, this.boardRiftMat), runeL, runeR);
 
     // Beveled dorsal fins at stern flanks + canted articulated outer stabilizer winglets
     const dorsalFinGeo = trackGeo(buildBeveledFinGeo(0.62, 0.28, 0.052, 0.26, SKIFF_OBSIDIAN, SKIFF_RIM));
     const dorsalTrimGeo = trackGeo(buildBeveledFinGeo(0.16, 0.26, 0.032, 0.22, SKIFF_GOLD, SKIFF_RIM));
-    const wingletGeo = trackGeo(buildBeveledFinGeo(0.66, 0.34, 0.048, 0.24, SKIFF_OBSIDIAN, SKIFF_RIM));
-    const wingletTrimGeo = trackGeo(buildBeveledFinGeo(0.14, 0.32, 0.030, 0.22, SKIFF_GOLD, SKIFF_RIM));
+    const wingletGeo = trackGeo(buildBeveledFinGeo(0.66, 0.36, 0.048, 0.25, SKIFF_OBSIDIAN, SKIFF_RIM));
+    const wingletTrimGeo = trackGeo(buildBeveledFinGeo(0.14, 0.34, 0.030, 0.23, SKIFF_GOLD, SKIFF_RIM));
+    const wingletEdgeGeo = trackGeo(buildFeatherBladeGeo(0.32, 0.024, 0.014, 0, 0, SKIFF_GOLD, SKIFF_RIM, false));
 
-    const dorsalL = new THREE.Group();
-    dorsalL.position.set(-0.24, 0.06, 0.56);
-    dorsalL.rotation.set(0, -0.08, 0.36);
-    const dTrimL = new THREE.Mesh(dorsalTrimGeo, shadedMat);
-    dTrimL.position.set(0, 0.01, -0.18);
-    dorsalL.add(new THREE.Mesh(dorsalFinGeo, shadedMat), dTrimL);
-
-    const dorsalR = new THREE.Group();
-    dorsalR.position.set(0.24, 0.06, 0.56);
-    dorsalR.rotation.set(0, 0.08, -0.36);
-    const dTrimR = new THREE.Mesh(dorsalTrimGeo, shadedMat);
-    dTrimR.position.set(0, 0.01, -0.18);
-    dorsalR.add(new THREE.Mesh(dorsalFinGeo, shadedMat), dTrimR);
-    this.boardHull.add(dorsalL, dorsalR);
+    for (const side of [-1, 1] as const) {
+      const dorsal = new THREE.Group();
+      dorsal.position.set(side * 0.24, 0.06, 0.56);
+      dorsal.rotation.set(0, side * 0.08, -side * 0.36);
+      const dTrim = new THREE.Mesh(dorsalTrimGeo, shadedMat);
+      dTrim.position.set(0, 0.01, -0.18);
+      dorsal.add(new THREE.Mesh(dorsalFinGeo, shadedMat), dTrim);
+      this.boardHull.add(dorsal);
+    }
 
     const buildWinglet = (g: THREE.Group, side: -1 | 1): void => {
-      g.position.set(side * 0.40, 0.04, 0.44);
+      g.position.set(side * 0.41, 0.04, 0.44);
       g.rotation.set(0, side * -0.12, -side * 1.12);
       g.add(new THREE.Mesh(wingletGeo, shadedMat));
       const trim = new THREE.Mesh(wingletTrimGeo, shadedMat);
       trim.position.set(0, 0.01, -0.20);
-      g.add(trim);
+      const edge = new THREE.Mesh(wingletEdgeGeo, this.boardRiftMat);
+      edge.position.set(0, 0.32, 0.08);
+      edge.rotation.x = 0.26;
+      g.add(trim, edge);
       this.boardHull.add(g);
     };
     buildWinglet(this.stabL, -1);
     buildWinglet(this.stabR, 1);
 
-    // Twin counter-rotating runic grav-rings underneath the hoverboard
-    const ringFOuterGeo = trackGeo(new THREE.TorusGeometry(0.27, 0.026, 6, 24));
-    const ringROuterGeo = trackGeo(new THREE.TorusGeometry(0.33, 0.028, 6, 24));
+    // Twin counter-rotating gilded + dark-obsidian + runic grav-rings underneath (NormalBlending, HDR <= 1.8)
+    const ringFOuterGeo = trackGeo(new THREE.TorusGeometry(0.27, 0.025, 6, 24));
+    const ringROuterGeo = trackGeo(new THREE.TorusGeometry(0.33, 0.027, 6, 24));
+    const ringFFrameGeo = trackGeo(bakeSculptedGeo(new THREE.TorusGeometry(0.24, 0.016, 6, 20), SKIFF_OBSIDIAN, SKIFF_RIM));
+    const ringRFrameGeo = trackGeo(bakeSculptedGeo(new THREE.TorusGeometry(0.30, 0.018, 6, 20), SKIFF_OBSIDIAN, SKIFF_RIM));
     const ringCollarFGeo = trackGeo(bakeSculptedGeo(new THREE.TorusGeometry(0.18, 0.022, 6, 16), SKIFF_GOLD, SKIFF_RIM));
     const ringCollarRGeo = trackGeo(bakeSculptedGeo(new THREE.TorusGeometry(0.22, 0.024, 6, 16), SKIFF_GOLD, SKIFF_RIM));
     const runeNodeGeo = trackGeo(new THREE.OctahedronGeometry(0.036, 0));
@@ -1217,6 +1779,7 @@ export class MountView {
     const buildGravRing = (
       g: THREE.Group,
       outerGeo: THREE.BufferGeometry,
+      frameGeo: THREE.BufferGeometry,
       collarGeo: THREE.BufferGeometry,
       radius: number,
       yPos: number,
@@ -1224,55 +1787,90 @@ export class MountView {
     ): void => {
       g.position.set(0, yPos, zPos);
       g.rotation.x = Math.PI * 0.5;
-      g.add(new THREE.Mesh(outerGeo, this.boardRingMat), new THREE.Mesh(collarGeo, shadedMat));
-      for (let r = 0; r < 4; r++) {
-        const a = (r / 4) * Math.PI * 2;
+      g.add(
+        new THREE.Mesh(outerGeo, this.boardRingMat),
+        new THREE.Mesh(frameGeo, shadedMat),
+        new THREE.Mesh(collarGeo, shadedMat),
+      );
+      for (let r = 0; r < 6; r++) {
+        const a = (r / 6) * TAU;
         const node = new THREE.Mesh(runeNodeGeo, this.boardRiftMat);
         node.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0);
-        node.scale.set(0.9, 1.4, 0.65);
+        node.scale.set(0.85, 1.35, 0.65);
         node.rotation.z = a;
         g.add(node);
       }
       this.boardHull.add(g);
     };
-    buildGravRing(this.antiGravRingF, ringFOuterGeo, ringCollarFGeo, 0.27, -0.12, -0.42);
-    buildGravRing(this.antiGravRingR, ringROuterGeo, ringCollarRGeo, 0.33, -0.13, 0.42);
+    buildGravRing(this.antiGravRingF, ringFOuterGeo, ringFFrameGeo, ringCollarFGeo, 0.27, -0.12, -0.42);
+    buildGravRing(this.antiGravRingR, ringROuterGeo, ringRFrameGeo, ringCollarRGeo, 0.33, -0.13, 0.42);
 
-    // Twin sculpted thruster nacelles + glowing magenta-violet thruster cores (clamped <= 2.2)
+    // Twin sculpted thruster nacelles + layered dark-core/HDR-rim plasma exhaust cones (NormalBlending, HDR <= 1.8)
     const nacelleGeo = trackGeo(buildHorizontalLoftGeo([
-      { z: 0.14, rx: 0.105, ry: 0.095, topCrest: 0.015 },
-      { z: 0.04, rx: 0.092, ry: 0.086, topCrest: 0.015 },
-      { z: -0.12, rx: 0.112, ry: 0.098, topCrest: 0.02 },
+      { z: 0.14, rx: 0.108, ry: 0.098, topCrest: 0.018 },
+      { z: 0.04, rx: 0.094, ry: 0.088, topCrest: 0.016 },
+      { z: -0.12, rx: 0.114, ry: 0.100, topCrest: 0.022 },
       { z: -0.22, rx: 0.072, ry: 0.068 },
-    ], 8, SKIFF_GOLD, SKIFF_RIM, { metallicSpec: 0.38 }));
-    const coreOrbGeo = trackGeo(new THREE.OctahedronGeometry(0.068, 1));
-    const outerConeGeo = trackGeo(buildThrusterConeGeo(0.112, 0.72));
-    const coreConeGeo = trackGeo(buildThrusterConeGeo(0.056, 0.46));
+    ], 8, SKIFF_GOLD, SKIFF_RIM, { metallicSpec: 0.40 }));
+    const nacelleCowlGeo = trackGeo(buildHorizontalLoftGeo([
+      { z: 0.16, rx: 0.120, ry: 0.055, yOff: 0.065, topCrest: 0.020 },
+      { z: -0.06, rx: 0.115, ry: 0.050, yOff: 0.068, topCrest: 0.018 },
+      { z: -0.20, rx: 0.070, ry: 0.034, yOff: 0.050 },
+    ], 6, SKIFF_OBSIDIAN, SKIFF_RIM));
+    const coreOrbGeo = trackGeo(new THREE.OctahedronGeometry(0.066, 1));
+    const darkBaffleConeGeo = trackGeo(buildThrusterConeGeo(0.086, 0.28, 10));
+    const outerConeGeo = trackGeo(buildThrusterConeGeo(0.112, 0.74, 12));
+    const coreConeGeo = trackGeo(buildThrusterConeGeo(0.058, 0.50, 10));
 
     const buildThruster = (tGroup: THREE.Group, name: string, tx: number): void => {
       tGroup.name = name;
-      tGroup.position.set(tx, 0.03, 1.05);
-      tGroup.add(new THREE.Mesh(outerConeGeo, this.thrusterOuterMat), new THREE.Mesh(coreConeGeo, this.thrusterCoreMat));
+      tGroup.position.set(tx, 0.03, 1.06);
+      tGroup.add(
+        new THREE.Mesh(darkBaffleConeGeo, thrusterDarkCoreMat),
+        new THREE.Mesh(outerConeGeo, this.thrusterOuterMat),
+        new THREE.Mesh(coreConeGeo, this.thrusterCoreMat),
+      );
 
       const nacelle = new THREE.Mesh(nacelleGeo, shadedMat);
       nacelle.position.set(tx, 0.03, 0.94);
+      const cowl = new THREE.Mesh(nacelleCowlGeo, shadedMat);
+      cowl.position.set(tx, 0.03, 0.94);
       const orb = new THREE.Mesh(coreOrbGeo, this.thrusterCoreMat);
-      orb.position.set(tx, 0.03, 1.04);
-      this.boardHull.add(nacelle, orb, tGroup);
+      orb.position.set(tx, 0.03, 1.05);
+      this.boardHull.add(nacelle, cowl, orb, tGroup);
     };
     buildThruster(this.thrusterL, 'thrusterL', -0.21);
     buildThruster(this.thrusterR, 'thrusterR', 0.21);
 
-    // Sleek trailing astral wake plume behind stern
+    // Crisp Sculpted 2-Segment Trailing Energy-Vane Wake Ribbons (NormalBlending, HDR <= 1.8, zero dark muddy fade)
     this.boardWake.name = 'boardWake';
-    this.boardWake.position.set(0, 0.02, 1.02);
-    const wakeGeo = trackGeo(buildWakePlumeGeo(0.76, 1.55));
-    this.boardWake.add(new THREE.Mesh(wakeGeo, this.wakePlumeMat));
+    this.boardWake.position.set(0, 0.025, 1.04);
+    const wakeCoreBladeGeo = trackGeo(buildFeatherBladeGeo(0.95, 0.24, 0.022, 0, 0.01, SKIFF_OBSIDIAN, SKIFF_RIM, false));
+    const wakeVaneLGeo = trackGeo(buildEnergyVaneWakeGeo(0.24, 0.88, -0.22, 0.035));
+    const wakeVaneRGeo = trackGeo(buildEnergyVaneWakeGeo(0.24, 0.88, 0.22, 0.035));
+    this.boardWake.add(
+      new THREE.Mesh(wakeCoreBladeGeo, this.wakeCoreMat),
+      new THREE.Mesh(wakeVaneLGeo, this.wakePlumeMat),
+      new THREE.Mesh(wakeVaneRGeo, this.wakePlumeMat),
+    );
+
+    this.boardWakeSeg2.name = 'boardWakeSeg2';
+    this.boardWakeSeg2.position.set(0, -0.01, 0.72);
+    const wakeTailLGeo = trackGeo(buildEnergyVaneWakeGeo(0.18, 0.92, -0.26, 0.025));
+    const wakeTailRGeo = trackGeo(buildEnergyVaneWakeGeo(0.18, 0.92, 0.26, 0.025));
+    const wakeTailCGeo = trackGeo(buildEnergyVaneWakeGeo(0.16, 1.05, 0.0, 0.030));
+    this.boardWakeSeg2.add(
+      new THREE.Mesh(wakeTailLGeo, this.wakePlumeMat),
+      new THREE.Mesh(wakeTailRGeo, this.wakePlumeMat),
+      new THREE.Mesh(wakeTailCGeo, this.wakePlumeMat),
+    );
+    this.boardWake.add(this.boardWakeSeg2);
     this.boardHull.add(this.boardWake);
 
     this.boardGroup.add(this.boardHull);
 
-    // Assemble hierarchy
+    // Assemble hierarchy (rigPivot MUST remain group.children[0])
+    this.rigPivot.name = 'rigPivot';
     this.rigPivot.add(this.houndGroup, this.striderGroup, this.boardGroup);
     this.group.add(this.rigPivot);
     this.group.traverse((o) => { o.frustumCulled = false; });
@@ -1321,13 +1919,13 @@ export class MountView {
     const speedK = clamp(hSpeed / 8.5, 0, 1.4);
     const sprintK = clamp((hSpeed - 4.0) / 7.5, 0, 1);
 
-    // Landing compression detection for weighty touchdown impact
+    // Landing compression detection for weighty touchdown squash & spring recovery
     if (!switched && !this.wasOnGround && onGround) {
-      this.landCompress = clamp(0.45 + Math.abs(Math.min(0, this.prevVy)) * 0.06, 0.45, 1.0);
+      this.landCompress = clamp(0.50 + Math.abs(Math.min(0, this.prevVy)) * 0.065, 0.50, 1.0);
     } else if (switched) {
       this.landCompress = 0;
     } else {
-      this.landCompress *= step > 0 ? Math.exp(-9.5 * step) : 1;
+      this.landCompress *= step > 0 ? Math.exp(-8.8 * step) : 1;
       if (this.landCompress < 0.004) this.landCompress = 0;
     }
     this.wasOnGround = onGround;
@@ -1343,6 +1941,14 @@ export class MountView {
 
     const smoothK = switched || step <= 0 ? 1 : 1 - Math.exp(-12 * step);
     this.smoothYawRate = lerp(this.smoothYawRate, yawRate, smoothK);
+
+    // Cascaded velocity-lagged angular whip chain for multi-segment tails & wake
+    const lagK1 = switched || step <= 0 ? 1 : 1 - Math.exp(-10 * step);
+    const lagK2 = switched || step <= 0 ? 1 : 1 - Math.exp(-7.5 * step);
+    const lagK3 = switched || step <= 0 ? 1 : 1 - Math.exp(-5.5 * step);
+    this.tailWhipLag1 = lerp(this.tailWhipLag1, this.smoothYawRate, lagK1);
+    this.tailWhipLag2 = lerp(this.tailWhipLag2, this.tailWhipLag1, lagK2);
+    this.tailWhipLag3 = lerp(this.tailWhipLag3, this.tailWhipLag2, lagK3);
 
     const bankMul = mountKey === 'astral_hoverboard' ? 0.24 : mountKey === 'cloud_strider_bridle' ? 0.16 : 0.13;
     const targetBank = clamp(-yawRate * bankMul * (0.35 + speedK * 0.65), -0.48, 0.48);
@@ -1368,84 +1974,98 @@ export class MountView {
     // Per-Mount Articulated Choreography
     // =========================================================================
     if (mountKey === 'ash_hound_whistle') {
-      this.gallopPhase += step * (2.6 + hSpeed * 1.48);
-      const stride = Math.min(1, speedK);
+      const gallopWeight = smoothstep(3.8, 7.2, hSpeed);
+      const stride = smoothstep(0.15, 2.2, hSpeed);
+      this.gallopPhase += step * (2.2 + hSpeed * lerp(1.15, 1.56, gallopWeight));
       const breath = Math.sin(time * 3.1);
 
       if (onGround) {
         const boundWave = Math.sin(this.gallopPhase);
-        const bounce = Math.abs(boundWave) * 0.095 * stride + breath * 0.014;
-        const compressDrop = this.landCompress * 0.16;
-        this.houndBody.position.y = 0.58 + bounce - compressDrop;
-        this.houndBody.rotation.x = Math.cos(this.gallopPhase) * 0.10 * stride - this.landCompress * 0.08;
+        const bounce = (Math.pow(Math.abs(boundWave), 0.75) * lerp(0.045, 0.115, gallopWeight)) * stride + breath * 0.015;
+        const compressDrop = this.landCompress * 0.20;
+        this.houndBody.position.y = 0.625 + bounce - compressDrop;
+        this.houndBody.rotation.x = Math.cos(this.gallopPhase) * lerp(0.04, 0.12, gallopWeight) * stride - this.landCompress * 0.10;
 
-        // Arched-spine bounding cycle: chest & haunch flex in opposition as the hound gathers & drives
-        const spineArch = Math.sin(this.gallopPhase + 0.35) * 0.12 * stride;
-        this.houndChest.rotation.x = -spineArch + 0.04 * (1 - stride) - this.landCompress * 0.10;
-        this.houndHaunch.rotation.x = spineArch - 0.03 * (1 - stride) + this.landCompress * 0.08;
-        this.houndChest.scale.set(1 + breath * 0.025, 1 + breath * 0.02, 1);
+        // Arched-spine flex: chest & haunch coil/extend in opposition during rotary gallop
+        const spineArch = Math.sin(this.gallopPhase + 0.35) * lerp(0.05, 0.16, gallopWeight) * stride;
+        this.houndChest.rotation.x = -spineArch + 0.04 * (1 - stride) - this.landCompress * 0.12;
+        this.houndHaunch.rotation.x = spineArch - 0.03 * (1 - stride) + this.landCompress * 0.10;
+        this.houndChest.scale.set(1 + breath * 0.028, 1 + breath * 0.022, 1);
 
-        // 4 Multi-Joint Articulated Legs (upper -> knee/hock -> paw)
-        const phases = [
-          this.gallopPhase,                // FL
-          this.gallopPhase + 0.52,         // FR
-          this.gallopPhase + Math.PI,      // BL
-          this.gallopPhase + Math.PI + 0.52, // BR
-        ];
+        // Speed-blended Trot (diagonal pairs) -> 4-Beat Asymmetric Rotary Gallop
+        const trotOffsets = [0.0, Math.PI, Math.PI, 0.0];
+        const gallopOffsets = [0.56 * TAU, 0.76 * TAU, 0.0, 0.22 * TAU];
 
         for (let i = 0; i < 4; i++) {
           const rig = this.houndLegRigs[i];
-          const ph = phases[i];
-          const s = Math.sin(ph);
-          const c = Math.cos(ph);
+          const trotPose = evalHoundGait(this.gallopPhase + trotOffsets[i], rig.isFront, 0);
+          const gallopPose = evalHoundGait(this.gallopPhase + gallopOffsets[i], rig.isFront, 1);
 
+          const moveHip = lerp(trotPose.hip, gallopPose.hip, gallopWeight);
+          const moveThigh = lerp(trotPose.thigh, gallopPose.thigh, gallopWeight);
+          const moveKnee = lerp(trotPose.knee, gallopPose.knee, gallopWeight);
+          const moveShin = lerp(trotPose.shin, gallopPose.shin, gallopWeight);
+          const movePaw = lerp(trotPose.paw, gallopPose.paw, gallopWeight);
+
+          // Asymmetric coiled athletic idle stance + landing squash compression
+          const asym = rig.side * 0.05;
           if (rig.isFront) {
-            // Coiled athletic idle stance + explosive galloping reach & elbow flexion
-            const idleUpper = 0.16 + this.landCompress * 0.42;
-            const idleKnee = -0.32 - this.landCompress * 0.72;
-            const upperAng = lerp(idleUpper, s * 0.82, stride) + this.landCompress * 0.34;
-            const liftFlex = Math.max(0, c) * 0.78 * stride;
-            const kneeAng = lerp(idleKnee, -0.22 - liftFlex, stride) - this.landCompress * 0.56;
-            const pawAng = -(upperAng + kneeAng) * 0.55 - Math.max(0, -s) * 0.25 * stride;
-            rig.upper.rotation.x = upperAng;
-            rig.knee.rotation.x = kneeAng;
-            rig.paw.rotation.x = pawAng;
+            const idleHip = 0.15 + asym + breath * 0.02;
+            const idleThigh = 0.06 - asym * 0.5;
+            const idleKnee = -0.30 - breath * 0.02;
+            const idleShin = -0.10;
+            const idlePaw = 0.18;
+
+            rig.hip.rotation.x = lerp(idleHip, moveHip, stride) + this.landCompress * 0.36;
+            rig.thigh.rotation.x = lerp(idleThigh, moveThigh, stride) + this.landCompress * 0.16;
+            rig.knee.rotation.x = lerp(idleKnee, moveKnee, stride) - this.landCompress * 0.58;
+            rig.shin.rotation.x = lerp(idleShin, moveShin, stride) - this.landCompress * 0.26;
+            rig.paw.rotation.x = lerp(idlePaw, movePaw, stride) + this.landCompress * 0.24;
           } else {
-            // Hind legs: forward-angled thigh, spring-loaded backward hock, powerful paw push-off
-            const idleUpper = -0.22 - this.landCompress * 0.38;
-            const idleKnee = 0.44 + this.landCompress * 0.68;
-            const upperAng = lerp(idleUpper, s * 0.88 - 0.10, stride) - this.landCompress * 0.30;
-            const driveFlex = Math.max(0, -c) * 0.72 * stride;
-            const kneeAng = lerp(idleKnee, 0.34 + driveFlex, stride) + this.landCompress * 0.52;
-            const pawAng = -(upperAng + kneeAng) * 0.45 + Math.max(0, s) * 0.28 * stride;
-            rig.upper.rotation.x = upperAng;
-            rig.knee.rotation.x = kneeAng;
-            rig.paw.rotation.x = pawAng;
+            const idleHip = -0.22 - asym - breath * 0.02;
+            const idleThigh = -0.06 + asym * 0.5;
+            const idleKnee = 0.42 + breath * 0.02;
+            const idleShin = -0.16;
+            const idlePaw = 0.06;
+
+            rig.hip.rotation.x = lerp(idleHip, moveHip, stride) - this.landCompress * 0.34;
+            rig.thigh.rotation.x = lerp(idleThigh, moveThigh, stride) - this.landCompress * 0.14;
+            rig.knee.rotation.x = lerp(idleKnee, moveKnee, stride) + this.landCompress * 0.54;
+            rig.shin.rotation.x = lerp(idleShin, moveShin, stride) - this.landCompress * 0.22;
+            rig.paw.rotation.x = lerp(idlePaw, movePaw, stride) + this.landCompress * 0.20;
           }
         }
       } else {
-        // Midair pounce stretch: spine arches taut, front paws reach forward, hind legs kick back
-        const airPitch = clamp(vy * 0.032, -0.24, 0.24);
-        this.houndBody.position.y = 0.62;
+        // Distinct Leap Takeoff / Mid-Air Pounce Stretch / Descent Brace
+        const riseK = smoothstep(0.5, 4.5, vy);
+        const fallK = smoothstep(-0.5, -5.0, vy);
+        const airPitch = clamp(vy * 0.036, -0.26, 0.28);
+
+        this.houndBody.position.y = 0.64 + riseK * 0.05 - fallK * 0.04;
         this.houndBody.rotation.x = airPitch;
-        this.houndChest.rotation.x = -0.14;
-        this.houndHaunch.rotation.x = 0.16;
+        this.houndChest.rotation.x = lerp(-0.16, -0.24, riseK) + fallK * 0.12;
+        this.houndHaunch.rotation.x = lerp(0.18, 0.24, riseK) - fallK * 0.10;
 
-        this.houndLegRigs[0].upper.rotation.x = 0.74;
-        this.houndLegRigs[0].knee.rotation.x = -0.58;
-        this.houndLegRigs[0].paw.rotation.x = -0.32;
-
-        this.houndLegRigs[1].upper.rotation.x = 0.62;
-        this.houndLegRigs[1].knee.rotation.x = -0.46;
-        this.houndLegRigs[1].paw.rotation.x = -0.26;
-
-        this.houndLegRigs[2].upper.rotation.x = -0.84;
-        this.houndLegRigs[2].knee.rotation.x = 0.48;
-        this.houndLegRigs[2].paw.rotation.x = 0.36;
-
-        this.houndLegRigs[3].upper.rotation.x = -0.74;
-        this.houndLegRigs[3].knee.rotation.x = 0.40;
-        this.houndLegRigs[3].paw.rotation.x = 0.30;
+        // Front legs: tucked high on takeoff -> stretched forward at apex -> bracing downward on fall
+        for (let i = 0; i < 2; i++) {
+          const rig = this.houndLegRigs[i];
+          const asym = i === 0 ? 0.10 : -0.06;
+          rig.hip.rotation.x = lerp(0.68, 0.86, riseK) - fallK * 0.22 + asym;
+          rig.thigh.rotation.x = lerp(0.18, 0.28, riseK) - fallK * 0.10;
+          rig.knee.rotation.x = lerp(-0.54, -0.92, riseK) + fallK * 0.34;
+          rig.shin.rotation.x = lerp(-0.22, -0.44, riseK) + fallK * 0.20;
+          rig.paw.rotation.x = lerp(-0.30, -0.42, riseK) + fallK * 0.32;
+        }
+        // Hind legs: explosive downward kick on takeoff -> sleek rearward stretch -> pre-bend for landing
+        for (let i = 2; i < 4; i++) {
+          const rig = this.houndLegRigs[i];
+          const asym = i === 2 ? -0.10 : 0.06;
+          rig.hip.rotation.x = lerp(-0.82, -0.96, riseK) + fallK * 0.42 + asym;
+          rig.thigh.rotation.x = lerp(-0.20, -0.26, riseK) + fallK * 0.14;
+          rig.knee.rotation.x = lerp(0.46, 0.28, riseK) + fallK * 0.38;
+          rig.shin.rotation.x = lerp(-0.14, 0.08, riseK) - fallK * 0.22;
+          rig.paw.rotation.x = lerp(0.34, 0.46, riseK) - fallK * 0.28;
+        }
       }
 
       // Stabilized predatory head & snarling jaw articulation
@@ -1454,85 +2074,89 @@ export class MountView {
       this.houndHead.rotation.y = clamp(this.smoothYawRate * 0.09, -0.28, 0.28);
       this.houndJaw.rotation.x = 0.05 + sprintK * 0.16 + (onGround ? 0 : 0.14) + Math.max(0, breath) * 0.05;
 
-      // 3-segment velocity-lagged bushy ember-tail whip
-      const tailFreq = 4.6 + stride * 5.4;
-      const turnWhip = clamp(-this.smoothYawRate * 0.11, -0.42, 0.42);
-      this.houndTail.rotation.x = 0.16 + stride * 0.16 + (onGround ? 0 : -0.14);
-      this.houndTail.rotation.y = Math.sin(time * tailFreq) * 0.22 + turnWhip * 0.55;
-      this.houndTail2.rotation.x = 0.10 + Math.cos(time * tailFreq - 0.7) * 0.10;
-      this.houndTail2.rotation.y = Math.sin(time * tailFreq - 0.85) * 0.28 + turnWhip * 0.75;
-      this.houndTail3.rotation.x = 0.08 + Math.cos(time * tailFreq - 1.4) * 0.14;
-      this.houndTail3.rotation.y = Math.sin(time * tailFreq - 1.6) * 0.36 + turnWhip * 0.90;
+      // 4-segment velocity-lagged flowing whip tail (angular whip cascades through segments 1..4)
+      const tailFreq = 4.4 + stride * 5.2;
+      const gallopTailBob = Math.sin(this.gallopPhase - 0.5) * 0.12 * stride;
+      const w1 = clamp(-this.tailWhipLag1 * 0.10, -0.36, 0.36);
+      const w2 = clamp(-this.tailWhipLag2 * 0.13, -0.44, 0.44);
+      const w3 = clamp(-this.tailWhipLag3 * 0.16, -0.52, 0.52);
 
-      // Flickering ember brush & clamped molten furnace glow (strictly <= 2.2)
-      const flicker = 0.88 + 0.16 * Math.sin(time * 24) + 0.08 * Math.cos(time * 37);
-      this.houndFlameTip.scale.set(0.92 * flicker, 1.05 * flicker, (1.05 + sprintK * 0.42) * flicker);
-      const emberBoost = 0.92 + sprintK * 0.16 + Math.sin(time * 8.5) * 0.07;
-      setClampedRGB(this.houndEmberMat.color, 2.02 * emberBoost, 0.84 * emberBoost, 0.19 * emberBoost, 2.2);
-      setClampedRGB(this.houndFlameMat.color, 2.10 * flicker, 0.94 * flicker, 0.22 * flicker, 2.2);
+      this.houndTail.rotation.x = 0.16 + stride * 0.14 + gallopTailBob + (onGround ? 0 : -0.14);
+      this.houndTail.rotation.y = Math.sin(time * tailFreq) * 0.18 + w1 * 0.65;
+      this.houndTail2.rotation.x = 0.10 + Math.cos(time * tailFreq - 0.65) * 0.09 + gallopTailBob * 0.6;
+      this.houndTail2.rotation.y = Math.sin(time * tailFreq - 0.75) * 0.24 + w2 * 0.80;
+      this.houndTail3.rotation.x = 0.08 + Math.cos(time * tailFreq - 1.30) * 0.12;
+      this.houndTail3.rotation.y = Math.sin(time * tailFreq - 1.45) * 0.30 + w2 * 0.90;
+      this.houndTail4.rotation.x = 0.06 + Math.cos(time * tailFreq - 1.95) * 0.15;
+      this.houndTail4.rotation.y = Math.sin(time * tailFreq - 2.10) * 0.36 + w3 * 1.0;
+
+      // Flickering ember brush & strictly clamped HDR glow (<= 1.8)
+      const flicker = 0.90 + 0.14 * Math.sin(time * 24) + 0.07 * Math.cos(time * 37);
+      this.houndFlameTip.scale.set(0.92 * flicker, 1.04 * flicker, (1.06 + sprintK * 0.40) * flicker);
+      const emberBoost = 0.90 + sprintK * 0.14 + Math.sin(time * 8.5) * 0.06;
+      setClampedRGB(this.houndEmberMat.color, 1.68 * emberBoost, 0.60 * emberBoost, 0.14 * emberBoost, MAX_HDR);
+      setClampedRGB(this.houndFlameMat.color, 1.74 * flicker, 0.54 * flicker, 0.12 * flicker, MAX_HDR);
     } else if (mountKey === 'cloud_strider_bridle') {
-      this.stridePhase += step * (3.0 + hSpeed * 1.65);
-      this.wingPhase += step * (onGround ? 3.5 : 11.5);
-      const targetFlare = onGround ? clamp(sprintK * 0.32 + this.landCompress * 0.48, 0, 0.65) : 1.0;
+      const stride = smoothstep(0.15, 2.5, hSpeed);
+      this.stridePhase += step * (2.6 + hSpeed * 1.65);
+      this.wingPhase += step * (onGround ? 3.4 : 11.8);
+      const targetFlare = onGround ? clamp(sprintK * 0.34 + this.landCompress * 0.50, 0, 0.66) : 1.0;
       this.wingFlare = lerp(this.wingFlare, targetFlare, switched || step <= 0 ? 1 : 1 - Math.exp(-10 * step));
 
-      const stride = Math.min(1, speedK);
       const breath = Math.sin(time * 3.0);
 
       if (onGround) {
-        const bob = Math.abs(Math.sin(this.stridePhase)) * 0.085 * stride + breath * 0.018;
-        const compressDrop = this.landCompress * 0.18;
-        this.striderBody.position.y = 0.74 + bob - compressDrop;
-        this.striderBody.rotation.x = 0.05 + stride * 0.15 - this.landCompress * 0.10;
+        const bob = Math.pow(Math.abs(Math.sin(this.stridePhase)), 0.8) * 0.09 * stride + breath * 0.018;
+        const compressDrop = this.landCompress * 0.20;
+        this.striderBody.position.y = 0.80 + bob - compressDrop;
+        this.striderBody.rotation.x = 0.05 + stride * 0.16 - this.landCompress * 0.12;
 
-        // Articulated digitigrade sprint cycle (hip -> knee -> ankle -> talon)
+        // Articulated 4-joint digitigrade sprint cycle (hip -> knee -> ankle -> talon)
         for (let i = 0; i < 2; i++) {
           const rig = this.striderLegRigs[i];
-          const ph = this.stridePhase + i * Math.PI;
-          const s = Math.sin(ph);
-          const c = Math.cos(ph);
+          const pose = evalRaptorStride(this.stridePhase + i * Math.PI);
+          const asym = i === 0 ? 0.05 : -0.05;
 
-          const idleHip = -0.26 - this.landCompress * 0.34;
-          const idleKnee = 0.62 + this.landCompress * 0.62;
-          const idleAnkle = -0.42 - this.landCompress * 0.34;
+          const idleHip = -0.26 + asym - breath * 0.02;
+          const idleKnee = 0.62 + breath * 0.03;
+          const idleAnkle = -0.42 - breath * 0.02;
+          const idleTalon = 0.06;
 
-          const hipAng = lerp(idleHip, s * 0.84 - 0.10, stride) - this.landCompress * 0.28;
-          const liftFold = Math.max(0, c) * 0.72 * stride;
-          const kneeAng = lerp(idleKnee, 0.46 + liftFold, stride) + this.landCompress * 0.50;
-          const ankleAng = lerp(idleAnkle, -0.34 - liftFold * 0.65, stride) - this.landCompress * 0.28;
-          const talonAng = -(hipAng + kneeAng + ankleAng) * 0.55 - Math.max(0, c) * 0.35 * stride;
-
-          rig.hip.rotation.x = hipAng;
-          rig.knee.rotation.x = kneeAng;
-          rig.ankle.rotation.x = ankleAng;
-          rig.talon.rotation.x = talonAng;
+          rig.hip.rotation.x = lerp(idleHip, pose.hip, stride) - this.landCompress * 0.34;
+          rig.knee.rotation.x = lerp(idleKnee, pose.knee, stride) + this.landCompress * 0.58;
+          rig.ankle.rotation.x = lerp(idleAnkle, pose.ankle, stride) - this.landCompress * 0.34;
+          rig.talon.rotation.x = lerp(idleTalon, pose.talon, stride) + this.landCompress * 0.20;
         }
       } else {
-        // Midair glide/flap lift: digitigrade legs fold sleekly beneath the aerodynamic keel
-        this.striderBody.position.y = 0.80 + Math.sin(this.wingPhase) * 0.055;
-        this.striderBody.rotation.x = clamp(vy * 0.026, -0.20, 0.24);
+        // Midair soar/flap: digitigrade legs fold aerodynamically beneath the keel
+        const wingBeat = evalAvianWingbeat(this.wingPhase);
+        this.striderBody.position.y = 0.86 - wingBeat.lift * 0.055;
+        this.striderBody.rotation.x = clamp(vy * 0.028, -0.22, 0.26);
         for (let i = 0; i < 2; i++) {
           const rig = this.striderLegRigs[i];
-          const asym = i === 0 ? 0 : 0.10;
-          rig.hip.rotation.x = -0.72 + asym;
-          rig.knee.rotation.x = 1.05 - asym * 0.5;
-          rig.ankle.rotation.x = -0.68;
-          rig.talon.rotation.x = 0.42;
+          const asym = i === 0 ? 0 : 0.11;
+          rig.hip.rotation.x = -0.74 + asym;
+          rig.knee.rotation.x = 1.08 - asym * 0.5;
+          rig.ankle.rotation.x = -0.70;
+          rig.talon.rotation.x = 0.44;
         }
       }
 
-      // 2-Segment Folding Raptor Wings (`wingL`/`wingR` inner + `wingOuterL`/`wingOuterR` elastic feather lag)
-      const flap = Math.sin(this.wingPhase) * (0.08 + this.wingFlare * 0.66);
-      const outerLag = Math.sin(this.wingPhase - 0.85) * (0.05 + this.wingFlare * 0.44);
-      const sweepY = lerp(0.84, 0.10, this.wingFlare);
-      const liftZ = lerp(-0.26, 0.12, this.wingFlare) + flap;
-      const bankWingTrim = clamp(this.smoothBank * 0.32, -0.18, 0.18);
+      // Expressive 2-Segment Folding Raptor Wings (downstroke power-snap + elastic outer pinion lag)
+      const wb = evalAvianWingbeat(this.wingPhase);
+      const flapAmp = 0.08 + this.wingFlare * 0.68;
+      const flap = wb.lift * flapAmp;
+      const outerLag = wb.outerLagZ * (0.06 + this.wingFlare * 0.52);
+      const sweepY = lerp(0.88, 0.08, this.wingFlare);
+      const liftZ = lerp(-0.24, 0.12, this.wingFlare) + flap;
+      const twistX = 0.10 + wb.twistX * this.wingFlare;
+      const bankWingTrim = clamp(this.smoothBank * 0.34, -0.18, 0.18);
 
-      this.wingL.rotation.set(0.10, sweepY, -liftZ + bankWingTrim);
-      this.wingR.rotation.set(0.10, -sweepY, liftZ + bankWingTrim);
+      this.wingL.rotation.set(twistX, sweepY, -liftZ + bankWingTrim);
+      this.wingR.rotation.set(twistX, -sweepY, liftZ + bankWingTrim);
 
-      // Outer pinion folds neatly along the flanks on ground, snaps wide open & flexes aerodynamically in air
-      const outerFoldY = lerp(1.06, -0.06, this.wingFlare);
+      // Outer pinion folds neatly along flanks on ground, snaps wide & flexes aerodynamically in air
+      const outerFoldY = lerp(1.08, wb.outerFoldY, this.wingFlare);
       this.wingOuterL.rotation.set(0, outerFoldY, -outerLag);
       this.wingOuterR.rotation.set(0, -outerFoldY, outerLag);
 
@@ -1542,68 +2166,82 @@ export class MountView {
       this.striderHead.rotation.x = 0.06 + stride * 0.08 + Math.sin(this.stridePhase * 2) * 0.03 * stride;
       this.striderHead.rotation.y = clamp(this.smoothYawRate * 0.08, -0.26, 0.26);
 
-      // Sweeping curved tail plumes bank cleanly with turn rate and flare when gliding/leaping
+      // Multi-segment fanning curved tail plumes bank & lag with turn rate
       const tailBankZ = clamp(-this.smoothBank * 0.85, -0.38, 0.38);
-      const tailYawY = clamp(-this.smoothYawRate * 0.10, -0.36, 0.36);
+      const tailYaw1 = clamp(-this.tailWhipLag1 * 0.09, -0.32, 0.32);
+      const tailYaw2 = clamp(-this.tailWhipLag2 * 0.12, -0.38, 0.38);
       this.striderTail.rotation.set(
-        Math.sin(time * 5.0) * 0.05 + (onGround ? 0.04 : -0.18),
-        tailYawY,
+        Math.sin(time * 5.0) * 0.045 + (onGround ? 0.04 : -0.18),
+        tailYaw1,
         tailBankZ,
       );
-      const plumeFan = lerp(0.16, 0.44, this.wingFlare);
+      this.striderTailTip.rotation.set(
+        Math.cos(time * 5.0 - 0.6) * 0.05 + (onGround ? 0.02 : -0.08),
+        tailYaw2 * 0.75,
+        tailBankZ * 0.45,
+      );
+      const plumeFan = lerp(0.16, 0.46, this.wingFlare);
       this.striderTailPlumeL.rotation.y = -plumeFan;
       this.striderTailPlumeR.rotation.y = plumeFan;
 
-      // Clamped electric cyan storm glow (strictly <= 2.2)
-      const cyanPulse = 0.88 + (onGround ? sprintK * 0.10 : 0.16) + Math.sin(time * 9.0) * 0.06;
-      setClampedRGB(this.striderCyanMat.color, 0.46 * cyanPulse, 1.54 * cyanPulse, 2.06 * cyanPulse, 2.2);
-      setClampedRGB(this.striderFeatherGlowMat.color, 0.42 * cyanPulse, 1.48 * cyanPulse, 2.04 * cyanPulse, 2.2);
+      // Strictly clamped electric cyan storm glow (<= 1.8)
+      const cyanPulse = 0.88 + (onGround ? sprintK * 0.08 : 0.14) + Math.sin(time * 9.0) * 0.05;
+      setClampedRGB(this.striderCyanMat.color, 0.42 * cyanPulse, 1.36 * cyanPulse, 1.72 * cyanPulse, MAX_HDR);
+      setClampedRGB(this.striderFeatherGlowMat.color, 0.46 * cyanPulse, 1.44 * cyanPulse, 1.76 * cyanPulse, MAX_HDR);
     } else {
       // Astral Hoverboard (`astral_hoverboard`): floating bob, banking roll/pitch, counter-rotating grav-rings,
-      // strictly clamped HDR magenta-violet thrusters, and sleek trailing wake plume
-      const hoverBob = Math.sin(time * 3.4) * 0.072 + Math.cos(time * 6.2) * 0.018;
-      const jumpLift = onGround ? 0 : clamp(0.05 + vy * 0.008, 0.02, 0.12);
-      this.boardHull.position.y = 0.26 + hoverBob + jumpLift - this.landCompress * 0.10;
+      // strictly clamped NormalBlending HDR thrusters (<= 1.8), and articulated energy-vane wake ribbons
+      const hoverBob = Math.sin(time * 3.4) * 0.068 + Math.cos(time * 6.2) * 0.016;
+      const jumpLift = onGround ? 0 : clamp(0.06 + vy * 0.010, 0.02, 0.14);
+      const sprintLift = sprintK * 0.08;
+      this.boardHull.position.y = 0.34 + hoverBob + jumpLift + sprintLift - this.landCompress * 0.10;
 
-      // Carve banking roll & pitch into movement & jumps
-      this.boardHull.rotation.z = Math.sin(time * 2.4) * 0.028 + this.smoothBank * 0.28;
-      this.boardHull.rotation.x = clamp(vy * 0.018 + sprintK * 0.06 - this.landCompress * 0.10, -0.22, 0.22);
+      this.boardHull.rotation.z = Math.sin(time * 2.4) * 0.028 + this.smoothBank * 0.26;
+      this.boardHull.rotation.x = clamp(vy * 0.016 + sprintK * 0.055 - this.landCompress * 0.09, -0.20, 0.20);
 
-      // Subtle dynamic winglet flare with speed & bank
-      const stabFlare = sprintK * 0.14 + (onGround ? 0 : 0.10);
-      this.stabL.rotation.z = 1.12 - stabFlare + clamp(this.smoothBank * 0.22, -0.16, 0.16);
-      this.stabR.rotation.z = -1.12 + stabFlare + clamp(this.smoothBank * 0.22, -0.16, 0.16);
+      // Dynamic canted stabilizer winglet flare with speed & bank
+      const stabFlare = sprintK * 0.16 + (onGround ? 0 : 0.12);
+      this.stabL.rotation.z = 1.12 - stabFlare + clamp(this.smoothBank * 0.24, -0.18, 0.18);
+      this.stabR.rotation.z = -1.12 + stabFlare + clamp(this.smoothBank * 0.24, -0.18, 0.18);
 
       // Twin counter-rotating runic grav-rings underneath
-      const ringSpin = 4.2 + speedK * 3.8;
+      const ringSpin = 4.2 + speedK * 4.0;
       this.antiGravRingF.rotation.z = time * ringSpin;
       this.antiGravRingR.rotation.z = -time * (ringSpin * 0.84);
-      const ringPulse = 0.92 + 0.10 * Math.sin(time * 7.5) + sprintK * 0.16 + (onGround ? 0 : 0.08);
+      const ringPulse = 0.92 + 0.09 * Math.sin(time * 7.5) + sprintK * 0.16 + (onGround ? 0 : 0.08);
       this.antiGravRingF.scale.setScalar(ringPulse);
       this.antiGravRingR.scale.setScalar(ringPulse);
 
       // Twin pulsing plasma thruster cones elongate sharply when moving fast / sprinting
-      const flameFlicker = 0.90 + 0.14 * Math.sin(time * 31) + 0.07 * Math.cos(time * 47);
-      const thrustLen = (0.58 + speedK * 0.76 + sprintK * 1.24) * flameFlicker;
+      const flameFlicker = 0.91 + 0.12 * Math.sin(time * 31) + 0.06 * Math.cos(time * 47);
+      const thrustLen = (0.54 + speedK * 0.78 + sprintK * 1.32) * flameFlicker;
       const thrustRad = 0.86 + sprintK * 0.34;
       this.thrusterL.scale.set(thrustRad, thrustRad, thrustLen);
       this.thrusterR.scale.set(thrustRad, thrustRad, thrustLen * (0.94 + 0.10 * Math.sin(time * 27 + 1.1)));
 
-      // Sleek trailing wake plume elongates and curves smoothly into turns
-      const wakeLen = 0.42 + speedK * 0.82 + sprintK * 0.78 + (onGround ? 0 : 0.20);
-      const wakeWidth = 0.72 + sprintK * 0.28 + Math.sin(time * 14) * 0.04;
+      // Articulated 2-segment sculpted energy-vane wake ribbons elongate & stream parallel to ground (never clipping floor)
+      const wakeLen = 0.38 + speedK * 0.48 + sprintK * 0.42 + (onGround ? 0 : 0.14);
+      const wakeWidth = 0.74 + sprintK * 0.26 + Math.sin(time * 14) * 0.035;
       this.boardWake.scale.set(wakeWidth, 1.0, wakeLen);
-      this.boardWake.rotation.y = clamp(-this.smoothYawRate * 0.09, -0.34, 0.34);
-      this.boardWake.rotation.z = Math.sin(time * 9.5) * 0.04;
-      this.wakePlumeMat.opacity = clamp(0.32 + speedK * 0.34 + sprintK * 0.24, 0.28, 0.86);
+      const counterPitchX = clamp(-this.boardHull.rotation.x * 0.95 - this.smoothPitch * 0.90, -0.36, 0.36);
+      this.boardWake.rotation.set(
+        counterPitchX,
+        clamp(-this.tailWhipLag1 * 0.08, -0.28, 0.28),
+        Math.sin(time * 9.5) * 0.035,
+      );
+      this.boardWakeSeg2.rotation.y = clamp(-this.tailWhipLag2 * 0.12, -0.38, 0.38);
+      this.boardWakeSeg2.rotation.x = Math.sin(time * 12.0 - 0.8) * 0.035;
+      this.wakePlumeMat.opacity = clamp(0.42 + speedK * 0.30 + sprintK * 0.18, 0.38, 0.88);
+      this.wakeCoreMat.opacity = clamp(0.46 + speedK * 0.24 + sprintK * 0.14, 0.42, 0.82);
 
-      // Strictly clamped HDR magenta-violet cores (<= 2.2 via setClampedRGB)
-      const riftBoost = 0.86 + sprintK * 0.18 + Math.sin(time * 8.0) * 0.07;
-      setClampedRGB(this.boardRiftMat.color, 1.92 * riftBoost, 0.36 * riftBoost, 1.56 * riftBoost, 2.2);
-      setClampedRGB(this.boardRingMat.color, 1.62 * riftBoost, 0.56 * riftBoost, 2.02 * riftBoost, 2.2);
-      setClampedRGB(this.thrusterOuterMat.color, 1.94 * riftBoost, 0.38 * riftBoost, 1.64 * riftBoost, 2.2);
-      setClampedRGB(this.thrusterCoreMat.color, 2.12 * riftBoost, 1.22 * riftBoost, 2.02 * riftBoost, 2.2);
-      setClampedRGB(this.wakePlumeMat.color, 1.46 * riftBoost, 0.44 * riftBoost, 1.92 * riftBoost, 2.2);
+      // Strictly clamped NormalBlending HDR magenta-violet cores (<= 1.8)
+      const riftBoost = 0.88 + sprintK * 0.14 + Math.sin(time * 8.0) * 0.06;
+      setClampedRGB(this.boardRiftMat.color, 1.58 * riftBoost, 0.34 * riftBoost, 1.46 * riftBoost, MAX_HDR);
+      setClampedRGB(this.boardRingMat.color, 1.36 * riftBoost, 0.54 * riftBoost, 1.72 * riftBoost, MAX_HDR);
+      setClampedRGB(this.thrusterOuterMat.color, 1.54 * riftBoost, 0.36 * riftBoost, 1.48 * riftBoost, MAX_HDR);
+      setClampedRGB(this.thrusterCoreMat.color, 1.70 * riftBoost, 1.04 * riftBoost, 1.68 * riftBoost, MAX_HDR);
+      setClampedRGB(this.wakeCoreMat.color, 0.24 * riftBoost, 0.10 * riftBoost, 0.38 * riftBoost, MAX_HDR);
+      setClampedRGB(this.wakePlumeMat.color, 1.42 * riftBoost, 0.52 * riftBoost, 1.70 * riftBoost, MAX_HDR);
     }
   }
 
