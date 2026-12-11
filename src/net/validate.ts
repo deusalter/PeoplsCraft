@@ -117,6 +117,7 @@ const CHECKS = new Map<string, (m: Rec) => boolean>([
   ['heavy', (m) => fields(m, 2) && dir(m.d)],
   ['art', (m) => fields(m, 2) && dir(m.d)],
   ['artCycle', (m) => fields(m, 2, 'key') && (m.dir === -1 || m.dir === 1) && (m.key === undefined || (str(m.key, 1, 32) && SKILL_KEY_RE.test(m.key)))],
+  ['temper', (m) => fields(m, 2) && int(m.slot, 0, 35)],
   ['bye', (m) => fields(m, 1)],
   ['step', (m) => fields(m, 2) && int(m.n, 1, STEP_MAX)],
   ['pause', (m) => fields(m, 2) && bool(m.on)],

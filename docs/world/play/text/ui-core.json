@@ -108,5 +108,15 @@
  "ui.core:hart.shrapnel_spiral": "Shrapnel Spiral",
  "ui.core:hart.guard_lunge": "Guard Lunge",
  "ui.core:hart.pierce_shot": "Pierce Shot",
- "ui.core:hart.arcane_pulse": "Crystal Pulse"
+ "ui.core:hart.arcane_pulse": "Crystal Pulse",
+ "ui.core:buff_crit": "+{n}% crit",
+ "ui.core:buff_hp": "+{n} max life",
+ "ui.core:buff_arm": "+{n} arm/s",
+ "ui.core:buff_dmg": "+{n}% damage",
+ "ui.core:flask_does.flask_resonance": "+30% Resonance & Concerto, +12% Art dmg",
+ "ui.core:flask_does.flask_gale": "+8% speed, +22% glide, +18% air, -25% dash CD",
+ "ui.core:flask_does.flask_aegis": "+14 defence, -12% dmg taken, +35% parry",
+ "ui.core:flask_does.flask_crit": "+14% crit, +25% crit dmg",
+ "ui.core:flask_does.flask_starlight": "+3 arm/s, +35% skill CD & stamina",
+ "ui.core:flask_does.flask_voidward": "+25 max life, -25% boss & void dmg"
 }

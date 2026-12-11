@@ -14,7 +14,7 @@ import type { Part, Tones } from '../kit/screens/play/figure';
 import { BARE } from '../kit/screens/play/figure';
 import { type PackLoadoutView, type PackView, packScreen } from '../kit/screens/play/packview';
 import { type LoadoutSummaryModel, echoRoleParts, fmtLoadoutNum, loadoutModel } from '../models/loadout';
-import { statesModel } from '../models/states';
+import { FLASK_META, statesModel } from '../models/states';
 import type { PlayGame } from './game';
 import { GameHand } from './hand';
 import { type PlayWindow, sendClosed } from './host';
@@ -39,6 +39,9 @@ export function tonesOf(k: string | undefined): Tones {
 const STATE_ICON: Record<string, string> = {
   spore: 'mark:spore', ironbark: 'ironbark', swift: 'swiftroot', fed: 'cooked_meat', burn: 'mark:burn',
   draw: 'mark:draw', loose: 'mark:loose', overdrive: 'mark:overdrive', dawn: 'mark:rested', carry: 'mark:remains',
+  hearth: 'mark:rested', resonance: 'mana_crystal', honed: 'iron_bar', awakened: 'star_shard', town_aura: 'mark:rested',
+  flask_resonance: 'flask_resonance', flask_gale: 'flask_gale', flask_aegis: 'flask_aegis',
+  flask_crit: 'flask_crit', flask_starlight: 'flask_starlight', flask_voidward: 'flask_voidward',
 };
 export const stateIcon = (key: string, icon: string): string => STATE_ICON[key] ?? icon;
 
@@ -52,12 +55,17 @@ export function soonestFirst<T extends { bad: boolean; seconds: number | null }>
 /** What a helping state does, from what it adds to the body ("+6 defense", "+50% healing, +5% speed"); a harming one
  *  says it in its own line of the step 5 text. */
 export function buffDoes(key: string): string {
+  if (key in FLASK_META) return tx('ui.core:flask_does.' + key);
   const st = BUFFS[key]?.stats;
   if (!st) return '';
   const out: string[] = [];
   if (st.def) out.push(tx('ui.core:buff_def', { n: st.def }));
+  if (st.hp) out.push(tx('ui.core:buff_hp', { n: Math.round(st.hp) }));
   if (st.regen) out.push(tx('ui.core:buff_heal', { n: Math.round(st.regen * 100) }));
+  if (st.manaRegen) out.push(tx('ui.core:buff_arm', { n: Math.round(st.manaRegen * 10) / 10 }));
   if (st.speed) out.push(tx('ui.core:buff_speed', { n: Math.round(st.speed * 100) }));
+  if (st.dmg) out.push(tx('ui.core:buff_dmg', { n: Math.round(st.dmg * 100) }));
+  if (st.crit) out.push(tx('ui.core:buff_crit', { n: Math.round(st.crit * 100) }));
   return out.join(', ');
 }
 
@@ -275,7 +283,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
         id: `state:${s.key}`, icon: stateIcon(s.key, s.icon), name: s.name, does: s.does || (s.bad ? '' : buffDoes(s.key)) || (s.stacks !== null ? String(s.stacks) : ''),
         time: s.seconds !== null ? clockText(s.seconds) : '', good: !s.bad, low: s.seconds !== null && s.seconds <= 10,
         tip: { lines: [
-          { text: s.name, c: s.bad ? 'blood.lt' : 'growth.lt' },
+          { text: s.name, c: s.bad ? 'blood.lt' : (s.accent === 'violet.dk' ? 'violet.lt' : (s.accent ?? 'growth.lt')) },
           // what it does whole, since the row cuts it where the panel has no room
           ...(s.bad ? (s.does ? [{ text: s.does, c: 'root.4' as const }] : []) : buffDoes(s.key) ? [{ text: buffDoes(s.key), c: 'root.4' as const }] : []),
           { text: s.ends || tx('ui.core:buff_ends'), c: 'root.4' as const },
@@ -298,7 +306,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
       return packScreen(view(ui), ui);
     },
     // a state's time is shown in whole seconds, so the pack is built again once a second while one runs
-    rev: () => `${g.inv.rev}|${g.inv.sel}|${g.stats.points}|${g.stats.level}|${g.stats.xp}|${g.rpg.rev.ps}|${g.stats.buffs.size ? Math.floor(performance.now() / 1000) : 0}|${local}|${g.flags.size}`,
+    rev: () => `${g.inv.rev}|${g.inv.sel}|${g.stats.points}|${g.stats.level}|${g.stats.xp}|${g.rpg.rev.ps}|${[...g.stats.buffs.keys()].join(',')}|${g.stats.buffs.size ? Math.floor(performance.now() / 1000) : 0}|${local}|${g.flags.size}`,
     closed: sendClosed((op) => g.invc.send(op)),
     outside: () => hand.dropHeld(),
   };

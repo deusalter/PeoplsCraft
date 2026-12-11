@@ -4,8 +4,63 @@ import { hasText, tx } from '../../core/text';
 import { MULT, creatureHarm, harmMult, type HarmKind } from '../../data/harm';
 import { PSTATES } from '../../data/states';
 import { BUFFS } from '../../sim/stats';
+import type { Colour } from '../kit/palette';
 
-export interface StateRow { key: string; name: string; icon: string; does: string; ends: string; stacks: number | null; seconds: number | null; bad: boolean }
+export type FlaskBuffKey =
+  | 'flask_resonance'
+  | 'flask_gale'
+  | 'flask_aegis'
+  | 'flask_crit'
+  | 'flask_starlight'
+  | 'flask_voidward';
+
+export interface FlaskMeta {
+  readonly icon: string;
+  readonly tag: string;
+  readonly accent: Colour;
+}
+
+export const FLASK_BUFF_KEYS: readonly FlaskBuffKey[] = [
+  'flask_resonance',
+  'flask_gale',
+  'flask_aegis',
+  'flask_crit',
+  'flask_starlight',
+  'flask_voidward',
+];
+
+export const FLASK_META: Readonly<Record<FlaskBuffKey, FlaskMeta>> = {
+  flask_resonance: { icon: 'flask_resonance', tag: 'RES', accent: 'violet.lt' },
+  flask_gale:      { icon: 'flask_gale',      tag: 'GAL', accent: 'cyan.lt' },
+  flask_aegis:     { icon: 'flask_aegis',     tag: 'AEG', accent: 'ember.lt' },
+  flask_crit:      { icon: 'flask_crit',      tag: 'CRT', accent: 'rose.lt' },
+  flask_starlight: { icon: 'flask_starlight', tag: 'STR', accent: 'arm.lt' },
+  flask_voidward:  { icon: 'flask_voidward',  tag: 'VOD', accent: 'violet.dk' },
+};
+
+const EXTRA_BUFF_ICON: Readonly<Record<string, string>> = {
+  hearth: 'mark:rested',
+  resonance: 'mana_crystal',
+  honed: 'iron_bar',
+  awakened: 'star_shard',
+  town_aura: 'mark:rested',
+};
+
+const PSTATE_BUFFS = new Set<string>(PSTATES.filter((s) => !s.bad).map((s) => s.key));
+
+export interface StateRow {
+  key: string;
+  name: string;
+  icon: string;
+  does: string;
+  ends: string;
+  stacks: number | null;
+  seconds: number | null;
+  bad: boolean;
+  tag?: string;
+  accent?: Colour;
+  isFlask?: boolean;
+}
 /** What the model reads of the player: the buffs of `stats` and the step 5 mirror's `ps`; `now` the performance time
  *  the end ticks are counted against (the mirror's own clock when left out). */
 export interface StatsView { buffs: ReadonlyMap<string, number>; rpg: RpgMirror; now?: number }
@@ -24,6 +79,36 @@ export function statesModel(v: StatsView): StateRow[] {
       const secs = v.buffs.get(s.key);
       if (secs === undefined || secs <= 0) continue;
       rows.push({ key: s.key, name: BUFFS[s.key]?.name ?? s.key, icon: s.icon, does: '', ends: '', stacks: null, seconds: secs, bad: false });
+    }
+  }
+  for (const [key, secs] of v.buffs) {
+    if (secs <= 0 || PSTATE_BUFFS.has(key)) continue;
+    const flask = (FLASK_META as Partial<Record<string, FlaskMeta>>)[key];
+    if (flask) {
+      rows.push({
+        key,
+        name: BUFFS[key]?.name ?? key,
+        icon: flask.icon,
+        does: '',
+        ends: '',
+        stacks: null,
+        seconds: secs,
+        bad: false,
+        tag: flask.tag,
+        accent: flask.accent,
+        isFlask: true,
+      });
+    } else {
+      rows.push({
+        key,
+        name: BUFFS[key]?.name ?? key,
+        icon: EXTRA_BUFF_ICON[key] ?? 'mark:guide',
+        does: '',
+        ends: '',
+        stacks: null,
+        seconds: secs,
+        bad: false,
+      });
     }
   }
   return rows;

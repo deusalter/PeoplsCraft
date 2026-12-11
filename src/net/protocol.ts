@@ -268,6 +268,8 @@ export type C2S =
   | { t: 'art'; d: Vec3 }
   /** Cycle through learned Active Skills (`KeyN`), or directly equip a learned skill by `key`. */
   | { t: 'artCycle'; dir: number; key?: string }
+  /** Temper the weapon in inventory slot `slot` (0..35) by +1 tier (up to +5 Star-Forged). */
+  | { t: 'temper'; slot: number }
   | { t: 'bye' }
   /** Manual clock, local transports: run `n` steps. */
   | { t: 'step'; n: number }

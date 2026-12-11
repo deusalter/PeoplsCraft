@@ -61,5 +61,19 @@
  "ui.benches:pays": "Pays {price}",
  "ui.benches:open_too": "{name} has this chest open too",
  "ui.benches:stash_none": "Nothing in the pack matches what the chest holds",
- "ui.benches:needs_grid": "{n} {item}, {pack} in the pack and {grid} on the grid"
+ "ui.benches:needs_grid": "{n} {item}, {pack} in the pack and {grid} on the grid",
+ "ui.benches:tab_rework": "Rework",
+ "ui.benches:tab_temper": "Temper",
+ "ui.benches:temper_btn": "Temper",
+ "ui.benches:temper_empty": "No weapons to temper in pack",
+ "ui.benches:temper_hint": "Carry a weapon in your pack",
+ "ui.benches:temper_max": "Max mastery",
+ "ui.benches:temper_dmg": "Dmg",
+ "ui.benches:temper_crit": "Crit",
+ "ui.benches:temper_res": "Res",
+ "ui.benches:temper_cap": "Capstone: {name}",
+ "ui.benches:temper_cap_next": "+5 {name}",
+ "ui.benches:temper_need": "{have} of {need} carried",
+ "ui.benches:temper_short": "Need {n} more",
+ "ui.benches:temper_ready": "Ready to temper"
 }

@@ -368,6 +368,7 @@ export class PlayHud {
       this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.total}:${g.awakening.next}` : '',
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
       this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
+      [...st.buffs.entries()].map(([k, t]) => k + ':' + Math.ceil(t)).join(','),
       p.wing ? Math.round((p.wingFuel / Math.max(0.1, p.wing.time)) * 20) : -1, p.dash && p.dashCd > 0 ? Math.round((1 - p.dashCd / p.dash.cd) * 16) : -1, p.gliding, Math.round((g.resCharge ?? 0) / 2), (g.resCharge ?? 0) >= 100, Math.round((g.concerto ?? 0) / 2), (g.concerto ?? 0) >= 100, g.activeSkill ?? '', g.activeSkillCount ?? 0, Math.ceil((g.activeSkillCd ?? 0) * 4),
     ].join('|');
   }
@@ -511,7 +512,16 @@ export class PlayHud {
 
   private states(): StateFrame[] {
     const g = this.g;
-    return soonestFirst(statesModel({ buffs: g.stats.buffs, rpg: g.rpg })).filter((s) => s.icon).map((s) => ({ icon: stateIcon(s.key, s.icon), good: !s.bad, seconds: s.seconds === null ? null : Math.ceil(s.seconds), stacks: s.stacks ?? undefined }));
+    return soonestFirst(statesModel({ buffs: g.stats.buffs, rpg: g.rpg }))
+      .filter((s) => s.icon)
+      .map((s) => ({
+        icon: stateIcon(s.key, s.icon),
+        good: !s.bad,
+        seconds: s.seconds === null ? null : Math.ceil(s.seconds),
+        stacks: s.stacks ?? undefined,
+        accent: s.accent,
+        tag: s.tag,
+      }));
   }
 
   private tracker(): HudView['tracker'] {

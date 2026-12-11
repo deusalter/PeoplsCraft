@@ -779,21 +779,21 @@
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
-   "entries": 110
+   "entries": 120
   },
   "ui.benches": {
    "about": "Words of the drawn chest, furnaces, stations, benches, shop and fire (docs/ui/WIRING.md 6.2)",
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches",
-   "entries": 63
+   "entries": 77
   },
   "ui.books": {
    "about": "Words of the drawn journal, Known and the skill tree (docs/ui/WIRING.md 6.2, lane books)",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
-   "entries": 324
+   "entries": 365
   },
   "ui.crew": {
    "about": "Words of the drawn map, chat and roster (docs/ui/WIRING.md 6.2, crew)",
@@ -1392,6 +1392,36 @@
    "line": 169,
    "text": "'Grants +1 bonus minion slot and echoes summon strikes with a Twin Spirit lash (+25% summon haste).'",
    "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/trophies.ts",
+   "line": 188,
+   "text": "'Veiled Eclipse'",
+   "why": "canonical domain boss proper names in trophy catalog"
+  },
+  {
+   "file": "src/data/trophies.ts",
+   "line": 201,
+   "text": "'Vajra-Jīmūt'",
+   "why": "canonical domain boss proper names in trophy catalog"
+  },
+  {
+   "file": "src/data/trophies.ts",
+   "line": 214,
+   "text": "'Glacies Frost-Crown'",
+   "why": "canonical domain boss proper names in trophy catalog"
+  },
+  {
+   "file": "src/data/trophies.ts",
+   "line": 227,
+   "text": "'Ignis Solar-Forge'",
+   "why": "canonical domain boss proper names in trophy catalog"
+  },
+  {
+   "file": "src/data/trophies.ts",
+   "line": 241,
+   "text": "'Kāla-Nāsa'",
+   "why": "canonical domain boss proper names in trophy catalog"
   }
  ],
  "entries": {
@@ -2022,7 +2052,7 @@
    "at": [
     "src/ui/models/asks.ts:58",
     "src/ui/models/awakening.ts:111",
-    "src/ui/play/books.ts:228"
+    "src/ui/play/books.ts:287"
    ]
   },
   "ask.ui:told": {
@@ -2037,7 +2067,7 @@
    "assign": "rpg-asks",
    "at": [
     "src/ui/models/asks.ts:63",
-    "src/ui/play/books.ts:299"
+    "src/ui/play/books.ts:359"
    ]
   },
   "ask.ui:you_carry": {
@@ -8078,7 +8108,7 @@
    "key": "off",
    "needs": [],
    "file": "src/sim/sim.ts",
-   "line": 397,
+   "line": 410,
    "now": "Commands are off on this server.",
    "voice": "label",
    "limit": 110,
@@ -21185,7 +21215,7 @@
    "key": "no_arrows",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 552,
+   "line": 562,
    "now": "  ·  no arrows",
    "voice": "label",
    "limit": 40,
@@ -21299,7 +21329,7 @@
    "key": "saved",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 403,
+   "line": 404,
    "now": "Saved",
    "voice": "label",
    "limit": 40,
@@ -26188,8 +26218,8 @@
    "assign": "system",
    "at": [
     "src/game.ts:922",
-    "src/ui/play/hud.ts:392",
-    "src/ui/play/hud.ts:480"
+    "src/ui/play/hud.ts:393",
+    "src/ui/play/hud.ts:481"
    ]
   },
   "prompt:talk": {
@@ -26363,8 +26393,8 @@
     "{place}"
    ],
    "at": [
-    "src/ui/play/books.ts:300",
-    "src/ui/play/books.ts:336",
+    "src/ui/play/books.ts:360",
+    "src/ui/play/books.ts:396",
     "src/ui/questView.ts:37"
    ]
   },
@@ -26666,7 +26696,7 @@
    "key": "costs",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 257,
+   "line": 311,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26682,7 +26712,7 @@
    "key": "left",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 239,
+   "line": 293,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26696,7 +26726,7 @@
    "key": "likely",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 253,
+   "line": 307,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26725,13 +26755,13 @@
    "key": "no_fuel",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 242,
+   "line": 296,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-gear",
    "at": [
-    "src/ui/play/containers.ts:242",
+    "src/ui/play/containers.ts:296",
     "src/sim/bench.ts:53",
     "src/sim/bench.ts:68"
    ]
@@ -26741,13 +26771,13 @@
    "key": "not_piece",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 257,
+   "line": 311,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "rpg-gear",
    "at": [
-    "src/ui/play/containers.ts:257",
+    "src/ui/play/containers.ts:311",
     "src/sim/bench.ts:51",
     "src/sim/bench.ts:63"
    ]
@@ -26772,7 +26802,7 @@
    "key": "odds",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 252,
+   "line": 306,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26850,7 +26880,7 @@
    "key": "quench_none",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 243,
+   "line": 297,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26897,7 +26927,7 @@
    "key": "slot_quench",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 243,
+   "line": 297,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26919,7 +26949,7 @@
    "key": "title",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 239,
+   "line": 293,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -26941,7 +26971,7 @@
    "key": "work",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 222,
+   "line": 223,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -32105,7 +32135,7 @@
    "key": "stack",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 552,
+   "line": 562,
    "now": "{item} x{n}",
    "voice": "label",
    "limit": 40,
@@ -32116,7 +32146,7 @@
    ],
    "note": "a name with how many: the head of a recipe tooltip when the recipe makes more than one, a row of the shop's buy-back list, and the arrows a held bow will fire next beside its name",
    "at": [
-    "src/ui/play/hud.ts:552",
+    "src/ui/play/hud.ts:562",
     "src/ui/play/stack.ts:147",
     "src/ui/play/stack.ts:170"
    ]
@@ -32197,7 +32227,7 @@
    "key": "turns",
    "needs": [],
    "file": "src/ui/models/states.ts",
-   "line": 42,
+   "line": 127,
    "now": "",
    "voice": "label",
    "limit": 70,
@@ -32244,7 +32274,7 @@
    "key": "yields",
    "needs": [],
    "file": "src/ui/models/states.ts",
-   "line": 41,
+   "line": 126,
    "now": "",
    "voice": "label",
    "limit": 70,
@@ -32906,7 +32936,7 @@
    "key": "pickup",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 402,
+   "line": 403,
    "now": "+{n} {item}  ({total})",
    "voice": "label",
    "limit": 90,
@@ -33646,7 +33676,7 @@
    "key": "bed_cold",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 148,
+   "line": 149,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33657,7 +33687,7 @@
    "key": "bed_heats",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 148,
+   "line": 149,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33668,7 +33698,7 @@
    "key": "bed_lit",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 148,
+   "line": 149,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33682,14 +33712,14 @@
    "key": "built_in",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 146,
+   "line": 147,
    "now": "",
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches",
    "at": [
-    "src/ui/play/containers.ts:146",
-    "src/ui/play/containers.ts:240"
+    "src/ui/play/containers.ts:147",
+    "src/ui/play/containers.ts:294"
    ]
   },
   "ui.benches:buy": {
@@ -33777,7 +33807,7 @@
    "key": "from",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 133,
+   "line": 134,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33791,7 +33821,7 @@
    "key": "fuel_below",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 151,
+   "line": 152,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33816,7 +33846,7 @@
    "key": "fuel_for",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 151,
+   "line": 152,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33844,7 +33874,7 @@
    "key": "hollow",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 147,
+   "line": 148,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33855,7 +33885,7 @@
    "key": "hollow_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 147,
+   "line": 148,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33866,7 +33896,7 @@
    "key": "lay_two",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 202,
+   "line": 203,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33877,7 +33907,7 @@
    "key": "left",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 239,
+   "line": 293,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33905,7 +33935,7 @@
    "key": "n_short",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 180,
+   "line": 181,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33920,7 +33950,7 @@
    "key": "needs_fuel",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 154,
+   "line": 155,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33948,7 +33978,7 @@
    "key": "no_fire",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 151,
+   "line": 152,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33959,7 +33989,7 @@
    "key": "no_join",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 200,
+   "line": 201,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -33970,7 +34000,7 @@
    "key": "no_ore",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 136,
+   "line": 137,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34017,7 +34047,7 @@
    "key": "nothing_joins",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 178,
+   "line": 179,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34039,7 +34069,7 @@
    "key": "one_short",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 181,
+   "line": 182,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34053,7 +34083,7 @@
    "key": "only_bed",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 135,
+   "line": 136,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34067,7 +34097,7 @@
    "key": "open_too",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 80,
+   "line": 81,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34106,7 +34136,7 @@
    "key": "pieces_short",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 179,
+   "line": 180,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34163,7 +34193,7 @@
    "key": "ready_to_join",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 199,
+   "line": 200,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34177,7 +34207,7 @@
    "key": "second_short",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 201,
+   "line": 202,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34188,7 +34218,7 @@
    "key": "secs",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 134,
+   "line": 135,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34261,7 +34291,7 @@
    "key": "sort_chest",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 79,
+   "line": 80,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34272,7 +34302,7 @@
    "key": "sort_pack",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 32,
+   "line": 33,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34283,7 +34313,7 @@
    "key": "stash_none",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 90,
+   "line": 91,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34294,13 +34324,180 @@
    "key": "station_patterns",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 193,
+   "line": 194,
    "now": "",
    "voice": "label",
    "limit": 64,
    "assign": "ui-benches",
    "slots": [
     "{station}"
+   ]
+  },
+  "ui.benches:tab_rework": {
+   "surface": "ui.benches",
+   "key": "tab_rework",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 225,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:tab_temper": {
+   "surface": "ui.benches",
+   "key": "tab_temper",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 226,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_btn": {
+   "surface": "ui.benches",
+   "key": "temper_btn",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 227,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_cap": {
+   "surface": "ui.benches",
+   "key": "temper_cap",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 234,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{name}"
+   ]
+  },
+  "ui.benches:temper_cap_next": {
+   "surface": "ui.benches",
+   "key": "temper_cap_next",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 235,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{name}"
+   ]
+  },
+  "ui.benches:temper_crit": {
+   "surface": "ui.benches",
+   "key": "temper_crit",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 232,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_dmg": {
+   "surface": "ui.benches",
+   "key": "temper_dmg",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 231,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_empty": {
+   "surface": "ui.benches",
+   "key": "temper_empty",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 228,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_hint": {
+   "surface": "ui.benches",
+   "key": "temper_hint",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 229,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_max": {
+   "surface": "ui.benches",
+   "key": "temper_max",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 230,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_need": {
+   "surface": "ui.benches",
+   "key": "temper_need",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 236,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{have}",
+    "{need}"
+   ]
+  },
+  "ui.benches:temper_ready": {
+   "surface": "ui.benches",
+   "key": "temper_ready",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 238,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_res": {
+   "surface": "ui.benches",
+   "key": "temper_res",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 233,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches"
+  },
+  "ui.benches:temper_short": {
+   "surface": "ui.benches",
+   "key": "temper_short",
+   "needs": [],
+   "file": "src/ui/play/containers.ts",
+   "line": 237,
+   "now": "",
+   "voice": "label",
+   "limit": 64,
+   "assign": "ui-benches",
+   "slots": [
+    "{n}"
    ]
   },
   "ui.benches:title_asked": {
@@ -34375,7 +34572,7 @@
    "key": "works",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 113,
+   "line": 114,
    "now": "",
    "voice": "label",
    "limit": 64,
@@ -34386,14 +34583,14 @@
    "key": "asked",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 385,
+   "line": 445,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:385",
-    "src/ui/play/books.ts:386"
+    "src/ui/play/books.ts:445",
+    "src/ui/play/books.ts:446"
    ]
   },
   "ui.books:awakening": {
@@ -34401,7 +34598,7 @@
    "key": "awakening",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 385,
+   "line": 445,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34412,14 +34609,14 @@
    "key": "away",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 333,
+   "line": 393,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:333",
-    "src/ui/play/books.ts:388"
+    "src/ui/play/books.ts:393",
+    "src/ui/play/books.ts:448"
    ]
   },
   "ui.books:awk_act.1": {
@@ -34475,7 +34672,7 @@
    "key": "awk_all_done",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 171,
+   "line": 221,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34496,7 +34693,7 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:126",
-    "src/ui/play/books.ts:78"
+    "src/ui/play/books.ts:81"
    ]
   },
   "ui.books:awk_b_crit": {
@@ -34514,7 +34711,7 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:123",
-    "src/ui/play/books.ts:75"
+    "src/ui/play/books.ts:78"
    ]
   },
   "ui.books:awk_b_dmg": {
@@ -34532,7 +34729,7 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:122",
-    "src/ui/play/books.ts:74"
+    "src/ui/play/books.ts:77"
    ]
   },
   "ui.books:awk_b_hp": {
@@ -34550,7 +34747,7 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:121",
-    "src/ui/play/books.ts:73"
+    "src/ui/play/books.ts:76"
    ]
   },
   "ui.books:awk_b_res": {
@@ -34568,7 +34765,7 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:125",
-    "src/ui/play/books.ts:77"
+    "src/ui/play/books.ts:80"
    ]
   },
   "ui.books:awk_b_spd": {
@@ -34586,7 +34783,7 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:124",
-    "src/ui/play/books.ts:76"
+    "src/ui/play/books.ts:79"
    ]
   },
   "ui.books:awk_bonuses": {
@@ -34594,7 +34791,7 @@
    "key": "awk_bonuses",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 168,
+   "line": 218,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34605,7 +34802,7 @@
    "key": "awk_boss_sum",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 202,
+   "line": 252,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34620,7 +34817,7 @@
    "key": "awk_bosses",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 195,
+   "line": 245,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34631,7 +34828,7 @@
    "key": "awk_cd",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 133,
+   "line": 136,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34645,7 +34842,7 @@
    "key": "awk_cost",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 132,
+   "line": 135,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34659,7 +34856,7 @@
    "key": "awk_defeated",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 199,
+   "line": 249,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34670,7 +34867,7 @@
    "key": "awk_domain_kind",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 198,
+   "line": 248,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34681,7 +34878,7 @@
    "key": "awk_effect",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 192,
+   "line": 242,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34692,7 +34889,7 @@
    "key": "awk_eight_kind",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 197,
+   "line": 247,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34943,7 +35140,7 @@
    "key": "awk_intro_count",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 191,
+   "line": 241,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -34968,7 +35165,7 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:116",
-    "src/ui/play/books.ts:232"
+    "src/ui/play/books.ts:291"
    ]
   },
   "ui.books:awk_m.act1_first_scroll": {
@@ -35216,7 +35413,7 @@
    "key": "awk_next",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 171,
+   "line": 221,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35230,7 +35427,7 @@
    "key": "awk_no_bonuses",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 169,
+   "line": 219,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35241,7 +35438,7 @@
    "key": "awk_remaining",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 200,
+   "line": 250,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35252,14 +35449,14 @@
    "key": "awk_reward",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 167,
+   "line": 217,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:167",
-    "src/ui/play/books.ts:260"
+    "src/ui/play/books.ts:217",
+    "src/ui/play/books.ts:319"
    ]
   },
   "ui.books:awk_rxn_count": {
@@ -35267,7 +35464,7 @@
    "key": "awk_rxn_count",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 190,
+   "line": 240,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35281,7 +35478,7 @@
    "key": "awk_rxns",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 188,
+   "line": 238,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35292,13 +35489,13 @@
    "key": "awk_scroll",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 186,
+   "line": 236,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:186",
+    "src/ui/play/books.ts:236",
     "src/ui/play/skills.ts:163"
    ]
   },
@@ -35307,13 +35504,13 @@
    "key": "awk_sk_eq",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 181,
+   "line": 231,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:181",
+    "src/ui/play/books.ts:231",
     "src/ui/play/skills.ts:157"
    ]
   },
@@ -35322,7 +35519,7 @@
    "key": "awk_sk_hint",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 187,
+   "line": 237,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35345,13 +35542,13 @@
    "key": "awk_sk_ok",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 182,
+   "line": 232,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:182",
+    "src/ui/play/books.ts:232",
     "src/ui/play/skills.ts:158"
    ]
   },
@@ -35360,13 +35557,13 @@
    "key": "awk_sk_pack",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 183,
+   "line": 233,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:183",
+    "src/ui/play/books.ts:233",
     "src/ui/play/skills.ts:159"
    ]
   },
@@ -35375,7 +35572,7 @@
    "key": "awk_skills",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 172,
+   "line": 222,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35386,7 +35583,7 @@
    "key": "awk_state.done",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 162,
+   "line": 212,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35397,7 +35594,7 @@
    "key": "awk_state.later",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 165,
+   "line": 215,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35408,7 +35605,7 @@
    "key": "awk_state.next",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 164,
+   "line": 214,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35419,7 +35616,7 @@
    "key": "awk_state.now",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 163,
+   "line": 213,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35430,7 +35627,7 @@
    "key": "awk_step",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 102,
+   "line": 105,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35445,7 +35642,7 @@
    "key": "awk_tier",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 131,
+   "line": 134,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35459,7 +35656,7 @@
    "key": "awk_total",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 170,
+   "line": 220,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35474,7 +35671,7 @@
    "key": "awk_trigger",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 193,
+   "line": 243,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35485,7 +35682,7 @@
    "key": "awk_trigger_how",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 194,
+   "line": 244,
    "now": "",
    "voice": "label",
    "limit": 120,
@@ -35496,7 +35693,7 @@
    "key": "awk_unlocks",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 201,
+   "line": 251,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35507,7 +35704,7 @@
    "key": "back_1",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 484,
+   "line": 544,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35518,7 +35715,7 @@
    "key": "back_n",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 484,
+   "line": 544,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35676,7 +35873,7 @@
    "key": "bty_accept",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 257,
+   "line": 316,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35687,7 +35884,7 @@
    "key": "bty_claim",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 258,
+   "line": 317,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35698,14 +35895,14 @@
    "key": "bty_fallback",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 236,
+   "line": 295,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:236",
-    "src/ui/play/books.ts:246"
+    "src/ui/play/books.ts:295",
+    "src/ui/play/books.ts:305"
    ]
   },
   "ui.books:bty_none": {
@@ -35713,7 +35910,7 @@
    "key": "bty_none",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 256,
+   "line": 315,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35964,7 +36161,7 @@
    "key": "bty_prog",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 244,
+   "line": 303,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -35979,7 +36176,7 @@
    "key": "bty_refresh",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 259,
+   "line": 318,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36014,7 +36211,7 @@
    "key": "bty_reg.overworld",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 225,
+   "line": 284,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36277,7 +36474,7 @@
    "key": "bty_tier",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 239,
+   "line": 298,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36292,14 +36489,14 @@
    "key": "crew",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 385,
+   "line": 445,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:385",
-    "src/ui/play/books.ts:388"
+    "src/ui/play/books.ts:445",
+    "src/ui/play/books.ts:448"
    ]
   },
   "ui.books:cx_bl.creatures": {
@@ -36583,7 +36780,7 @@
    "key": "day",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 483,
+   "line": 543,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36597,7 +36794,7 @@
    "key": "deck_all",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 205,
+   "line": 255,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36608,7 +36805,7 @@
    "key": "deck_counts",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 91,
+   "line": 94,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36623,13 +36820,13 @@
    "key": "deck_cycle",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 210,
+   "line": 260,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:210",
+    "src/ui/play/books.ts:260",
     "src/ui/play/skills.ts:166"
    ]
   },
@@ -36638,7 +36835,7 @@
    "key": "deck_el_counts",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 90,
+   "line": 93,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36654,13 +36851,13 @@
    "key": "deck_equip",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 208,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:208",
+    "src/ui/play/books.ts:258",
     "src/ui/play/skills.ts:164"
    ]
   },
@@ -36669,13 +36866,13 @@
    "key": "deck_equipped",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 209,
+   "line": 259,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:209",
+    "src/ui/play/books.ts:259",
     "src/ui/play/skills.ts:165"
    ]
   },
@@ -36710,7 +36907,7 @@
    "key": "deck_meta",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 134,
+   "line": 137,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36721,7 +36918,7 @@
     "{cd}"
    ],
    "at": [
-    "src/ui/play/books.ts:134",
+    "src/ui/play/books.ts:137",
     "src/ui/play/skills.ts:122"
    ]
   },
@@ -36745,7 +36942,7 @@
    "key": "deck_rxn_short",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 142,
+   "line": 145,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -36775,13 +36972,13 @@
    "key": "deck_synergy",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 207,
+   "line": 257,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:207",
+    "src/ui/play/books.ts:257",
     "src/ui/play/skills.ts:162"
    ]
   },
@@ -36805,13 +37002,13 @@
    "key": "deck_unseen",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 184,
+   "line": 234,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:184",
+    "src/ui/play/books.ts:234",
     "src/ui/play/skills.ts:160"
    ]
   },
@@ -36916,14 +37113,14 @@
    "key": "drops",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 486,
+   "line": 546,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:486",
-    "src/ui/play/books.ts:487"
+    "src/ui/play/books.ts:546",
+    "src/ui/play/books.ts:547"
    ]
   },
   "ui.books:el.ember": {
@@ -36938,7 +37135,7 @@
    "assign": "ui-books",
    "at": [
     "src/ui/models/skillDeck.ts:90",
-    "src/ui/play/books.ts:175"
+    "src/ui/play/books.ts:225"
    ]
   },
   "ui.books:el.frost": {
@@ -36953,7 +37150,7 @@
    "assign": "ui-books",
    "at": [
     "src/ui/models/skillDeck.ts:93",
-    "src/ui/play/books.ts:178"
+    "src/ui/play/books.ts:228"
    ]
   },
   "ui.books:el.rift": {
@@ -36968,7 +37165,7 @@
    "assign": "ui-books",
    "at": [
     "src/ui/models/skillDeck.ts:92",
-    "src/ui/play/books.ts:177"
+    "src/ui/play/books.ts:227"
    ]
   },
   "ui.books:el.storm": {
@@ -36983,7 +37180,7 @@
    "assign": "ui-books",
    "at": [
     "src/ui/models/skillDeck.ts:91",
-    "src/ui/play/books.ts:176"
+    "src/ui/play/books.ts:226"
    ]
   },
   "ui.books:for": {
@@ -36991,7 +37188,7 @@
    "key": "for",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 307,
+   "line": 367,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37005,7 +37202,7 @@
    "key": "found",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 481,
+   "line": 541,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37016,7 +37213,7 @@
    "key": "give_at",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 310,
+   "line": 370,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37040,8 +37237,8 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:110",
-    "src/ui/play/books.ts:229",
-    "src/ui/play/books.ts:290"
+    "src/ui/play/books.ts:288",
+    "src/ui/play/books.ts:350"
    ]
   },
   "ui.books:killed": {
@@ -37049,14 +37246,14 @@
    "key": "killed",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 483,
+   "line": 543,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:483",
-    "src/ui/play/books.ts:484"
+    "src/ui/play/books.ts:543",
+    "src/ui/play/books.ts:544"
    ]
   },
   "ui.books:level": {
@@ -37064,7 +37261,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 388,
+   "line": 448,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37075,7 +37272,7 @@
    "key": "level_job",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 335,
+   "line": 395,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37090,7 +37287,7 @@
    "key": "lowered",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 387,
+   "line": 447,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37101,7 +37298,7 @@
    "key": "m_away",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 52,
+   "line": 54,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37116,7 +37313,7 @@
    "key": "more_1",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 473,
+   "line": 533,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37127,14 +37324,14 @@
    "key": "more_above",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 203,
+   "line": 253,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:203",
-    "src/ui/play/books.ts:511"
+    "src/ui/play/books.ts:253",
+    "src/ui/play/books.ts:571"
    ]
   },
   "ui.books:more_below": {
@@ -37142,14 +37339,14 @@
    "key": "more_below",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 204,
+   "line": 254,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:204",
-    "src/ui/play/books.ts:511"
+    "src/ui/play/books.ts:254",
+    "src/ui/play/books.ts:571"
    ]
   },
   "ui.books:more_n": {
@@ -37157,7 +37354,7 @@
    "key": "more_n",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 473,
+   "line": 533,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37171,7 +37368,7 @@
    "key": "not_found",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 511,
+   "line": 571,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37182,7 +37379,7 @@
    "key": "not_here",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 336,
+   "line": 396,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37193,7 +37390,7 @@
    "key": "not_met",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 511,
+   "line": 571,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37204,7 +37401,7 @@
    "key": "open",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 386,
+   "line": 446,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37218,7 +37415,7 @@
    "key": "opens",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 387,
+   "line": 447,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37229,7 +37426,7 @@
    "key": "paid_at",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 310,
+   "line": 370,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37253,8 +37450,8 @@
    ],
    "at": [
     "src/ui/models/awakening.ts:111",
-    "src/ui/play/books.ts:228",
-    "src/ui/play/books.ts:309"
+    "src/ui/play/books.ts:287",
+    "src/ui/play/books.ts:369"
    ]
   },
   "ui.books:raised": {
@@ -37262,7 +37459,7 @@
    "key": "raised",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 387,
+   "line": 447,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -37273,7 +37470,7 @@
    "key": "remains_tip",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 486,
+   "line": 546,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38214,7 +38411,7 @@
    "key": "skills",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 388,
+   "line": 448,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38225,7 +38422,7 @@
    "key": "sort",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 482,
+   "line": 542,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38260,14 +38457,14 @@
    "key": "standing",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 385,
+   "line": 445,
    "now": "",
    "voice": "label",
    "limit": 60,
    "assign": "ui-books",
    "at": [
-    "src/ui/play/books.ts:385",
-    "src/ui/play/books.ts:387"
+    "src/ui/play/books.ts:445",
+    "src/ui/play/books.ts:447"
    ]
   },
   "ui.books:tonight": {
@@ -38275,7 +38472,7 @@
    "key": "tonight",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 386,
+   "line": 446,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38286,7 +38483,7 @@
    "key": "tonight_stone",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 382,
+   "line": 442,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38373,7 +38570,7 @@
    "key": "town_banner",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 252,
+   "line": 311,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38388,7 +38585,7 @@
    "key": "town_counts",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 253,
+   "line": 312,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38464,7 +38661,7 @@
    "key": "tree_ranks",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 342,
+   "line": 402,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38479,7 +38676,7 @@
    "key": "tree_ranks_1",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 342,
+   "line": 402,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38488,12 +38685,546 @@
     "{tree}"
    ]
   },
+  "ui.books:trp_arch.antler_crown": {
+   "surface": "ui.books",
+   "key": "trp_arch.antler_crown",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.bone_crest": {
+   "surface": "ui.books",
+   "key": "trp_arch.bone_crest",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.ember_mask": {
+   "surface": "ui.books",
+   "key": "trp_arch.ember_mask",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.frost_spire": {
+   "surface": "ui.books",
+   "key": "trp_arch.frost_spire",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.iron_horn": {
+   "surface": "ui.books",
+   "key": "trp_arch.iron_horn",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.mire_skull": {
+   "surface": "ui.books",
+   "key": "trp_arch.mire_skull",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.obsidian_blade": {
+   "surface": "ui.books",
+   "key": "trp_arch.obsidian_blade",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.prism_shard": {
+   "surface": "ui.books",
+   "key": "trp_arch.prism_shard",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.serpent_fang": {
+   "surface": "ui.books",
+   "key": "trp_arch.serpent_fang",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.shattered_night_crown": {
+   "surface": "ui.books",
+   "key": "trp_arch.shattered_night_crown",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.solar_halo": {
+   "surface": "ui.books",
+   "key": "trp_arch.solar_halo",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.tempest_halberd": {
+   "surface": "ui.books",
+   "key": "trp_arch.tempest_halberd",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_arch.tidal_trident": {
+   "surface": "ui.books",
+   "key": "trp_arch.tidal_trident",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "planned": true
+  },
+  "ui.books:trp_aura_head": {
+   "surface": "ui.books",
+   "key": "trp_aura_head",
+   "needs": [],
+   "file": "src/ui/models/trophyHall.ts",
+   "line": 139,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{bonus}"
+   ]
+  },
+  "ui.books:trp_cat_all": {
+   "surface": "ui.books",
+   "key": "trp_cat_all",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 264,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_cat_domain": {
+   "surface": "ui.books",
+   "key": "trp_cat_domain",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 266,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_cat_story": {
+   "surface": "ui.books",
+   "key": "trp_cat_story",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 265,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_counts": {
+   "surface": "ui.books",
+   "key": "trp_counts",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 173,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{s}",
+    "{st}",
+    "{d}",
+    "{dt}"
+   ]
+  },
+  "ui.books:trp_kind_domain": {
+   "surface": "ui.books",
+   "key": "trp_kind_domain",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 188,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.books:trp_kind_story": {
+   "surface": "ui.books",
+   "key": "trp_kind_story",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 188,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.books:trp_locked": {
+   "surface": "ui.books",
+   "key": "trp_locked",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 268,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_none": {
+   "surface": "ui.books",
+   "key": "trp_none",
+   "needs": [],
+   "file": "src/ui/models/trophyHall.ts",
+   "line": 174,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_sanctuary": {
+   "surface": "ui.books",
+   "key": "trp_sanctuary",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 269,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_stat.all_damage": {
+   "surface": "ui.books",
+   "key": "trp_stat.all_damage",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.armor": {
+   "surface": "ui.books",
+   "key": "trp_stat.armor",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.crit_chance": {
+   "surface": "ui.books",
+   "key": "trp_stat.crit_chance",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.glide_speed": {
+   "surface": "ui.books",
+   "key": "trp_stat.glide_speed",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.life_leech": {
+   "surface": "ui.books",
+   "key": "trp_stat.life_leech",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.max_hp": {
+   "surface": "ui.books",
+   "key": "trp_stat.max_hp",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.melee_damage": {
+   "surface": "ui.books",
+   "key": "trp_stat.melee_damage",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.move_speed": {
+   "surface": "ui.books",
+   "key": "trp_stat.move_speed",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.posture_break": {
+   "surface": "ui.books",
+   "key": "trp_stat.posture_break",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.ranged_damage": {
+   "surface": "ui.books",
+   "key": "trp_stat.ranged_damage",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.resonance_gain": {
+   "surface": "ui.books",
+   "key": "trp_stat.resonance_gain",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.spell_damage": {
+   "surface": "ui.books",
+   "key": "trp_stat.spell_damage",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_stat.stamina_regen": {
+   "surface": "ui.books",
+   "key": "trp_stat.stamina_regen",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ],
+   "planned": true
+  },
+  "ui.books:trp_tab_bosses": {
+   "surface": "ui.books",
+   "key": "trp_tab_bosses",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 261,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_tab_hall": {
+   "surface": "ui.books",
+   "key": "trp_tab_hall",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 262,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_tier_tag": {
+   "surface": "ui.books",
+   "key": "trp_tier_tag",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 187,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.books:trp_title": {
+   "surface": "ui.books",
+   "key": "trp_title",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 263,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
+  "ui.books:trp_unlocked": {
+   "surface": "ui.books",
+   "key": "trp_unlocked",
+   "needs": [],
+   "file": "src/ui/play/books.ts",
+   "line": 267,
+   "now": "",
+   "voice": "label",
+   "limit": 60,
+   "assign": "ui-books"
+  },
   "ui.books:where_named": {
    "surface": "ui.books",
    "key": "where_named",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 66,
+   "line": 68,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38508,7 +39239,7 @@
    "key": "worn",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 388,
+   "line": 448,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38519,7 +39250,7 @@
    "key": "worn_none",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 340,
+   "line": 400,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -38530,18 +39261,60 @@
    "key": "body",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 250,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core"
+  },
+  "ui.core:buff_arm": {
+   "surface": "ui.core",
+   "key": "buff_arm",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 65,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.core:buff_crit": {
+   "surface": "ui.core",
+   "key": "buff_crit",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 68,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}"
+   ]
   },
   "ui.core:buff_def": {
    "surface": "ui.core",
    "key": "buff_def",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 58,
+   "line": 62,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.core:buff_dmg": {
+   "surface": "ui.core",
+   "key": "buff_dmg",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 67,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38555,7 +39328,7 @@
    "key": "buff_ends",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 281,
+   "line": 289,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38566,7 +39339,21 @@
    "key": "buff_heal",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 59,
+   "line": 64,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "slots": [
+    "{n}"
+   ]
+  },
+  "ui.core:buff_hp": {
+   "surface": "ui.core",
+   "key": "buff_hp",
+   "needs": [],
+   "file": "src/ui/play/pack.ts",
+   "line": 63,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38580,7 +39367,7 @@
    "key": "buff_speed",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 60,
+   "line": 66,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38605,7 +39392,7 @@
    "key": "coord_x",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 454,
+   "line": 455,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38619,7 +39406,7 @@
    "key": "coord_y",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 454,
+   "line": 455,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38633,7 +39420,7 @@
    "key": "coord_z",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 454,
+   "line": 455,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38647,7 +39434,7 @@
    "key": "feeders",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 263,
+   "line": 271,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38661,7 +39448,7 @@
    "key": "fitted_can",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 494,
+   "line": 495,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -38672,11 +39459,83 @@
    "key": "fitted_cannot",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 495,
+   "line": 496,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core"
+  },
+  "ui.core:flask_does.flask_aegis": {
+   "surface": "ui.core",
+   "key": "flask_does.flask_aegis",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:flask_does.flask_crit": {
+   "surface": "ui.core",
+   "key": "flask_does.flask_crit",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:flask_does.flask_gale": {
+   "surface": "ui.core",
+   "key": "flask_does.flask_gale",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:flask_does.flask_resonance": {
+   "surface": "ui.core",
+   "key": "flask_does.flask_resonance",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:flask_does.flask_starlight": {
+   "surface": "ui.core",
+   "key": "flask_does.flask_starlight",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
+  },
+  "ui.core:flask_does.flask_voidward": {
+   "surface": "ui.core",
+   "key": "flask_does.flask_voidward",
+   "needs": [],
+   "file": null,
+   "line": null,
+   "now": "",
+   "voice": "label",
+   "limit": 48,
+   "assign": "ui-core",
+   "planned": true
   },
   "ui.core:hart.abyssal_reel": {
    "surface": "ui.core",
@@ -38994,13 +39853,13 @@
    "key": "lees",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 250,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/pack.ts:250",
+    "src/ui/play/pack.ts:258",
     "src/ui/play/shop.ts:191"
    ]
   },
@@ -39009,7 +39868,7 @@
    "key": "level",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 335,
+   "line": 395,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39018,8 +39877,8 @@
     "{n}"
    ],
    "at": [
-    "src/ui/play/books.ts:335",
-    "src/ui/play/pack.ts:243"
+    "src/ui/play/books.ts:395",
+    "src/ui/play/pack.ts:251"
    ]
   },
   "ui.core:lo_arm_empty": {
@@ -39027,7 +39886,7 @@
    "key": "lo_arm_empty",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 209,
+   "line": 217,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39038,7 +39897,7 @@
    "key": "lo_art",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 205,
+   "line": 213,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39049,7 +39908,7 @@
    "key": "lo_art_line",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 220,
+   "line": 228,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39063,7 +39922,7 @@
    "key": "lo_art_stats",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 221,
+   "line": 229,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39079,7 +39938,7 @@
    "key": "lo_echo",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 182,
+   "line": 190,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39132,7 +39991,7 @@
    "key": "lo_echo_empty",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 186,
+   "line": 194,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39157,7 +40016,7 @@
    "key": "lo_echo_pulse",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 197,
+   "line": 205,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39305,7 +40164,7 @@
    "key": "lo_no_arm",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 208,
+   "line": 216,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39316,14 +40175,14 @@
    "key": "lo_no_set",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 129,
+   "line": 137,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/pack.ts:129",
-    "src/ui/play/pack.ts:130"
+    "src/ui/play/pack.ts:137",
+    "src/ui/play/pack.ts:138"
    ]
   },
   "ui.core:lo_none": {
@@ -39331,14 +40190,14 @@
    "key": "lo_none",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 163,
+   "line": 171,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/pack.ts:163",
-    "src/ui/play/pack.ts:185"
+    "src/ui/play/pack.ts:171",
+    "src/ui/play/pack.ts:193"
    ]
   },
   "ui.core:lo_none_arm": {
@@ -39346,7 +40205,7 @@
    "key": "lo_none_arm",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 209,
+   "line": 217,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39357,7 +40216,7 @@
    "key": "lo_none_echo",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 186,
+   "line": 194,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39368,7 +40227,7 @@
    "key": "lo_none_wing",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 164,
+   "line": 172,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39379,7 +40238,7 @@
    "key": "lo_set",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 126,
+   "line": 134,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39449,7 +40308,7 @@
    "key": "lo_set_active",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 140,
+   "line": 148,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39463,7 +40322,7 @@
    "key": "lo_set_empty",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 130,
+   "line": 138,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39474,7 +40333,7 @@
    "key": "lo_set_need",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 153,
+   "line": 161,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39488,7 +40347,7 @@
    "key": "lo_set_part",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 146,
+   "line": 154,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39519,7 +40378,7 @@
    "key": "lo_tiered",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 173,
+   "line": 181,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39529,8 +40388,8 @@
     "{tier}"
    ],
    "at": [
-    "src/ui/play/pack.ts:173",
-    "src/ui/play/pack.ts:196"
+    "src/ui/play/pack.ts:181",
+    "src/ui/play/pack.ts:204"
    ]
   },
   "ui.core:lo_wing": {
@@ -39538,7 +40397,7 @@
    "key": "lo_wing",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 160,
+   "line": 168,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39549,7 +40408,7 @@
    "key": "lo_wing_empty",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 164,
+   "line": 172,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39560,7 +40419,7 @@
    "key": "lo_wing_fly",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 174,
+   "line": 182,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39575,7 +40434,7 @@
    "key": "lo_wing_glide",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 175,
+   "line": 183,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39586,7 +40445,7 @@
    "key": "lo_wing_hover",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 175,
+   "line": 183,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39597,7 +40456,7 @@
    "key": "lo_wing_short",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 169,
+   "line": 177,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39612,7 +40471,7 @@
    "key": "lo_wpn_el",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 219,
+   "line": 227,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39637,7 +40496,7 @@
    "key": "making",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 250,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39648,7 +40507,7 @@
    "key": "no_states",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 273,
+   "line": 281,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39681,7 +40540,7 @@
    "key": "of",
    "needs": [],
    "file": "src/ui/play/books.ts",
-   "line": 96,
+   "line": 99,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39691,16 +40550,17 @@
     "{of}"
    ],
    "at": [
-    "src/ui/play/books.ts:96",
-    "src/ui/play/books.ts:173",
-    "src/ui/play/books.ts:196",
-    "src/ui/play/books.ts:288",
-    "src/ui/play/books.ts:304",
-    "src/ui/play/books.ts:320",
-    "src/ui/play/books.ts:500",
-    "src/ui/play/containers.ts:145",
-    "src/ui/play/hud.ts:524",
-    "src/ui/play/hud.ts:529",
+    "src/ui/play/books.ts:99",
+    "src/ui/play/books.ts:172",
+    "src/ui/play/books.ts:223",
+    "src/ui/play/books.ts:246",
+    "src/ui/play/books.ts:348",
+    "src/ui/play/books.ts:364",
+    "src/ui/play/books.ts:380",
+    "src/ui/play/books.ts:560",
+    "src/ui/play/containers.ts:146",
+    "src/ui/play/hud.ts:534",
+    "src/ui/play/hud.ts:539",
     "src/ui/play/making.ts:70",
     "src/ui/play/menus.ts:294"
    ]
@@ -39710,14 +40570,14 @@
    "key": "pack",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 32,
+   "line": 33,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/containers.ts:32",
-    "src/ui/play/pack.ts:250"
+    "src/ui/play/containers.ts:33",
+    "src/ui/play/pack.ts:258"
    ]
   },
   "ui.core:patterns": {
@@ -39725,13 +40585,13 @@
    "key": "patterns",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 193,
+   "line": 194,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/containers.ts:193",
+    "src/ui/play/containers.ts:194",
     "src/ui/play/making.ts:81"
    ]
   },
@@ -39765,7 +40625,7 @@
    "key": "pickup_short",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 402,
+   "line": 403,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39780,7 +40640,7 @@
    "key": "practice",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 253,
+   "line": 261,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39791,7 +40651,7 @@
    "key": "practice_to",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 253,
+   "line": 261,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39847,7 +40707,7 @@
    "key": "skills",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 250,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39869,7 +40729,7 @@
    "key": "speak",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 484,
+   "line": 485,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39880,14 +40740,14 @@
    "key": "states",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 250,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 48,
    "assign": "ui-core",
    "at": [
-    "src/ui/play/pack.ts:250",
-    "src/ui/play/pack.ts:273"
+    "src/ui/play/pack.ts:258",
+    "src/ui/play/pack.ts:281"
    ]
   },
   "ui.core:states_more": {
@@ -39895,7 +40755,7 @@
    "key": "states_more",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 273,
+   "line": 281,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39909,7 +40769,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/ui/play/hud.ts",
-   "line": 484,
+   "line": 485,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -39920,7 +40780,7 @@
    "key": "whole_set",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 265,
+   "line": 273,
    "now": "",
    "voice": "label",
    "limit": 48,
@@ -41378,7 +42238,7 @@
    "key": "chest",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 89,
+   "line": 90,
    "now": "Chest",
    "voice": "label",
    "limit": 24,
@@ -41389,7 +42249,7 @@
    "key": "chest.stack_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 79,
+   "line": 80,
    "now": "",
    "voice": "label",
    "limit": 90,
@@ -41400,7 +42260,7 @@
    "key": "chest.take_tip",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 79,
+   "line": 80,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -41566,7 +42426,7 @@
    "key": "forge",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 143,
+   "line": 144,
    "now": "",
    "voice": "label",
    "limit": 24,
@@ -41585,8 +42445,8 @@
    "assign": "system",
    "at": [
     "src/ui/models/journal.ts:31",
-    "src/ui/play/books.ts:385",
-    "src/ui/play/pack.ts:250"
+    "src/ui/play/books.ts:445",
+    "src/ui/play/pack.ts:258"
    ]
   },
   "win:journal.said": {
@@ -41640,7 +42500,7 @@
    "key": "slot.fuel",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 242,
+   "line": 296,
    "now": "",
    "voice": "label",
    "limit": 10,
@@ -41676,7 +42536,7 @@
    "key": "sort",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 250,
+   "line": 258,
    "now": "",
    "voice": "label",
    "limit": 10,
@@ -41688,7 +42548,7 @@
    "key": "stash",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 79,
+   "line": 80,
    "now": "",
    "voice": "label",
    "limit": 10,
@@ -41700,7 +42560,7 @@
    "key": "stats.critical",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 75,
+   "line": 83,
    "now": "Critical",
    "voice": "label",
    "limit": 16,
@@ -41711,7 +42571,7 @@
    "key": "stats.defense",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 73,
+   "line": 81,
    "now": "Defense",
    "voice": "label",
    "limit": 16,
@@ -41722,7 +42582,7 @@
    "key": "stats.speed",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 76,
+   "line": 84,
    "now": "Speed",
    "voice": "label",
    "limit": 16,
@@ -41733,7 +42593,7 @@
    "key": "stats.to_spend",
    "needs": [],
    "file": "src/ui/play/pack.ts",
-   "line": 259,
+   "line": 267,
    "now": "{n} to spend",
    "voice": "label",
    "limit": 20,
@@ -41748,7 +42608,7 @@
    "key": "take_all",
    "needs": [],
    "file": "src/ui/play/containers.ts",
-   "line": 79,
+   "line": 80,
    "now": "Take all",
    "voice": "label",
    "limit": 24,

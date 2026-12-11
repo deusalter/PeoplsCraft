@@ -15,7 +15,10 @@ import {
 } from './books/journal';
 import {
   AWAKENING_LIST_VISIBLE,
+  type CompendiumBossTab,
   type CompendiumElementFilter,
+  type CompendiumTrophyFilter,
+  type CompendiumTrophyView,
   awakeningRowCount,
 } from './books/awakening';
 import { go } from './books-common';
@@ -81,6 +84,87 @@ const SAMPLE_TOWN: TownBoardView = {
   emptyText: 'No bounties posted. Refresh the board.',
   acceptLabel: 'Accept', claimLabel: 'Claim', refreshLabel: 'Refresh', rewardLabel: 'Reward',
 };
+
+const SAMPLE_TROPHIES: CompendiumTrophyView[] = [
+  {
+    id: 'trophy_colossus', title: 'Vanahar', category: 'story', order: 1, tier: 1, tierTag: 'T1',
+    kindLine: 'Story Boss, Tier 1', archetype: 'iron_horn', archetypeLabel: 'Iron Horn',
+    accentColour: 'growth', coreColour: 'growth.dk', unlocked: true,
+    auraLabel: 'Aura: +12 Max Life', auraBonusText: '+12 Max Life',
+  },
+  {
+    id: 'trophy_maw', title: 'Maruhar', category: 'story', order: 2, tier: 1, tierTag: 'T1',
+    kindLine: 'Story Boss, Tier 1', archetype: 'serpent_fang', archetypeLabel: 'Serpent Fang',
+    accentColour: 'ember', coreColour: 'blood', unlocked: true,
+    auraLabel: 'Aura: +4% Melee', auraBonusText: '+4% Melee',
+  },
+  {
+    id: 'trophy_warden', title: 'Kankāl', category: 'story', order: 3, tier: 2, tierTag: 'T2',
+    kindLine: 'Story Boss, Tier 2', archetype: 'bone_crest', archetypeLabel: 'Bone Crest',
+    accentColour: 'arm', coreColour: 'ember.lt', unlocked: true,
+    auraLabel: 'Aura: +5 Armour', auraBonusText: '+5 Armour',
+  },
+  {
+    id: 'trophy_sporemother', title: 'Guhamāt', category: 'story', order: 4, tier: 2, tierTag: 'T2',
+    kindLine: 'Story Boss, Tier 2', archetype: 'mire_skull', archetypeLabel: 'Mire Skull',
+    accentColour: 'cyan.lt', coreColour: 'violet.dk', unlocked: true,
+    auraLabel: 'Aura: +6% Stamina Regen', auraBonusText: '+6% Stamina Regen',
+  },
+  {
+    id: 'trophy_regent', title: 'Jīmūt', category: 'story', order: 5, tier: 3, tierTag: 'T3',
+    kindLine: 'Story Boss, Tier 3', archetype: 'tidal_trident', archetypeLabel: 'Tidal Trident',
+    accentColour: 'arm.lt', coreColour: 'ember.hi', unlocked: true,
+    auraLabel: 'Aura: +5% Glide Speed', auraBonusText: '+5% Glide Speed',
+  },
+  {
+    id: 'trophy_luminarch', title: 'Ratan', category: 'story', order: 6, tier: 3, tierTag: 'T3',
+    kindLine: 'Story Boss, Tier 3', archetype: 'prism_shard', archetypeLabel: 'Prism Shard',
+    accentColour: 'rose.lt', coreColour: 'arm.lt', unlocked: false,
+    auraLabel: 'Aura: +5% Crystal-work', auraBonusText: '+5% Crystal-work',
+  },
+  {
+    id: 'trophy_hart', title: 'Kuranga', category: 'story', order: 7, tier: 4, tierTag: 'T4',
+    kindLine: 'Story Boss, Tier 4', archetype: 'antler_crown', archetypeLabel: 'Antler Crown',
+    accentColour: 'violet.lt', coreColour: 'clay.lt', unlocked: false,
+    auraLabel: 'Aura: +5% Move Speed', auraBonusText: '+5% Move Speed',
+  },
+  {
+    id: 'trophy_sovereign', title: 'Nihān', category: 'story', order: 8, tier: 4, tierTag: 'T4',
+    kindLine: 'Story Boss, Tier 4', archetype: 'ember_mask', archetypeLabel: 'Ember Mask',
+    accentColour: 'ember.lt', coreColour: 'ember', unlocked: false,
+    auraLabel: 'Aura: +6% Resonance', auraBonusText: '+6% Resonance',
+  },
+  {
+    id: 'trophy_eclipse', title: 'Veiled Eclipse', category: 'domain', order: 9, tier: 5, tierTag: 'T5',
+    kindLine: 'Domain Boss, Tier 5', archetype: 'obsidian_blade', archetypeLabel: 'Obsidian Blade',
+    accentColour: 'rose.dk', coreColour: 'ember.lt', unlocked: true,
+    auraLabel: 'Aura: +4% Crit', auraBonusText: '+4% Crit',
+  },
+  {
+    id: 'trophy_tempest', title: 'Vajra-Jīmūt', category: 'domain', order: 10, tier: 5, tierTag: 'T5',
+    kindLine: 'Domain Boss, Tier 5', archetype: 'tempest_halberd', archetypeLabel: 'Tempest Halberd',
+    accentColour: 'cyan.lt', coreColour: 'arm.lt', unlocked: true,
+    auraLabel: 'Aura: +6% Ranged', auraBonusText: '+6% Ranged',
+  },
+  {
+    id: 'trophy_glacies', title: 'Glacies Frost-Crown', category: 'domain', order: 11, tier: 5, tierTag: 'T5',
+    kindLine: 'Domain Boss, Tier 5', archetype: 'frost_spire', archetypeLabel: 'Frost Spire',
+    accentColour: 'cyan.lt', coreColour: 'arm.dk', unlocked: false,
+    auraLabel: 'Aura: +8% Posture Break', auraBonusText: '+8% Posture Break',
+  },
+  {
+    id: 'trophy_ignis', title: 'Ignis Solar-Forge', category: 'domain', order: 12, tier: 6, tierTag: 'T6',
+    kindLine: 'Domain Boss, Tier 6', archetype: 'solar_halo', archetypeLabel: 'Solar Halo',
+    accentColour: 'ember', coreColour: 'ember.hi', unlocked: false,
+    auraLabel: 'Aura: +3% Life Leech', auraBonusText: '+3% Life Leech',
+  },
+  {
+    id: 'trophy_void', title: 'Kāla-Nāsa', category: 'domain', order: 13, tier: 6, tierTag: 'T6',
+    kindLine: 'Domain Boss, Tier 6', archetype: 'shattered_night_crown', archetypeLabel: 'Shattered Night Crown',
+    accentColour: 'violet.dk', coreColour: 'cyan.lt', unlocked: false,
+    auraLabel: 'Aura: +6% All Damage', auraBonusText: '+6% All Damage',
+  },
+];
 
 const SAMPLE_AWAKENING: AwakeningCompendiumView = {
   acts: [
@@ -210,6 +294,21 @@ const SAMPLE_AWAKENING: AwakeningCompendiumView = {
       { name: 'Nāga-Sīta', realm: 'Glacial Spire Domain', defeated: false, unlockNote: 'Glacial halberd drops and permafrost domain mastery.', isDomain: true },
     ],
   },
+  trophies: {
+    activeTab: 'bosses',
+    catFilter: 'all',
+    unlocked: 7,
+    total: 13,
+    storyUnlocked: 5,
+    storyTotal: 8,
+    domainUnlocked: 2,
+    domainTotal: 5,
+    tally: '7 of 13',
+    countsLine: 'Story 5/8, Domain 2/5',
+    auraSummary: SAMPLE_TROPHIES.filter((t) => t.unlocked).map((t) => t.auraBonusText).join(', '),
+    hasAuras: true,
+    items: SAMPLE_TROPHIES,
+  },
   words: {
     state: { done: 'Done', now: 'Current', next: 'Up next', later: 'Ahead' },
     reward: 'Reward', bonuses: 'Bonuses earned', noBonuses: 'None earned yet',
@@ -229,14 +328,25 @@ const SAMPLE_AWAKENING: AwakeningCompendiumView = {
     moreAbove: 'More above', moreBelow: 'More below',
     allElem: 'All', learnedSummary: '3 learned, 33 unseen', synergyLabel: 'Elemental Synergy',
     equipLabel: 'Equip', equippedLabel: 'Equipped', cycleLabel: 'Cycle',
+    bossTabLabel: 'Bosses', trophyTabLabel: 'Trophies', trophyTitle: 'Trophy Hall',
+    trophyAll: 'All', trophyStory: 'Story', trophyDomain: 'Domain',
+    trophyUnlocked: 'Unlocked', trophyLocked: 'Undiscovered', sanctuaryAurasLabel: 'Sanctuary Auras',
   },
 };
 
-function sample(name: string, title: string, section: JournalSection, present = PRESENT, awkSpread = 0): NamedScreen {
+function sample(
+  name: string,
+  title: string,
+  section: JournalSection,
+  present = PRESENT,
+  awkSpread = 0,
+  awkBossTab: CompendiumBossTab = 'bosses',
+): NamedScreen {
   let sec = section;
   const st = {
     chapter: present.chapter, step: present.step, ask: 0, bounty: 0, people: 0, member: 0,
     awkSpread, awkRow: 0, awkScroll: 0, awkEl: 'all' as CompendiumElementFilter, awkEq: 'root_snare',
+    awkBossTab, awkTrophyCat: 'all' as CompendiumTrophyFilter,
   };
   const ch = chapters(present);
   return {
@@ -250,6 +360,9 @@ function sample(name: string, title: string, section: JournalSection, present = 
       }));
       const filteredSk = st.awkEl === 'all' ? allSk : allSk.filter((sk) => sk.element === st.awkEl);
       const learnedSk = allSk.filter((sk) => sk.status === 'equipped' || sk.status === 'learned');
+      const filteredTr = st.awkTrophyCat === 'all'
+        ? SAMPLE_TROPHIES
+        : SAMPLE_TROPHIES.filter((t) => t.category === st.awkTrophyCat);
       const awakening: AwakeningCompendiumView = {
         ...SAMPLE_AWAKENING,
         skills: {
@@ -264,6 +377,14 @@ function sample(name: string, title: string, section: JournalSection, present = 
             st.awkEq = learnedSk[(Math.max(0, i) + dir + learnedSk.length) % learnedSk.length].key ?? st.awkEq;
             ui.invalidate();
           },
+        },
+        trophies: {
+          ...SAMPLE_AWAKENING.trophies!,
+          activeTab: st.awkBossTab,
+          catFilter: st.awkTrophyCat,
+          items: filteredTr,
+          onTab: (tab) => { st.awkBossTab = tab; st.awkRow = 0; st.awkScroll = 0; ui.invalidate(); },
+          onFilter: (f) => { st.awkTrophyCat = f; st.awkRow = 0; st.awkScroll = 0; ui.invalidate(); },
         },
       };
       return journalScreen({
@@ -325,6 +446,7 @@ export const SCREENS: NamedScreen[] = [
   sample('journal-later', 'Journal: the Guide further on, steps done, present, next and later', 'guide', { chapter: 1, step: 3, have: 0 }),
   sample('journal-awakening', 'Journal: awakening', 'awakening'),
   sample('journal-awakening-skills', 'Journal: awakening active skills', 'awakening', PRESENT, 4),
+  sample('journal-trophies', 'Trophy Hall', 'awakening', PRESENT, 6, 'trophies'),
   sample('journal-asked', 'Journal: asked', 'asked'),
   sample('journal-standing', 'Journal: standing', 'standing'),
   sample('journal-crew', 'Journal: the crew', 'crew'),

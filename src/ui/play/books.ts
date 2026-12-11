@@ -14,6 +14,7 @@ import {
   AWAKENING_LIST_VISIBLE,
   AWAKENING_SPREADS,
   type AwakeningCompendiumView,
+  type CompendiumBossTab,
   type CompendiumElement,
   type CompendiumElementFilter,
   awakeningRowCount,
@@ -36,6 +37,7 @@ import { codexModel } from '../models/codex';
 import { journalModel } from '../models/journal';
 import { skillDeckModel } from '../models/skillDeck';
 import { mainTree, skillsModel } from '../models/skills';
+import { type TrophyFilter, trophyHallModel } from '../models/trophyHall';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -69,6 +71,7 @@ function whereOf(g: PlayGame, i: number): string | null {
 function buildAwakeningView(g: PlayGame, bump: () => void): { view: AwakeningCompendiumView; act: number } {
   const m = awakeningModel(g.rpg, g.flags, g.inv, g.stats);
   const deck = skillDeckModel(g.rpg.progress.skills, g.rpg.progress.equipped, g.inv);
+  const th = trophyHallModel(g.flags, kept.awkTrophyCat);
   const bonusParts: string[] = [];
   if (m.bonuses.hp > 0) bonusParts.push(tx('ui.books:awk_b_hp', { n: m.bonuses.hp }));
   if (m.bonuses.dmg > 0) bonusParts.push(tx('ui.books:awk_b_dmg', { n: Math.round(m.bonuses.dmg * 100) }));
@@ -157,6 +160,53 @@ function buildAwakeningView(g: PlayGame, bump: () => void): { view: AwakeningCom
         isDomain: b.isDomain,
       })),
     },
+    trophies: {
+      activeTab: kept.awkBossTab,
+      catFilter: kept.awkTrophyCat,
+      unlocked: th.unlockedCount,
+      total: th.total,
+      storyUnlocked: th.storyUnlocked,
+      storyTotal: th.storyTotal,
+      domainUnlocked: th.domainUnlocked,
+      domainTotal: th.domainTotal,
+      tally: tx('ui.core:of', { n: th.unlockedCount, of: th.total }),
+      countsLine: tx('ui.books:trp_counts', {
+        s: th.storyUnlocked,
+        st: th.storyTotal,
+        d: th.domainUnlocked,
+        dt: th.domainTotal,
+      }),
+      auraSummary: th.auraSummaryText,
+      hasAuras: th.activeAuras.length > 0,
+      items: th.items.map((t) => ({
+        id: t.id,
+        title: t.title,
+        category: t.category,
+        order: t.order,
+        tier: t.tier,
+        tierTag: tx('ui.books:trp_tier_tag', { n: t.tier }),
+        kindLine: tx(t.category === 'domain' ? 'ui.books:trp_kind_domain' : 'ui.books:trp_kind_story', { n: t.tier }),
+        archetype: t.archetype,
+        archetypeLabel: t.archetypeLabel,
+        accentColour: t.accentColour,
+        coreColour: t.coreColour,
+        unlocked: t.unlocked,
+        auraLabel: t.auraLabel,
+        auraBonusText: t.auraBonusText,
+      })),
+      onTab: (tab) => {
+        kept.awkBossTab = tab;
+        kept.awkRow = 0;
+        kept.awkScroll = 0;
+        bump();
+      },
+      onFilter: (f) => {
+        kept.awkTrophyCat = f;
+        kept.awkRow = 0;
+        kept.awkScroll = 0;
+        bump();
+      },
+    },
     words: {
       state: {
         done: tx('ui.books:awk_state.done'),
@@ -208,6 +258,15 @@ function buildAwakeningView(g: PlayGame, bump: () => void): { view: AwakeningCom
       equipLabel: tx('ui.books:deck_equip'),
       equippedLabel: tx('ui.books:deck_equipped'),
       cycleLabel: tx('ui.books:deck_cycle'),
+      bossTabLabel: tx('ui.books:trp_tab_bosses'),
+      trophyTabLabel: tx('ui.books:trp_tab_hall'),
+      trophyTitle: tx('ui.books:trp_title'),
+      trophyAll: tx('ui.books:trp_cat_all'),
+      trophyStory: tx('ui.books:trp_cat_story'),
+      trophyDomain: tx('ui.books:trp_cat_domain'),
+      trophyUnlocked: tx('ui.books:trp_unlocked'),
+      trophyLocked: tx('ui.books:trp_locked'),
+      sanctuaryAurasLabel: tx('ui.books:trp_sanctuary'),
     },
   };
   return { view, act: m.act };
@@ -266,6 +325,7 @@ const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
   ask: 0, bountyIdx: 0, people: 0, member: 0, memberSlot: null as number | null, index: -1,
   awkSpread: -1, awkRow: 0, awkScroll: 0, awkSkillEl: 'all' as CompendiumElementFilter,
+  awkBossTab: 'bosses' as CompendiumBossTab, awkTrophyCat: 'all' as TrophyFilter,
 };
 
 export function journalView(g: PlayGame, bump: () => void): JournalView {

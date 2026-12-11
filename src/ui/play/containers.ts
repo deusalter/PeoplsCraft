@@ -15,10 +15,11 @@ import type { RowSpec } from '../kit/parts/well';
 import { heldStack } from '../kit/root';
 import { type ChestView, chestScreen } from '../kit/screens/play/chestview';
 import { FURNACE_STONES, type FurnaceView, HEARTHS, furnaceScreen } from '../kit/screens/play/furnaceview';
-import { type BenchView, benchScreen } from '../kit/screens/play/benchview';
+import { type BenchTemperWeapon, type BenchTemperWords, type BenchView, benchScreen } from '../kit/screens/play/benchview';
 import { Bench } from '../kit/screens/play/common';
 import { type JoiningParts, type StationView, stationScreen } from '../kit/screens/play/stationview';
 import { type BenchBox, reworkModel } from '../models/rework';
+import { temperModel } from '../models/temper';
 import { BENCH_REMAINS } from '../../data/rework';
 import type { PlayGame } from './game';
 import { GameHand } from './hand';
@@ -32,7 +33,7 @@ import type { BlockEnt } from '../../sim/voxels';
 export const packWords = (): { pack: string; sortPack: string } => ({ pack: tx('ui.core:pack'), sortPack: tx('ui.benches:sort_pack') });
 
 /** A slot array's signature: what its slots hold, for a window's rev. */
-export const slotsSig = (s: readonly Slot[]): string => s.map((q) => (q ? `${q.k}:${q.n}:${q.m ?? ''}` : '')).join(',');
+export const slotsSig = (s: readonly Slot[]): string => s.map((q) => (q ? `${q.k}:${q.n}:${q.m ?? ''}:${q.t ?? 0}` : '')).join(',');
 
 /** What every container window shares: its hand on the real stores, the bench of its slots, the held stack drawn on the
  *  pointer, and `close` sent on closing (what is held and what lies on a grid go back to the pack, by the host). */
@@ -220,11 +221,30 @@ export function benchWindow(g: PlayGame, bx: BenchBox): PlayWindow {
   const key = BLOCKS[g.world.getBlock(bx.x, bx.y, bx.z)]?.key ?? '';
   const remains = BENCH_REMAINS[key] ?? stationRemains('bench' + bx.tier);
   const words = { ...packWords(), work: tx('rework.ui:work') };
+  const temperWords: BenchTemperWords = {
+    tabRework: tx('ui.benches:tab_rework'),
+    tabTemper: tx('ui.benches:tab_temper'),
+    temper: tx('ui.benches:temper_btn'),
+    empty: tx('ui.benches:temper_empty'),
+    hint: tx('ui.benches:temper_hint'),
+    max: tx('ui.benches:temper_max'),
+    dmg: tx('ui.benches:temper_dmg'),
+    crit: tx('ui.benches:temper_crit'),
+    res: tx('ui.benches:temper_res'),
+    capUnlocked: (capName) => tx('ui.benches:temper_cap', { name: capName }),
+    capNext: (capName) => tx('ui.benches:temper_cap_next', { name: capName }),
+    need: (have, need) => tx('ui.benches:temper_need', { have, need }),
+    short: (n) => tx('ui.benches:temper_short', { n }),
+    ready: tx('ui.benches:temper_ready'),
+  };
   const waiting = (): boolean => g.invc.sync.waiting('work');
   let since = 0, was = false;
   // the piece as the last working left it, until it is taken off the bench
   let came: { key: string; n: number; mod?: string } | null = null;
-  return containerWindow(g, 'bench', hand, () => `${slotsSig(bx.s)}|${bx.u}|${bx.tier}|${waiting()}`, (b, ui) => {
+  const local = { n: 0 };
+  let mode: 'rework' | 'temper' = 'rework';
+  let selectedSlot: number | undefined;
+  return containerWindow(g, 'bench', hand, () => `${slotsSig(bx.s)}|${slotsSig(g.inv.slots)}|${bx.u}|${bx.tier}|${waiting()}`, (b, ui) => {
     const working = waiting(), p0 = bx.s[0];
     if (working && !was) since = ui.t;
     if (!working && was && p0) came = { key: p0.k, n: 1, mod: p0.m };
@@ -235,6 +255,40 @@ export function benchWindow(g: PlayGame, bx: BenchBox): PlayWindow {
     const m = reworkModel(bx, g.inv, name, working);
     const ctx = { inv: g.inv, stats: g.stats, flags: g.flags, kind: 'none' as const, i: 0 };
     const piece = m.piece;
+    const tm = temperModel(g.inv, selectedSlot);
+    const weapons: BenchTemperWeapon[] = tm.weapons.map((wpn) => ({
+      slot: wpn.slot,
+      key: wpn.key,
+      icon: wpn.key,
+      name: wpn.name,
+      level: wpn.level,
+      tierLabel: wpn.tierLabel,
+      nextLevel: wpn.nextLevel,
+      nextTierLabel: wpn.nextTierLabel,
+      isMax: wpn.isMax,
+      canTemper: wpn.canTemper,
+      curDamagePct: wpn.curDamagePct,
+      nextDamagePct: wpn.nextDamagePct,
+      curCritPct: wpn.curCritPct,
+      nextCritPct: wpn.nextCritPct,
+      curResPct: wpn.curResPct,
+      nextResPct: wpn.nextResPct,
+      costs: wpn.costs.map((c) => ({
+        itemKey: c.itemKey,
+        icon: c.itemKey,
+        itemName: c.itemName,
+        need: c.need,
+        have: c.have,
+        ok: c.ok,
+      })),
+      capstoneName: wpn.capstone.name,
+      capstoneSummary: wpn.capstone.summary,
+      capstoneUnlocked: wpn.capstoneUnlocked,
+      tip: () => {
+        const st = g.inv.slots[wpn.slot];
+        return st ? itemTip(st, { ...ctx, kind: 'inv', i: wpn.slot }) : null;
+      },
+    }));
     const v: BenchView = {
       b, title: name || tx('rework.ui:title'), left: { short: tx('ui.benches:left', { n: m.left }), whole: tx('rework.ui:left', { n: m.left }) }, words,
       remains, remainsTip: () => itemTip({ k: remains, n: 1 }, ctx, [{ text: tx('ui.benches:built_in'), c: 'root.4' }]),
@@ -264,8 +318,21 @@ export function benchWindow(g: PlayGame, bx: BenchBox): PlayWindow {
         g.audio.play(r.ok ? 'click' : 'error', r.ok ? 0.5 : 0.4);
       },
       outside: () => hand.dropHeld(),
+      mode,
+      onMode: (next) => { if (mode !== next) { mode = next; local.n++; } },
+      temper: {
+        words: temperWords,
+        weapons,
+        selectedSlot: tm.selectedSlot,
+        onSelect: (slot) => { selectedSlot = slot; local.n++; },
+        onTemper: (slot) => {
+          g.session.send({ t: 'temper', slot });
+          g.audio.play('craft', 0.85, 1.15);
+          local.n++;
+        },
+      },
     };
     return benchScreen(v, ui);
-  });
+  }, local);
 }
 export type { NpcDef };
