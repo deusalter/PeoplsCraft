@@ -1536,16 +1536,16 @@ function buildForgeSignpostGeos(): {
       0,
     ),
   );
-  // Diagonal timber knee-brace strut supporting the sign side
+  // Diagonal timber knee-brace strut supporting the sign side (anchors inside post -> up-left to bracket arm)
   staticParts.push(
     transformGeo(
-      buildChamferedBeamGeo(0.08, 0.56, 0.08, 0.016, COL_OAK_DARK, COL_OAK_RIM),
-      postX - 0.19,
-      1.86,
+      buildChamferedBeamGeo(0.08, 0.48, 0.08, 0.016, COL_OAK_DARK, COL_OAK_RIM),
+      postX - 0.04,
+      1.92,
       0,
       0,
       0,
-      -0.66,
+      0.62,
     ),
   );
   // 3 riveted forged-iron post straps
