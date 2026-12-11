@@ -9,6 +9,7 @@ import { TRIAL_MODS, TRIAL_TIERS, type TrialModKey, type TrialTierKey } from '..
 import { Climate } from '../world/gen/climate';
 import { CAVERN_KINDS, type CavernKind, locateCavern } from '../world/gen/caverns';
 import { SKY_ISLAND_KINDS, type SkyIslandKind, nearestSkyIsland } from '../world/gen/skyIslands';
+import { MONOLITH_KINDS, nearestMonolith } from '../world/gen/monoliths';
 import { DUNGEON_KINDS, DUNGEON_SPECS, type DungeonKind, type DungeonPlacement, buildDungeon } from '../world/gen/dungeons';
 import { LANDMARK_KINDS, type LandmarkKind, buildLandmark } from '../world/gen/landmarks';
 import { isLandmarkBlocked, locate, structDim } from '../world/gen/structures';
@@ -340,6 +341,25 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       const hit = nearestSkyIsland(sim.seed, b.x, b.z, kind, 24, sim.gen);
       if (!hit) return tx('cmd:none_found');
       if (p.dim !== 0) travel(sim, p, 0);
+      b.teleport(hit.standX + 0.5, hit.standY, hit.standZ + 0.5);
+      sendTp(sim, p, false);
+      return `${hit.kind} ${hit.standX} ${hit.standY} ${hit.standZ}`;
+    }
+    case 'monolith': {
+      const arg = a[1]?.toLowerCase();
+      let targetDim: 1 | 2;
+      if (arg === undefined) {
+        targetDim = p.dim === 2 ? 2 : 1;
+      } else if (arg === 'hollow' || arg === 'brimstone' || arg === 'brimstone_sanctuary') {
+        targetDim = 1;
+      } else if (arg === 'rift' || arg === 'astral' || arg === 'astral_monolith_arena') {
+        targetDim = 2;
+      } else {
+        return MONOLITH_KINDS.join(' ');
+      }
+      const hit = nearestMonolith(sim.seed, targetDim, b.x, b.z, 24, sim.gen);
+      if (!hit) return tx('cmd:none_found');
+      if (p.dim !== targetDim) travel(sim, p, targetDim);
       b.teleport(hit.standX + 0.5, hit.standY, hit.standZ + 0.5);
       sendTp(sim, p, false);
       return `${hit.kind} ${hit.standX} ${hit.standY} ${hit.standZ}`;
