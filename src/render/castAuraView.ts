@@ -27,7 +27,7 @@ export const CAST_AURA_PALETTES: Readonly<Record<CastAuraElement, CastAuraPalett
   solar:     { rimHex: 0xffb230, accentHex: 0xffe484, coreHex: 0x261108, hdrGain: 1.66, accentGain: 1.78, runeStyle: 0 },
   frost:     { rimHex: 0x58dcff, accentHex: 0xc2f6ff, coreHex: 0x081928, hdrGain: 1.64, accentGain: 1.76, runeStyle: 1 },
   void:      { rimHex: 0xb658ff, accentHex: 0xe6b4ff, coreHex: 0x160824, hdrGain: 1.68, accentGain: 1.78, runeStyle: 2 },
-  lightning: { rimHex: 0x76a8ff, accentHex: 0xd8f2ff, coreHex: 0x0a1128, hdrGain: 1.70, accentGain: 1.80, runeStyle: 3 },
+  lightning: { rimHex: 0x2662ff, accentHex: 0x6ea8ff, coreHex: 0x060b2c, hdrGain: 1.74, accentGain: 1.80, runeStyle: 3 },
   verdant:   { rimHex: 0x4ae476, accentHex: 0xbaff9e, coreHex: 0x082012, hdrGain: 1.62, accentGain: 1.74, runeStyle: 4 },
   aether:    { rimHex: 0x66f0d8, accentHex: 0xdcc4ff, coreHex: 0x0c1428, hdrGain: 1.66, accentGain: 1.78, runeStyle: 5 },
 };
@@ -608,6 +608,7 @@ export class CastAuraView {
       this.releaseRimMat.opacity = clamp(relFade * 0.96, 0, 1);
     } else {
       this.releaseGroup.visible = false;
+      this.releaseGroup.scale.set(1, 1, 1);
       this.releaseRimMat.opacity = 0;
     }
 
@@ -626,6 +627,7 @@ export class CastAuraView {
   clear(): void {
     this.targetCharge = this.smoothCharge = this.releaseAge = this.releasePower = 0;
     this.releaseActive = this.group.visible = this.releaseGroup.visible = false;
+    this.releaseGroup.scale.set(1, 1, 1);
     this.darkRimMat.opacity = this.hdrRimMat.opacity = this.pipShardMat.opacity = 0;
     this.arcRimMat.opacity = this.releaseRimMat.opacity = 0;
     const u = this.runeDiscMat.uniforms;

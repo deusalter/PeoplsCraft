@@ -146,8 +146,8 @@ export const LANDMARK_THEMES: Readonly<Record<LandmarkKind, LandmarkTheme>> = {
     kind: 'ash_mine',
     category: 'campfire',
     label: 'Ruin Ember Firepit',
-    baseRgb: [0.065, 0.06, 0.072],
-    rimRgb: [0.28, 0.22, 0.20],
+    baseRgb: [0.028, 0.026, 0.034],
+    rimRgb: [0.15, 0.11, 0.10],
     accentBase: [0.26, 0.08, 0.05],
     accentRim: [0.68, 0.24, 0.12],
     glowHdr: [1.75, 0.54, 0.18],
@@ -1210,32 +1210,51 @@ function buildAshMineGeos(): CampfireGeoSet {
   const th = LANDMARK_THEMES.ash_mine;
   const parts: THREE.BufferGeometry[] = [];
 
-  // Low dark forged-iron cauldron ring seated cleanly over box [2,0,2,14,3,14] (y = 0..0.1875)
+  // Low dark blackened forged-iron cauldron ring seated over box [2,0,2,14,3,14] (y = 0..0.1875)
   const rimRings: LoftRing[] = [
-    { y: 0.04, rx: 0.36, rz: 0.36 },
-    { y: 0.14, rx: 0.41, rz: 0.41 },
-    { y: 0.205, rx: 0.435, rz: 0.435 },
-    { y: 0.235, rx: 0.415, rz: 0.415 },
-    { y: 0.220, rx: 0.34, rz: 0.34 },
+    { y: 0.055, rx: 0.355, rz: 0.355 },
+    { y: 0.145, rx: 0.415, rz: 0.415 },
+    { y: 0.205, rx: 0.438, rz: 0.438 },
+    { y: 0.236, rx: 0.418, rz: 0.418 },
+    { y: 0.220, rx: 0.340, rz: 0.340 },
   ];
   parts.push(
     buildLoftedArmorGeo(rimRings, 8, th.baseRgb, th.rimRgb, {
-      aoStrength: 0.26,
-      metallicSpec: 0.36,
+      aoStrength: 0.38,
+      metallicSpec: 0.16,
     }),
   );
 
-  // 4 curved forged-iron claw feet gripping the stone at diagonal corners
+  // 4 forged-iron claw feet flaring visibly outward past the cauldron lip to grip the stone
+  const padRings: LoftRing[] = [
+    { y: 0.0, rx: 0.054, rz: 0.068, frontCrest: 0.026 },
+    { y: 0.024, rx: 0.048, rz: 0.060, frontCrest: 0.018 },
+    { y: 0.054, rx: 0.036, rz: 0.042 },
+  ];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI * 0.25;
-    const claw = buildCurvedHornGeo(0.22, 0.048, 0.0, -0.08, 0.11, 6, 6, th.baseRgb, th.rimRgb);
+    const claw = buildCurvedHornGeo(0.23, 0.054, 0.0, -0.01, -0.026, 6, 6, th.baseRgb, th.rimRgb);
     parts.push(
       transformGeo(
         claw,
-        Math.sin(a) * 0.37,
-        0.19,
-        Math.cos(a) * 0.37,
-        Math.PI * 0.86,
+        Math.sin(a) * 0.368,
+        0.192,
+        Math.cos(a) * 0.368,
+        Math.PI * 0.845,
+        a,
+        0,
+      ),
+    );
+    parts.push(
+      transformGeo(
+        buildLoftedArmorGeo(padRings, 6, th.baseRgb, th.rimRgb, {
+          aoStrength: 0.36,
+          metallicSpec: 0.18,
+        }),
+        Math.sin(a) * 0.472,
+        0.0,
+        Math.cos(a) * 0.472,
+        0,
         a,
         0,
       ),
@@ -1251,7 +1270,10 @@ function buildAshMineGeos(): CampfireGeoSet {
     ];
     parts.push(
       transformGeo(
-        buildLoftedArmorGeo(barRings, 6, th.baseRgb, th.rimRgb, { metallicSpec: 0.34 }),
+        buildLoftedArmorGeo(barRings, 6, th.baseRgb, th.rimRgb, {
+          aoStrength: 0.34,
+          metallicSpec: 0.18,
+        }),
         0,
         0.215,
         0,
@@ -1658,13 +1680,103 @@ function buildCanopyBedGeos(held: boolean): ArtisanGeoSet {
     );
   }
 
-  // Carved headboard arch crest along z = -0.45
+  // Sculpted beveled dark-oak side-rail apron connecting all 4 corner posts beneath the quilt deck
+  const apronFrontBackRings: LoftRing[] = [
+    { y: -0.45, rx: 0.072, rz: 0.028, frontCrest: 0.009, backCrest: 0.009 },
+    { y: -0.24, rx: 0.068, rz: 0.030, frontCrest: 0.010, backCrest: 0.010 },
+    { y: 0.0, rx: 0.062, rz: 0.030, frontCrest: 0.011, backCrest: 0.011 },
+    { y: 0.24, rx: 0.068, rz: 0.030, frontCrest: 0.010, backCrest: 0.010 },
+    { y: 0.45, rx: 0.072, rz: 0.028, frontCrest: 0.009, backCrest: 0.009 },
+  ];
+  for (const sz of [-0.45, 0.45]) {
+    parts.push(
+      transformGeo(
+        buildLoftedArmorGeo(apronFrontBackRings, 8, woodBase, woodRim, { aoStrength: 0.28, metallicSpec: 0.14 }),
+        0,
+        topY - 0.062,
+        sz,
+        0,
+        0,
+        Math.PI * 0.5,
+      ),
+    );
+  }
+  const apronSideRings: LoftRing[] = [
+    { y: -0.45, rx: 0.028, rz: 0.072, sideFlare: 0.16 },
+    { y: -0.24, rx: 0.030, rz: 0.068, sideFlare: 0.18 },
+    { y: 0.0, rx: 0.030, rz: 0.062, sideFlare: 0.20 },
+    { y: 0.24, rx: 0.030, rz: 0.068, sideFlare: 0.18 },
+    { y: 0.45, rx: 0.028, rz: 0.072, sideFlare: 0.16 },
+  ];
+  for (const sx of [-0.45, 0.45]) {
+    parts.push(
+      transformGeo(
+        buildLoftedArmorGeo(apronSideRings, 8, woodBase, woodRim, { aoStrength: 0.28, metallicSpec: 0.14 }),
+        sx,
+        topY - 0.062,
+        0,
+        Math.PI * 0.5,
+        0,
+        0,
+      ),
+    );
+  }
+
+  // Recessed dark-oak under-deck frame skirt & fitted linen mattress pan so the bed reads solid from low angles
+  const underWoodBase: RGB = [woodBase[0] * 0.68, woodBase[1] * 0.68, woodBase[2] * 0.72];
+  const underWoodRim: RGB = [woodRim[0] * 0.72, woodRim[1] * 0.72, woodRim[2] * 0.74];
+  const skirtR = 0.432 * Math.SQRT2;
+  const underDeckRings: LoftRing[] = [
+    { y: topY - 0.132, rx: skirtR * 0.88, rz: skirtR * 0.88 },
+    { y: topY - 0.098, rx: skirtR * 0.96, rz: skirtR * 0.96 },
+    { y: topY - 0.030, rx: skirtR, rz: skirtR },
+    { y: topY - 0.008, rx: skirtR * 0.98, rz: skirtR * 0.98 },
+  ];
+  parts.push(
+    transformGeo(
+      buildLoftedArmorGeo(underDeckRings, 4, underWoodBase, underWoodRim, { aoStrength: 0.34, metallicSpec: 0.08 }),
+      0,
+      0,
+      0,
+      0,
+      Math.PI * 0.25,
+      0,
+    ),
+  );
+
+  // Recessed tucked linen mattress deck seated cleanly inside the oak apron lip beneath the quilt
+  const mattR = 0.422 * Math.SQRT2;
+  const mattRings: LoftRing[] = [
+    { y: topY - 0.012, rx: mattR, rz: mattR },
+    { y: topY + 0.010, rx: mattR * 0.99, rz: mattR * 0.99 },
+    { y: topY + 0.022, rx: mattR * 0.94, rz: mattR * 0.94 },
+  ];
+  parts.push(
+    transformGeo(
+      buildLoftedArmorGeo(mattRings, 4, th.accentBase, th.accentRim, { aoStrength: 0.16, metallicSpec: 0.04 }),
+      0,
+      0,
+      0,
+      0,
+      Math.PI * 0.25,
+      0,
+    ),
+  );
+
+  // Carved headboard arch crest along z = -0.45 & low matching footboard crest along z = +0.44
   const headCrest = buildCurvedPlateGeo(0.84, 0.34, 0.045, 0.034, woodBase, woodRim, {
     taperBot: 0.96,
     flareOut: 0.02,
     notchBot: 0.0,
   });
   parts.push(transformGeo(headCrest, 0, topY + 0.36, -0.43, 0, 0, 0));
+
+  const footCrest = buildCurvedPlateGeo(0.82, 0.10, 0.024, 0.028, woodBase, woodRim, {
+    taperBot: 0.98,
+    flareOut: 0.01,
+    notchBot: 0.0,
+  });
+  parts.push(transformGeo(footCrest, 0, topY + 0.085, 0.435, 0, Math.PI, 0));
 
   // Sculpted folded crimson-gold quilt & plump bolster pillow atop y = 0.57
   const quiltBase: RGB = held ? [0.54, 0.12, 0.12] : [0.44, 0.12, 0.15];
