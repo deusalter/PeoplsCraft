@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BLOCKS } from '../../src/data/blocks';
 import { RECIPES } from '../../src/data/recipes';
+import { validateData } from '../../src/dev/validate';
 import type { C2S } from '../../src/net/protocol';
 import { checkC2S } from '../../src/net/validate';
 
@@ -235,4 +236,8 @@ test('things that are not messages are refused without a throw', () => {
   const inherited = Object.create({ on: true });
   inherited.t = 'pause';
   assert.equal(checkC2S(inherited), null);
+});
+
+test('validateData() reports zero data, recipe, source, or model faults', () => {
+  assert.deepEqual(validateData(), []);
 });

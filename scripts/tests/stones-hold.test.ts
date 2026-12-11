@@ -168,9 +168,10 @@ test('a road over open water: its count leaves when a player comes near, and no 
   charge(r, a, 1, 'heartroot');
   nightfall(r);
   const h = held(r)[0], [x, , z] = altarOf(r, 1), a1 = (h.roads[1] * Math.PI) / 180, realm = r.sim.realms[0];
-  // the sea outside the edge at the second road, where its pack comes up
-  for (let d = -2; d <= 10; d++) for (let s = -6; s <= 6; s++) {
-    const wx = Math.floor(x + 0.5 + Math.sin(a1) * (REACH[1] + d) + Math.cos(a1) * s), wz = Math.floor(z + 0.5 + Math.cos(a1) * (REACH[1] + d) - Math.sin(a1) * s);
+  const [rx, rz] = [x + 0.5 + Math.sin(a1) * REACH[1], z + 0.5 + Math.cos(a1) * REACH[1]];
+  // the sea outside the edge at the second road, where its pack comes up (world-aligned fill avoids rotated-grid gaps)
+  for (let dx = -12; dx <= 12; dx++) for (let dz = -12; dz <= 12; dz++) {
+    const wx = Math.floor(rx) + dx, wz = Math.floor(rz) + dz;
     r.ground.setBlock(wx, GROUND, wz, B.water); r.ground.setBlock(wx, GROUND - 1, wz, B.water);
   }
   for (let i = 0; i < 24 * 3; i++) r.second();
@@ -179,7 +180,6 @@ test('a road over open water: its count leaves when a player comes near, and no 
   a.body.teleport(x + 0.5 + Math.sin(a1) * (REACH[1] - 20), a.body.y, z + 0.5 + Math.cos(a1) * (REACH[1] - 20));
   r.second();
   assert.equal(h.pending[1], 0, 'a player near: nothing can stand there, and the count is gone');
-  const [rx, rz] = [x + 0.5 + Math.sin(a1) * REACH[1], z + 0.5 + Math.cos(a1) * REACH[1]];
   assert.equal(realm.mobs.list.filter((m) => m.active && m.def.hostile && Math.hypot(m.x - rx, m.z - rz) < 12).length, 0, 'and no body came up on the water');
 });
 

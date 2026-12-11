@@ -22,7 +22,7 @@ function build(): Map<string, string[]> {
   for (const r of RECIPES) put(r.out, r.station === 'hand' ? tx('tip:src.hand') : tx('tip:src.station', { station: STATION_NAMES[r.station] }));
   const natural: string[] = [];
   for (const b of BLOCKS) for (const d of b.drops) if (ITEMS.has(d[0])) { if (d[0] === b.key) natural.push(d[0]); else put(d[0], tx('tip:src.mine', { block: b.name })); }
-  for (const mb of MOB_LIST) for (const d of mb.drops) put(d[0], tx(mb.boss ? 'tip:src.dropped_great' : 'tip:src.dropped', { name: mb.name }));
+  for (const mb of MOB_LIST) for (const k of [...mb.drops.map((d) => d[0]), ...(mb.elder?.remains ? [mb.elder.remains] : [])]) put(k, tx(mb.boss ? 'tip:src.dropped_great' : 'tip:src.dropped', { name: mb.name }));
   for (const n of NPCS) for (const g of n.goods) put(g[0], tx('tip:src.sold', { name: n.name }));
   for (const t of Object.values(LOOT)) for (const e of [...t.entries, ...(t.always ?? [])]) put(e[0], tx('tip:src.chests'));
   // a block that only drops itself: say so only when nothing better is known (crafted blocks drop themselves too)
