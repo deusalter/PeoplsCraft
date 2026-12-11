@@ -1,4 +1,4 @@
-import { B, dark, mixCol, PAT, type Part, ring, SAND_EYE, sym } from './shared';
+import { B, dark, mixCol, PAT, type Part, type PartX, ring, SAND_EYE, sym } from './shared';
 
 // Gloomroot Hollows, Skyrift Islands, and World Event creatures (Ashen marches + Dark Night).
 
@@ -340,170 +340,506 @@ const aether_wisp: Part[] = [
   })),
 ];
 
+/** Orient a box of thickness `w` x `d` so its Y-axis spans local segment A -> B (exact under `sym`). */
+const seg = (
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  w: number, d: number, c: number,
+  x?: PartX,
+  p: [number, number, number] = [0, 0, 0],
+): Part => {
+  const dx = bx - ax, dy = by - ay, dz = bz - az;
+  const len = Math.hypot(dx, dy, dz) || 0.01;
+  const rx = Math.atan2(dz, dy);
+  const rz = -Math.asin(Math.max(-1, Math.min(1, dx / len)));
+  return {
+    s: [w, +len.toFixed(3), d],
+    p,
+    o: [+((ax + bx) * 0.5).toFixed(3), +((ay + by) * 0.5).toFixed(3), +((az + bz) * 0.5).toFixed(3)],
+    r: [+rx.toFixed(3), 0, +rz.toFixed(3)],
+    c,
+    ...x,
+  };
+};
+
 // ---- 8. Ashen Raider (Shūra) — sand-country desert warrior (h = 1.8, ZERO glow!) -----------
-const AR_SKIN = 0xa8846a, AR_CRIM = 0x8c2a22, AR_CRIM2 = 0x621a16, AR_CLOTH = 0x4c4850;
-const AR_IRON = 0x545864, AR_DARK = 0x343640, AR_LEATH = 0x765236, AR_STEEL = 0xc8ccd4, AR_BRASS = 0xa68244;
+const AR_SKIN = 0xa8846a, AR_SKIN_D = dark(AR_SKIN, 0.82);
+const AR_CRIM = 0x942c24, AR_CRIM2 = 0x621814, AR_CRIM_HI = 0xb63d30;
+const AR_CLOTH = 0x48444e, AR_CLOTH2 = 0x302c36;
+const AR_IRON = 0x5c6270, AR_IRON_HI = 0x848b9c, AR_DARK = 0x2e313c, AR_STEEL = 0xc8ced8, AR_EDGE = 0xe4e8f0;
+const AR_LEATH = 0x765034, AR_LEATH2 = 0x4e3320, AR_BRASS = 0xb48c46, AR_BRASS2 = 0x7c5d28;
 const ashen_raider: Part[] = [
-  // V-tapered desert lamellar cuirass, cross-bandolier, crimson shoulder scarf, belt & hip pouch
-  B(0.50, 0.60, 0.30, 0, 1.08, 0, AR_CLOTH, { t: PAT.streaks }),
-  B(0.56, 0.36, 0.35, 0, 1.19, 0.01, AR_IRON, { r: [0.04, 0, 0], t: PAT.plate }),
-  B(0.46, 0.12, 0.36, 0, 1.01, 0.01, AR_DARK, { t: PAT.plate }),
-  B(0.11, 0.58, 0.37, 0, 1.12, 0.01, AR_LEATH, { r: [0, 0, 0.55], t: PAT.streaks }),
-  B(0.06, 0.16, 0.05, -0.14, 1.18, 0.19, AR_STEEL, { r: [0, 0, 0.55], t: PAT.plate }),
-  B(0.58, 0.11, 0.36, 0, 1.36, 0.02, AR_CRIM, { r: [0.08, 0, 0], t: PAT.streaks }),
-  B(0.56, 0.095, 0.35, 0, 0.82, 0, AR_LEATH, { t: PAT.plate }),
-  B(0.13, 0.105, 0.06, 0, 0.82, 0.185, AR_BRASS, { t: PAT.plate }),
-  B(0.14, 0.16, 0.12, 0.24, 0.78, 0.12, dark(AR_LEATH, 0.78), { t: PAT.streaks }),
-  B(0.20, 0.28, 0.07, -0.14, 0.66, 0.15, AR_CRIM2, { r: [-0.08, 0, 0], t: PAT.streaks }),
-  // Sculpted head, SAND_EYE dark eyes, desert face-wrap, multi-fold crimson turban, crest pin & tail drape
-  B(0.38, 0.38, 0.38, 0, 1.56, 0, AR_SKIN, { a: 'head', n: 'head' }),
-  B(0.41, 0.16, 0.41, 0, 0, 0, AR_CRIM2, { o: [0, -0.115, 0.015], t: PAT.streaks, par: 'head' }),
-  B(0.45, 0.12, 0.45, 0, 0, 0, AR_CRIM, { o: [0, 0.15, 0], r: [-0.04, 0, 0.04], t: PAT.streaks, par: 'head' }),
-  B(0.48, 0.10, 0.47, 0, 0, 0, AR_CRIM2, { o: [0, 0.215, -0.02], r: [-0.09, 0, -0.04], t: PAT.streaks, par: 'head' }),
-  B(0.38, 0.095, 0.38, 0, 0, 0, AR_CRIM, { o: [0, 0.275, -0.02], t: PAT.streaks, par: 'head' }),
-  B(0.11, 0.11, 0.06, 0, 0, 0, AR_IRON, { o: [0, 0.175, 0.23], r: [0, 0, 0.785], t: PAT.plate, par: 'head' }),
-  B(0.06, 0.06, 0.065, 0, 0, 0, AR_BRASS, { o: [0, 0.175, 0.235], r: [0, 0, 0.785], par: 'head' }),
-  B(0.24, 0.46, 0.06, 0, 0.12, -0.22, AR_CRIM, { o: [0, -0.23, -0.02], t: PAT.streaks, a: 'cape', k: 0.55, par: 'head' }),
+  // ---- 1. Articulated Pelvis, War-Belt, Sash & Layered Lamellar Tassets (20 parts) ----
+  B(0.42, 0.16, 0.26, 0, 0.84, 0, AR_CLOTH2, { t: PAT.streaks, a: 'body', n: 'body' }),
+  // Studded leather war-belt wrapping pelvis + faceted brass sun-buckle & studs
+  B(0.47, 0.09, 0.30, 0, 0, 0, AR_LEATH, { o: [0, 0.01, 0], t: PAT.plate, par: 'body' }),
+  B(0.13, 0.105, 0.06, 0, 0, 0, AR_BRASS, { o: [0, 0.01, 0.16], r: [0, 0, 0.12], t: PAT.plate, par: 'body' }),
+  B(0.065, 0.065, 0.065, 0, 0, 0, AR_BRASS2, { o: [0, 0.01, 0.17], r: [0, 0, 0.785], par: 'body' }),
+  // Hip utility pouch (+x) & rear leather scabbard loop
+  B(0.12, 0.14, 0.11, 0, 0, 0, AR_LEATH2, { o: [0.23, -0.04, 0.09], r: [0.06, -0.18, -0.14], t: PAT.streaks, par: 'body' }),
+  B(0.125, 0.045, 0.115, 0, 0, 0, AR_LEATH, { o: [0.23, 0.02, 0.095], r: [0.06, -0.18, -0.14], t: PAT.plate, par: 'body' }),
+  B(0.14, 0.10, 0.10, 0, 0, 0, AR_LEATH2, { o: [-0.15, -0.02, -0.16], r: [-0.12, 0.22, 0.08], t: PAT.streaks, par: 'body' }),
+  // Layered crimson desert waist sash (knotted front fold + swaying hanging sash tail + rear drape)
+  B(0.49, 0.065, 0.315, 0, 0, 0, AR_CRIM, { o: [0, -0.045, 0.005], r: [0.05, 0, -0.06], t: PAT.streaks, par: 'body' }),
+  B(0.15, 0.30, 0.055, -0.13, -0.05, 0.15, AR_CRIM2, { o: [0, -0.14, 0], r: [-0.08, 0.10, 0.08], t: PAT.streaks, a: 'sway', k: 0.45, par: 'body' }),
+  B(0.09, 0.22, 0.045, -0.07, -0.05, 0.16, AR_CRIM_HI, { o: [0, -0.10, 0], r: [-0.10, 0.04, -0.06], t: PAT.streaks, a: 'sway', k: 0.55, ap: 0.7, par: 'body' }),
+  B(0.20, 0.24, 0.055, 0, -0.06, -0.14, AR_CRIM2, { o: [0, -0.12, 0], t: PAT.streaks, a: 'cape', k: 0.42, par: 'body' }),
+  // Central beveled lamellar front apron plate
+  B(0.18, 0.16, 0.06, 0, 0, 0, AR_IRON, { o: [0, -0.12, 0.145], r: [-0.12, 0, 0], t: PAT.plate, par: 'body' }),
   ...sym([
-    // Angled lamellar hip tassets
-    B(0.16, 0.22, 0.28, -0.26, 0.73, 0.02, AR_IRON, { r: [0, 0, 0.18], t: PAT.plate }),
-    // Dark human eyes & fierce furrowed brows
-    B(0.07, 0.06, 0.04, 0, 0, 0, SAND_EYE, { o: [-0.09, 0.02, 0.19], par: 'head' }),
-    B(0.105, 0.04, 0.05, 0, 0, 0, 0x302016, { o: [-0.09, 0.072, 0.192], r: [0, 0, -0.16], par: 'head' }),
-    // Articulated arms (armA -> foreA) with layered iron pauldrons & studded bracers
-    B(0.18, 0.32, 0.18, -0.35, 1.34, 0, AR_CLOTH, { o: [0, -0.15, 0], t: PAT.streaks, a: 'armA', n: 'arm' }),
-    B(0.26, 0.13, 0.26, 0, 0, 0, AR_IRON, { o: [-0.025, 0.02, 0], r: [0, 0, 0.24], t: PAT.plate, par: 'arm' }),
-    B(0.22, 0.07, 0.24, 0, 0, 0, AR_BRASS, { o: [-0.05, -0.06, 0], r: [0, 0, 0.18], t: PAT.plate, par: 'arm' }),
-    B(0.165, 0.32, 0.165, 0, -0.30, 0, AR_LEATH, { o: [0, -0.15, 0], t: PAT.plate, a: 'foreA', par: 'arm', n: 'fore' }),
-    B(0.18, 0.06, 0.18, 0, 0, 0, AR_BRASS, { o: [0, -0.22, 0], t: PAT.plate, par: 'fore' }),
-    B(0.14, 0.10, 0.14, 0, 0, 0, AR_SKIN, { o: [0, -0.32, 0], par: 'fore' }),
-    // Articulated legs (legA -> shinA) with knee cops, leather puttees & upturned desert boots (y = 0)
-    B(0.20, 0.40, 0.20, -0.14, 0.78, 0, AR_DARK, { o: [0, -0.20, 0], t: PAT.streaks, a: 'legA', n: 'leg' }),
-    B(0.18, 0.38, 0.18, 0, -0.38, 0, AR_LEATH, { o: [0, -0.19, 0], t: PAT.plate, a: 'shinA', par: 'leg', n: 'shin' }),
-    B(0.16, 0.10, 0.10, 0, 0, 0, AR_IRON, { o: [0, -0.02, 0.09], r: [-0.14, 0, 0], t: PAT.plate, par: 'shin' }),
-    B(0.20, 0.10, 0.27, 0, 0, 0, dark(AR_LEATH, 0.7), { o: [0, -0.35, 0.045], par: 'shin' }),
+    // 2-tier overlapping angled lamellar hip tassets + brass edge trim & belt studs
+    B(0.15, 0.16, 0.26, 0, 0, 0, AR_IRON, { o: [-0.23, -0.08, 0.01], r: [0.04, 0.08, 0.24], t: PAT.plate, par: 'body' }),
+    B(0.155, 0.045, 0.27, 0, 0, 0, AR_BRASS, { o: [-0.245, -0.15, 0.01], r: [0.04, 0.08, 0.26], t: PAT.plate, par: 'body' }),
+    B(0.13, 0.13, 0.22, 0, 0, 0, AR_DARK, { o: [-0.26, -0.20, 0.01], r: [0.05, 0.10, 0.30], t: PAT.plate, par: 'body' }),
+    B(0.045, 0.045, 0.04, 0, 0, 0, AR_BRASS, { o: [-0.15, 0.01, 0.155], r: [0, 0, 0.785], par: 'body' }),
   ]),
-  // Curved desert shamshir/scimitar held in foreA (par: 'fore')
-  B(0.07, 0.07, 0.07, 0, -0.32, -0.08, AR_BRASS, { r: [0, 0, 0.785], par: 'fore' }),
-  B(0.06, 0.06, 0.22, 0, -0.32, 0.04, AR_LEATH, { par: 'fore' }),
-  B(0.18, 0.055, 0.07, 0, -0.32, 0.15, AR_BRASS, { t: PAT.plate, par: 'fore' }),
-  B(0.042, 0.10, 0.36, 0, -0.31, 0.34, AR_STEEL, { r: [-0.08, 0, 0], t: PAT.plate, par: 'fore' }),
-  B(0.042, 0.11, 0.30, 0, -0.26, 0.62, AR_STEEL, { r: [-0.30, 0, 0], t: PAT.plate, par: 'fore' }),
-  B(0.04, 0.075, 0.20, 0, -0.16, 0.81, 0xdce0e8, { r: [-0.54, 0, 0], par: 'fore' }),
-  // Strapped iron-rimmed wooden desert buckler on off-hand foreB
-  B(0.065, 0.34, 0.34, 0.12, -0.20, 0.04, AR_LEATH, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
-  B(0.075, 0.14, 0.14, 0.14, -0.20, 0.04, AR_BRASS, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
+
+  // ---- 2. V-Tapered Layered Lamellar Cuirass, Bandolier, Tucked Dagger & Scarf (27 parts) ----
+  B(0.44, 0.38, 0.26, 0, 0.24, 0, AR_CLOTH, { o: [0, 0.04, 0], t: PAT.streaks, a: 'breath', k: 0.65, n: 'chest', par: 'body' }),
+  // Overlapping beveled lamellar chest lames tapering cleanly from narrow waist to heroic shoulders
+  B(0.45, 0.11, 0.30, 0, 0, 0, AR_DARK, { o: [0, -0.09, 0.01], r: [-0.04, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.50, 0.13, 0.325, 0, 0, 0, AR_IRON, { o: [0, 0.02, 0.018], r: [0.04, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.54, 0.16, 0.34, 0, 0, 0, AR_IRON_HI, { o: [0, 0.15, 0.022], r: [0.08, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.48, 0.04, 0.345, 0, 0, 0, AR_BRASS, { o: [0, 0.075, 0.022], t: PAT.plate, par: 'chest' }),
+  B(0.10, 0.26, 0.07, 0, 0, 0, AR_DARK, { o: [0, 0.11, 0.175], r: [0.08, 0, 0], t: PAT.plate, par: 'chest' }),
+  // Dorsal back-plate & spine keel
+  B(0.44, 0.30, 0.10, 0, 0, 0, AR_IRON, { o: [0, 0.11, -0.14], r: [-0.06, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.11, 0.32, 0.08, 0, 0, 0, AR_DARK, { o: [0, 0.10, -0.175], r: [-0.06, 0, 0], t: PAT.plate, par: 'chest' }),
+  // Diagonal studded leather bandolier across front chest & back + brass studs
+  seg(-0.22, 0.27, 0.175, 0.20, -0.13, 0.165, 0.085, 0.045, AR_LEATH, { t: PAT.streaks, par: 'chest' }),
+  seg(-0.22, 0.27, -0.165, 0.20, -0.13, -0.155, 0.085, 0.045, AR_LEATH2, { t: PAT.streaks, par: 'chest' }),
+  B(0.055, 0.055, 0.045, 0, 0, 0, AR_BRASS, { o: [-0.11, 0.16, 0.19], r: [0, 0, 0.785], par: 'chest' }),
+  B(0.055, 0.055, 0.045, 0, 0, 0, AR_BRASS, { o: [0.08, -0.02, 0.185], r: [0, 0, 0.785], par: 'chest' }),
+  // Tucked curved desert dagger (khanjar) strapped across the front bandolier
+  B(0.045, 0.09, 0.045, 0, 0, 0, AR_LEATH2, { o: [-0.15, 0.12, 0.20], r: [0, 0, -0.78], par: 'chest' }),
+  B(0.055, 0.04, 0.05, 0, 0, 0, AR_BRASS, { o: [-0.19, 0.155, 0.205], r: [0, 0, -0.78], par: 'chest' }),
+  B(0.05, 0.14, 0.042, 0, 0, 0, AR_DARK, { o: [-0.07, 0.055, 0.20], r: [0, 0, -0.92], t: PAT.plate, par: 'chest' }),
+  B(0.04, 0.09, 0.038, 0, 0, 0, AR_BRASS, { o: [0.01, 0.02, 0.195], r: [0, 0, -1.25], t: PAT.plate, par: 'chest' }),
+  // Draped crimson shoulder scarf wrapping the collar & high pectorals
+  B(0.52, 0.10, 0.35, 0, 0, 0, AR_CRIM, { o: [0, 0.26, 0.01], r: [0.10, 0, 0], t: PAT.streaks, par: 'chest' }),
+  B(0.28, 0.11, 0.09, 0, 0, 0, AR_CRIM_HI, { o: [0.02, 0.21, 0.165], r: [0.18, 0, -0.12], t: PAT.streaks, par: 'chest' }),
+  B(0.40, 0.14, 0.09, 0, 0, 0, AR_CRIM2, { o: [0, 0.22, -0.16], r: [-0.16, 0, 0], t: PAT.streaks, par: 'chest' }),
+  ...sym([
+    // Angled pectoral bevel plates, flank rib armor, shoulder scarf folds & dorsal scapula plates
+    B(0.17, 0.20, 0.12, 0, 0, 0, AR_IRON, { o: [-0.20, 0.13, 0.135], r: [0.08, -0.32, 0.14], t: PAT.plate, par: 'chest' }),
+    B(0.11, 0.22, 0.24, 0, 0, 0, AR_DARK, { o: [-0.255, 0.07, 0.0], r: [0.04, 0.10, -0.14], t: PAT.plate, par: 'chest' }),
+    B(0.16, 0.10, 0.28, 0, 0, 0, AR_CRIM, { o: [-0.22, 0.265, 0.0], r: [0.06, 0.08, 0.22], t: PAT.streaks, par: 'chest' }),
+    B(0.16, 0.20, 0.10, 0, 0, 0, AR_IRON_HI, { o: [-0.17, 0.15, -0.135], r: [-0.08, 0.28, -0.12], t: PAT.plate, par: 'chest' }),
+  ]),
+
+  // ---- 3. Articulated Neck & Scarf Collar (4 parts) ----
+  B(0.16, 0.14, 0.16, 0, 0.28, 0, AR_SKIN_D, { o: [0, 0.05, 0], a: 'neck', n: 'neck', par: 'chest' }),
+  B(0.26, 0.085, 0.26, 0, 0, 0, AR_CRIM2, { o: [0, 0.03, 0.01], r: [0.06, 0, -0.05], t: PAT.streaks, par: 'neck' }),
+  B(0.22, 0.065, 0.23, 0, 0, 0, AR_CRIM, { o: [0, 0.07, 0.015], r: [0.08, 0, 0.06], t: PAT.streaks, par: 'neck' }),
+  B(0.08, 0.08, 0.06, 0, 0, 0, AR_BRASS, { o: [0, 0.045, 0.14], r: [0, 0, 0.785], par: 'neck' }),
+
+  // ---- 4. Sculpted Head, Dark Eyes, Face-Wrap, Multi-Fold Gilded Turban & Crest (22 parts) ----
+  B(0.34, 0.34, 0.34, 0, 0.18, 0.01, AR_SKIN, { a: 'head', n: 'head', par: 'neck' }),
+  // Subtle sculpted nose bridge & desert lower face-wrap (litham)
+  B(0.06, 0.09, 0.06, 0, 0, 0, AR_SKIN_D, { o: [0, -0.01, 0.175], par: 'head' }),
+  B(0.37, 0.13, 0.37, 0, 0, 0, AR_CRIM2, { o: [0, -0.11, 0.02], r: [0.06, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.35, 0.075, 0.375, 0, 0, 0, AR_CRIM, { o: [0, -0.065, 0.025], r: [0.08, 0, 0.05], t: PAT.streaks, par: 'head' }),
+  B(0.36, 0.24, 0.11, 0, 0, 0, AR_CRIM2, { o: [0, 0.01, -0.155], r: [0.08, 0, 0], t: PAT.streaks, par: 'head' }),
+  // Multi-fold gilded crimson desert turban (5 tilted interlocking wraps + gilded brass cord)
+  B(0.41, 0.10, 0.41, 0, 0, 0, AR_CRIM, { o: [0, 0.135, 0.005], r: [-0.04, 0.06, 0.08], t: PAT.streaks, par: 'head' }),
+  B(0.44, 0.095, 0.43, 0, 0, 0, AR_CRIM2, { o: [-0.02, 0.19, -0.01], r: [-0.08, -0.08, -0.14], t: PAT.streaks, par: 'head' }),
+  B(0.43, 0.09, 0.42, 0, 0, 0, AR_CRIM_HI, { o: [0.025, 0.215, -0.015], r: [-0.06, 0.10, 0.12], t: PAT.streaks, par: 'head' }),
+  B(0.34, 0.085, 0.35, 0, 0, 0, AR_CRIM, { o: [0, 0.26, -0.025], r: [-0.10, 0.38, 0], t: PAT.streaks, par: 'head' }),
+  B(0.425, 0.038, 0.425, 0, 0, 0, AR_BRASS, { o: [0, 0.155, 0.005], r: [-0.05, 0, 0.07], t: PAT.plate, par: 'head' }),
+  // Faceted iron & brass crescent crest pin on front of turban
+  B(0.10, 0.11, 0.055, 0, 0, 0, AR_IRON_HI, { o: [0, 0.175, 0.215], r: [-0.08, 0, 0.785], t: PAT.plate, par: 'head' }),
+  B(0.055, 0.055, 0.06, 0, 0, 0, AR_BRASS, { o: [0, 0.175, 0.222], r: [-0.08, 0, 0.785], par: 'head' }),
+  B(0.035, 0.09, 0.04, 0, 0, 0, AR_BRASS, { o: [-0.05, 0.225, 0.21], r: [-0.10, 0, 0.38], par: 'head' }),
+  B(0.035, 0.09, 0.04, 0, 0, 0, AR_BRASS, { o: [0.05, 0.225, 0.21], r: [-0.10, 0, -0.38], par: 'head' }),
+  // Billowing double-layered turban tail drapes trailing behind head
+  B(0.22, 0.48, 0.05, 0, 0.11, -0.20, AR_CRIM, { o: [0, -0.24, -0.02], t: PAT.streaks, a: 'cape', k: 0.58, par: 'head' }),
+  B(0.14, 0.38, 0.045, 0.07, 0.09, -0.21, AR_CRIM2, { o: [0, -0.19, -0.02], r: [0, 0, -0.08], t: PAT.streaks, a: 'cape', k: 0.68, ap: 0.55, par: 'head' }),
+  ...sym([
+    // Dark mortal eyes (SAND_EYE, ZERO glow), fierce angled brows & cheek-wrap folds
+    B(0.065, 0.055, 0.04, 0, 0, 0, SAND_EYE, { o: [-0.085, 0.025, 0.17], par: 'head' }),
+    B(0.095, 0.038, 0.05, 0, 0, 0, 0x2c1c12, { o: [-0.085, 0.07, 0.174], r: [0, 0, -0.18], par: 'head' }),
+    B(0.075, 0.18, 0.28, 0, 0, 0, AR_CRIM2, { o: [-0.17, -0.02, -0.01], r: [0, 0.08, 0.10], t: PAT.streaks, par: 'head' }),
+  ]),
+
+  // ---- 5. Articulated Arms (armA -> foreA) with Layered Pauldrons & Studded Bracers (26 parts) ----
+  ...sym([
+    B(0.165, 0.30, 0.165, -0.34, 0.23, 0, AR_CLOTH, { o: [0, -0.14, 0], t: PAT.streaks, a: 'armA', n: 'arm', par: 'chest' }),
+    // 3-tier angled iron & brass lamellar pauldron
+    B(0.27, 0.11, 0.27, 0, 0, 0, AR_IRON_HI, { o: [-0.025, 0.045, 0], r: [0, 0, 0.28], t: PAT.plate, par: 'arm' }),
+    B(0.065, 0.07, 0.29, 0, 0, 0, AR_BRASS, { o: [-0.025, 0.095, 0], r: [0, 0, 0.28], t: PAT.plate, par: 'arm' }),
+    B(0.24, 0.075, 0.25, 0, 0, 0, AR_IRON, { o: [-0.055, -0.03, 0], r: [0, 0, 0.22], t: PAT.plate, par: 'arm' }),
+    B(0.21, 0.05, 0.22, 0, 0, 0, AR_BRASS, { o: [-0.075, -0.085, 0], r: [0, 0, 0.16], t: PAT.plate, par: 'arm' }),
+    B(0.18, 0.055, 0.18, 0, 0, 0, AR_LEATH2, { o: [0, -0.19, 0], t: PAT.plate, par: 'arm' }),
+    // Forearm joint (foreA) with elbow cop, splinted leather bracer, brass cuff & hand
+    B(0.15, 0.28, 0.15, 0, -0.28, 0, AR_LEATH, { o: [0, -0.14, 0], t: PAT.plate, a: 'foreA', par: 'arm', n: 'fore' }),
+    B(0.14, 0.095, 0.10, 0, 0, 0, AR_IRON_HI, { o: [-0.05, 0.0, -0.055], r: [0.22, 0, 0.24], t: PAT.plate, par: 'fore' }),
+    B(0.06, 0.22, 0.11, 0, 0, 0, AR_IRON, { o: [-0.075, -0.14, 0], r: [0, 0, 0.08], t: PAT.plate, par: 'fore' }),
+    B(0.17, 0.05, 0.17, 0, 0, 0, AR_BRASS, { o: [0, -0.22, 0], t: PAT.plate, par: 'fore' }),
+    B(0.13, 0.09, 0.13, 0, 0, 0, AR_SKIN, { o: [0, -0.29, 0.01], par: 'fore' }),
+    B(0.14, 0.055, 0.10, 0, 0, 0, AR_LEATH2, { o: [0, -0.295, 0.035], t: PAT.plate, par: 'fore' }),
+    B(0.05, 0.05, 0.05, 0, 0, 0, AR_BRASS, { o: [-0.085, -0.14, 0.04], r: [0, 0, 0.785], par: 'fore' }),
+  ]),
+
+  // ---- 6. Sculpted Curved Shamshir / Scimitar on Right Forearm (par: 'fore', 12 parts) ----
+  B(0.075, 0.075, 0.075, 0, -0.30, -0.10, AR_BRASS, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+  B(0.055, 0.06, 0.20, 0, -0.30, 0.02, AR_LEATH2, { t: PAT.streaks, par: 'fore' }),
+  B(0.062, 0.065, 0.045, 0, -0.30, 0.02, AR_BRASS2, { par: 'fore' }),
+  // Flared swept brass S-crossguard
+  B(0.19, 0.05, 0.065, 0, -0.30, 0.13, AR_BRASS, { t: PAT.plate, par: 'fore' }),
+  B(0.045, 0.085, 0.045, 0, -0.24, 0.145, AR_BRASS, { r: [0.32, 0, 0], par: 'fore' }),
+  B(0.045, 0.08, 0.045, 0, -0.36, 0.115, AR_BRASS, { r: [-0.32, 0, 0], par: 'fore' }),
+  // 4-segment sweeping curved fuller steel blade + keen silver cutting edge
+  B(0.042, 0.085, 0.26, 0, -0.295, 0.27, AR_IRON_HI, { r: [-0.06, 0, 0], t: PAT.plate, par: 'fore' }),
+  B(0.032, 0.045, 0.26, 0, -0.335, 0.27, AR_EDGE, { r: [-0.06, 0, 0], par: 'fore' }),
+  B(0.04, 0.095, 0.26, 0, -0.265, 0.50, AR_STEEL, { r: [-0.22, 0, 0], t: PAT.plate, par: 'fore' }),
+  B(0.03, 0.045, 0.26, 0, -0.308, 0.51, AR_EDGE, { r: [-0.22, 0, 0], par: 'fore' }),
+  B(0.038, 0.085, 0.22, 0, -0.19, 0.70, AR_STEEL, { r: [-0.42, 0, 0], t: PAT.plate, par: 'fore' }),
+  B(0.032, 0.06, 0.17, 0, -0.09, 0.85, AR_EDGE, { r: [-0.64, 0, 0], par: 'fore' }),
+
+  // ---- 7. Layered Faceted Octagonal Iron-Rimmed Desert Buckler on Off-Hand (par: 'fore' + "'", 10 parts) ----
+  B(0.055, 0.34, 0.34, 0.11, -0.19, 0.04, AR_LEATH, { t: PAT.streaks, par: 'fore' + "'" }),
+  B(0.052, 0.34, 0.34, 0.11, -0.19, 0.04, AR_LEATH2, { r: [0.785, 0, 0], t: PAT.streaks, par: 'fore' + "'" }),
+  // Outer beveled iron rim frame
+  B(0.065, 0.38, 0.055, 0.115, -0.19, 0.20, AR_IRON_HI, { t: PAT.plate, par: 'fore' + "'" }),
+  B(0.065, 0.38, 0.055, 0.115, -0.19, -0.12, AR_IRON_HI, { t: PAT.plate, par: 'fore' + "'" }),
+  B(0.065, 0.055, 0.38, 0.115, -0.03, 0.04, AR_IRON_HI, { t: PAT.plate, par: 'fore' + "'" }),
+  B(0.065, 0.055, 0.38, 0.115, -0.35, 0.04, AR_IRON_HI, { t: PAT.plate, par: 'fore' + "'" }),
+  // Crimson emblem disc & domed brass central boss + perimeter studs
+  B(0.065, 0.22, 0.22, 0.125, -0.19, 0.04, AR_CRIM, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
+  B(0.075, 0.13, 0.13, 0.14, -0.19, 0.04, AR_BRASS, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
+  B(0.065, 0.065, 0.065, 0.16, -0.19, 0.04, AR_BRASS2, { t: PAT.plate, par: 'fore' + "'" }),
+  B(0.05, 0.20, 0.06, 0.075, -0.19, 0.04, AR_LEATH2, { par: 'fore' + "'" }),
+
+  // ---- 8. Articulated Legs (legA -> shinA -> footA) with Knee Cops, Puttees & Upturned Boots (24 parts) ----
+  ...sym([
+    // Baggy desert trouser thigh + tapered knee-tuck
+    B(0.21, 0.38, 0.21, -0.14, 0.78, 0, AR_DARK, { o: [0, -0.19, 0], t: PAT.streaks, a: 'legA', n: 'leg' }),
+    B(0.23, 0.22, 0.23, 0, 0, 0, AR_CLOTH, { o: [-0.01, -0.16, 0.01], r: [0.04, 0, 0.06], t: PAT.streaks, par: 'leg' }),
+    B(0.18, 0.08, 0.18, 0, 0, 0, AR_LEATH2, { o: [0, -0.33, 0], t: PAT.plate, par: 'leg' }),
+    // Shin (shinA) with faceted iron knee-cop, beveled greave & wrapped leather puttees
+    B(0.16, 0.34, 0.17, 0, -0.36, 0, AR_LEATH, { o: [0, -0.17, 0], t: PAT.streaks, a: 'shinA', par: 'leg', n: 'shin' }),
+    B(0.15, 0.11, 0.095, 0, 0, 0, AR_IRON_HI, { o: [0, 0.01, 0.095], r: [-0.18, 0, 0], t: PAT.plate, par: 'shin' }),
+    B(0.11, 0.05, 0.07, 0, 0, 0, AR_BRASS, { o: [0, 0.05, 0.105], r: [-0.24, 0, 0], t: PAT.plate, par: 'shin' }),
+    B(0.125, 0.24, 0.075, 0, 0, 0, AR_IRON, { o: [0, -0.17, 0.075], r: [-0.05, 0, 0], t: PAT.plate, par: 'shin' }),
+    seg(-0.085, -0.07, 0.05, 0.085, -0.16, 0.07, 0.04, 0.04, AR_LEATH2, { par: 'shin' }),
+    seg(-0.085, -0.18, 0.05, 0.085, -0.27, 0.07, 0.04, 0.04, AR_LEATH2, { par: 'shin' }),
+    // Articulated foot (footA) grounded cleanly at y = 0 with upturned desert boot toe & cuff
+    B(0.17, 0.08, 0.22, 0, -0.34, 0, AR_LEATH2, { o: [0, -0.04, 0.02], t: PAT.plate, a: 'footA', par: 'shin', n: 'foot' }),
+    B(0.14, 0.065, 0.12, 0, 0, 0, AR_LEATH, { o: [0, -0.022, 0.145], r: [-0.36, 0, 0], t: PAT.plate, par: 'foot' }),
+    B(0.085, 0.05, 0.08, 0, 0, 0, AR_BRASS, { o: [0, 0.01, 0.205], r: [-0.68, 0, 0], t: PAT.plate, par: 'foot' }),
+  ]),
 ];
 
 // ---- 9. Ashen Hexer (Dāhaga) — hooded desert ash-mystic (h = 1.8, ZERO glow!) --------------
-const AH_ROBE = 0x3a2a4a, AH_DARK = 0x221632, AH_MANTLE = 0x523a6c, AH_RUNE = 0x9e90aa;
-const AH_SASH = 0x7e2a28, AH_SKIN = 0x9c7c68, AH_WOOD = 0x523824, AH_IRON = 0x5c5e68, AH_BRASS = 0x9e7d44;
+const AH_ROBE = 0x3c2a4e, AH_DARK = 0x201530, AH_MANTLE = 0x563c72, AH_MANTLE_HI = 0x6e508e;
+const AH_RUNE = 0xa292b2, AH_STONE = 0x7c6a8c, AH_STONE_HI = 0xa290b6;
+const AH_SASH = 0x862a28, AH_SASH2 = 0x5c1a18;
+const AH_SKIN = 0x9c7c68, AH_SKIN_D = dark(AH_SKIN, 0.8);
+const AH_WOOD = 0x543824, AH_WOOD2 = 0x3a2516, AH_IRON = 0x5c606c, AH_BRASS = 0xa88446, AH_BRASS2 = 0x765a28;
 const ashen_hexer: Part[] = [
-  // Ceremonial ash-purple robe, carved rune stole, layered mantle, crimson waist sash & hanging censer charm
-  B(0.48, 0.62, 0.28, 0, 1.06, 0, AH_ROBE, { t: PAT.streaks }),
-  B(0.24, 0.60, 0.06, 0, 1.04, 0.15, AH_RUNE, { t: PAT.runes }),
-  B(0.66, 0.22, 0.38, 0, 1.32, -0.01, AH_MANTLE, { r: [0.05, 0, 0], t: PAT.streaks }),
-  B(0.56, 0.07, 0.40, 0, 1.22, 0.0, AH_BRASS, { t: PAT.runes }),
-  B(0.52, 0.10, 0.33, 0, 0.82, 0, AH_SASH, { t: PAT.streaks }),
-  B(0.14, 0.36, 0.06, 0.18, 0.64, 0.15, AH_SASH, { r: [-0.08, 0, 0], t: PAT.streaks }),
-  B(0.08, 0.14, 0.08, -0.22, 0.78, 0.12, AH_BRASS, { o: [0, -0.07, 0], r: [0, 0.785, 0], t: PAT.plate, a: 'sway', k: 0.45 }),
-  // Flowing split ceremonial cloak (cape)
-  B(0.32, 0.88, 0.06, 0, 1.34, -0.18, AH_DARK, { o: [0, -0.44, 0], t: PAT.streaks, a: 'cape' }),
-  // Head, SAND_EYE dark eyes, lower ash-veil & 5-tier swept peaked desert cowl
-  B(0.36, 0.36, 0.36, 0, 1.56, 0, AH_SKIN, { a: 'head', n: 'head' }),
-  B(0.38, 0.12, 0.38, 0, 0, 0, AH_ROBE, { o: [0, -0.11, 0.015], t: PAT.streaks, par: 'head' }),
-  B(0.42, 0.38, 0.14, 0, 0, 0, AH_DARK, { o: [0, 0.02, -0.14], t: PAT.streaks, par: 'head' }),
-  B(0.46, 0.12, 0.46, 0, 0, 0, AH_DARK, { o: [0, 0.16, -0.01], t: PAT.streaks, par: 'head' }),
-  B(0.47, 0.04, 0.46, 0, 0, 0, AH_BRASS, { o: [0, 0.11, 0.02], par: 'head' }),
-  B(0.36, 0.14, 0.38, 0, 0, 0, AH_ROBE, { o: [0, 0.24, -0.05], r: [-0.22, 0, 0], t: PAT.streaks, par: 'head' }),
-  B(0.22, 0.16, 0.26, 0, 0, 0, AH_DARK, { o: [0, 0.32, -0.14], r: [-0.48, 0, 0], t: PAT.streaks, par: 'head' }),
-  B(0.12, 0.14, 0.16, 0, 0, 0, AH_MANTLE, { o: [0, 0.37, -0.25], r: [-0.78, 0, 0], t: PAT.streaks, par: 'head' }),
+  // ---- 1. Articulated Pelvis, Crimson Sash, Split Robe Skirts & Swinging Brass Censer (19 parts) ----
+  B(0.42, 0.16, 0.26, 0, 0.84, 0, AH_DARK, { t: PAT.streaks, a: 'body', n: 'body' }),
+  // Layered crimson ceremonial waist sash + bronze waist medallion
+  B(0.47, 0.095, 0.30, 0, 0, 0, AH_SASH, { o: [0, 0.01, 0], t: PAT.streaks, par: 'body' }),
+  B(0.48, 0.04, 0.31, 0, 0, 0, AH_SASH2, { o: [0, -0.035, 0.005], r: [0.04, 0, -0.05], t: PAT.streaks, par: 'body' }),
+  B(0.11, 0.11, 0.055, 0, 0, 0, AH_BRASS, { o: [0, 0.01, 0.16], r: [0, 0, 0.785], t: PAT.runes, par: 'body' }),
+  // Carved rune ceremonial lower apron panel & rear under-skirt
+  B(0.22, 0.44, 0.05, 0, 0, 0, AH_RUNE, { o: [0, -0.24, 0.145], r: [-0.07, 0, 0], t: PAT.runes, par: 'body' }),
+  B(0.26, 0.05, 0.055, 0, 0, 0, AH_BRASS, { o: [0, -0.45, 0.16], r: [-0.07, 0, 0], t: PAT.plate, par: 'body' }),
+  B(0.32, 0.42, 0.055, 0, 0, 0, AH_ROBE, { o: [0, -0.22, -0.14], r: [0.08, 0, 0], t: PAT.streaks, par: 'body' }),
+  // Asymmetric billowing crimson sash tails
+  B(0.12, 0.38, 0.045, 0.17, -0.04, 0.145, AH_SASH, { o: [0, -0.19, 0], r: [-0.08, -0.12, -0.06], t: PAT.streaks, a: 'sway', k: 0.45, par: 'body' }),
+  B(0.08, 0.28, 0.04, 0.21, -0.04, 0.12, AH_SASH2, { o: [0, -0.14, 0], r: [-0.06, -0.18, -0.10], t: PAT.streaks, a: 'sway', k: 0.55, ap: 0.65, par: 'body' }),
+  // Swinging faceted brass incense censer hanging from left hip (-x)
+  B(0.032, 0.11, 0.032, -0.24, -0.02, 0.11, AH_IRON, { o: [0, -0.055, 0], a: 'sway', k: 0.58, par: 'body', n: 'censer' }),
+  B(0.095, 0.11, 0.095, 0, 0, 0, AH_BRASS, { o: [0, -0.145, 0], r: [0, 0.785, 0], t: PAT.runes, par: 'censer' }),
+  B(0.075, 0.055, 0.075, 0, 0, 0, AH_BRASS2, { o: [0, -0.09, 0], r: [0, 0.39, 0], t: PAT.plate, par: 'censer' }),
+  B(0.045, 0.065, 0.045, 0, 0, 0, AH_SASH, { o: [0, -0.22, 0], par: 'censer' }),
   ...sym([
-    B(0.06, 0.06, 0.04, 0, 0, 0, SAND_EYE, { o: [-0.08, 0.02, 0.18], par: 'head' }),
-    B(0.09, 0.35, 0.34, 0, 0, 0, AH_DARK, { o: [-0.185, 0.01, -0.01], r: [0, 0, 0.06], t: PAT.streaks, par: 'head' }),
-    // Angled shoulder mantle flaps & split outer cloak wing panels
-    B(0.20, 0.16, 0.34, -0.33, 1.32, 0, AH_MANTLE, { r: [0, 0, 0.26], t: PAT.runes }),
-    B(0.22, 0.80, 0.06, -0.22, 1.32, -0.17, AH_MANTLE, { o: [0, -0.40, 0], r: [0, 0, 0.08], t: PAT.streaks, a: 'cape', ap: 0.4 }),
-    // Articulated wide-sleeved arms (armA -> foreA) with rune-embroidered flared cuffs & bronze bangles
-    B(0.18, 0.32, 0.18, -0.33, 1.32, 0, AH_ROBE, { o: [0, -0.15, 0], t: PAT.streaks, a: 'armA', n: 'arm' }),
-    B(0.21, 0.32, 0.21, 0, -0.30, 0, AH_MANTLE, { o: [0, -0.14, 0], t: PAT.runes, a: 'foreA', par: 'arm', n: 'fore' }),
-    B(0.23, 0.06, 0.23, 0, 0, 0, AH_BRASS, { o: [0, -0.25, 0], t: PAT.plate, par: 'fore' }),
-    B(0.13, 0.09, 0.13, 0, 0, 0, AH_SKIN, { o: [0, -0.31, 0], par: 'fore' }),
-    // Articulated robed legs (legA -> shinA) grounded at y = 0
-    B(0.20, 0.40, 0.20, -0.13, 0.78, 0, AH_DARK, { o: [0, -0.20, 0], t: PAT.streaks, a: 'legA', n: 'leg' }),
-    B(0.175, 0.38, 0.175, 0, -0.38, 0, AH_ROBE, { o: [0, -0.19, 0], t: PAT.streaks, a: 'shinA', par: 'leg', n: 'shin' }),
-    B(0.18, 0.08, 0.24, 0, 0, 0, 0x261d2e, { o: [0, -0.36, 0.04], par: 'shin' }),
+    // Angled layered split robe skirt panels with bronze hem trim
+    B(0.15, 0.44, 0.25, 0, 0, 0, AH_DARK, { o: [-0.21, -0.22, 0.0], r: [0.02, 0.08, 0.15], t: PAT.streaks, par: 'body' }),
+    B(0.16, 0.05, 0.26, 0, 0, 0, AH_MANTLE, { o: [-0.24, -0.43, 0.0], r: [0.02, 0.08, 0.15], t: PAT.runes, par: 'body' }),
+    B(0.055, 0.34, 0.05, 0, 0, 0, AH_BRASS2, { o: [-0.14, -0.19, 0.14], r: [-0.06, 0.18, 0.08], t: PAT.plate, par: 'body' }),
   ]),
-  // Carved iron-and-wood desert ash-staff with crescent bronze prongs & rune-stone held in foreA (ZERO glow!)
-  B(0.06, 1.42, 0.06, 0, -0.28, 0.14, AH_WOOD, { o: [0, 0.12, 0.04], r: [0.22, 0, 0], t: PAT.streaks, par: 'fore' }),
-  B(0.085, 0.16, 0.085, 0, -0.28, 0.14, AH_IRON, { o: [0, -0.56, -0.10], r: [0.22, 0, 0], t: PAT.plate, par: 'fore' }),
-  B(0.09, 0.10, 0.09, 0, -0.28, 0.14, AH_BRASS, { o: [0, 0.64, 0.18], r: [0.22, 0, 0], t: PAT.plate, par: 'fore' }),
-  B(0.07, 0.26, 0.07, 0, -0.28, 0.14, AH_IRON, { o: [-0.12, 0.80, 0.21], r: [0.22, 0, 0.38], t: PAT.plate, par: 'fore' }),
-  B(0.07, 0.26, 0.07, 0, -0.28, 0.14, AH_IRON, { o: [0.12, 0.80, 0.21], r: [0.22, 0, -0.38], t: PAT.plate, par: 'fore' }),
-  B(0.055, 0.14, 0.055, 0, -0.28, 0.14, AH_BRASS, { o: [-0.15, 0.94, 0.24], r: [0.22, 0, -0.32], par: 'fore' }),
-  B(0.055, 0.14, 0.055, 0, -0.28, 0.14, AH_BRASS, { o: [0.15, 0.94, 0.24], r: [0.22, 0, 0.32], par: 'fore' }),
-  B(0.16, 0.16, 0.16, 0, -0.28, 0.14, 0x7a6886, { o: [0, 0.89, 0.23], r: [0.6, 0.785, 0], t: PAT.runes, par: 'fore' }),
-  B(0.055, 0.28, 0.05, 0, -0.28, 0.14, AH_SASH, { o: [0, 0.54, 0.22], t: PAT.streaks, par: 'fore' }),
+
+  // ---- 2. Ceremonial Robe Bodice, Rune Stole, Multi-Tier Mantle & Split 3-Panel Cloak (29 parts) ----
+  B(0.44, 0.38, 0.26, 0, 0.24, 0, AH_ROBE, { o: [0, 0.04, 0], t: PAT.streaks, a: 'breath', k: 0.6, n: 'chest', par: 'body' }),
+  // Surplice cross-robe folds & carved rune stole down chest
+  B(0.22, 0.38, 0.055, 0, 0, 0, AH_RUNE, { o: [0, 0.03, 0.14], r: [0.04, 0, 0], t: PAT.runes, par: 'chest' }),
+  seg(-0.18, 0.22, 0.145, 0.12, -0.11, 0.155, 0.075, 0.04, AH_DARK, { t: PAT.streaks, par: 'chest' }),
+  seg(0.18, 0.22, 0.145, -0.12, -0.11, 0.155, 0.075, 0.04, AH_MANTLE, { t: PAT.streaks, par: 'chest' }),
+  // Multi-tiered angled bronze-trimmed shoulder mantle yoke & raised ceremonial collar
+  B(0.60, 0.16, 0.36, 0, 0, 0, AH_MANTLE, { o: [0, 0.21, -0.01], r: [0.06, 0, 0], t: PAT.streaks, par: 'chest' }),
+  B(0.54, 0.055, 0.38, 0, 0, 0, AH_BRASS, { o: [0, 0.13, 0.0], r: [0.05, 0, 0], t: PAT.runes, par: 'chest' }),
+  B(0.46, 0.10, 0.32, 0, 0, 0, AH_MANTLE_HI, { o: [0, 0.28, -0.02], r: [0.08, 0, 0], t: PAT.runes, par: 'chest' }),
+  B(0.38, 0.18, 0.08, 0, 0, 0, AH_DARK, { o: [0, 0.30, -0.17], r: [-0.26, 0, 0], t: PAT.streaks, par: 'chest' }),
+  B(0.10, 0.10, 0.06, 0, 0, 0, AH_BRASS, { o: [0, 0.22, 0.18], r: [0, 0, 0.785], t: PAT.plate, par: 'chest' }),
+  // Split billowing 3-panel ceremonial cloak (center panel + sym outer wing panels)
+  B(0.30, 0.86, 0.05, 0, 0.25, -0.17, AH_DARK, { o: [0, -0.43, 0], t: PAT.streaks, a: 'cape', par: 'chest', n: 'cloakC' }),
+  B(0.31, 0.09, 0.055, 0, 0, 0, AH_RUNE, { o: [0, -0.82, 0], t: PAT.runes, par: 'cloakC' }),
+  B(0.31, 0.04, 0.058, 0, 0, 0, AH_BRASS, { o: [0, -0.76, 0], t: PAT.plate, par: 'cloakC' }),
+  ...sym([
+    // Stole brass trim strips & angled 2-tier mantle wing-flaps
+    B(0.04, 0.36, 0.05, 0, 0, 0, AH_BRASS, { o: [-0.115, 0.03, 0.145], r: [0.04, 0, 0], t: PAT.plate, par: 'chest' }),
+    B(0.22, 0.12, 0.34, 0, 0, 0, AH_MANTLE, { o: [-0.30, 0.21, 0.0], r: [0.04, 0.06, 0.26], t: PAT.runes, par: 'chest' }),
+    B(0.23, 0.04, 0.35, 0, 0, 0, AH_BRASS, { o: [-0.33, 0.145, 0.0], r: [0.04, 0.06, 0.26], t: PAT.plate, par: 'chest' }),
+    B(0.18, 0.08, 0.28, 0, 0, 0, AH_MANTLE_HI, { o: [-0.28, 0.275, -0.01], r: [0.06, 0.08, 0.34], t: PAT.streaks, par: 'chest' }),
+    // Split outer ceremonial cloak wing panels with rune hem
+    B(0.20, 0.78, 0.048, -0.21, 0.23, -0.155, AH_MANTLE, { o: [0, -0.39, 0], r: [0, 0.14, 0.09], t: PAT.streaks, a: 'cape', ap: 0.4, par: 'chest', n: 'cloakS' }),
+    B(0.21, 0.08, 0.052, 0, 0, 0, AH_BRASS, { o: [0, -0.74, 0], r: [0, 0.14, 0.09], t: PAT.runes, par: 'cloakS' }),
+  ]),
+
+  // ---- 3. Articulated Neck & Hooded Throat Wrap (3 parts) ----
+  B(0.15, 0.14, 0.15, 0, 0.28, 0, AH_SKIN_D, { o: [0, 0.05, 0], a: 'neck', n: 'neck', par: 'chest' }),
+  B(0.28, 0.09, 0.27, 0, 0, 0, AH_DARK, { o: [0, 0.035, 0.0], t: PAT.streaks, par: 'neck' }),
+  B(0.24, 0.045, 0.25, 0, 0, 0, AH_BRASS, { o: [0, 0.075, 0.015], t: PAT.runes, par: 'neck' }),
+
+  // ---- 4. Sculpted Head, Lower Veil, Shadowed Hood, Bronze Filigree & 6-Tier Swept Cowl (23 parts) ----
+  B(0.32, 0.32, 0.32, 0, 0.18, 0.01, AH_SKIN, { a: 'head', n: 'head', par: 'neck' }),
+  // Lower ash face-veil & embroidered rune veil-band
+  B(0.35, 0.125, 0.35, 0, 0, 0, AH_ROBE, { o: [0, -0.105, 0.02], r: [0.06, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.355, 0.04, 0.36, 0, 0, 0, AH_RUNE, { o: [0, -0.055, 0.025], r: [0.06, 0, 0], t: PAT.runes, par: 'head' }),
+  // Deep dark rear hood interior
+  B(0.40, 0.36, 0.14, 0, 0, 0, AH_DARK, { o: [0, 0.02, -0.14], t: PAT.streaks, par: 'head' }),
+  // Gilded bronze brow filigree arch across hood lip
+  B(0.14, 0.055, 0.06, 0, 0, 0, AH_BRASS, { o: [0, 0.135, 0.205], r: [-0.08, 0, 0.785], t: PAT.runes, par: 'head' }),
+  B(0.44, 0.04, 0.44, 0, 0, 0, AH_BRASS, { o: [0, 0.115, 0.02], r: [-0.04, 0, 0], t: PAT.runes, par: 'head' }),
+  // 6-tier sculpted swept peaked desert cowl tapering organically backward
+  B(0.45, 0.11, 0.45, 0, 0, 0, AH_DARK, { o: [0, 0.165, -0.005], r: [-0.08, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.40, 0.11, 0.41, 0, 0, 0, AH_ROBE, { o: [0, 0.225, -0.04], r: [-0.22, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.32, 0.115, 0.34, 0, 0, 0, AH_MANTLE, { o: [0, 0.28, -0.095], r: [-0.40, 0, 0], t: PAT.runes, par: 'head' }),
+  B(0.24, 0.12, 0.26, 0, 0, 0, AH_DARK, { o: [0, 0.325, -0.165], r: [-0.62, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.16, 0.115, 0.18, 0, 0, 0, AH_ROBE, { o: [0, 0.355, -0.24], r: [-0.86, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.10, 0.11, 0.12, 0, 0, 0, AH_MANTLE_HI, { o: [0, 0.365, -0.315], r: [-1.10, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.055, 0.075, 0.055, 0, 0, 0, AH_BRASS, { o: [0, 0.35, -0.375], r: [-1.25, 0.785, 0], par: 'head' }),
+  ...sym([
+    // Dark human eyes (SAND_EYE, ZERO glow), subtle brows, shadowed hood cheek drapes & side brow filigree
+    B(0.06, 0.055, 0.04, 0, 0, 0, SAND_EYE, { o: [-0.075, 0.025, 0.16], par: 'head' }),
+    B(0.085, 0.032, 0.045, 0, 0, 0, 0x2a1c14, { o: [-0.075, 0.065, 0.164], r: [0, 0, -0.14], par: 'head' }),
+    B(0.085, 0.33, 0.34, 0, 0, 0, AH_DARK, { o: [-0.175, 0.01, -0.005], r: [0, 0.08, 0.08], t: PAT.streaks, par: 'head' }),
+    B(0.065, 0.24, 0.12, 0, 0, 0, AH_MANTLE, { o: [-0.195, -0.01, 0.115], r: [0.06, -0.18, 0.10], t: PAT.runes, par: 'head' }),
+    B(0.14, 0.035, 0.055, 0, 0, 0, AH_BRASS, { o: [-0.12, 0.12, 0.19], r: [-0.04, -0.22, -0.22], par: 'head' }),
+  ]),
+
+  // ---- 5. Articulated Wide-Sleeved Arms (armA -> foreA) with Flared Rune Cuffs & Bangles (22 parts) ----
+  ...sym([
+    B(0.16, 0.30, 0.16, -0.33, 0.21, 0, AH_ROBE, { o: [0, -0.14, 0], t: PAT.streaks, a: 'armA', n: 'arm', par: 'chest' }),
+    B(0.19, 0.09, 0.19, 0, 0, 0, AH_MANTLE, { o: [-0.02, -0.02, 0], r: [0, 0, 0.22], t: PAT.runes, par: 'arm' }),
+    B(0.175, 0.045, 0.175, 0, 0, 0, AH_BRASS, { o: [0, -0.19, 0], t: PAT.plate, par: 'arm' }),
+    // Wide flared bell-sleeve forearm (foreA) with crimson inner drape & twin bronze bangles
+    B(0.17, 0.28, 0.17, 0, -0.28, 0, AH_MANTLE, { o: [0, -0.13, 0], t: PAT.runes, a: 'foreA', par: 'arm', n: 'fore' }),
+    B(0.22, 0.18, 0.24, 0, 0, 0, AH_ROBE, { o: [-0.015, -0.18, -0.02], r: [0.16, 0, 0.12], t: PAT.streaks, par: 'fore' }),
+    B(0.18, 0.14, 0.18, 0, 0, 0, AH_SASH2, { o: [-0.01, -0.21, -0.01], r: [0.14, 0, 0.08], t: PAT.streaks, par: 'fore' }),
+    B(0.23, 0.042, 0.25, 0, 0, 0, AH_BRASS, { o: [-0.015, -0.255, -0.02], r: [0.16, 0, 0.12], t: PAT.runes, par: 'fore' }),
+    B(0.155, 0.036, 0.155, 0, 0, 0, AH_BRASS, { o: [0, -0.245, 0.01], t: PAT.plate, par: 'fore' }),
+    B(0.148, 0.032, 0.148, 0, 0, 0, AH_BRASS2, { o: [0, -0.275, 0.01], t: PAT.plate, par: 'fore' }),
+    B(0.12, 0.085, 0.12, 0, 0, 0, AH_SKIN, { o: [0, -0.31, 0.015], par: 'fore' }),
+    B(0.10, 0.055, 0.07, 0, 0, 0, AH_SKIN_D, { o: [0, -0.32, 0.06], r: [0.22, 0, 0], par: 'fore' }),
+  ]),
+
+  // ---- 6. Sculpted Desert Hexer Staff on Right Forearm (par: 'fore', 17 parts, ZERO glow!) ----
+  // Tapered carved wooden shaft with leather grip wrap & iron ferrule
+  B(0.052, 0.62, 0.052, 0, -0.29, 0.14, AH_WOOD2, { o: [0, -0.22, -0.04], r: [0.20, 0, 0], t: PAT.streaks, par: 'fore' }),
+  B(0.062, 0.78, 0.062, 0, -0.29, 0.14, AH_WOOD, { o: [0, 0.34, 0.075], r: [0.20, 0, 0], t: PAT.streaks, par: 'fore' }),
+  B(0.072, 0.18, 0.072, 0, -0.29, 0.14, AH_SASH2, { o: [0, 0.02, 0.01], r: [0.20, 0, 0], t: PAT.bands, par: 'fore' }),
+  B(0.076, 0.14, 0.076, 0, -0.29, 0.14, AH_IRON, { o: [0, -0.54, -0.105], r: [0.20, 0, 0], t: PAT.plate, par: 'fore' }),
+  B(0.045, 0.10, 0.045, 0, -0.29, 0.14, AH_BRASS, { o: [0, -0.64, -0.125], r: [0.20, 0.785, 0], par: 'fore' }),
+  // Ornate brass & iron staff collar
+  B(0.10, 0.09, 0.10, 0, -0.29, 0.14, AH_BRASS, { o: [0, 0.66, 0.14], r: [0.20, 0.785, 0], t: PAT.runes, par: 'fore' }),
+  B(0.125, 0.055, 0.125, 0, -0.29, 0.14, AH_IRON, { o: [0, 0.72, 0.152], r: [0.20, 0, 0], t: PAT.plate, par: 'fore' }),
+  // Curved twin crescent iron-and-brass prongs cradling the rune-stone finial
+  B(0.06, 0.22, 0.06, 0, -0.29, 0.14, AH_IRON, { o: [-0.10, 0.81, 0.17], r: [0.20, 0, 0.56], t: PAT.plate, par: 'fore' }),
+  B(0.06, 0.22, 0.06, 0, -0.29, 0.14, AH_IRON, { o: [0.10, 0.81, 0.17], r: [0.20, 0, -0.56], t: PAT.plate, par: 'fore' }),
+  B(0.052, 0.20, 0.052, 0, -0.29, 0.14, AH_BRASS, { o: [-0.155, 0.96, 0.20], r: [0.20, 0, -0.14], t: PAT.plate, par: 'fore' }),
+  B(0.052, 0.20, 0.052, 0, -0.29, 0.14, AH_BRASS, { o: [0.155, 0.96, 0.20], r: [0.20, 0, 0.14], t: PAT.plate, par: 'fore' }),
+  B(0.042, 0.12, 0.042, 0, -0.29, 0.14, AH_BRASS2, { o: [-0.10, 1.07, 0.222], r: [0.20, 0, -0.78], par: 'fore' }),
+  B(0.042, 0.12, 0.042, 0, -0.29, 0.14, AH_BRASS2, { o: [0.10, 1.07, 0.222], r: [0.20, 0, 0.78], par: 'fore' }),
+  // Faceted carved rune-stone finial (dual rotated octahedron, ZERO glow!)
+  B(0.155, 0.155, 0.155, 0, -0.29, 0.14, AH_STONE, { o: [0, 0.92, 0.192], r: [0.62, 0.785, 0], t: PAT.runes, par: 'fore' }),
+  B(0.115, 0.20, 0.115, 0, -0.29, 0.14, AH_STONE_HI, { o: [0, 0.92, 0.192], r: [0.20, 0.785, 0], t: PAT.runes, par: 'fore' }),
+  // Fluttering crimson prayer ribbons hanging from staff collar (a: 'sway')
+  B(0.05, 0.30, 0.032, 0.03, 0.34, 0.28, AH_SASH, { o: [0, -0.15, 0], t: PAT.streaks, a: 'sway', k: 0.55, par: 'fore' }),
+  B(0.038, 0.22, 0.028, -0.04, 0.34, 0.27, AH_SASH2, { o: [0, -0.11, 0], t: PAT.streaks, a: 'sway', k: 0.65, ap: 0.85, par: 'fore' }),
+
+  // ---- 7. Articulated Robed Legs (legA -> shinA -> footA) & Pointed Desert Slippers (18 parts) ----
+  ...sym([
+    B(0.19, 0.38, 0.19, -0.13, 0.78, 0, AH_DARK, { o: [0, -0.19, 0], t: PAT.streaks, a: 'legA', n: 'leg' }),
+    B(0.205, 0.22, 0.205, 0, 0, 0, AH_ROBE, { o: [0, -0.16, 0.01], t: PAT.streaks, par: 'leg' }),
+    B(0.16, 0.34, 0.165, 0, -0.36, 0, AH_ROBE, { o: [0, -0.17, 0], t: PAT.streaks, a: 'shinA', par: 'leg', n: 'shin' }),
+    B(0.175, 0.055, 0.18, 0, 0, 0, AH_MANTLE, { o: [0, -0.27, 0], t: PAT.runes, par: 'shin' }),
+    B(0.175, 0.038, 0.18, 0, 0, 0, AH_BRASS, { o: [0, -0.31, 0], t: PAT.plate, par: 'shin' }),
+    // Pointed desert slipper grounded cleanly at y = 0 with curled gilded toe-cap
+    B(0.16, 0.08, 0.22, 0, -0.34, 0, 0x261c30, { o: [0, -0.04, 0.02], t: PAT.plate, a: 'footA', par: 'shin', n: 'foot' }),
+    B(0.13, 0.06, 0.11, 0, 0, 0, AH_ROBE, { o: [0, -0.025, 0.14], r: [-0.32, 0, 0], t: PAT.runes, par: 'foot' }),
+    B(0.075, 0.045, 0.085, 0, 0, 0, AH_BRASS, { o: [0, 0.008, 0.20], r: [-0.66, 0, 0], t: PAT.plate, par: 'foot' }),
+    B(0.095, 0.055, 0.06, 0, 0, 0, AH_SASH, { o: [0, 0.005, 0.08], r: [0.18, 0, 0], par: 'foot' }),
+  ]),
 ];
 
 // ---- 10. Siege Brute (Bedaga) — heavy armored breaker (h = 1.95, ZERO glow!) ---------------
 // Highest naive box top p[1] + o[1] + s[1]/2 is 1.91 (head), within 0.2 of 1.95!
-const SB_IRON = 0x4a4c56, SB_DARK = 0x2c2e36, SB_TRIM = 0x767a88;
-const SB_CRIM = 0x8a2a22, SB_CRIM2 = 0x5c1a16, SB_SKIN = 0x8e6e58, SB_WOOD = 0x6a4a2a, SB_BRASS = 0x9c7c42;
+const SB_IRON = 0x4c505c, SB_DARK = 0x2a2c35, SB_TRIM = 0x7c8292, SB_STEEL = 0x9ea5b4;
+const SB_CRIM = 0x8e2820, SB_CRIM2 = 0x5c1814, SB_CRIM_HI = 0xb2382c;
+const SB_SKIN = 0x8e6e58, SB_BEARD = 0x2c1e16, SB_BEARD2 = 0x1e140e;
+const SB_WOOD = 0x6a4828, SB_WOOD2 = 0x462e18, SB_LEATH = 0x5c3c24, SB_BRASS = 0xa88444, SB_BRASS2 = 0x745828;
 const siege_brute: Part[] = [
-  // Massive V-tapered banded iron cuirass, studded crimson war-surcoat, war-belt & thick gorget
-  B(0.76, 0.68, 0.44, 0, 1.16, 0, SB_IRON, { t: PAT.plate }),
-  B(0.82, 0.18, 0.49, 0, 1.36, 0.02, SB_TRIM, { r: [0.06, 0, 0], t: PAT.plate }),
-  B(0.80, 0.14, 0.48, 0, 1.14, 0.01, SB_DARK, { t: PAT.plate }),
-  B(0.74, 0.14, 0.46, 0, 0.94, 0.01, SB_TRIM, { t: PAT.plate }),
-  B(0.32, 0.56, 0.07, 0, 0.98, 0.24, SB_CRIM, { t: PAT.streaks }),
-  B(0.30, 0.46, 0.07, 0, 0.96, -0.23, SB_CRIM2, { t: PAT.streaks }),
-  B(0.78, 0.12, 0.47, 0, 0.83, 0, SB_DARK, { t: PAT.plate }),
-  B(0.18, 0.14, 0.08, 0, 0.83, 0.24, SB_BRASS, { t: PAT.plate }),
-  B(0.54, 0.13, 0.44, 0, 1.49, 0.02, SB_DARK, { t: PAT.plate }),
-  // Rugged head (naive top = 1.70 + 0.21 = 1.91) + braided beard + riveted iron kettle-helm (par: 'head')
-  B(0.42, 0.42, 0.42, 0, 1.70, 0, SB_SKIN, { a: 'head', n: 'head' }),
-  B(0.44, 0.13, 0.15, 0, 0, 0, 0x2e2018, { o: [0, -0.14, 0.16], t: PAT.streaks, par: 'head' }),
-  B(0.24, 0.10, 0.12, 0, 0, 0, 0x241812, { o: [0, -0.23, 0.17], t: PAT.streaks, par: 'head' }),
-  B(0.065, 0.17, 0.065, 0, 0, 0, SB_TRIM, { o: [0, 0.02, 0.22], t: PAT.plate, par: 'head' }),
-  B(0.58, 0.075, 0.58, 0, 0, 0, SB_DARK, { o: [0, 0.12, 0], t: PAT.plate, par: 'head' }),
-  B(0.48, 0.14, 0.48, 0, 0, 0, SB_IRON, { o: [0, 0.20, 0], t: PAT.plate, par: 'head' }),
-  B(0.10, 0.08, 0.46, 0, 0, 0, SB_CRIM, { o: [0, 0.275, 0], t: PAT.plate, par: 'head' }),
-  B(0.44, 0.22, 0.09, 0, 0, 0, SB_DARK, { o: [0, -0.02, -0.22], r: [0.12, 0, 0], t: PAT.plate, par: 'head' }),
+  // ---- 1. Heavy War-Belt, Riveted Surcoat Tails & 2-Tier Angled Hip Tassets (19 parts) ----
+  B(0.68, 0.18, 0.42, 0, 0.84, 0, SB_DARK, { t: PAT.plate, n: 'pelvis' }),
+  B(0.76, 0.125, 0.47, 0, 0, 0, SB_LEATH, { o: [0, 0.0, 0], t: PAT.plate, par: 'pelvis' }),
+  // Faceted brass war-buckle & flanking belt bosses
+  B(0.18, 0.145, 0.08, 0, 0, 0, SB_BRASS, { o: [0, 0.0, 0.245], t: PAT.plate, par: 'pelvis' }),
+  B(0.09, 0.09, 0.085, 0, 0, 0, SB_BRASS2, { o: [0, 0.0, 0.255], r: [0, 0, 0.785], par: 'pelvis' }),
+  // Front & rear riveted crimson war-surcoat tabard panels
+  B(0.30, 0.34, 0.065, 0, 0, 0, SB_CRIM, { o: [0, -0.17, 0.22], r: [-0.08, 0, 0], t: PAT.streaks, par: 'pelvis' }),
+  B(0.32, 0.055, 0.07, 0, 0, 0, SB_BRASS, { o: [0, -0.32, 0.235], r: [-0.08, 0, 0], t: PAT.plate, par: 'pelvis' }),
+  B(0.32, 0.36, 0.065, 0, -0.02, -0.22, SB_CRIM2, { o: [0, -0.18, 0], t: PAT.streaks, a: 'cape', k: 0.38, par: 'pelvis' }),
   ...sym([
-    B(0.07, 0.06, 0.04, 0, 0, 0, SAND_EYE, { o: [-0.10, 0.02, 0.21], par: 'head' }),
-    B(0.115, 0.05, 0.065, 0, 0, 0, 0x2c1e16, { o: [-0.10, 0.072, 0.212], r: [0, 0, -0.20], par: 'head' }),
-    // Angled armored chest flange plates & 2-tier hip tassets
-    B(0.22, 0.34, 0.16, -0.34, 1.24, 0.18, SB_IRON, { r: [0.08, -0.28, 0.10], t: PAT.plate }),
-    B(0.26, 0.26, 0.36, -0.34, 0.72, 0.02, SB_CRIM2, { r: [0, 0, 0.14], t: PAT.plate }),
-    B(0.22, 0.16, 0.30, -0.38, 0.58, 0.02, SB_DARK, { r: [0, 0, 0.22], t: PAT.plate }),
-    // Towering riveted spiked crimson-and-iron pauldrons + articulated heavy arms (armA -> foreA)
-    B(0.26, 0.40, 0.26, -0.52, 1.44, 0, SB_DARK, { o: [0, -0.20, 0], t: PAT.plate, a: 'armA', n: 'arm' }),
-    B(0.40, 0.24, 0.40, 0, 0, 0, SB_CRIM, { o: [-0.04, 0.06, 0], r: [0, 0, 0.20], t: PAT.plate, par: 'arm' }),
-    B(0.44, 0.085, 0.42, 0, 0, 0, SB_TRIM, { o: [-0.04, 0.15, 0], r: [0, 0, 0.20], t: PAT.plate, par: 'arm' }),
-    B(0.08, 0.14, 0.08, 0, 0, 0, SB_TRIM, { o: [-0.16, 0.23, 0], r: [0, 0.785, 0.32], t: PAT.plate, par: 'arm' }),
-    B(0.26, 0.42, 0.26, 0, -0.38, 0, SB_IRON, { o: [0, -0.20, 0], t: PAT.plate, a: 'foreA', par: 'arm', n: 'fore' }),
-    B(0.28, 0.08, 0.28, 0, 0, 0, SB_BRASS, { o: [0, -0.28, 0], t: PAT.plate, par: 'fore' }),
-    B(0.28, 0.14, 0.28, 0, 0, 0, SB_DARK, { o: [0, -0.40, 0], t: PAT.plate, par: 'fore' }),
-    // Heavy articulated legs (legA -> shinA, grounded at y = 0) with beveled knee cops & iron sabatons
-    B(0.28, 0.42, 0.28, -0.21, 0.82, 0, SB_DARK, { o: [0, -0.21, 0], t: PAT.plate, a: 'legA', n: 'leg' }),
-    B(0.26, 0.40, 0.26, 0, -0.40, 0, SB_IRON, { o: [0, -0.20, 0], t: PAT.plate, a: 'shinA', par: 'leg', n: 'shin' }),
-    B(0.25, 0.15, 0.14, 0, 0, 0, SB_TRIM, { o: [0, -0.02, 0.13], r: [-0.16, 0, 0], t: PAT.plate, par: 'shin' }),
-    B(0.30, 0.12, 0.38, 0, 0, 0, SB_DARK, { o: [0, -0.36, 0.05], t: PAT.plate, par: 'shin' }),
+    // 2-tier overlapping beveled iron & crimson hip tassets + leather suspension straps & brass rivets
+    B(0.24, 0.22, 0.34, 0, 0, 0, SB_CRIM2, { o: [-0.34, -0.11, 0.02], r: [0.04, 0.08, 0.18], t: PAT.plate, par: 'pelvis' }),
+    B(0.25, 0.05, 0.35, 0, 0, 0, SB_TRIM, { o: [-0.36, -0.20, 0.02], r: [0.04, 0.08, 0.18], t: PAT.plate, par: 'pelvis' }),
+    B(0.20, 0.16, 0.28, 0, 0, 0, SB_DARK, { o: [-0.38, -0.27, 0.02], r: [0.05, 0.10, 0.25], t: PAT.plate, par: 'pelvis' }),
+    B(0.14, 0.18, 0.10, 0, 0, 0, SB_IRON, { o: [-0.23, -0.12, 0.18], r: [-0.10, -0.22, 0.12], t: PAT.plate, par: 'pelvis' }),
+    B(0.06, 0.06, 0.05, 0, 0, 0, SB_BRASS, { o: [-0.21, 0.0, 0.24], r: [0, 0, 0.785], par: 'pelvis' }),
+    seg(-0.34, 0.02, 0.14, -0.37, -0.15, 0.16, 0.045, 0.04, SB_LEATH, { par: 'pelvis' }),
   ]),
-  // Spiked iron siege-ram gauntlet shield on off-hand foreB
-  B(0.10, 0.36, 0.30, 0.18, -0.26, 0.06, SB_DARK, { t: PAT.plate, par: 'fore' + "'" }),
-  B(0.08, 0.22, 0.20, 0.23, -0.26, 0.06, SB_CRIM, { t: PAT.plate, par: 'fore' + "'" }),
-  B(0.10, 0.10, 0.10, 0.26, -0.26, 0.06, SB_TRIM, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
-  // Massive flanged iron-banded oak siege maul / war-breaker in foreA (par: 'fore')
-  B(0.12, 0.12, 1.00, 0, -0.42, 0.36, SB_WOOD, { t: PAT.streaks, par: 'fore' }),
-  B(0.17, 0.17, 0.11, 0, -0.42, -0.14, SB_DARK, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
-  B(0.35, 0.35, 0.46, 0, -0.42, 0.88, dark(SB_WOOD, 0.76), { t: PAT.streaks, par: 'fore' }),
-  B(0.40, 0.40, 0.085, 0, -0.42, 0.72, SB_DARK, { t: PAT.plate, par: 'fore' }),
-  B(0.40, 0.40, 0.085, 0, -0.42, 1.04, SB_DARK, { t: PAT.plate, par: 'fore' }),
-  B(0.44, 0.10, 0.36, 0, -0.42, 0.88, SB_TRIM, { t: PAT.plate, par: 'fore' }),
-  B(0.10, 0.44, 0.36, 0, -0.42, 0.88, SB_TRIM, { t: PAT.plate, par: 'fore' }),
-  B(0.20, 0.20, 0.12, 0, -0.42, 1.15, SB_TRIM, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+
+  // ---- 2. Massive Banded Iron War-Cuirass, Beveled Flanges, Surcoat & Heavy Gorget (25 parts) ----
+  B(0.70, 0.56, 0.42, 0, 1.20, 0, SB_IRON, { t: PAT.plate, a: 'breath', k: 0.35, n: 'chest' }),
+  // 3-tier banded iron cuirass lames flaring upward into massive shoulders
+  B(0.74, 0.14, 0.46, 0, 0, 0, SB_DARK, { o: [0, -0.20, 0.01], r: [-0.04, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.78, 0.15, 0.48, 0, 0, 0, SB_TRIM, { o: [0, -0.04, 0.02], r: [0.03, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.84, 0.20, 0.50, 0, 0, 0, SB_IRON, { o: [0, 0.15, 0.025], r: [0.08, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.82, 0.055, 0.51, 0, 0, 0, SB_STEEL, { o: [0, 0.235, 0.03], r: [0.08, 0, 0], t: PAT.plate, par: 'chest' }),
+  // Riveted crimson war-surcoat chest tabard & central iron sternum keel
+  B(0.30, 0.48, 0.065, 0, 0, 0, SB_CRIM, { o: [0, -0.02, 0.245], r: [0.04, 0, 0], t: PAT.streaks, par: 'chest' }),
+  B(0.08, 0.34, 0.075, 0, 0, 0, SB_TRIM, { o: [0, 0.08, 0.26], r: [0.06, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.30, 0.44, 0.065, 0, 0, 0, SB_CRIM2, { o: [0, -0.02, -0.235], t: PAT.streaks, par: 'chest' }),
+  // Heavy riveted dorsal back-plate & spine keel
+  B(0.62, 0.40, 0.12, 0, 0, 0, SB_DARK, { o: [0, 0.08, -0.21], r: [-0.08, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.14, 0.46, 0.10, 0, 0, 0, SB_TRIM, { o: [0, 0.08, -0.255], r: [-0.08, 0, 0], t: PAT.plate, par: 'chest' }),
+  // Heavy multi-plate armored gorget & beveled chin-shield collar
+  B(0.54, 0.13, 0.44, 0, 0, 0, SB_DARK, { o: [0, 0.30, 0.015], t: PAT.plate, par: 'chest' }),
+  B(0.36, 0.11, 0.10, 0, 0, 0, SB_TRIM, { o: [0, 0.31, 0.215], r: [0.22, 0, 0], t: PAT.plate, par: 'chest' }),
+  B(0.42, 0.12, 0.10, 0, 0, 0, SB_IRON, { o: [0, 0.32, -0.195], r: [-0.20, 0, 0], t: PAT.plate, par: 'chest' }),
+  ...sym([
+    // Sweeping beveled pectoral flange plates, iron cross-straps, brass rivets & dorsal shoulder-blade shields
+    B(0.24, 0.34, 0.16, 0, 0, 0, SB_IRON, { o: [-0.32, 0.06, 0.19], r: [0.08, -0.32, 0.12], t: PAT.plate, par: 'chest' }),
+    B(0.18, 0.14, 0.12, 0, 0, 0, SB_STEEL, { o: [-0.33, 0.19, 0.22], r: [0.14, -0.34, 0.18], t: PAT.plate, par: 'chest' }),
+    B(0.14, 0.34, 0.30, 0, 0, 0, SB_DARK, { o: [-0.39, 0.04, 0.0], r: [0.04, 0.10, -0.14], t: PAT.plate, par: 'chest' }),
+    B(0.22, 0.28, 0.12, 0, 0, 0, SB_TRIM, { o: [-0.26, 0.12, -0.20], r: [-0.10, 0.28, -0.14], t: PAT.plate, par: 'chest' }),
+    seg(-0.34, 0.26, 0.21, -0.14, -0.18, 0.24, 0.06, 0.045, SB_LEATH, { par: 'chest' }),
+    B(0.055, 0.055, 0.05, 0, 0, 0, SB_BRASS, { o: [-0.24, 0.14, 0.255], r: [0, 0, 0.785], par: 'chest' }),
+  ]),
+
+  // ---- 3. Rugged Head (naive top = 1.70 + 0.21 = 1.91), Braided Beard & Riveted Kettle-Helm (26 parts) ----
+  B(0.42, 0.42, 0.42, 0, 1.70, 0, SB_SKIN, { a: 'head', n: 'head' }),
+  // Sculpted nose, heavy jaw & multi-strand braided war-beard with brass rings
+  B(0.07, 0.10, 0.065, 0, 0, 0, dark(SB_SKIN, 0.85), { o: [0, -0.01, 0.215], par: 'head' }),
+  B(0.44, 0.14, 0.16, 0, 0, 0, SB_BEARD, { o: [0, -0.145, 0.16], t: PAT.streaks, par: 'head' }),
+  B(0.26, 0.11, 0.13, 0, 0, 0, SB_BEARD2, { o: [0, -0.23, 0.17], r: [0.12, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.11, 0.14, 0.09, 0, 0, 0, SB_BEARD, { o: [0, -0.31, 0.185], r: [0.16, 0, 0], t: PAT.streaks, par: 'head' }),
+  B(0.12, 0.045, 0.10, 0, 0, 0, SB_BRASS, { o: [0, -0.285, 0.185], t: PAT.plate, par: 'head' }),
+  // Riveted iron kettle-helm: wide pitched octagonal brim, domed reinforced bowl, nasal bar, comb & neck-guard
+  B(0.56, 0.065, 0.20, 0, 0, 0, SB_DARK, { o: [0, 0.115, 0.22], r: [0.22, 0, 0], t: PAT.plate, par: 'head' }),
+  B(0.56, 0.065, 0.20, 0, 0, 0, SB_DARK, { o: [0, 0.115, -0.22], r: [-0.22, 0, 0], t: PAT.plate, par: 'head' }),
+  B(0.50, 0.065, 0.50, 0, 0, 0, SB_TRIM, { o: [0, 0.145, 0], t: PAT.plate, par: 'head' }),
+  B(0.46, 0.13, 0.46, 0, 0, 0, SB_IRON, { o: [0, 0.215, 0], t: PAT.plate, par: 'head' }),
+  B(0.34, 0.08, 0.34, 0, 0, 0, SB_TRIM, { o: [0, 0.275, 0], r: [0, 0.785, 0], t: PAT.plate, par: 'head' }),
+  // Crossed raised steel reinforcing crown bands
+  B(0.08, 0.16, 0.49, 0, 0, 0, SB_STEEL, { o: [0, 0.225, 0], t: PAT.plate, par: 'head' }),
+  B(0.49, 0.16, 0.08, 0, 0, 0, SB_STEEL, { o: [0, 0.225, 0], t: PAT.plate, par: 'head' }),
+  // Riveted iron nasal bar + brass brow stud
+  B(0.065, 0.19, 0.065, 0, 0, 0, SB_STEEL, { o: [0, 0.015, 0.23], t: PAT.plate, par: 'head' }),
+  B(0.06, 0.06, 0.06, 0, 0, 0, SB_BRASS, { o: [0, 0.125, 0.245], r: [0, 0, 0.785], par: 'head' }),
+  // Ridged crimson war-comb crest atop kettle-helm
+  B(0.095, 0.095, 0.48, 0, 0, 0, SB_CRIM, { o: [0, 0.305, -0.02], t: PAT.streaks, par: 'head' }),
+  B(0.065, 0.075, 0.38, 0, 0, 0, SB_CRIM_HI, { o: [0, 0.35, -0.04], r: [-0.08, 0, 0], t: PAT.streaks, par: 'head' }),
+  // Articulated rear lobster-tail neck-guard
+  B(0.42, 0.14, 0.085, 0, 0, 0, SB_DARK, { o: [0, 0.01, -0.225], r: [0.14, 0, 0], t: PAT.plate, par: 'head' }),
+  B(0.46, 0.12, 0.085, 0, 0, 0, SB_IRON, { o: [0, -0.095, -0.245], r: [0.24, 0, 0], t: PAT.plate, par: 'head' }),
+  ...sym([
+    // Dark mortal eyes (SAND_EYE, ZERO glow), scowling heavy brows, braided side-locks, side helm brim & cheek-guards
+    B(0.07, 0.055, 0.04, 0, 0, 0, SAND_EYE, { o: [-0.10, 0.02, 0.21], par: 'head' }),
+    B(0.115, 0.048, 0.065, 0, 0, 0, SB_BEARD, { o: [-0.10, 0.07, 0.214], r: [0, 0, -0.22], par: 'head' }),
+    B(0.08, 0.16, 0.08, 0, 0, 0, SB_BEARD2, { o: [-0.15, -0.22, 0.14], r: [0.08, 0, 0.14], t: PAT.streaks, par: 'head' }),
+    B(0.088, 0.04, 0.088, 0, 0, 0, SB_BRASS, { o: [-0.16, -0.26, 0.145], par: 'head' }),
+    B(0.20, 0.065, 0.56, 0, 0, 0, SB_DARK, { o: [-0.22, 0.115, 0], r: [0, 0, 0.22], t: PAT.plate, par: 'head' }),
+    B(0.08, 0.18, 0.18, 0, 0, 0, SB_IRON, { o: [-0.215, -0.04, 0.03], r: [0, 0.12, 0.14], t: PAT.plate, par: 'head' }),
+  ]),
+
+  // ---- 4. Towering Spiked 2-Tier Pauldrons & Articulated Heavy Arms (armA -> foreA, 32 parts) ----
+  ...sym([
+    B(0.25, 0.38, 0.25, -0.52, 1.44, 0, SB_DARK, { o: [0, -0.19, 0], t: PAT.plate, a: 'armA', n: 'arm' }),
+    // Towering 2-tier crimson-and-iron pauldron with beveled steel crest & triple iron spikes
+    B(0.40, 0.21, 0.40, 0, 0, 0, SB_CRIM, { o: [-0.04, 0.07, 0], r: [0, 0, 0.22], t: PAT.plate, par: 'arm' }),
+    B(0.44, 0.075, 0.43, 0, 0, 0, SB_STEEL, { o: [-0.04, 0.16, 0], r: [0, 0, 0.22], t: PAT.plate, par: 'arm' }),
+    B(0.09, 0.08, 0.44, 0, 0, 0, SB_TRIM, { o: [-0.02, 0.20, 0], r: [0, 0, 0.22], t: PAT.plate, par: 'arm' }),
+    B(0.36, 0.12, 0.36, 0, 0, 0, SB_IRON, { o: [-0.08, -0.06, 0], r: [0, 0, 0.16], t: PAT.plate, par: 'arm' }),
+    B(0.37, 0.045, 0.37, 0, 0, 0, SB_BRASS, { o: [-0.09, -0.115, 0], r: [0, 0, 0.16], t: PAT.plate, par: 'arm' }),
+    // Triple faceted shoulder spikes
+    B(0.08, 0.18, 0.08, 0, 0, 0, SB_STEEL, { o: [-0.15, 0.26, 0], r: [0, 0.785, 0.34], t: PAT.plate, par: 'arm' }),
+    B(0.06, 0.13, 0.06, 0, 0, 0, SB_TRIM, { o: [-0.14, 0.22, 0.13], r: [0.32, 0.785, 0.36], t: PAT.plate, par: 'arm' }),
+    B(0.06, 0.13, 0.06, 0, 0, 0, SB_TRIM, { o: [-0.14, 0.22, -0.13], r: [-0.32, 0.785, 0.36], t: PAT.plate, par: 'arm' }),
+    B(0.27, 0.11, 0.27, 0, 0, 0, SB_IRON, { o: [0, -0.23, 0], t: PAT.plate, par: 'arm' }),
+    // Articulated heavy forearm (foreA) with elbow couter, flanged vambrace, brass cuff & armored gauntlet
+    B(0.24, 0.38, 0.24, 0, -0.38, 0, SB_IRON, { o: [0, -0.18, 0], t: PAT.plate, a: 'foreA', par: 'arm', n: 'fore' }),
+    B(0.20, 0.13, 0.14, 0, 0, 0, SB_STEEL, { o: [-0.08, 0.02, -0.07], r: [0.20, 0, 0.26], t: PAT.plate, par: 'fore' }),
+    B(0.085, 0.30, 0.15, 0, 0, 0, SB_TRIM, { o: [-0.12, -0.18, 0], r: [0, 0, 0.10], t: PAT.plate, par: 'fore' }),
+    B(0.27, 0.07, 0.27, 0, 0, 0, SB_BRASS, { o: [0, -0.27, 0], t: PAT.plate, par: 'fore' }),
+    B(0.26, 0.13, 0.26, 0, 0, 0, SB_DARK, { o: [0, -0.37, 0.02], t: PAT.plate, par: 'fore' }),
+    B(0.27, 0.065, 0.10, 0, 0, 0, SB_STEEL, { o: [0, -0.39, 0.13], t: PAT.plate, par: 'fore' }),
+  ]),
+
+  // ---- 5. Spiked Octagonal Iron Siege-Ram Buckler on Off-Hand (par: 'fore' + "'", 8 parts) ----
+  B(0.085, 0.40, 0.34, 0.17, -0.24, 0.06, SB_DARK, { t: PAT.plate, par: 'fore' + "'" }),
+  B(0.08, 0.36, 0.34, 0.17, -0.24, 0.06, SB_IRON, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
+  B(0.075, 0.24, 0.22, 0.21, -0.24, 0.06, SB_CRIM, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
+  B(0.085, 0.42, 0.06, 0.18, -0.24, 0.22, SB_TRIM, { t: PAT.plate, par: 'fore' + "'" }),
+  B(0.085, 0.42, 0.06, 0.18, -0.24, -0.10, SB_TRIM, { t: PAT.plate, par: 'fore' + "'" }),
+  // Triple protruding faceted iron ram-spikes
+  B(0.13, 0.11, 0.11, 0.27, -0.24, 0.06, SB_STEEL, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
+  B(0.09, 0.07, 0.07, 0.24, -0.10, 0.06, SB_TRIM, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
+  B(0.09, 0.07, 0.07, 0.24, -0.38, 0.06, SB_TRIM, { r: [0.785, 0, 0], t: PAT.plate, par: 'fore' + "'" }),
+
+  // ---- 6. Sculpted Flanged Iron Siege-Maul / War-Breaker in Right Hand (par: 'fore', 15 parts) ----
+  // Heavy iron-bound oak war-haft, leather grip & spiked iron pommel
+  B(0.11, 0.11, 1.06, 0, -0.38, 0.35, SB_WOOD, { t: PAT.streaks, par: 'fore' }),
+  B(0.125, 0.125, 0.26, 0, -0.38, 0.04, SB_LEATH, { t: PAT.bands, par: 'fore' }),
+  B(0.15, 0.15, 0.065, 0, -0.38, 0.22, SB_BRASS, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+  B(0.17, 0.17, 0.10, 0, -0.38, -0.16, SB_DARK, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+  B(0.09, 0.09, 0.12, 0, -0.38, -0.24, SB_STEEL, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+  // Heavy iron socket collar & brass bracing bands
+  B(0.19, 0.19, 0.14, 0, -0.38, 0.62, SB_DARK, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+  B(0.20, 0.20, 0.055, 0, -0.38, 0.56, SB_BRASS, { t: PAT.plate, par: 'fore' }),
+  // Forged octagonal iron-and-oak siege warhead with clamping bands & 6 beveled steel striking flanges
+  B(0.32, 0.32, 0.44, 0, -0.38, 0.89, SB_WOOD2, { t: PAT.streaks, par: 'fore' }),
+  B(0.35, 0.35, 0.40, 0, -0.38, 0.89, SB_DARK, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+  B(0.39, 0.39, 0.085, 0, -0.38, 0.72, SB_IRON, { t: PAT.plate, par: 'fore' }),
+  B(0.39, 0.39, 0.085, 0, -0.38, 1.06, SB_IRON, { t: PAT.plate, par: 'fore' }),
+  B(0.47, 0.095, 0.34, 0, -0.38, 0.89, SB_STEEL, { t: PAT.plate, par: 'fore' }),
+  B(0.095, 0.47, 0.34, 0, -0.38, 0.89, SB_STEEL, { t: PAT.plate, par: 'fore' }),
+  B(0.44, 0.08, 0.30, 0, -0.38, 0.89, SB_TRIM, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+  // Forward faceted iron breaching beak / siege spike
+  B(0.19, 0.19, 0.16, 0, -0.38, 1.16, SB_STEEL, { r: [0, 0, 0.785], t: PAT.plate, par: 'fore' }),
+
+  // ---- 7. Articulated Heavy Legs (legA -> shinA -> footA) with Knee Cops & Beveled Sabatons (24 parts) ----
+  ...sym([
+    // Heavy armored thigh + beveled front cuisse & outer flange
+    B(0.27, 0.40, 0.27, -0.21, 0.82, 0, SB_DARK, { o: [0, -0.20, 0], t: PAT.plate, a: 'legA', n: 'leg' }),
+    B(0.22, 0.32, 0.10, 0, 0, 0, SB_IRON, { o: [0, -0.18, 0.125], r: [-0.08, 0, 0], t: PAT.plate, par: 'leg' }),
+    B(0.10, 0.28, 0.20, 0, 0, 0, SB_TRIM, { o: [-0.14, -0.18, 0.0], r: [0, 0.10, 0.14], t: PAT.plate, par: 'leg' }),
+    // Heavy greave (shinA) with faceted steel knee-cop, winged knee-fan & shin keel
+    B(0.24, 0.34, 0.25, 0, -0.38, 0, SB_IRON, { o: [0, -0.18, 0], t: PAT.plate, a: 'shinA', par: 'leg', n: 'shin' }),
+    B(0.24, 0.15, 0.13, 0, 0, 0, SB_TRIM, { o: [0, 0.015, 0.13], r: [-0.18, 0, 0], t: PAT.plate, par: 'shin' }),
+    B(0.10, 0.12, 0.08, 0, 0, 0, SB_STEEL, { o: [0, 0.025, 0.175], r: [-0.22, 0, 0], t: PAT.plate, par: 'shin' }),
+    B(0.10, 0.13, 0.14, 0, 0, 0, SB_CRIM, { o: [-0.14, 0.01, 0.04], r: [0, 0.22, 0.20], t: PAT.plate, par: 'shin' }),
+    B(0.11, 0.26, 0.085, 0, 0, 0, SB_STEEL, { o: [0, -0.18, 0.115], r: [-0.04, 0, 0], t: PAT.plate, par: 'shin' }),
+    B(0.26, 0.065, 0.27, 0, 0, 0, SB_DARK, { o: [0, -0.31, 0], t: PAT.plate, par: 'shin' }),
+    // Articulated beveled iron sabaton (footA) grounded cleanly at y = 0
+    B(0.28, 0.10, 0.26, 0, -0.34, 0, SB_DARK, { o: [0, -0.05, 0.02], t: PAT.plate, a: 'footA', par: 'shin', n: 'foot' }),
+    B(0.25, 0.085, 0.13, 0, 0, 0, SB_IRON, { o: [0, -0.048, 0.15], r: [0.10, 0, 0], t: PAT.plate, par: 'foot' }),
+    B(0.20, 0.072, 0.10, 0, 0, 0, SB_TRIM, { o: [0, -0.052, 0.215], r: [0.16, 0, 0], t: PAT.plate, par: 'foot' }),
+  ]),
 ];
 
 // ---- 11. Moonspawn (Chandasāvak) — faceless nocturnal deep-kind hunter (h = 1.9, NO par!) --

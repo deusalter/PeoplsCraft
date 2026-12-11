@@ -30,6 +30,7 @@ import { GrappleView } from './render/grappleView';
 import { AfterimageView } from './render/afterimage';
 import { BeaconView } from './render/beaconView';
 import { HaloView } from './render/haloView';
+import { NpcEmoteView } from './render/npcEmotes';
 import { DomainShift, type DomainAudio } from './render/domainShift';
 import { MoonswordView } from './render/moonswordView';
 import { TempestView } from './render/tempestView';
@@ -125,7 +126,7 @@ export class Game {
   readonly gfx: Gfx; readonly pool: WorkerPool; readonly world: World; readonly input: Input;
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
-  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
+  readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly npcEmotes = new NpcEmoteView(); readonly audio = new GameAudio();
   readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
@@ -248,7 +249,7 @@ export class Game {
     this.world.vox.attach(s);
     this.invc = new InvClient(s, () => this.flags);
     this.invc.asks = () => this.rpg.asks;
-    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.slash.group, this.grappleView.group, this.afterimages.group, this.beacons.group, this.haloView.group, this.pedestals.group);
+    this.gfx.scene.add(this.world.group, this.boxes.mesh, this.particles.mesh, this.slash.group, this.grappleView.group, this.afterimages.group, this.beacons.group, this.haloView.group, this.npcEmotes.group, this.pedestals.group);
     this.gfx.shadowCasters = this.world.group;
     this.gfx.boxCaster = this.boxes;
     this.input = new Input(canvas);
@@ -582,6 +583,7 @@ export class Game {
     this.eventSkyView.dispose();
     this.trialView.dispose();
     this.stationView.dispose();
+    this.npcEmotes.dispose();
     this.beamView.dispose();
     this.temperAura.dispose();
     this.offhandView.dispose();
@@ -1113,6 +1115,7 @@ export class Game {
     if (this.frostView.active && this.frostView.mobId > 0) this.hiddenBossIds.add(this.frostView.mobId);
     if (this.voidView.active && this.voidView.mobId > 0) this.hiddenBossIds.add(this.voidView.mobId);
     this.boxes.begin(); this.ents.render(this.boxes, a, this.time, this.hiddenBossIds); this.boxes.end();
+    this.npcEmotes.update(this.still ? 0 : dt, this.time, this.ents.mobs, a, p.ex, p.ey - p.eye, p.ez, this.npcMob?.id ?? 0);
     this.ents.renderDrops(a);
     this.updateHand(dt);
     this.gfx.render(this.ready && !this.stats.dead && this.hudOn && !cine);

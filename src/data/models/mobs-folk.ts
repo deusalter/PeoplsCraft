@@ -1,6 +1,28 @@
-import { B, dark, mixCol, PAT, type Part, ring, SAND_EYE, sym } from './shared';
+import { B, dark, mixCol, PAT, type Part, type PartX, ring, SAND_EYE, sym } from './shared';
 
 // Minions (all 9), Townsfolk (all 9), and Older Animal (Elder) bespoke model builders.
+
+/** Orient a box of thickness `w` x `d` so its Y-axis spans local segment A -> B (exact under `sym`). */
+const seg = (
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  w: number, d: number, c: number,
+  x?: PartX,
+  p: [number, number, number] = [0, 0, 0],
+): Part => {
+  const dx = bx - ax, dy = by - ay, dz = bz - az;
+  const len = Math.hypot(dx, dy, dz) || 0.01;
+  const rx = Math.atan2(dz, dy);
+  const rz = -Math.asin(Math.max(-1, Math.min(1, dx / len)));
+  return {
+    s: [w, +len.toFixed(3), d],
+    p,
+    o: [+((ax + bx) * 0.5).toFixed(3), +((ay + by) * 0.5).toFixed(3), +((az + bz) * 0.5).toFixed(3)],
+    r: [+rx.toFixed(3), 0, +rz.toFixed(3)],
+    c,
+    ...x,
+  };
+};
 
 // ============================================================================
 // PART 1: TOWNSFOLK (NPC_MODELS, h = 1.8)
@@ -24,6 +46,7 @@ interface TownspersonOpt {
   collar?: number;
   hem?: number;
   armScale?: number;
+  torsoScale?: number;
   extra?: Part[];
 }
 
@@ -43,57 +66,87 @@ function townsperson(o: TownspersonOpt): Part[] {
   const eye = o.eye ?? 0x1a1620;
   const browTilt = o.browTilt ?? 0.04;
   const as = o.armScale ?? 1;
+  const ts = o.torsoScale ?? 1;
 
   return [
-    // Articulated legs: hip -> thigh (legA/B) -> knee -> shin & layered boot (shinA/B) standing on y = 0
+    // 1. Multi-joint articulated legs: leg (hip) -> shin (knee) -> foot (ankle), grounded cleanly at y = 0 (24 parts)
     ...sym([
-      B(0.20, 0.38, 0.21, -0.125, 0.76, 0, o.legs, { o: [0, -0.19, 0], t: PAT.streaks, a: 'legA', n: 'leg' }),
-      B(0.215, 0.055, 0.225, 0, 0, 0, dark(o.legs, 0.85), { o: [0, -0.35, 0.008], par: 'leg' }),
-      B(0.185, 0.20, 0.195, 0, -0.38, 0, o.legs, { o: [0, -0.10, 0], t: PAT.streaks, a: 'shinA', n: 'shin', par: 'leg' }),
-      B(0.22, 0.055, 0.23, 0, 0, 0, bootTrim, { o: [0, -0.17, 0.005], par: 'shin' }),
-      B(0.205, 0.16, 0.215, 0, 0, 0, o.boots, { o: [0, -0.25, 0.005], t: PAT.plate, par: 'shin' }),
-      B(0.21, 0.085, 0.29, 0, 0, 0, dark(o.boots, 0.86), { o: [0, -0.325, 0.04], par: 'shin' }),
-      B(0.22, 0.025, 0.30, 0, 0, 0, 0x1e1916, { o: [0, -0.3675, 0.04], par: 'shin' }),
+      // Upper & lower tapered thigh with sculpted outer trouser pleat & knee fold
+      B(0.184, 0.23, 0.194, -0.118, 0.78, 0, o.legs, { o: [0, -0.11, 0], t: PAT.streaks, a: 'legA', n: 'leg' }),
+      B(0.154, 0.19, 0.164, 0, 0, 0, dark(o.legs, 0.94), { o: [0.005, -0.265, 0.004], r: [0.04, 0, -0.05], t: PAT.streaks, par: 'leg' }),
+      B(0.054, 0.29, 0.145, 0, 0, 0, dark(o.legs, 0.86), { o: [-0.088, -0.165, 0.008], r: [0.03, 0.08, -0.10], t: PAT.streaks, par: 'leg' }),
+      B(0.152, 0.084, 0.072, 0, 0, 0, dark(o.legs, 0.82), { o: [0, -0.34, 0.070], r: [-0.18, 0, 0], par: 'leg' }),
+      // Knee -> calf -> flared beveled boot cuff -> tapered leather boot shaft + front lacing strip
+      B(0.146, 0.17, 0.156, 0, -0.36, 0, o.legs, { o: [0, -0.075, -0.004], r: [-0.04, 0, 0], t: PAT.streaks, a: 'shinA', n: 'shin', par: 'leg' }),
+      B(0.196, 0.068, 0.206, 0, 0, 0, bootTrim, { o: [0, -0.152, 0.006], r: [0.08, 0, 0.04], t: PAT.plate, par: 'shin' }),
+      B(0.164, 0.165, 0.174, 0, 0, 0, o.boots, { o: [0, -0.236, 0.004], t: PAT.plate, par: 'shin' }),
+      B(0.050, 0.152, 0.034, 0, 0, 0, dark(bootTrim, 0.9), { o: [0, -0.230, 0.090], r: [-0.05, 0, 0], par: 'shin' }),
+      // Ankle -> sculpted boot counter, sloped instep vamp, rounded toe cap & sole planted at exact y = 0.000
+      B(0.166, 0.092, 0.172, 0, -0.31, 0, o.boots, { o: [0, -0.046, -0.008], t: PAT.plate, a: 'footA', n: 'foot', par: 'shin' }),
+      B(0.154, 0.066, 0.152, 0, 0, 0, dark(o.boots, 0.9), { o: [0, -0.054, 0.072], r: [0.24, 0, 0], t: PAT.plate, par: 'foot' }),
+      B(0.146, 0.050, 0.092, 0, 0, 0, dark(o.boots, 0.84), { o: [0, -0.068, 0.132], r: [0.14, 0, 0], par: 'foot' }),
+      B(0.176, 0.024, 0.272, 0, 0, 0, 0x1e1916, { o: [0, -0.098, 0.042], par: 'foot' }),
     ]),
 
-    // Pelvis, tunic hem, and belt (root 'body')
-    B(0.46, 0.14, 0.26, 0, 0.76, 0, o.legs, { o: [0, 0.06, 0], t: PAT.streaks, a: 'body', n: 'body' }),
-    B(0.50, 0.18, 0.30, 0, 0, 0, hem, { o: [0, 0.02, 0], t: tPat, par: 'body' }),
-    B(0.52, 0.08, 0.315, 0, 0, 0, belt, { o: [0, 0.13, 0], par: 'body' }),
-    B(0.10, 0.09, 0.04, 0, 0, 0, buckle, { o: [0, 0.13, 0.155], par: 'body' }),
-
-    // Breathing upper torso ('chest' on 'body') with layered shirt front, lapels, yoke, and collar
-    B(0.48, 0.44, 0.28, 0, 0.17, 0, tunic, { o: [0, 0.22, 0], t: tPat, a: 'breath', n: 'chest', par: 'body' }),
-    B(0.16, 0.38, 0.03, 0, 0, 0, shirt, { o: [0, 0.23, 0.138], par: 'chest' }),
+    // 2. Pelvis, flared lower tunic skirt folds & layered sculpted belt + buckle (root 'body', 11 parts)
+    B(0.39 * ts, 0.15, 0.235, 0, 0.78, 0, o.legs, { o: [0, 0.055, 0], t: PAT.streaks, a: 'body', n: 'body' }),
+    B(0.34 * ts, 0.19, 0.072, 0, 0, 0, hem, { o: [0, 0.02, 0.118], r: [-0.14, 0, 0], t: tPat, par: 'body' }),
+    B(0.38 * ts, 0.21, 0.076, 0, 0, 0, dark(hem, 0.92), { o: [0, 0.01, -0.118], r: [0.15, 0, 0], t: tPat, par: 'body' }),
     ...sym([
-      B(0.165, 0.42, 0.045, -0.155, 0.22, 0.135, dark(tunic, 0.94), { t: tPat, par: 'chest' }),
+      B(0.084, 0.19, 0.24, 0, 0, 0, hem, { o: [-0.214 * ts, 0.02, 0], r: [0, 0, -0.18], t: tPat, par: 'body' }),
     ]),
-    B(0.52, 0.085, 0.30, 0, 0, 0, dark(tunic, 0.86), { o: [0, 0.415, 0], t: tPat, par: 'chest' }),
-    B(0.34, 0.095, 0.09, 0, 0, 0, collar, { o: [0, 0.455, -0.09], par: 'chest' }),
+    B(0.455 * ts, 0.072, 0.28, 0, 0, 0, belt, { o: [0, 0.135, 0], t: PAT.plate, par: 'body' }),
+    B(0.465 * ts, 0.022, 0.288, 0, 0, 0, dark(belt, 0.75), { o: [0, 0.135, 0], par: 'body' }),
+    B(0.095, 0.086, 0.036, 0, 0, 0, buckle, { o: [0, 0.135, 0.146], t: PAT.plate, par: 'body' }),
+    B(0.052, 0.048, 0.042, 0, 0, 0, dark(belt, 0.65), { o: [0, 0.135, 0.147], par: 'body' }),
+    B(0.042, 0.095, 0.022, 0, 0, 0, dark(belt, 0.9), { o: [0.095, 0.075, 0.146], r: [-0.08, 0, -0.12], par: 'body' }),
+    B(0.032, 0.082, 0.032, 0, 0, 0, dark(buckle, 0.85), { o: [0.085, 0.135, 0.144], par: 'body' }),
+
+    // 3. V-tapered breathing upper torso ('chest' on 'body') with doublet lapels, sloped yoke & draped collar (16 parts)
+    B(0.39 * ts, 0.20, 0.235, 0, 0.16, 0, dark(tunic, 0.93), { o: [0, 0.095, 0], t: tPat, a: 'breath', k: 0.48, n: 'chest', par: 'body' }),
+    B(0.47 * ts, 0.26, 0.275, 0, 0, 0, tunic, { o: [0, 0.285, 0.006], r: [0.04, 0, 0], t: tPat, par: 'chest' }),
+    B(0.15, 0.34, 0.036, 0, 0, 0, shirt, { o: [0, 0.24, 0.132], r: [0.05, 0, 0], t: PAT.streaks, par: 'chest' }),
+    B(0.065, 0.030, 0.024, 0, 0, 0, dark(shirt, 0.72), { o: [0, 0.345, 0.152], par: 'chest' }),
     ...sym([
-      B(0.06, 0.085, 0.22, -0.15, 0.45, 0.01, collar, { par: 'chest' }),
+      B(0.145 * ts, 0.36, 0.052, 0, 0, 0, dark(tunic, 0.95), { o: [-0.132 * ts, 0.23, 0.128], r: [0.05, 0.14, 0.12], t: tPat, par: 'chest' }),
+      B(0.095, 0.13, 0.042, 0, 0, 0, collar, { o: [-0.125 * ts, 0.375, 0.135], r: [0.12, 0.18, 0.26], par: 'chest' }),
+      B(0.075, 0.34, 0.22, 0, 0, 0, dark(tunic, 0.87), { o: [-0.215 * ts, 0.23, -0.005], r: [0.02, 0, -0.14], t: tPat, par: 'chest' }),
+      B(0.20 * ts, 0.075, 0.26, 0, 0, 0, dark(tunic, 0.85), { o: [-0.185 * ts, 0.415, -0.005], r: [0.04, 0, 0.18], t: tPat, par: 'chest' }),
+    ]),
+    B(0.45 * ts, 0.16, 0.08, 0, 0, 0, dark(tunic, 0.86), { o: [0, 0.35, -0.128], r: [-0.12, 0, 0], t: tPat, par: 'chest' }),
+    B(0.35 * ts, 0.20, 0.065, 0, 0, 0, dark(tunic, 0.9), { o: [0, 0.14, -0.118], r: [0.10, 0, 0], t: tPat, par: 'chest' }),
+    B(0.28, 0.095, 0.075, 0, 0, 0, collar, { o: [0, 0.445, -0.098], r: [-0.20, 0, 0], par: 'chest' }),
+    B(0.18, 0.055, 0.15, 0, 0, 0, dark(collar, 0.9), { o: [0, 0.42, -0.01], par: 'chest' }),
+
+    // 4. Articulated arms: shoulder cap -> upper sleeve (arm) -> elbow cuff -> forearm, bracer & articulated hand + thumb (fore) (18 parts)
+    ...sym([
+      B(0.175 * as, 0.125, 0.185 * as, -0.295 * ts, 0.375, 0, sleeves, { o: [-0.01, -0.015, 0], r: [0, 0, 0.16], t: tPat, a: 'armA', n: 'arm', par: 'chest' }),
+      B(0.145 * as, 0.24, 0.155 * as, 0, 0, 0, sleeves, { o: [-0.012, -0.14, 0], r: [0, 0, -0.04], t: tPat, par: 'arm' }),
+      B(0.162 * as, 0.056, 0.172 * as, 0, 0, 0, dark(sleeves, 0.8), { o: [-0.01, -0.245, 0], r: [0.06, 0, 0], par: 'arm' }),
+      B(0.126 * as, 0.215, 0.134 * as, -0.01, -0.26, 0, forearm, { o: [0, -0.105, 0], a: 'foreA', n: 'fore', par: 'arm' }),
+      B(0.148 * as, 0.088, 0.156 * as, 0, 0, 0, bracer, { o: [0, -0.148, 0], t: PAT.plate, par: 'fore' }),
+      B(0.154 * as, 0.024, 0.162 * as, 0, 0, 0, dark(bracer, 0.72), { o: [0, -0.182, 0], par: 'fore' }),
+      B(0.105 * as, 0.095, 0.112 * as, 0, 0, 0, skin, { o: [0, -0.238, 0.008], r: [0.06, 0, 0], par: 'fore' }),
+      B(0.096 * as, 0.056, 0.055 * as, 0, 0, 0, dark(skin, 0.9), { o: [0, -0.285, 0.028], r: [-0.28, 0, 0], par: 'fore' }),
+      B(0.042 * as, 0.062, 0.046 * as, 0, 0, 0, dark(skin, 0.94), { o: [0.048 * as, -0.248, 0.048], r: [0.35, 0.2, -0.35], par: 'fore' }),
     ]),
 
-    // Articulated arms: shoulder -> upper sleeve (armA/B) -> elbow -> forearm, bracer & hand (foreA/B)
+    // 5. Articulated neck ('neck' on 'chest') & sculpted expressive head ('head' on 'neck') (20 parts)
+    B(0.135, 0.095, 0.138, 0, 0.435, 0, dark(skin, 0.92), { o: [0, 0.038, 0], a: 'neck', k: 0.65, n: 'neck', par: 'chest' }),
+    B(0.105, 0.075, 0.055, 0, 0, 0, dark(skin, 0.87), { o: [0, 0.032, 0.050], r: [0.12, 0, 0], par: 'neck' }),
+    B(0.34, 0.34, 0.34, 0, 0.065, 0, skin, { o: [0, 0.185, -0.005], a: 'head', n: 'head', par: 'neck' }),
+    B(0.24, 0.11, 0.24, 0, 0, 0, dark(skin, 0.96), { o: [0, 0.045, 0.042], r: [0.14, 0, 0], par: 'head' }),
+    B(0.13, 0.055, 0.10, 0, 0, 0, dark(skin, 0.92), { o: [0, 0.015, 0.128], r: [0.22, 0, 0], par: 'head' }),
+    B(0.30, 0.058, 0.065, 0, 0, 0, dark(skin, 0.95), { o: [0, 0.258, 0.158], r: [0.12, 0, 0], par: 'head' }),
+    B(0.052, 0.088, 0.062, 0, 0, 0, dark(skin, 0.92), { o: [0, 0.158, 0.182], r: [-0.14, 0, 0], par: 'head' }),
+    B(0.088, 0.018, 0.024, 0, 0, 0, dark(skin, 0.72), { o: [0, 0.082, 0.166], par: 'head' }),
     ...sym([
-      B(0.19 * as, 0.11, 0.20 * as, -0.32, 0.39, 0, sleeves, { o: [0, -0.01, 0], t: tPat, a: 'armA', n: 'arm', par: 'chest' }),
-      B(0.165 * as, 0.28, 0.175 * as, 0, 0, 0, sleeves, { o: [0, -0.14, 0], t: tPat, par: 'arm' }),
-      B(0.18 * as, 0.055, 0.19 * as, 0, 0, 0, dark(sleeves, 0.82), { o: [0, -0.265, 0], par: 'arm' }),
-      B(0.145 * as, 0.23, 0.155 * as, 0, -0.28, 0, forearm, { o: [0, -0.115, 0], a: 'foreA', n: 'fore', par: 'arm' }),
-      B(0.165 * as, 0.08, 0.175 * as, 0, 0, 0, bracer, { o: [0, -0.16, 0], t: PAT.plate, par: 'fore' }),
-      B(0.13 * as, 0.11, 0.13 * as, 0, 0, 0, skin, { o: [0, -0.26, 0.005], par: 'fore' }),
-      B(0.125 * as, 0.045, 0.055 * as, 0, 0, 0, dark(skin, 0.88), { o: [0, -0.295, 0.04], par: 'fore' }),
-    ]),
-
-    // Neck and expressive head ('head' on 'chest')
-    B(0.15, 0.09, 0.15, 0, 0.46, 0, dark(skin, 0.92), { par: 'chest' }),
-    B(0.38, 0.38, 0.38, 0, 0.49, 0, skin, { o: [0, 0.19, 0], a: 'head', n: 'head', par: 'chest' }),
-    B(0.065, 0.085, 0.065, 0, 0.165, 0.20, dark(skin, 0.92), { par: 'head' }),
-    ...sym([
-      B(0.045, 0.095, 0.065, -0.20, 0.18, -0.01, dark(skin, 0.92), { par: 'head' }),
-      B(0.08, 0.06, 0.025, -0.092, 0.215, 0.188, 0xebe6dc, { par: 'head' }),
-      B(0.052, 0.054, 0.028, -0.086, 0.215, 0.193, eye, { par: 'head' }),
-      B(0.095, 0.032, 0.032, -0.092, 0.262, 0.196, o.hair, { r: [0, 0, browTilt], par: 'head' }),
+      B(0.075, 0.095, 0.065, 0, 0, 0, dark(skin, 0.97), { o: [-0.135, 0.138, 0.138], r: [0.06, -0.26, 0.10], par: 'head' }),
+      B(0.042, 0.095, 0.062, 0, 0, 0, dark(skin, 0.9), { o: [-0.182, 0.178, -0.012], r: [0, -0.18, -0.08], par: 'head' }),
+      B(0.076, 0.054, 0.024, 0, 0, 0, 0xede8de, { o: [-0.084, 0.205, 0.168], par: 'head' }),
+      B(0.046, 0.048, 0.028, 0, 0, 0, eye, { o: [-0.078, 0.205, 0.172], par: 'head' }),
+      B(0.082, 0.016, 0.028, 0, 0, 0, dark(skin, 0.76), { o: [-0.084, 0.232, 0.173], r: [0, 0, browTilt * 0.5], par: 'head' }),
+      B(0.092, 0.028, 0.032, 0, 0, 0, o.hair, { o: [-0.086, 0.256, 0.182], r: [0, 0, browTilt], par: 'head' }),
     ]),
 
     ...(o.extra ?? []),
@@ -101,279 +154,541 @@ function townsperson(o: TownspersonOpt): Part[] {
 }
 
 export const NPC_MODELS: Record<string, Part[]> = {
-  // 1. Desik (Wayfinder): forest-green traveler's tunic, feathered explorer hat, leather backpack + bedroll, compass/map satchel
+  // 1. Desik (Wayfinder): layered forest-green traveler cloak & cowl, angled wide-brimmed explorer hat with curved 3-part crimson-gold feather, strapped leather backpack + bedroll + canteen, cross-body compass/map satchel, belted spyglass
   n_wayfinder: townsperson({
     tunic: 0x346f4e, shirt: 0xd8ceb4, legs: 0x4c4034, boots: 0x6a4628, bootTrim: 0x865c36,
     belt: 0x52341c, buckle: 0xdcb44c, skin: 0xe0b088, hair: 0x4e3622, bracer: 0x6e4a2a, collar: 0x244e36,
     extra: [
-      // Hair under brim & explorer goatee
-      B(0.40, 0.14, 0.40, 0, 0.31, -0.02, 0x4e3622, { t: PAT.streaks, par: 'head' }),
-      B(0.40, 0.22, 0.09, 0, 0.17, -0.17, 0x4e3622, { t: PAT.streaks, par: 'head' }),
-      B(0.11, 0.06, 0.05, 0, 0.055, 0.18, 0x4e3622, { par: 'head' }),
-      // Wide-brimmed weathered explorer hat with leather band and crimson-gold feather
-      B(0.66, 0.045, 0.66, 0, 0.365, 0, 0x7c542c, { r: [-0.05, 0, 0.04], t: PAT.streaks, par: 'head' }),
-      B(0.40, 0.19, 0.40, 0, 0.47, -0.01, 0x8a5f34, { t: PAT.streaks, par: 'head' }),
-      B(0.32, 0.08, 0.34, 0, 0.56, -0.01, 0x744d28, { par: 'head' }),
-      B(0.42, 0.055, 0.42, 0, 0.405, -0.01, 0x3c2614, { par: 'head' }),
-      B(0.055, 0.24, 0.04, -0.22, 0.46, -0.02, 0xd85230, { o: [0, 0.10, 0], r: [-0.15, 0, 0.35], a: 'sway', k: 0.45, par: 'head' }),
-      B(0.045, 0.09, 0.035, -0.26, 0.64, -0.04, 0xf2be4e, { r: [-0.15, 0, 0.35], par: 'head' }),
-      // Detailed leather backpack + strapped rolled bedroll on top
-      B(0.36, 0.40, 0.20, 0, 0.23, -0.24, 0x7c5630, { t: PAT.plate, par: 'chest' }),
-      B(0.38, 0.10, 0.22, 0, 0.39, -0.24, 0x5c3c1e, { par: 'chest' }),
-      B(0.06, 0.18, 0.03, -0.10, 0.28, -0.345, 0x422a14, { par: 'chest' }),
-      B(0.06, 0.18, 0.03, 0.10, 0.28, -0.345, 0x422a14, { par: 'chest' }),
-      B(0.07, 0.05, 0.04, -0.10, 0.22, -0.35, 0xdcb44c, { par: 'chest' }),
-      B(0.07, 0.05, 0.04, 0.10, 0.22, -0.35, 0xdcb44c, { par: 'chest' }),
-      B(0.46, 0.14, 0.14, 0, 0.49, -0.25, 0xc8bc98, { t: PAT.bands, par: 'chest' }),
-      B(0.04, 0.16, 0.16, -0.13, 0.49, -0.25, 0x4a2e16, { par: 'chest' }),
-      B(0.04, 0.16, 0.16, 0.13, 0.49, -0.25, 0x4a2e16, { par: 'chest' }),
-      // Cross-body strap & swinging compass/map satchel at right hip
-      B(0.06, 0.44, 0.31, -0.08, 0.24, 0, 0x56381c, { r: [0, 0, 0.55], par: 'chest' }),
-      B(0.11, 0.19, 0.18, -0.29, 0.10, 0.04, 0x6e4a28, { o: [0, -0.08, 0], a: 'sway', k: 0.4, n: 'satchel', par: 'body' }),
-      B(0.12, 0.09, 0.19, 0, 0, 0, 0x523418, { o: [0, -0.02, 0], par: 'satchel' }),
-      B(0.03, 0.08, 0.08, 0, 0, 0, 0xdcb44c, { o: [-0.065, -0.05, 0.02], par: 'satchel' }),
-      B(0.065, 0.065, 0.24, 0, 0, 0, 0xe8dcbe, { o: [-0.01, 0.03, 0.04], r: [0.25, 0, 0], par: 'satchel' }),
+      // Tousled explorer hair under brim, temple locks & neat goatee
+      B(0.36, 0.12, 0.36, 0, 0, 0, 0x4e3622, { o: [0, 0.295, -0.02], t: PAT.streaks, par: 'head' }),
+      B(0.35, 0.21, 0.095, 0, 0, 0, 0x422d1b, { o: [0, 0.155, -0.155], r: [0.08, 0, 0], t: PAT.streaks, par: 'head' }),
+      ...sym([
+        B(0.055, 0.15, 0.085, 0, 0, 0, 0x4e3622, { o: [-0.165, 0.205, 0.03], r: [0, 0, 0.08], t: PAT.streaks, par: 'head' }),
+      ]),
+      B(0.095, 0.055, 0.052, 0, 0, 0, 0x46301d, { o: [0, 0.038, 0.162], r: [0.16, 0, 0], par: 'head' }),
+      // Sculpted wide-brimmed weathered explorer hat with curved/angled brim panels, pinched crown & leather band
+      B(0.56, 0.038, 0.56, 0, 0, 0, 0x7a522a, { o: [0, 0.345, 0.0], r: [-0.06, 0, 0.04], t: PAT.streaks, par: 'head' }),
+      B(0.46, 0.034, 0.14, 0, 0, 0, 0x865b30, { o: [0, 0.335, 0.28], r: [0.18, 0, 0.04], t: PAT.streaks, par: 'head' }),
+      B(0.44, 0.034, 0.14, 0, 0, 0, 0x6c4722, { o: [0, 0.352, -0.27], r: [-0.18, 0, 0.04], t: PAT.streaks, par: 'head' }),
+      ...sym([
+        B(0.13, 0.034, 0.44, 0, 0, 0, 0x744d26, { o: [-0.285, 0.36, 0], r: [-0.05, 0, -0.24], t: PAT.streaks, par: 'head' }),
+      ]),
+      B(0.36, 0.16, 0.37, 0, 0, 0, 0x8a5f34, { o: [0, 0.435, -0.01], r: [-0.05, 0, 0.03], t: PAT.streaks, par: 'head' }),
+      B(0.28, 0.075, 0.32, 0, 0, 0, 0x764f29, { o: [0, 0.525, -0.015], r: [-0.05, 0, 0.03], par: 'head' }),
+      B(0.385, 0.052, 0.395, 0, 0, 0, 0x3c2614, { o: [0, 0.382, -0.01], r: [-0.05, 0, 0.03], t: PAT.plate, par: 'head' }),
+      B(0.042, 0.058, 0.042, 0, 0, 0, 0xdcb44c, { o: [-0.195, 0.385, 0.06], par: 'head' }),
+      // Curved 3-part crimson-gold explorer feather swaying from the hatband
+      B(0.045, 0.12, 0.026, -0.195, 0.395, 0.02, 0xc84426, { o: [-0.015, 0.06, -0.01], r: [-0.12, 0, 0.24], t: PAT.plumes, a: 'sway', k: 0.45, n: 'w_feather', par: 'head' }),
+      B(0.048, 0.12, 0.024, 0, 0, 0, 0xe05c32, { o: [-0.045, 0.165, -0.032], r: [-0.22, 0.06, 0.42], t: PAT.plumes, par: 'w_feather' }),
+      B(0.038, 0.10, 0.020, 0, 0, 0, 0xf2c24e, { o: [-0.095, 0.25, -0.062], r: [-0.30, 0.10, 0.62], t: PAT.plumes, par: 'w_feather' }),
+      // Layered forest-green traveler cowl-collar & velocity-swayed traveler cloak (draping cleanly beneath backpack)
+      B(0.54, 0.11, 0.32, 0, 0, 0, 0x28563c, { o: [0, 0.405, -0.01], r: [0.06, 0, 0], t: PAT.streaks, par: 'chest' }),
+      B(0.32, 0.095, 0.12, 0, 0, 0, 0x224a32, { o: [0, 0.425, -0.145], r: [-0.28, 0, 0], t: PAT.streaks, par: 'chest' }),
+      B(0.46, 0.32, 0.048, 0, 0, 0, 0x26523a, { o: [0, 0.24, -0.152], t: PAT.streaks, par: 'chest' }),
+      ...sym([
+        B(0.14, 0.11, 0.16, 0, 0, 0, 0x2d6244, { o: [-0.18, 0.395, 0.10], r: [0.22, 0.16, 0.24], t: PAT.streaks, par: 'chest' }),
+      ]),
+      B(0.46, 0.44, 0.052, 0, 0.10, -0.165, 0x26523a, { o: [0, -0.22, 0], t: PAT.streaks, a: 'cape', n: 'w_cape', par: 'chest' }),
+      B(0.48, 0.062, 0.058, 0, 0, 0, 0x4a7a56, { o: [0, -0.42, 0], t: PAT.bands, par: 'w_cape' }),
+      ...sym([
+        B(0.13, 0.38, 0.046, 0, 0, 0, 0x214832, { o: [-0.21, -0.19, 0.035], r: [0.04, 0.28, 0.08], t: PAT.streaks, par: 'w_cape' }),
+      ]),
+      // Detailed strapped leather backpack + rolled canvas bedroll + side canteen
+      B(0.34, 0.34, 0.18, 0, 0, 0, 0x7c5630, { o: [0, 0.24, -0.27], t: PAT.plate, par: 'chest' }),
+      B(0.36, 0.10, 0.20, 0, 0, 0, 0x5c3c1e, { o: [0, 0.375, -0.27], r: [-0.10, 0, 0], t: PAT.plate, par: 'chest' }),
+      B(0.28, 0.13, 0.06, 0, 0, 0, 0x6c4826, { o: [0, 0.14, -0.37], t: PAT.plate, par: 'chest' }),
+      ...sym([
+        seg(-0.10, 0.40, -0.365, -0.10, 0.16, -0.375, 0.044, 0.024, 0x422a14, { par: 'chest' }),
+        B(0.058, 0.048, 0.032, 0, 0, 0, 0xdcb44c, { o: [-0.10, 0.25, -0.38], par: 'chest' }),
+        seg(-0.16, 0.42, 0.11, -0.15, 0.10, 0.14, 0.042, 0.024, 0x4a2e16, { par: 'chest' }),
+      ]),
+      // Rolled canvas bedroll tied cleanly on top of pack
+      B(0.44, 0.125, 0.125, 0, 0, 0, 0xcabca0, { o: [0, 0.465, -0.275], r: [0.42, 0, 0], t: PAT.bands, par: 'chest' }),
+      B(0.45, 0.095, 0.135, 0, 0, 0, 0xbfb092, { o: [0, 0.465, -0.275], r: [-0.36, 0, 0], t: PAT.bands, par: 'chest' }),
+      ...sym([
+        B(0.036, 0.145, 0.145, 0, 0, 0, 0x4a2e16, { o: [-0.13, 0.465, -0.275], par: 'chest' }),
+      ]),
+      // Strapped leather & brass canteen on right side of backpack
+      B(0.08, 0.13, 0.12, 0, 0, 0, 0x5c3e24, { o: [0.20, 0.19, -0.275], r: [0.12, 0, -0.14], t: PAT.plate, par: 'chest' }),
+      B(0.042, 0.042, 0.042, 0, 0, 0, 0xdcb44c, { o: [0.215, 0.265, -0.27], par: 'chest' }),
+      // Diagonal cross-body leather strap (front + back) & swinging brass compass/map satchel at right hip
+      seg(0.18, 0.40, 0.135, -0.20, 0.02, 0.145, 0.048, 0.024, 0x54361a, { t: PAT.plate, par: 'chest' }),
+      seg(0.18, 0.40, -0.145, -0.21, 0.03, -0.135, 0.048, 0.024, 0x462c14, { par: 'chest' }),
+      B(0.105, 0.18, 0.175, -0.275, 0.11, 0.03, 0x6e4a28, { o: [0, -0.085, 0], t: PAT.plate, a: 'sway', k: 0.42, n: 'satchel', par: 'body' }),
+      B(0.118, 0.095, 0.186, 0, 0, 0, 0x523418, { o: [0, -0.025, 0], r: [0, 0, -0.08], t: PAT.plate, par: 'satchel' }),
+      B(0.032, 0.086, 0.086, 0, 0, 0, 0xdcb44c, { o: [-0.062, -0.06, 0.02], r: [0.78, 0, 0], par: 'satchel' }),
+      B(0.038, 0.056, 0.056, 0, 0, 0, 0xe8e0c8, { o: [-0.065, -0.06, 0.02], par: 'satchel' }),
+      B(0.056, 0.056, 0.23, 0, 0, 0, 0xeadec0, { o: [-0.01, 0.025, 0.035], r: [0.24, 0, 0], t: PAT.bands, par: 'satchel' }),
+      // Compact brass wayfinder spyglass / map-rod tucked at left hip belt
+      seg(0.255, 0.15, 0.08, 0.295, -0.04, 0.13, 0.052, 0.052, 0xc89e3c, { t: PAT.plate, par: 'body' }),
+      B(0.064, 0.038, 0.064, 0, 0, 0, 0x5a3c20, { o: [0.275, 0.055, 0.105], r: [0.25, 0, -0.18], par: 'body' }),
+      B(0.062, 0.028, 0.062, 0, 0, 0, 0xe2bc52, { o: [0.255, 0.145, 0.082], r: [0.25, 0, -0.18], par: 'body' }),
     ],
   }),
 
-  // 2. Vāhak (Provisioner): terracotta merchant coat, woven straw market cap, cream apron with pocket, brass coin pouch, rolled sleeves
+  // 2. Vāhak (Provisioner): layered terracotta merchant coat with flared lapels & rolled sleeves, jovial handlebar mustache, woven straw market cap, multi-panel cream grocer apron with scoop, swinging coin pouch & spice sack, hanging brass balance-scales
   n_provisioner: townsperson({
     tunic: 0xb85e32, shirt: 0xeee4cc, legs: 0x4c4036, boots: 0x3e2c1e, bootTrim: 0x5c422c,
     belt: 0x5c3a20, buckle: 0xe2ba4a, skin: 0xe0b088, hair: 0x5a3c24,
-    forearm: 0xe0b088, bracer: 0xeee4cc, collar: 0x8e4420,
+    forearm: 0xe0b088, bracer: 0xeee4cc, collar: 0x8e4420, torsoScale: 1.04,
     extra: [
-      // Jovial merchant mustache & hair beneath cap
-      B(0.18, 0.045, 0.045, 0, 0.11, 0.195, 0x5a3c24, { par: 'head' }),
-      B(0.40, 0.15, 0.40, 0, 0.30, -0.02, 0x5a3c24, { par: 'head' }),
-      // Woven straw/linen market cap with terracotta ribbon
-      B(0.46, 0.06, 0.48, 0, 0.36, 0.02, 0xe2cf98, { t: PAT.bands, par: 'head' }),
-      B(0.42, 0.15, 0.42, 0, 0.44, -0.01, 0xead8a4, { t: PAT.bands, par: 'head' }),
-      B(0.44, 0.045, 0.44, 0, 0.39, -0.01, 0x9e4824, { par: 'head' }),
-      // Crisp cream grocer/butcher apron (bib + skirt + stitched front pocket + wooden scoop)
-      B(0.32, 0.32, 0.04, 0, 0.18, 0.155, 0xede6d4, { t: PAT.streaks, par: 'chest' }),
-      B(0.44, 0.34, 0.05, 0, -0.04, 0.158, 0xede6d4, { t: PAT.streaks, par: 'body' }),
-      B(0.24, 0.14, 0.035, 0, -0.02, 0.182, 0xd8ceb8, { t: PAT.plate, par: 'body' }),
-      B(0.045, 0.12, 0.03, 0.06, 0.06, 0.186, 0x8a5c32, { r: [0, 0, -0.25], par: 'body' }),
-      // Brass-clasped coin pouch & tied spice sack swinging at belt
-      B(0.11, 0.14, 0.12, -0.28, 0.12, 0.06, 0x7c5028, { o: [0, -0.07, 0], a: 'sway', k: 0.45, n: 'pouch', par: 'body' }),
-      B(0.09, 0.04, 0.10, 0, 0, 0, 0xe2ba4a, { o: [0, -0.01, 0], par: 'pouch' }),
-      B(0.12, 0.15, 0.12, 0.28, 0.12, -0.02, 0xcab892, { o: [0, -0.07, 0], a: 'sway', k: 0.4, par: 'body' }),
+      // Jovial merchant handlebar mustache, warm sideburns & hair under cap
+      B(0.14, 0.042, 0.046, 0, 0, 0, 0x5a3c24, { o: [0, 0.108, 0.175], par: 'head' }),
+      ...sym([
+        B(0.075, 0.036, 0.038, 0, 0, 0, 0x4c321c, { o: [-0.088, 0.104, 0.168], r: [0, -0.24, -0.28], par: 'head' }),
+        B(0.052, 0.14, 0.085, 0, 0, 0, 0x5a3c24, { o: [-0.165, 0.21, 0.025], par: 'head' }),
+      ]),
+      B(0.36, 0.13, 0.36, 0, 0, 0, 0x5a3c24, { o: [0, 0.295, -0.02], t: PAT.streaks, par: 'head' }),
+      B(0.35, 0.18, 0.09, 0, 0, 0, 0x4e341e, { o: [0, 0.17, -0.155], t: PAT.streaks, par: 'head' }),
+      // Woven straw market cap with angled brim, domed crown & terracotta ribbon + bow
+      B(0.46, 0.044, 0.48, 0, 0, 0, 0xe2cf98, { o: [0, 0.345, 0.025], r: [0.06, 0, -0.03], t: PAT.bands, par: 'head' }),
+      B(0.42, 0.036, 0.12, 0, 0, 0, 0xead8a4, { o: [0, 0.338, 0.25], r: [0.18, 0, -0.03], t: PAT.bands, par: 'head' }),
+      B(0.39, 0.135, 0.39, 0, 0, 0, 0xead8a4, { o: [0, 0.415, -0.01], r: [-0.03, 0, -0.03], t: PAT.bands, par: 'head' }),
+      B(0.31, 0.062, 0.31, 0, 0, 0, 0xdfc990, { o: [0, 0.49, -0.015], t: PAT.bands, par: 'head' }),
+      B(0.41, 0.048, 0.41, 0, 0, 0, 0x9e4824, { o: [0, 0.375, -0.01], par: 'head' }),
+      B(0.055, 0.095, 0.028, 0, 0, 0, 0xb2522a, { o: [0.20, 0.335, -0.08], r: [0.18, 0, -0.22], par: 'head' }),
+      // Flared terracotta merchant coat lapels & rear coat-tails
+      ...sym([
+        B(0.11, 0.26, 0.048, 0, 0, 0, 0xc86a3a, { o: [-0.155, 0.26, 0.145], r: [0.06, 0.20, 0.16], t: PAT.streaks, par: 'chest' }),
+        B(0.17, 0.28, 0.065, 0, 0, 0, 0xa85228, { o: [-0.14, -0.06, -0.128], r: [0.18, -0.14, -0.12], t: PAT.streaks, par: 'body' }),
+        // Rolled linen shirt sleeves at elbows
+        B(0.168, 0.062, 0.174, 0, 0, 0, 0xeee4cc, { o: [-0.01, -0.255, 0], t: PAT.bands, par: 'arm' }),
+      ]),
+      // Multi-panel cream grocer apron (bib + neck loop + pleated skirt + waist tie + pocket + angled wooden scoop)
+      B(0.30, 0.30, 0.040, 0, 0, 0, 0xede6d4, { o: [0, 0.185, 0.156], r: [0.04, 0, 0], t: PAT.streaks, par: 'chest' }),
+      ...sym([
+        seg(-0.115, 0.32, 0.155, -0.095, 0.435, -0.02, 0.032, 0.022, 0xd8ceb8, { par: 'chest' }),
+        B(0.12, 0.35, 0.046, 0, 0, 0, 0xe4dcc8, { o: [-0.15, -0.045, 0.146], r: [-0.10, 0.16, -0.12], t: PAT.streaks, par: 'body' }),
+        seg(-0.18, 0.135, 0.14, -0.21, 0.135, -0.135, 0.036, 0.024, 0xdfd6c0, { par: 'body' }),
+      ]),
+      B(0.30, 0.36, 0.048, 0, 0, 0, 0xede6d4, { o: [0, -0.045, 0.156], r: [-0.08, 0, 0], t: PAT.streaks, par: 'body' }),
+      B(0.24, 0.14, 0.036, 0, 0, 0, 0xd8ceb8, { o: [0, -0.02, 0.180], r: [-0.08, 0, 0], t: PAT.plate, par: 'body' }),
+      B(0.25, 0.028, 0.038, 0, 0, 0, 0xc4b8a0, { o: [0, 0.048, 0.182], par: 'body' }),
+      // Angled wooden grain scoop tucked into apron pocket
+      seg(0.035, -0.01, 0.195, 0.085, 0.115, 0.198, 0.032, 0.024, 0x8a5c32, { par: 'body' }),
+      B(0.068, 0.072, 0.042, 0, 0, 0, 0x9c6c3e, { o: [0.095, 0.135, 0.198], r: [-0.12, 0, -0.35], t: PAT.streaks, par: 'body' }),
+      // Swinging brass-clasped coin pouch at right hip
+      B(0.115, 0.135, 0.115, -0.275, 0.12, 0.06, 0x7c5028, { o: [0, -0.085, 0], t: PAT.plate, a: 'sway', k: 0.45, n: 'pouch', par: 'body' }),
+      B(0.088, 0.042, 0.088, 0, 0, 0, 0x643e1e, { o: [0, -0.015, 0], par: 'pouch' }),
+      B(0.095, 0.034, 0.095, 0, 0, 0, 0xe2ba4a, { o: [0, -0.028, 0], par: 'pouch' }),
+      B(0.032, 0.032, 0.032, 0, 0, 0, 0xf2cf60, { o: [-0.056, -0.06, 0.01], par: 'pouch' }),
+      // Tied linen spice sack swinging at left-rear hip
+      B(0.125, 0.145, 0.125, 0.285, 0.12, -0.05, 0xcab892, { o: [0, -0.095, 0], t: PAT.bands, a: 'sway', k: 0.4, n: 'sack', par: 'body' }),
+      B(0.078, 0.045, 0.078, 0, 0, 0, 0xb8a47c, { o: [0, -0.015, 0], par: 'sack' }),
+      B(0.088, 0.024, 0.088, 0, 0, 0, 0x8e4420, { o: [0, -0.032, 0], par: 'sack' }),
+      // Compact hanging brass merchant balance-scales at left-front belt
+      B(0.024, 0.13, 0.024, 0.275, 0.12, 0.09, 0xdcb448, { o: [0, -0.065, 0], a: 'sway', k: 0.48, n: 'scales', par: 'body' }),
+      B(0.026, 0.024, 0.18, 0, 0, 0, 0xe6c054, { o: [0, -0.032, 0], r: [0.08, 0, 0], par: 'scales' }),
+      seg(0, -0.026, 0.082, 0, -0.14, 0.082, 0.014, 0.014, 0xc8a03c, { par: 'scales' }),
+      seg(0, -0.038, -0.082, 0, -0.15, -0.082, 0.014, 0.014, 0xc8a03c, { par: 'scales' }),
+      B(0.072, 0.022, 0.072, 0, 0, 0, 0xe8c456, { o: [0, -0.148, 0.082], par: 'scales' }),
+      B(0.072, 0.022, 0.072, 0, 0, 0, 0xe8c456, { o: [0, -0.158, -0.082], par: 'scales' }),
     ],
   }),
 
-  // 3. Kammār (Smith): charcoal soot-stained tunic, dark smith's cap/headband, heavy scorched leather apron, tool belt with hammer & tongs, muscular tanned forearms
+  // 3. Kammār (Smith): broad muscular soot-stained build, tied dark smith's headband/cap with trailing knot, full sculpted smith's beard, layered beveled scorched leather apron with cross straps & knee guards, forging hammer in ready-hand & heavy crossed iron smithing tongs at hip
   n_smith: townsperson({
     tunic: 0x484a52, shirt: 0x32343a, tunicPat: PAT.streaks, legs: 0x3e3a36, boots: 0x2c2420, bootTrim: 0x565a64,
-    belt: 0x362216, buckle: 0x8a8e98, skin: 0xc48f68, hair: 0x282220, browTilt: -0.08,
-    sleeves: 0x3c3e46, forearm: 0xc48f68, bracer: 0x3c2416, collar: 0x2a2c32, armScale: 1.14,
+    belt: 0x362216, buckle: 0x8a8e98, skin: 0xc48f68, hair: 0x282220, browTilt: -0.09,
+    sleeves: 0x3c3e46, forearm: 0xc48f68, bracer: 0x3c2416, collar: 0x2a2c32, armScale: 1.15, torsoScale: 1.07,
     extra: [
-      // Dark smith's cap/headband with trailing knot & full smith's beard
-      B(0.41, 0.11, 0.41, 0, 0.34, 0, 0x26262e, { t: PAT.bands, par: 'head' }),
-      B(0.39, 0.10, 0.39, 0, 0.41, -0.01, 0x32323c, { par: 'head' }),
-      B(0.06, 0.16, 0.04, 0.08, 0.28, -0.21, 0x26262e, { r: [0.2, 0, -0.2], a: 'sway', k: 0.4, par: 'head' }),
-      B(0.28, 0.13, 0.10, 0, 0.04, 0.16, 0x282220, { t: PAT.streaks, par: 'head' }),
-      B(0.18, 0.07, 0.07, 0, -0.02, 0.165, 0x221c1a, { par: 'head' }),
-      // Heavy scorched leather blacksmith apron (PAT.plate) with cross straps & brass rivets
-      B(0.36, 0.38, 0.055, 0, 0.20, 0.155, 0x4e3220, { t: PAT.plate, par: 'chest' }),
-      B(0.46, 0.36, 0.06, 0, -0.06, 0.16, 0x442a1a, { t: PAT.plate, par: 'body' }),
-      B(0.46, 0.06, 0.065, 0, -0.22, 0.162, 0x2c1a10, { par: 'body' }),
+      // Dark tied smith's headband/cap with trailing swaying knot tails + cropped dark hair beneath headband
+      B(0.36, 0.19, 0.10, 0, 0, 0, 0x26201e, { o: [0, 0.19, -0.152], t: PAT.streaks, par: 'head' }),
       ...sym([
-        B(0.055, 0.14, 0.04, -0.14, 0.39, 0.145, 0x362012, { par: 'chest' }),
-        B(0.035, 0.035, 0.03, -0.13, 0.33, 0.18, 0xc8a048, { par: 'chest' }),
+        B(0.055, 0.16, 0.14, 0, 0, 0, 0x26201e, { o: [-0.168, 0.205, -0.08], t: PAT.streaks, par: 'head' }),
       ]),
-      // Blacksmith hammer tucked at right hip
-      B(0.045, 0.30, 0.045, -0.28, 0.06, 0.06, 0x7a502c, { r: [0.22, 0, 0.12], par: 'body' }),
-      B(0.11, 0.095, 0.17, -0.29, 0.20, 0.09, 0x666c78, { r: [0.22, 0, 0.12], t: PAT.plate, par: 'body' }),
-      // Iron smithing tongs tucked at left hip
-      B(0.035, 0.32, 0.035, 0.28, 0.04, 0.04, 0x464a54, { r: [-0.15, 0, -0.12], par: 'body' }),
-      B(0.035, 0.32, 0.035, 0.31, 0.04, 0.08, 0x464a54, { r: [-0.15, 0, -0.04], par: 'body' }),
-      B(0.08, 0.06, 0.09, 0.295, 0.19, 0.04, 0x5c606c, { par: 'body' }),
+      B(0.37, 0.095, 0.37, 0, 0, 0, 0x24242c, { o: [0, 0.315, 0], t: PAT.bands, par: 'head' }),
+      B(0.35, 0.085, 0.35, 0, 0, 0, 0x32323c, { o: [0, 0.375, -0.01], par: 'head' }),
+      B(0.068, 0.068, 0.062, 0, 0, 0, 0x202028, { o: [0.06, 0.31, -0.19], par: 'head' }),
+      B(0.052, 0.16, 0.030, 0.06, 0.30, -0.20, 0x26262e, { o: [0.02, -0.08, -0.02], r: [0.22, 0, -0.18], a: 'sway', k: 0.45, n: 's_knot', par: 'head' }),
+      B(0.044, 0.13, 0.026, 0, 0, 0, 0x1e1e26, { o: [-0.03, -0.065, -0.02], r: [0.28, 0, 0.24], par: 's_knot' }),
+      // Sculpted full smith's beard (layered jaw, chin, mustache & brass beard ring)
+      B(0.28, 0.13, 0.11, 0, 0, 0, 0x282220, { o: [0, 0.042, 0.138], r: [0.10, 0, 0], t: PAT.streaks, par: 'head' }),
+      B(0.20, 0.095, 0.085, 0, 0, 0, 0x201b19, { o: [0, -0.028, 0.152], r: [0.16, 0, 0], t: PAT.streaks, par: 'head' }),
+      B(0.11, 0.062, 0.062, 0, 0, 0, 0x1c1715, { o: [0, -0.082, 0.158], r: [0.12, 0, 0], par: 'head' }),
+      B(0.062, 0.032, 0.068, 0, 0, 0, 0xc8a048, { o: [0, -0.055, 0.160], par: 'head' }),
+      B(0.18, 0.046, 0.048, 0, 0, 0, 0x2e2724, { o: [0, 0.102, 0.175], par: 'head' }),
+      ...sym([
+        B(0.075, 0.15, 0.12, 0, 0, 0, 0x282220, { o: [-0.148, 0.105, 0.092], r: [0, -0.18, 0.10], t: PAT.streaks, par: 'head' }),
+      ]),
+      // Multi-layered beveled scorched leather blacksmith apron (PAT.plate) with diagonal shoulder straps, brass rivets & lower knee-guard plates
+      B(0.38, 0.36, 0.056, 0, 0, 0, 0x4e3220, { o: [0, 0.20, 0.158], r: [0.05, 0, 0], t: PAT.plate, par: 'chest' }),
+      B(0.30, 0.14, 0.045, 0, 0, 0, 0x3e2618, { o: [0, 0.25, 0.178], r: [0.05, 0, 0], t: PAT.plate, par: 'chest' }),
+      B(0.46, 0.34, 0.060, 0, 0, 0, 0x442a1a, { o: [0, -0.05, 0.160], r: [-0.08, 0, 0], t: PAT.plate, par: 'body' }),
+      B(0.47, 0.055, 0.065, 0, 0, 0, 0x2c1a10, { o: [0, -0.21, 0.168], r: [-0.08, 0, 0], par: 'body' }),
+      ...sym([
+        // Diagonal leather shoulder straps crossing front & back
+        seg(-0.15, 0.34, 0.155, -0.17, 0.435, 0.02, 0.052, 0.028, 0x362012, { par: 'chest' }),
+        seg(-0.17, 0.435, -0.02, 0.16, 0.08, -0.148, 0.048, 0.024, 0x301c10, { par: 'chest' }),
+        // Brass apron rivets & reinforced side flaps
+        B(0.036, 0.036, 0.030, 0, 0, 0, 0xc8a048, { o: [-0.14, 0.33, 0.184], par: 'chest' }),
+        B(0.034, 0.034, 0.028, 0, 0, 0, 0xc8a048, { o: [-0.17, 0.05, 0.186], par: 'body' }),
+        // Overlapping beveled lower thigh/knee-guard leather plates
+        B(0.185, 0.22, 0.046, 0, 0, 0, 0x3c2416, { o: [-0.125, -0.27, 0.165], r: [-0.14, 0.10, -0.08], t: PAT.plate, par: 'body' }),
+        B(0.15, 0.085, 0.042, 0, 0, 0, 0x2c1a10, { o: [-0.125, -0.365, 0.178], r: [-0.22, 0.10, -0.08], t: PAT.plate, par: 'body' }),
+        // Heavy riveted leather bracer studs on forearms
+        B(0.030, 0.030, 0.032, 0, 0, 0, 0xc8a048, { o: [-0.088, -0.15, 0.02], par: 'fore' }),
+      ]),
+      // Sculpted forging hammer gripped prominently in right ready-hand ('fore')
+      seg(0, -0.245, -0.06, 0, -0.275, 0.34, 0.044, 0.044, 0x7c522c, { t: PAT.streaks, par: 'fore' }),
+      B(0.056, 0.056, 0.052, 0, 0, 0, 0x464a54, { o: [0, -0.270, 0.265], par: 'fore' }),
+      B(0.115, 0.135, 0.115, 0, 0, 0, 0x626874, { o: [0, -0.275, 0.34], t: PAT.plate, par: 'fore' }),
+      B(0.105, 0.052, 0.105, 0, 0, 0, 0x7c8290, { o: [0, -0.352, 0.34], par: 'fore' }),
+      B(0.095, 0.072, 0.065, 0, 0, 0, 0x525864, { o: [0, -0.195, 0.34], r: [0.32, 0, 0], t: PAT.plate, par: 'fore' }),
+      // Heavy sculpted iron smithing tongs (twin crossed pivoted reins + pivot rivet + curved box jaws) at left hip
+      seg(0.285, -0.16, 0.01, 0.305, 0.14, 0.075, 0.028, 0.026, 0x444852, { par: 'body' }),
+      seg(0.325, -0.15, 0.11, 0.285, 0.14, 0.045, 0.028, 0.026, 0x4c505a, { par: 'body' }),
+      B(0.056, 0.056, 0.056, 0, 0, 0, 0x646a76, { o: [0.295, 0.115, 0.06], t: PAT.plate, par: 'body' }),
+      B(0.064, 0.026, 0.026, 0, 0, 0, 0xc8a048, { o: [0.295, 0.115, 0.06], par: 'body' }),
+      seg(0.29, 0.13, 0.05, 0.27, 0.235, 0.025, 0.032, 0.028, 0x5c626e, { t: PAT.plate, par: 'body' }),
+      seg(0.30, 0.13, 0.07, 0.32, 0.235, 0.095, 0.032, 0.028, 0x5c626e, { t: PAT.plate, par: 'body' }),
+      // Iron belt tool ring & forge punch tucked at right hip
+      B(0.032, 0.075, 0.075, 0, 0, 0, 0x6a707c, { o: [-0.265, 0.105, 0.04], par: 'body' }),
+      seg(-0.275, 0.12, 0.04, -0.29, -0.08, 0.06, 0.030, 0.030, 0x5a606c, { par: 'body' }),
     ],
   }),
 
-  // 4. Vejja (Apothecary): plum herbalist robes, layered emerald-green tied hair with herb-sprig ornament (no hat!), shawl collar, linen apron, potion-vial rack
+  // 4. Vejja (Apothecary): plum herbalist robes with draped layered shawl/hooded-collar & botanical trim, lush layered emerald-green tied hair + braided bun + gilded pin + curved herb-sprig & golden blossom (NO hat!), pale pleated linen apron, hanging dried herb bundles, waist potion-vial bandolier with 4 faceted corked crystal phials
   n_apothecary: townsperson({
     tunic: 0x6f3e80, shirt: 0xd8cee6, legs: 0x42304e, boots: 0x344246, bootTrim: 0x526a6e,
     belt: 0x4c2858, buckle: 0xc8a44a, skin: 0xe0b088, hair: 0x3c8f3e, browTilt: 0.06,
     sleeves: 0x865698, bracer: 0xdfd6ea, collar: 0x583068,
     extra: [
-      // Layered emerald-green tied hair (no hat!) + rear hair bun + herb-sprig ornament
-      B(0.42, 0.13, 0.42, 0, 0.34, -0.01, 0x3c8f3e, { t: PAT.streaks, par: 'head' }),
-      B(0.42, 0.28, 0.12, 0, 0.18, -0.17, 0x327c34, { t: PAT.streaks, par: 'head' }),
+      // Lush layered emerald-green tied hair (NO hat!) + sculpted waves + rear braided bun + gilded pins
+      B(0.38, 0.12, 0.38, 0, 0, 0, 0x3c8f3e, { o: [0, 0.335, -0.01], t: PAT.streaks, par: 'head' }),
+      B(0.34, 0.075, 0.34, 0, 0, 0, 0x4aa44c, { o: [0, 0.385, -0.015], r: [-0.06, 0, 0], t: PAT.streaks, par: 'head' }),
+      B(0.38, 0.27, 0.11, 0, 0, 0, 0x327c34, { o: [0, 0.175, -0.155], r: [0.08, 0, 0], t: PAT.streaks, par: 'head' }),
       ...sym([
-        B(0.075, 0.24, 0.11, -0.20, 0.20, 0.04, 0x3c8f3e, { t: PAT.streaks, par: 'head' }),
+        // Sweeping side locks framing face & swept back over ears
+        B(0.075, 0.23, 0.105, 0, 0, 0, 0x3c8f3e, { o: [-0.185, 0.215, 0.035], r: [0.10, 0.12, 0.12], t: PAT.streaks, par: 'head' }),
+        B(0.068, 0.13, 0.095, 0, 0, 0, 0x469e48, { o: [-0.125, 0.31, 0.138], r: [0.16, 0.22, -0.22], t: PAT.streaks, par: 'head' }),
+        seg(-0.175, 0.22, -0.02, -0.08, 0.24, -0.20, 0.056, 0.052, 0x348236, { t: PAT.bands, par: 'head' }),
       ]),
-      B(0.18, 0.17, 0.15, 0, 0.27, -0.26, 0x2e7230, { t: PAT.blotches, par: 'head' }),
-      B(0.20, 0.045, 0.05, 0, 0.27, -0.22, 0xc8a44a, { par: 'head' }),
-      // Herb-sprig & blossom tucked into tied hair
-      B(0.035, 0.14, 0.035, 0.13, 0.39, 0.06, 0x5ec84c, { r: [0.15, 0, -0.45], par: 'head' }),
-      B(0.08, 0.04, 0.04, 0.18, 0.44, 0.07, 0x76e05e, { r: [0, 0, -0.35], par: 'head' }),
-      B(0.055, 0.055, 0.055, 0.20, 0.46, 0.08, 0xf2c852, { par: 'head' }),
-      // Layered herbalist shawl collar draped over shoulders
-      B(0.58, 0.11, 0.34, 0, 0.39, -0.01, 0x583068, { t: PAT.streaks, par: 'chest' }),
-      B(0.54, 0.04, 0.36, 0, 0.34, 0, 0x5e9a62, { par: 'chest' }),
-      // Pale linen apron
-      B(0.42, 0.38, 0.045, 0, -0.06, 0.158, 0xdfd6ea, { t: PAT.streaks, par: 'body' }),
-      B(0.30, 0.24, 0.035, 0, 0.14, 0.152, 0xdfd6ea, { t: PAT.streaks, par: 'chest' }),
-      // Colorful potion-vial rack strapped across waist
-      B(0.40, 0.055, 0.07, 0, 0.12, 0.185, 0x5a3c24, { par: 'body' }),
-      B(0.05, 0.10, 0.05, -0.14, 0.15, 0.195, 0xd8424a, { t: PAT.crystal, par: 'body' }),
-      B(0.05, 0.11, 0.05, -0.05, 0.155, 0.195, 0x42c86a, { t: PAT.crystal, par: 'body' }),
-      B(0.05, 0.10, 0.05, 0.05, 0.15, 0.195, 0x4298e0, { t: PAT.crystal, par: 'body' }),
-      B(0.05, 0.11, 0.05, 0.14, 0.155, 0.195, 0xe8b238, { t: PAT.crystal, par: 'body' }),
-      ...[-0.14, -0.05, 0.05, 0.14].map((vx) => B(0.036, 0.03, 0.036, vx, 0.215, 0.195, 0x9c764c, { par: 'body' })),
+      // Coiled rear braided bun + criss-crossed gilded hairpins
+      B(0.175, 0.165, 0.145, 0, 0, 0, 0x2e7230, { o: [0, 0.255, -0.245], r: [0.18, 0, 0], t: PAT.blotches, par: 'head' }),
+      B(0.135, 0.125, 0.08, 0, 0, 0, 0x3c8c3e, { o: [0, 0.255, -0.29], r: [0.18, 0, 0], t: PAT.bands, par: 'head' }),
+      seg(-0.13, 0.31, -0.23, 0.13, 0.20, -0.23, 0.024, 0.024, 0xd8b24c, { par: 'head' }),
+      seg(0.12, 0.32, -0.225, -0.12, 0.21, -0.225, 0.022, 0.022, 0xc8a03e, { par: 'head' }),
+      B(0.044, 0.044, 0.044, 0, 0, 0, 0xf2ca56, { o: [-0.13, 0.31, -0.23], par: 'head' }),
+      // Curved herb-sprig & golden blossom tucked into hair
+      seg(0.095, 0.34, 0.04, 0.165, 0.44, 0.065, 0.026, 0.026, 0x52ba44, { par: 'head' }),
+      B(0.075, 0.034, 0.042, 0, 0, 0, 0x6ed858, { o: [0.155, 0.415, 0.062], r: [0.12, 0, -0.45], par: 'head' }),
+      B(0.070, 0.032, 0.040, 0, 0, 0, 0x5ec84c, { o: [0.115, 0.435, 0.048], r: [-0.12, 0.22, 0.40], par: 'head' }),
+      B(0.060, 0.056, 0.056, 0, 0, 0, 0xf4cc54, { o: [0.182, 0.462, 0.072], r: [0.4, 0.4, 0], par: 'head' }),
+      B(0.032, 0.032, 0.032, 0, 0, 0, 0xd87628, { o: [0.188, 0.468, 0.088], par: 'head' }),
+      // Draped sculpted layered herbalist shawl/hooded-collar & tailored botanical trim
+      B(0.54, 0.105, 0.32, 0, 0, 0, 0x583068, { o: [0, 0.395, -0.01], r: [0.04, 0, 0], t: PAT.streaks, par: 'chest' }),
+      B(0.32, 0.115, 0.13, 0, 0, 0, 0x4c285c, { o: [0, 0.425, -0.15], r: [-0.30, 0, 0], t: PAT.streaks, par: 'chest' }),
+      B(0.45, 0.032, 0.295, 0, 0, 0, 0x5aa062, { o: [0, 0.345, -0.005], r: [0.04, 0, 0], t: PAT.bands, par: 'chest' }),
+      ...sym([
+        B(0.165, 0.115, 0.21, 0, 0, 0, 0x623674, { o: [-0.225, 0.37, 0.01], r: [0.06, 0.14, 0.32], t: PAT.streaks, par: 'chest' }),
+        B(0.125, 0.028, 0.20, 0, 0, 0, 0x68b26e, { o: [-0.235, 0.325, 0.01], r: [0.06, 0.14, 0.32], par: 'chest' }),
+      ]),
+      // Pale pleated linen apron (bib + flared 3-panel pleated skirt + waist ties)
+      B(0.28, 0.24, 0.035, 0, 0, 0, 0xdfd6ea, { o: [0, 0.145, 0.152], r: [0.04, 0, 0], t: PAT.streaks, par: 'chest' }),
+      B(0.26, 0.40, 0.044, 0, 0, 0, 0xdfd6ea, { o: [0, -0.065, 0.156], r: [-0.08, 0, 0], t: PAT.streaks, par: 'body' }),
+      ...sym([
+        B(0.125, 0.39, 0.042, 0, 0, 0, 0xd2c6e0, { o: [-0.145, -0.065, 0.146], r: [-0.10, 0.18, -0.14], t: PAT.streaks, par: 'body' }),
+        seg(-0.18, 0.13, 0.14, -0.21, 0.13, -0.13, 0.030, 0.022, 0xd8cee6, { par: 'body' }),
+      ]),
+      // Hanging dried herb bundles swinging at both hips
+      B(0.085, 0.16, 0.075, -0.275, 0.10, -0.02, 0x5c8c4a, { o: [0, -0.09, 0], r: [0.08, 0, -0.12], t: PAT.blotches, a: 'sway', k: 0.45, n: 'herbL', par: 'body' }),
+      B(0.055, 0.032, 0.055, 0, 0, 0, 0xa88a5c, { o: [0, -0.025, 0], par: 'herbL' }),
+      B(0.070, 0.09, 0.065, 0, 0, 0, 0x9e72b8, { o: [0, -0.155, 0.015], r: [0.12, 0, 0], par: 'herbL' }),
+      B(0.085, 0.16, 0.075, 0.275, 0.10, -0.02, 0x4e8244, { o: [0, -0.09, 0], r: [-0.08, 0, 0.12], t: PAT.blotches, a: 'sway', k: 0.42, n: 'herbR', par: 'body' }),
+      B(0.055, 0.032, 0.055, 0, 0, 0, 0xa88a5c, { o: [0, -0.025, 0], par: 'herbR' }),
+      B(0.068, 0.085, 0.060, 0, 0, 0, 0xe2be56, { o: [0, -0.155, -0.01], par: 'herbR' }),
+      // Sculpted waist potion-vial bandolier holding 4 faceted corked crystal phials (PAT.crystal, ZERO glow!)
+      B(0.41, 0.052, 0.068, 0, 0, 0, 0x5a3c24, { o: [0, 0.12, 0.184], t: PAT.plate, par: 'body' }),
+      ...([-0.14, -0.048, 0.048, 0.14] as const).flatMap((vx, idx) => {
+        const cols = [0xd8424a, 0x42c86a, 0x4298e0, 0xe8b238];
+        const h = idx === 1 || idx === 2 ? 0.105 : 0.095;
+        return [
+          B(0.052, h, 0.052, 0, 0, 0, cols[idx], { o: [vx, 0.145, 0.198], r: [0, 0.785, 0], t: PAT.crystal, par: 'body' }),
+          B(0.032, 0.028, 0.032, 0, 0, 0, 0xc8dce4, { o: [vx, 0.145 + h * 0.5 + 0.012, 0.198], par: 'body' }),
+          B(0.028, 0.028, 0.028, 0, 0, 0, 0x9c764c, { o: [vx, 0.145 + h * 0.5 + 0.034, 0.198], par: 'body' }),
+        ];
+      }),
     ],
   }),
 
-  // 5. Kāru (Tinker): ochre-gold craftsman vest, steel-rimmed cap with brass goggles, iron-bound mechanical backpack with protruding brass gear/wrench, belted pouches
+  // 5. Kāru (Tinker): ochre-gold multi-plate craftsman vest over dark quilted under-tunic, riveted steel-rimmed cap with angled brass goggles & crystal lenses, heavy iron-bound mechanical backpack with spinning notched brass cogwheel, copper tubing/coil & steel crescent wrench, twin brass-clasped tool pouches
   n_tinker: townsperson({
     tunic: 0xb88e32, shirt: 0x464c58, tunicPat: PAT.plate, legs: 0x3e4048, boots: 0x4a382a, bootTrim: 0x626672,
     belt: 0x4c341e, buckle: 0xd8aa3e, skin: 0xd0a078, hair: 0x3c2e24,
     sleeves: 0x464c58, bracer: 0x684c2c, collar: 0x866620,
     extra: [
-      // Dark steel-rimmed tinker's cap + brass workshop goggles pushed onto brim
-      B(0.41, 0.14, 0.41, 0, 0.34, -0.01, 0x444854, { t: PAT.plate, par: 'head' }),
-      B(0.43, 0.045, 0.48, 0, 0.31, 0.04, 0x323640, { t: PAT.plate, par: 'head' }),
-      B(0.43, 0.04, 0.43, 0, 0.35, 0, 0x3c2818, { par: 'head' }),
+      // Short hair peeking under riveted steel-rimmed leather mechanic cap
+      B(0.35, 0.14, 0.10, 0, 0, 0, 0x3c2e24, { o: [0, 0.19, -0.155], par: 'head' }),
+      B(0.38, 0.135, 0.39, 0, 0, 0, 0x444854, { o: [0, 0.335, -0.01], t: PAT.plate, par: 'head' }),
+      B(0.32, 0.062, 0.34, 0, 0, 0, 0x525664, { o: [0, 0.41, -0.01], t: PAT.plate, par: 'head' }),
+      B(0.41, 0.042, 0.46, 0, 0, 0, 0x323640, { o: [0, 0.295, 0.045], r: [0.10, 0, 0], t: PAT.plate, par: 'head' }),
+      B(0.40, 0.042, 0.41, 0, 0, 0, 0x3c2818, { o: [0, 0.34, 0], par: 'head' }),
+      // Angled brass workshop goggles with crystal lenses & flip-down loupe on left eye
       ...sym([
-        B(0.12, 0.11, 0.06, -0.095, 0.36, 0.21, 0xd4a63a, { t: PAT.plate, par: 'head' }),
-        B(0.08, 0.075, 0.068, -0.095, 0.36, 0.214, 0x76c4d6, { t: PAT.crystal, par: 'head' }),
+        B(0.115, 0.105, 0.065, 0, 0, 0, 0xd4a63a, { o: [-0.092, 0.345, 0.20], r: [-0.14, 0.14, 0], t: PAT.plate, par: 'head' }),
+        B(0.080, 0.074, 0.072, 0, 0, 0, 0x76c4d6, { o: [-0.092, 0.345, 0.205], r: [-0.14, 0.14, 0], t: PAT.crystal, par: 'head' }),
+        B(0.032, 0.032, 0.032, 0, 0, 0, 0xc89a32, { o: [-0.192, 0.345, 0.05], par: 'head' }),
       ]),
-      B(0.06, 0.035, 0.04, 0, 0.36, 0.21, 0xd4a63a, { par: 'head' }),
-      // Heavy mechanical iron-bound backpack with protruding brass gear & steel wrench
-      B(0.38, 0.42, 0.22, 0, 0.23, -0.25, 0x4e525c, { t: PAT.plate, par: 'chest' }),
-      B(0.41, 0.06, 0.24, 0, 0.36, -0.25, 0x323640, { par: 'chest' }),
-      B(0.41, 0.06, 0.24, 0, 0.10, -0.25, 0x323640, { par: 'chest' }),
-      // Protruding notched brass gear silhouette on backpack
-      B(0.22, 0.22, 0.05, -0.14, 0.44, -0.31, 0xd6a83c, { r: [0, 0, 0.4], t: PAT.plate, a: 'spinz', k: 0.35, n: 'gear', par: 'chest' }),
-      B(0.26, 0.07, 0.045, 0, 0, 0, 0xd6a83c, { par: 'gear' }),
-      B(0.07, 0.26, 0.045, 0, 0, 0, 0xd6a83c, { par: 'gear' }),
-      B(0.08, 0.08, 0.07, 0, 0, 0, 0x525660, { par: 'gear' }),
-      // Protruding steel wrench sticking up over right-back shoulder
-      B(0.05, 0.30, 0.04, 0.15, 0.46, -0.24, 0x9aa2b0, { r: [0.1, 0, -0.22], t: PAT.plate, par: 'chest' }),
-      B(0.13, 0.09, 0.045, 0.19, 0.60, -0.22, 0x9aa2b0, { r: [0.1, 0, -0.22], par: 'chest' }),
-      // Belted mechanical pouches on both hips
+      B(0.058, 0.034, 0.042, 0, 0, 0, 0xd4a63a, { o: [0, 0.345, 0.205], par: 'head' }),
+      B(0.065, 0.062, 0.038, 0, 0, 0, 0xb8862c, { o: [0.115, 0.375, 0.235], r: [-0.24, -0.22, 0.2], t: PAT.plate, par: 'head' }),
+      // Multi-plate craftsman vest overlay & chest pocket with brass clasps
       ...sym([
-        B(0.10, 0.15, 0.16, -0.28, 0.11, 0.02, 0x6a4a2a, { t: PAT.plate, par: 'body' }),
-        B(0.04, 0.045, 0.05, -0.33, 0.13, 0.04, 0xd6a83c, { par: 'body' }),
+        B(0.155, 0.17, 0.044, 0, 0, 0, 0xc49838, { o: [-0.125, 0.29, 0.150], r: [0.05, 0.12, 0.08], t: PAT.plate, par: 'chest' }),
+        B(0.032, 0.032, 0.028, 0, 0, 0, 0x525662, { o: [-0.165, 0.345, 0.168], par: 'chest' }),
+        seg(-0.15, 0.41, 0.12, -0.15, 0.08, 0.15, 0.044, 0.024, 0x4c341e, { par: 'chest' }),
       ]),
+      // Heavy iron-bound mechanical backpack with frame straps & riveted casing
+      B(0.36, 0.40, 0.21, 0, 0, 0, 0x4e525c, { o: [0, 0.23, -0.245], t: PAT.plate, par: 'chest' }),
+      B(0.39, 0.058, 0.23, 0, 0, 0, 0x323640, { o: [0, 0.37, -0.245], t: PAT.plate, par: 'chest' }),
+      B(0.39, 0.058, 0.23, 0, 0, 0, 0x323640, { o: [0, 0.09, -0.245], t: PAT.plate, par: 'chest' }),
+      B(0.18, 0.20, 0.06, 0, 0, 0, 0x5c606c, { o: [0.06, 0.22, -0.365], t: PAT.plate, par: 'chest' }),
+      // Spinning notched brass cogwheel (8-tooth silhouette via crossed bars + beveled rim + axle)
+      B(0.20, 0.20, 0.048, -0.13, 0.44, -0.31, 0xd6a83c, { t: PAT.plate, a: 'spinz', k: 0.38, n: 'gear', par: 'chest' }),
+      B(0.27, 0.058, 0.044, 0, 0, 0, 0xd6a83c, { par: 'gear' }),
+      B(0.058, 0.27, 0.044, 0, 0, 0, 0xd6a83c, { par: 'gear' }),
+      B(0.25, 0.052, 0.042, 0, 0, 0, 0xc89a32, { r: [0, 0, 0.785], par: 'gear' }),
+      B(0.052, 0.25, 0.042, 0, 0, 0, 0xc89a32, { r: [0, 0, 0.785], par: 'gear' }),
+      B(0.082, 0.082, 0.072, 0, 0, 0, 0x525660, { par: 'gear' }),
+      // Copper tubing & coiled pressure canister mounted on backpack flank
+      seg(0.16, 0.36, -0.27, 0.23, 0.28, -0.29, 0.036, 0.036, 0xc26e3c, { t: PAT.plate, par: 'chest' }),
+      seg(0.23, 0.28, -0.29, 0.22, 0.14, -0.27, 0.036, 0.036, 0xb86234, { t: PAT.plate, par: 'chest' }),
+      B(0.095, 0.14, 0.095, 0, 0, 0, 0xb86436, { o: [0.22, 0.20, -0.27], t: PAT.bands, par: 'chest' }),
+      B(0.11, 0.028, 0.11, 0, 0, 0, 0xd6a83c, { o: [0.22, 0.26, -0.27], par: 'chest' }),
+      B(0.11, 0.028, 0.11, 0, 0, 0, 0xd6a83c, { o: [0.22, 0.14, -0.27], par: 'chest' }),
+      // Protruding sculpted steel crescent wrench (shaft + twin open crescent jaws + thumb worm)
+      seg(0.09, 0.31, -0.25, 0.18, 0.59, -0.22, 0.046, 0.036, 0x9aa2b0, { t: PAT.plate, par: 'chest' }),
+      B(0.135, 0.055, 0.044, 0, 0, 0, 0x8e96a4, { o: [0.19, 0.59, -0.22], r: [0.08, 0, -0.28], t: PAT.plate, par: 'chest' }),
+      B(0.042, 0.095, 0.044, 0, 0, 0, 0xa8b0be, { o: [0.145, 0.645, -0.215], r: [0.08, 0, -0.18], par: 'chest' }),
+      B(0.042, 0.085, 0.044, 0, 0, 0, 0xa8b0be, { o: [0.245, 0.625, -0.215], r: [0.08, 0, -0.36], par: 'chest' }),
+      B(0.046, 0.032, 0.048, 0, 0, 0, 0xd6a83c, { o: [0.195, 0.565, -0.22], r: [0, 0, -0.28], par: 'chest' }),
+      // Twin brass-clasped caliper/tool pouches on hips with protruding tools
+      ...sym([
+        B(0.10, 0.155, 0.155, 0, 0, 0, 0x6a4a2a, { o: [-0.275, 0.105, 0.02], t: PAT.plate, par: 'body' }),
+        B(0.112, 0.058, 0.165, 0, 0, 0, 0x54381e, { o: [-0.275, 0.162, 0.02], par: 'body' }),
+        B(0.038, 0.044, 0.048, 0, 0, 0, 0xd6a83c, { o: [-0.328, 0.132, 0.04], par: 'body' }),
+      ]),
+      // Protruding brass calipers & screwdriver handle in pouches
+      seg(-0.275, 0.16, 0.06, -0.295, 0.27, 0.08, 0.024, 0.024, 0xd8aa3e, { par: 'body' }),
+      seg(-0.275, 0.16, 0.06, -0.245, 0.26, 0.09, 0.024, 0.024, 0xd8aa3e, { par: 'body' }),
+      seg(0.275, 0.16, 0.04, 0.295, 0.265, 0.05, 0.032, 0.032, 0x8e4c28, { par: 'body' }),
     ],
   }),
 
-  // 6. Rehakār (Runescribe): deep cobalt scholar's robes (PAT.runes + dark-gold trim), flowing silver-white hair (no hat!), draped midnight cape with gilded clasp, scroll case at hip
+  // 6. Rehakār (Runescribe): deep cobalt layered scholar's robes (PAT.runes) with gilded stole & waist sash, cascading multi-layered silver-white hair + slim gilded brow circlet (NO hat!), billowing midnight cape with gilded shoulder clasps & rune hem, ornate strapped scroll tube with parchment & brass ink-vial
   n_runescribe: townsperson({
     tunic: 0x2e3f8c, shirt: 0x1e2858, tunicPat: PAT.runes, legs: 0x26326a, boots: 0x262638, bootTrim: 0xc8a042,
     belt: 0x1c2654, buckle: 0xe0b84a, skin: 0xe0b088, hair: 0xdce0ea, browTilt: 0.05,
     sleeves: 0x2e3f8c, bracer: 0xc8a042, collar: 0x1e2a62, hem: 0x243476,
     extra: [
-      // Flowing silver-white hair (no hat!) cascading down neck and framing temples
-      B(0.42, 0.13, 0.42, 0, 0.34, -0.02, 0xdce0ea, { t: PAT.streaks, par: 'head' }),
-      B(0.42, 0.38, 0.13, 0, 0.14, -0.18, 0xc8cedc, { t: PAT.streaks, par: 'head' }),
-      B(0.34, 0.24, 0.10, 0, -0.06, -0.19, 0xb8bfd0, { t: PAT.streaks, par: 'head' }),
+      // Cascading multi-layered silver-white hair (NO hat!) + trim beard + slim gilded brow circlet
+      B(0.38, 0.11, 0.38, 0, 0, 0, 0xdce0ea, { o: [0, 0.335, -0.015], t: PAT.streaks, par: 'head' }),
+      B(0.34, 0.068, 0.34, 0, 0, 0, 0xe8ecf4, { o: [0, 0.382, -0.02], t: PAT.streaks, par: 'head' }),
+      B(0.39, 0.34, 0.115, 0, 0, 0, 0xc8cedc, { o: [0, 0.145, -0.172], r: [0.10, 0, 0], t: PAT.streaks, par: 'head' }),
+      B(0.33, 0.24, 0.095, 0, 0, 0, 0xb8bfd0, { o: [0, -0.055, -0.205], r: [0.16, 0, 0], t: PAT.streaks, par: 'head' }),
+      B(0.24, 0.16, 0.075, 0, 0, 0, 0xaab2c4, { o: [0, -0.195, -0.232], r: [0.20, 0, 0], t: PAT.streaks, par: 'head' }),
       ...sym([
-        B(0.075, 0.26, 0.12, -0.20, 0.18, 0.02, 0xdce0ea, { t: PAT.streaks, par: 'head' }),
+        B(0.072, 0.26, 0.105, 0, 0, 0, 0xdce0ea, { o: [-0.186, 0.185, 0.02], r: [0.06, 0.12, 0.10], t: PAT.streaks, par: 'head' }),
+        B(0.054, 0.16, 0.075, 0, 0, 0, 0xcbd1e0, { o: [-0.175, 0.025, 0.04], r: [0.10, 0.14, 0.14], t: PAT.streaks, par: 'head' }),
       ]),
-      B(0.12, 0.09, 0.06, 0, 0.03, 0.17, 0xd4d8e4, { par: 'head' }),
-      // Subtle dark-gold scholar stole trim down the robe front
+      B(0.11, 0.095, 0.058, 0, 0, 0, 0xd4d8e4, { o: [0, 0.022, 0.158], r: [0.16, 0, 0], par: 'head' }),
+      // Slim gilded scholar brow circlet with central lapis stone (zero glow!)
+      B(0.37, 0.032, 0.37, 0, 0, 0, 0xe0b84a, { o: [0, 0.292, 0.002], r: [-0.04, 0, 0], t: PAT.plate, par: 'head' }),
+      B(0.052, 0.052, 0.034, 0, 0, 0, 0x3464b8, { o: [0, 0.296, 0.186], r: [0, 0, 0.785], t: PAT.crystal, par: 'head' }),
+      // Layered scholar robes: gilded front stole, flared lower robe skirts & folded waist sash
       ...sym([
-        B(0.055, 0.42, 0.03, -0.09, 0.22, 0.155, 0xc8a042, { par: 'chest' }),
-        B(0.055, 0.22, 0.03, -0.09, 0.0, 0.16, 0xc8a042, { par: 'body' }),
+        B(0.058, 0.40, 0.032, 0, 0, 0, 0xc8a042, { o: [-0.092, 0.22, 0.154], r: [0.05, 0.08, 0.06], t: PAT.runes, par: 'chest' }),
+        B(0.062, 0.34, 0.036, 0, 0, 0, 0xc8a042, { o: [-0.095, -0.05, 0.162], r: [-0.10, 0.06, -0.04], t: PAT.runes, par: 'body' }),
+        B(0.16, 0.38, 0.068, 0, 0, 0, 0x26367a, { o: [-0.165, -0.08, 0.115], r: [-0.12, 0.24, -0.14], t: PAT.runes, par: 'body' }),
+        B(0.14, 0.078, 0.15, 0, 0, 0, 0x36489a, { o: [-0.01, -0.22, 0], r: [0.08, 0, 0], t: PAT.runes, par: 'arm' }),
       ]),
-      // Draped scholarly midnight cape with gilded clasp
-      B(0.54, 0.78, 0.065, 0, 0.41, -0.16, 0x1f2b62, { o: [0, -0.39, 0], t: PAT.runes, a: 'cape', n: 'cape', par: 'chest' }),
-      B(0.56, 0.07, 0.07, 0, 0, 0, 0xc8a042, { o: [0, -0.76, 0], par: 'cape' }),
-      B(0.14, 0.075, 0.05, 0, 0.41, 0.16, 0xe0b84a, { t: PAT.plate, par: 'chest' }),
-      // Scroll case slung at the hip with parchment peeking out
-      B(0.09, 0.09, 0.34, -0.29, 0.08, -0.02, 0x623c20, { r: [0.35, 0, 0.1], a: 'sway', k: 0.35, n: 'scase', par: 'body' }),
-      B(0.105, 0.105, 0.045, 0, 0, 0, 0xd4ac44, { o: [0, 0, 0.13], par: 'scase' }),
-      B(0.065, 0.065, 0.10, 0, 0, 0, 0xede2c4, { o: [0, 0, 0.18], par: 'scase' }),
+      B(0.11, 0.095, 0.052, 0, 0, 0, 0xd8b048, { o: [0.02, 0.11, 0.162], par: 'body' }),
+      B(0.075, 0.26, 0.032, 0.02, 0.09, 0.168, 0x243478, { o: [0.01, -0.13, 0], r: [-0.08, 0, -0.06], t: PAT.runes, a: 'sway', k: 0.35, n: 'r_sash', par: 'body' }),
+      B(0.082, 0.045, 0.036, 0, 0, 0, 0xdcb44a, { o: [0.01, -0.245, 0.004], par: 'r_sash' }),
+      // Billowing velocity-swayed midnight cape with gilded shoulder clasps, chest chain & rune hem
+      B(0.52, 0.78, 0.058, 0, 0.40, -0.16, 0x1f2b62, { o: [0, -0.39, 0], t: PAT.runes, a: 'cape', n: 'cape', par: 'chest' }),
+      B(0.54, 0.072, 0.064, 0, 0, 0, 0xc8a042, { o: [0, -0.76, 0], t: PAT.runes, par: 'cape' }),
+      ...sym([
+        B(0.13, 0.66, 0.050, 0, 0, 0, 0x1a2454, { o: [-0.25, -0.34, 0.04], r: [0.04, 0.30, 0.10], t: PAT.streaks, par: 'cape' }),
+        B(0.078, 0.078, 0.046, 0, 0, 0, 0xe0b84a, { o: [-0.155, 0.395, 0.148], r: [0, 0, 0.785], t: PAT.plate, par: 'chest' }),
+      ]),
+      seg(-0.14, 0.385, 0.162, 0, 0.345, 0.168, 0.022, 0.022, 0xe0b84a, { par: 'chest' }),
+      seg(0, 0.345, 0.168, 0.14, 0.385, 0.162, 0.022, 0.022, 0xe0b84a, { par: 'chest' }),
+      // Ornate strapped scroll tube (sway) with protruding rolled parchment + diagonal strap
+      seg(0.17, 0.39, 0.145, -0.22, 0.04, 0.13, 0.036, 0.022, 0x623c20, { par: 'chest' }),
+      B(0.088, 0.088, 0.34, -0.285, 0.08, -0.02, 0x623c20, { r: [0.36, 0, 0.12], t: PAT.plate, a: 'sway', k: 0.35, n: 'scase', par: 'body' }),
+      B(0.104, 0.104, 0.042, 0, 0, 0, 0xd4ac44, { o: [0, 0, 0.125], par: 'scase' }),
+      B(0.104, 0.104, 0.042, 0, 0, 0, 0xd4ac44, { o: [0, 0, -0.145], par: 'scase' }),
+      B(0.064, 0.064, 0.115, 0, 0, 0, 0xefe4c6, { o: [0, 0, 0.185], t: PAT.bands, par: 'scase' }),
+      // Brass ink-vial & feathered quill tucked at opposite hip
+      B(0.066, 0.085, 0.066, 0.275, 0.11, 0.06, 0xd4ac44, { o: [0, -0.055, 0], t: PAT.plate, a: 'sway', k: 0.42, n: 'inkvial', par: 'body' }),
+      B(0.042, 0.032, 0.042, 0, 0, 0, 0x222634, { o: [0, -0.005, 0], par: 'inkvial' }),
+      seg(0, -0.01, 0, 0.045, 0.135, -0.02, 0.026, 0.016, 0xf0eadc, { t: PAT.plumes, par: 'inkvial' }),
     ],
   }),
 
-  // 7. Posak (Beastcaller): sea-teal hunter coat, pale carved bone-rimmed hood/hat, fur shoulder pelt & trailing hunter's cape, bone charm necklace, utility belt
+  // 7. Posak (Beastcaller): sea-teal ranger coat, pale carved bone-rimmed hood/crest with twin curved bone horn spurs, layered shaggy fur shoulder pelt & trailing fur-hemmed hunter's cape, carved bone-fang talisman necklace, hunting knife sheath, horn whistle & coiled hemp snare
   n_beastcaller: townsperson({
     tunic: 0x287c6e, shirt: 0x463a2e, tunicPat: PAT.streaks, legs: 0x463c32, boots: 0x4a3422, bootTrim: 0x7c5c3c,
-    belt: 0x442e1c, buckle: 0xe6dec8, skin: 0xb88860, hair: 0x2a2018, browTilt: -0.05,
+    belt: 0x442e1c, buckle: 0xe6dec8, skin: 0xb88860, hair: 0x2a2018, browTilt: -0.06,
     sleeves: 0x246e62, bracer: 0x5c3e24, collar: 0x68482c,
     extra: [
-      // Pale carved bone-rimmed hood/hat with twin small carved horn crests
-      B(0.43, 0.22, 0.44, 0, 0.31, -0.03, 0x226256, { t: PAT.streaks, par: 'head' }),
-      B(0.46, 0.08, 0.47, 0, 0.36, 0.01, 0xece4d0, { t: PAT.plate, par: 'head' }),
-      B(0.16, 0.09, 0.08, 0, 0.37, 0.22, 0xece4d0, { par: 'head' }),
+      // Pale carved bone-rimmed ranger hood/crest with twin curved multi-segment bone horn spurs
+      B(0.40, 0.22, 0.41, 0, 0, 0, 0x226256, { o: [0, 0.295, -0.03], t: PAT.streaks, par: 'head' }),
+      B(0.36, 0.19, 0.12, 0, 0, 0, 0x1c5248, { o: [0, 0.145, -0.17], r: [0.16, 0, 0], t: PAT.streaks, par: 'head' }),
+      B(0.42, 0.072, 0.43, 0, 0, 0, 0xece4d0, { o: [0, 0.345, 0.01], r: [-0.04, 0, 0], t: PAT.plate, par: 'head' }),
+      B(0.16, 0.095, 0.072, 0, 0, 0, 0xf2ebd8, { o: [0, 0.355, 0.205], r: [0.12, 0, 0], t: PAT.runes, par: 'head' }),
       ...sym([
-        B(0.055, 0.14, 0.055, -0.21, 0.44, 0.04, 0xece4d0, { r: [0.2, 0, 0.42], par: 'head' }),
+        // Cheek hood flaps & curved 2-segment carved bone horn spurs sweeping up & back
+        B(0.068, 0.22, 0.14, 0, 0, 0, 0x226256, { o: [-0.195, 0.185, 0.01], r: [0, 0.14, 0.08], t: PAT.streaks, par: 'head' }),
+        seg(-0.185, 0.36, 0.04, -0.265, 0.46, 0.00, 0.056, 0.056, 0xe8e0ca, { t: PAT.plate, par: 'head' }),
+        seg(-0.265, 0.46, 0.00, -0.295, 0.57, -0.07, 0.038, 0.038, 0xf4eedc, { par: 'head' }),
       ]),
-      // Fur-trimmed brown shoulder pelt draped across shoulders
-      B(0.62, 0.14, 0.36, 0, 0.40, -0.02, 0x6a482c, { t: PAT.blotches, par: 'chest' }),
-      B(0.58, 0.08, 0.38, 0, 0.34, -0.01, 0x8a6646, { t: PAT.streaks, par: 'chest' }),
-      // Trailing hunter's cape with fur hem
-      B(0.52, 0.72, 0.065, 0, 0.39, -0.17, 0x5c3e24, { o: [0, -0.36, 0], t: PAT.streaks, a: 'cape', n: 'h_cape', par: 'chest' }),
-      B(0.54, 0.08, 0.075, 0, 0, 0, 0x7e5c3c, { o: [0, -0.70, 0], t: PAT.blotches, par: 'h_cape' }),
-      // Bone charm necklace across chest
-      B(0.28, 0.035, 0.03, 0, 0.33, 0.155, 0x4c3420, { par: 'chest' }),
-      ...[-0.09, -0.03, 0.03, 0.09].map((bx, i) =>
-        B(0.032, 0.075 + (i === 1 || i === 2 ? 0.025 : 0), 0.032, bx, 0.29, 0.162, 0xece4d0, { r: [0, 0, bx * 1.4], par: 'chest' })),
-      // Hunting knife sheath & snare coil on utility belt
-      B(0.065, 0.22, 0.08, -0.28, 0.04, 0.06, 0x4e321c, { r: [0.2, 0, 0.15], par: 'body' }),
-      B(0.045, 0.09, 0.045, -0.29, 0.17, 0.08, 0xe6dec8, { r: [0.2, 0, 0.15], par: 'body' }),
-      B(0.08, 0.14, 0.14, 0.28, 0.09, 0.02, 0xb49c74, { t: PAT.bands, par: 'body' }),
+      // Layered shaggy fur-trimmed shoulder pelt draped across shoulders with jagged fur tufts
+      B(0.60, 0.135, 0.35, 0, 0, 0, 0x6a482c, { o: [0, 0.395, -0.015], r: [0.05, 0, 0], t: PAT.blotches, par: 'chest' }),
+      B(0.56, 0.075, 0.37, 0, 0, 0, 0x8a6646, { o: [0, 0.335, -0.005], t: PAT.streaks, par: 'chest' }),
+      ...sym([
+        B(0.19, 0.125, 0.25, 0, 0, 0, 0x765234, { o: [-0.245, 0.375, -0.005], r: [0.04, 0.12, 0.30], t: PAT.blotches, par: 'chest' }),
+        B(0.12, 0.095, 0.14, 0, 0, 0, 0x8e6a4a, { o: [-0.285, 0.305, 0.04], r: [0.14, 0.16, 0.38], t: PAT.streaks, par: 'chest' }),
+        B(0.16, 0.28, 0.056, 0, 0, 0, 0x246e62, { o: [-0.17, -0.07, 0.08], r: [-0.10, 0.26, -0.14], t: PAT.streaks, par: 'body' }),
+      ]),
+      // Trailing hunter's cape with thick shaggy fur hem
+      B(0.50, 0.72, 0.058, 0, 0.39, -0.17, 0x5c3e24, { o: [0, -0.36, 0], t: PAT.streaks, a: 'cape', n: 'h_cape', par: 'chest' }),
+      B(0.54, 0.095, 0.078, 0, 0, 0, 0x846040, { o: [0, -0.70, 0], t: PAT.blotches, par: 'h_cape' }),
+      ...sym([
+        B(0.15, 0.12, 0.068, 0, 0, 0, 0x745234, { o: [-0.21, -0.66, 0.01], r: [0, 0, 0.18], t: PAT.streaks, par: 'h_cape' }),
+      ]),
+      // Carved bone-fang talisman necklace across chest (cord + 5 graduated angled fangs)
+      seg(-0.14, 0.365, 0.145, 0, 0.295, 0.162, 0.024, 0.022, 0x4c3420, { par: 'chest' }),
+      seg(0, 0.295, 0.162, 0.14, 0.365, 0.145, 0.024, 0.022, 0x4c3420, { par: 'chest' }),
+      ...([-0.10, -0.05, 0, 0.05, 0.10] as const).map((bx, i) =>
+        B(0.028, i === 2 ? 0.105 : (i === 1 || i === 3 ? 0.085 : 0.068), 0.028, 0, 0, 0, 0xece4d0, {
+          o: [bx, 0.275 + Math.abs(bx) * 0.45, 0.168],
+          r: [0.16, 0, bx * 1.8],
+          par: 'chest',
+        }),
+      ),
+      // Carved bone horn whistle hung on leather cord at left chest
+      seg(0.08, 0.36, 0.15, 0.125, 0.21, 0.162, 0.018, 0.018, 0x4a321e, { par: 'chest' }),
+      seg(0.12, 0.215, 0.162, 0.165, 0.145, 0.172, 0.036, 0.036, 0xe8e0ca, { t: PAT.bands, par: 'chest' }),
+      B(0.044, 0.028, 0.044, 0, 0, 0, 0x5c3e24, { o: [0.162, 0.148, 0.172], r: [0.1, 0, -0.5], par: 'chest' }),
+      // Angled hunting knife sheath with carved bone pommel at right hip
+      seg(-0.25, 0.11, 0.06, -0.305, -0.08, 0.11, 0.062, 0.072, 0x4e321c, { t: PAT.plate, par: 'body' }),
+      B(0.044, 0.042, 0.052, 0, 0, 0, 0xc8a048, { o: [-0.308, -0.085, 0.112], r: [0.22, 0, 0.24], par: 'body' }),
+      B(0.082, 0.024, 0.042, 0, 0, 0, 0x6c6e78, { o: [-0.248, 0.125, 0.056], r: [0.22, 0, 0.24], par: 'body' }),
+      seg(-0.245, 0.13, 0.055, -0.225, 0.225, 0.032, 0.042, 0.042, 0xe6dec8, { t: PAT.bands, par: 'body' }),
+      // Coiled hemp snare bundle at left hip (multi-loop rope rings)
+      B(0.078, 0.145, 0.145, 0, 0, 0, 0xb8a076, { o: [0.275, 0.085, 0.02], r: [0.12, 0, 0.10], t: PAT.bands, par: 'body' }),
+      B(0.086, 0.115, 0.115, 0, 0, 0, 0xa28a62, { o: [0.282, 0.085, 0.02], r: [0.68, 0, 0.10], t: PAT.bands, par: 'body' }),
+      B(0.095, 0.042, 0.042, 0, 0, 0, 0x4e321c, { o: [0.275, 0.145, 0.02], par: 'body' }),
     ],
   }),
 
-  // 8. Deserter: weathered ash-grey sand-country survivor armor (PAT.plate), crimson desert headscarf/helm, mismatched iron pauldrons, belted rations, rugged cloak hem (ZERO glowing boxes!)
+  // 8. Deserter: weathered ash-grey sand-country lamellar armor (PAT.plate), multi-fold crimson desert headscarf/helm with iron skullcap, cheek/face-wrap & billowing scarf tail, asymmetric iron & leather pauldrons, diagonal bandolier, belted rations + waterskin & tattered desert cloak (STRICTLY ZERO GLOWING BOXES!)
   n_deserter: townsperson({
     tunic: 0x585a62, shirt: 0x86765c, tunicPat: PAT.plate, legs: 0x464442, boots: 0x383840, bootTrim: 0x5a5c66,
-    belt: 0x3c2e22, buckle: 0x7a7c86, skin: 0xa8a4a6, hair: 0x2c2828, eye: SAND_EYE, browTilt: -0.1,
+    belt: 0x3c2e22, buckle: 0x7a7c86, skin: 0xa8a4a6, hair: 0x2c2828, eye: SAND_EYE, browTilt: -0.12,
     sleeves: 0x4c4e56, bracer: 0x42444c, collar: 0x8a2820, hem: 0x44464e,
     extra: [
-      // Crimson desert headscarf/helm with iron skullcap & trailing scarf tail (no glow!)
-      B(0.43, 0.15, 0.43, 0, 0.35, 0, 0x8a2820, { t: PAT.bands, par: 'head' }),
-      B(0.36, 0.10, 0.36, 0, 0.43, -0.01, 0x464852, { t: PAT.plate, par: 'head' }),
-      B(0.41, 0.12, 0.14, 0, 0.07, 0.14, 0x78221a, { t: PAT.bands, par: 'head' }),
-      B(0.14, 0.34, 0.05, 0.10, 0.24, -0.21, 0x8a2820, { o: [0, -0.16, 0], t: PAT.streaks, a: 'sway', k: 0.45, par: 'head' }),
-      // Mismatched iron pauldrons (heavy layered left plate vs smaller strapped right guard)
-      B(0.26, 0.16, 0.27, 0.02, 0.04, 0, 0x4e525c, { t: PAT.plate, par: 'arm' + "'" }),
-      B(0.22, 0.11, 0.23, 0.04, 0.11, 0, 0x3c3e46, { t: PAT.plate, par: 'arm' + "'" }),
-      B(0.21, 0.11, 0.22, -0.01, 0.03, 0, 0x6c5844, { t: PAT.plate, par: 'arm' }),
-      B(0.05, 0.08, 0.05, -0.08, 0.10, 0, 0x5c5e68, { r: [0, 0, 0.35], par: 'arm' }),
-      // Weathered breastplate rib strap & belted desert rations + waterskin
-      B(0.42, 0.24, 0.055, 0, 0.26, 0.15, 0x4e505a, { t: PAT.plate, par: 'chest' }),
-      B(0.11, 0.15, 0.14, -0.28, 0.10, 0.03, 0x7a664c, { t: PAT.bands, par: 'body' }),
-      B(0.10, 0.14, 0.12, 0.28, 0.09, 0.04, 0x5e422c, { par: 'body' }),
-      // Rugged scarred desert cloak hem
-      B(0.48, 0.68, 0.055, 0, 0.39, -0.16, 0x483834, { o: [0, -0.34, 0], t: PAT.streaks, a: 'cape', n: 'd_cape', par: 'chest' }),
-      B(0.22, 0.14, 0.055, 0, 0, 0, 0x3c2e2a, { o: [-0.12, -0.71, 0], par: 'd_cape' }),
+      // Multi-fold crimson desert headscarf/helm with riveted iron skullcap, cheek/face-wrap & billowing scarf tail (ZERO glow!)
+      B(0.39, 0.115, 0.40, 0, 0, 0, 0x8a2820, { o: [0, 0.315, 0.0], r: [-0.04, 0, 0.04], t: PAT.bands, par: 'head' }),
+      B(0.41, 0.068, 0.41, 0, 0, 0, 0x742018, { o: [0, 0.285, 0.01], r: [0.06, 0, -0.06], t: PAT.streaks, par: 'head' }),
+      B(0.34, 0.095, 0.34, 0, 0, 0, 0x464852, { o: [0, 0.395, -0.01], t: PAT.plate, par: 'head' }),
+      B(0.24, 0.048, 0.26, 0, 0, 0, 0x565864, { o: [0, 0.45, -0.01], t: PAT.plate, par: 'head' }),
+      // Draped lower face-wrap & cheek-guards
+      B(0.37, 0.115, 0.14, 0, 0, 0, 0x78221a, { o: [0, 0.072, 0.125], r: [0.08, 0, 0], t: PAT.bands, par: 'head' }),
+      B(0.34, 0.065, 0.10, 0, 0, 0, 0x8e2c22, { o: [0, 0.122, 0.145], r: [0.06, 0, -0.05], t: PAT.streaks, par: 'head' }),
+      ...sym([
+        B(0.065, 0.22, 0.15, 0, 0, 0, 0x6e1e18, { o: [-0.185, 0.175, 0.01], r: [0, 0.12, 0.06], t: PAT.streaks, par: 'head' }),
+      ]),
+      // 2-segment billowing crimson headscarf tail
+      B(0.13, 0.22, 0.045, 0.08, 0.24, -0.208, 0x8a2820, { o: [0, -0.11, 0], t: PAT.streaks, a: 'sway', k: 0.45, n: 'd_scarf', par: 'head' }),
+      B(0.105, 0.18, 0.038, 0, 0, 0, 0x722018, { o: [0.02, -0.27, -0.025], r: [0.16, 0, -0.12], t: PAT.streaks, par: 'd_scarf' }),
+      // Weathered lamellar chest armor plates, angled rib guards & segmented waist faulds
+      B(0.41, 0.12, 0.052, 0, 0, 0, 0x545660, { o: [0, 0.30, 0.152], r: [0.06, 0, 0], t: PAT.plate, par: 'chest' }),
+      B(0.38, 0.11, 0.050, 0, 0, 0, 0x484a54, { o: [0, 0.20, 0.156], r: [0.04, 0, 0], t: PAT.plate, par: 'chest' }),
+      B(0.35, 0.095, 0.048, 0, 0, 0, 0x3e4048, { o: [0, 0.11, 0.154], r: [-0.04, 0, 0], t: PAT.plate, par: 'chest' }),
+      ...sym([
+        B(0.155, 0.20, 0.046, 0, 0, 0, 0x4a4c56, { o: [-0.15, -0.04, 0.138], r: [-0.16, 0.22, -0.14], t: PAT.plate, par: 'body' }),
+        B(0.145, 0.12, 0.042, 0, 0, 0, 0x3c3e46, { o: [-0.155, -0.155, 0.152], r: [-0.20, 0.22, -0.14], t: PAT.plate, par: 'body' }),
+      ]),
+      // Weathered chest strap & diagonal bandolier (front + back) with iron buckle
+      seg(-0.19, 0.39, 0.142, 0.19, 0.04, 0.152, 0.050, 0.024, 0x4c3828, { t: PAT.plate, par: 'chest' }),
+      seg(-0.19, 0.39, -0.145, 0.19, 0.04, -0.14, 0.050, 0.024, 0x402e20, { par: 'chest' }),
+      B(0.068, 0.058, 0.032, 0, 0, 0, 0x7a7e88, { o: [-0.04, 0.25, 0.165], r: [0, 0, -0.65], par: 'chest' }),
+      // Asymmetric layered pauldrons: heavy 3-tier iron pauldron on left arm (arm') vs strapped leather-iron guard on right arm (arm)
+      B(0.24, 0.125, 0.25, 0, 0, 0, 0x525660, { o: [0.025, 0.04, 0], r: [0, 0, -0.22], t: PAT.plate, par: 'arm' + "'" }),
+      B(0.21, 0.095, 0.22, 0, 0, 0, 0x3e404a, { o: [0.042, 0.105, 0], r: [0, 0, -0.30], t: PAT.plate, par: 'arm' + "'" }),
+      B(0.18, 0.085, 0.20, 0, 0, 0, 0x626672, { o: [0.055, -0.035, 0], r: [0, 0, -0.14], t: PAT.plate, par: 'arm' + "'" }),
+      B(0.195, 0.105, 0.21, 0, 0, 0, 0x6c5844, { o: [-0.015, 0.032, 0], r: [0, 0, 0.22], t: PAT.plate, par: 'arm' }),
+      B(0.14, 0.058, 0.18, 0, 0, 0, 0x545662, { o: [-0.045, 0.088, 0], r: [0, 0, 0.34], t: PAT.plate, par: 'arm' }),
+      B(0.044, 0.072, 0.044, 0, 0, 0, 0x6e727e, { o: [-0.088, 0.115, 0], r: [0, 0, 0.42], par: 'arm' }),
+      // Belted desert rations pack (right hip) + curved leather waterskin with wooden stopper (left hip)
+      B(0.11, 0.145, 0.145, 0, 0, 0, 0x7c684e, { o: [-0.275, 0.095, 0.03], t: PAT.bands, par: 'body' }),
+      B(0.118, 0.028, 0.152, 0, 0, 0, 0x423222, { o: [-0.275, 0.10, 0.03], par: 'body' }),
+      B(0.095, 0.135, 0.115, 0.275, 0.11, 0.04, 0x66462e, { o: [0, -0.075, 0], r: [0.14, 0, 0.12], t: PAT.plate, a: 'sway', k: 0.4, n: 'wskin', par: 'body' }),
+      B(0.048, 0.042, 0.048, 0, 0, 0, 0x4c3420, { o: [0, -0.005, 0.01], par: 'wskin' }),
+      B(0.034, 0.032, 0.034, 0, 0, 0, 0x9c7c56, { o: [0, 0.024, 0.014], par: 'wskin' }),
+      // Rugged tattered desert cloak with asymmetric split hem (cape)
+      B(0.46, 0.64, 0.052, 0, 0.39, -0.16, 0x483834, { o: [0, -0.32, 0], t: PAT.streaks, a: 'cape', n: 'd_cape', par: 'chest' }),
+      B(0.20, 0.18, 0.048, 0, 0, 0, 0x3c2e2a, { o: [-0.125, -0.68, 0], r: [0.06, 0, 0.08], t: PAT.streaks, par: 'd_cape' }),
+      B(0.13, 0.12, 0.046, 0, 0, 0, 0x362824, { o: [0.145, -0.65, 0], r: [0.08, 0, -0.12], t: PAT.streaks, par: 'd_cape' }),
+      B(0.11, 0.09, 0.044, 0, 0, 0, 0x42322e, { o: [0.02, -0.63, 0], r: [0.04, 0, 0.05], par: 'd_cape' }),
     ],
   }),
 
-  // 9. Householder (n_walker): earthy traveler's tunic & cap, clay pot carried on back with cut stone slab hung over it (plan C row 18!), travel cloak/apron
+  // 9. Householder (n_walker): earthy layered traveler's tunic, worn cloth cap & folded shoulder mantle, pleated grey-linen travel apron, diagonal hemp carrying harness over shoulders holding bulbous multi-tiered earthenware clay pot on back AND rune-incised cut stone slab lashed cleanly over it
   n_walker: townsperson({
     tunic: 0x6a5840, shirt: 0xbfb298, tunicPat: PAT.streaks, legs: 0x4a4640, boots: 0x443424, bootTrim: 0x624e38,
     belt: 0x523c26, buckle: 0x989488, skin: 0xe0b088, hair: 0x544434, browTilt: 0.06,
     sleeves: 0x62503a, bracer: 0x7c6a52, collar: 0x544432,
     extra: [
-      // Weathered traveler's cloth cap & hair
-      B(0.40, 0.16, 0.40, 0, 0.32, -0.02, 0x544434, { par: 'head' }),
-      B(0.43, 0.13, 0.44, 0, 0.35, 0, 0x5a4a34, { t: PAT.streaks, par: 'head' }),
-      B(0.45, 0.045, 0.47, 0, 0.31, 0.03, 0x4a3c2a, { par: 'head' }),
-      // Layered grey-linen travel apron & short shoulder mantle
-      B(0.42, 0.38, 0.05, 0, -0.06, 0.158, 0x7a7e88, { t: PAT.streaks, par: 'body' }),
-      B(0.56, 0.12, 0.34, 0, 0.40, -0.01, 0x5a4c3a, { t: PAT.streaks, par: 'chest' }),
-      // Hemp carrying straps over shoulders
+      // Hair & weathered peaked traveler's cloth cap with angled brim
+      B(0.36, 0.15, 0.36, 0, 0, 0, 0x544434, { o: [0, 0.285, -0.02], t: PAT.streaks, par: 'head' }),
+      B(0.35, 0.18, 0.095, 0, 0, 0, 0x4a3b2c, { o: [0, 0.165, -0.155], t: PAT.streaks, par: 'head' }),
+      B(0.39, 0.12, 0.40, 0, 0, 0, 0x5a4a34, { o: [0, 0.34, -0.005], r: [-0.04, 0, 0], t: PAT.streaks, par: 'head' }),
+      B(0.32, 0.062, 0.34, 0, 0, 0, 0x66543c, { o: [0, 0.405, -0.015], r: [-0.06, 0, 0], t: PAT.streaks, par: 'head' }),
+      B(0.41, 0.040, 0.44, 0, 0, 0, 0x4a3c2a, { o: [0, 0.30, 0.045], r: [0.12, 0, 0], par: 'head' }),
+      // Folded earthy shoulder mantle draped over chest & back
+      B(0.54, 0.115, 0.33, 0, 0, 0, 0x5a4c3a, { o: [0, 0.395, -0.01], r: [0.05, 0, 0], t: PAT.streaks, par: 'chest' }),
       ...sym([
-        B(0.05, 0.42, 0.31, -0.14, 0.24, 0, 0xbca882, { par: 'chest' }),
+        B(0.165, 0.11, 0.23, 0, 0, 0, 0x645440, { o: [-0.22, 0.365, 0.0], r: [0.06, 0.12, 0.28], t: PAT.streaks, par: 'chest' }),
+        B(0.135, 0.13, 0.048, 0, 0, 0, 0x504232, { o: [-0.115, 0.31, 0.145], r: [0.10, 0.14, 0.20], t: PAT.streaks, par: 'chest' }),
       ]),
-      // Clay pot carried on the back (bulbous earthenware vessel + neck + rim + dark opening)
-      B(0.28, 0.28, 0.26, 0, 0.22, -0.27, 0xa8643c, { t: PAT.bands, par: 'chest' }),
-      B(0.22, 0.08, 0.22, 0, 0.06, -0.27, 0x8e502c, { par: 'chest' }),
-      B(0.18, 0.08, 0.18, 0, 0.38, -0.27, 0x985832, { par: 'chest' }),
-      B(0.22, 0.045, 0.22, 0, 0.43, -0.27, 0xb47046, { par: 'chest' }),
-      B(0.14, 0.025, 0.14, 0, 0.445, -0.27, 0x3e2214, { par: 'chest' }),
-      // Cut slab of hard stone with lines cut in it, hung & lashed over the clay pot
-      B(0.34, 0.32, 0.075, 0, 0.24, -0.43, 0x888c94, { r: [0.06, 0, 0], t: PAT.runes, par: 'chest' }),
-      B(0.36, 0.05, 0.09, 0, 0.38, -0.42, 0x9c9ea6, { t: PAT.masonry, par: 'chest' }),
-      B(0.36, 0.04, 0.28, 0, 0.24, -0.32, 0xbca882, { par: 'chest' }),
-      B(0.04, 0.34, 0.10, 0, 0.24, -0.425, 0xbca882, { par: 'chest' }),
+      // Pleated grey-linen travel apron (center + angled side pleats)
+      B(0.28, 0.38, 0.046, 0, 0, 0, 0x7a7e88, { o: [0, -0.06, 0.156], r: [-0.08, 0, 0], t: PAT.streaks, par: 'body' }),
+      ...sym([
+        B(0.12, 0.36, 0.044, 0, 0, 0, 0x6c707a, { o: [-0.145, -0.055, 0.144], r: [-0.10, 0.18, -0.14], t: PAT.streaks, par: 'body' }),
+      ]),
+      // Sculpted diagonal hemp carrying harness over shoulders + chest crossbar & toggle
+      ...sym([
+        seg(-0.155, 0.425, 0.135, -0.135, 0.08, 0.152, 0.046, 0.024, 0xbca882, { t: PAT.bands, par: 'chest' }),
+        seg(-0.155, 0.425, 0.135, -0.155, 0.415, -0.155, 0.046, 0.028, 0xbca882, { t: PAT.bands, par: 'chest' }),
+        seg(-0.155, 0.415, -0.155, -0.14, 0.08, -0.25, 0.046, 0.024, 0xaa9672, { t: PAT.bands, par: 'chest' }),
+      ]),
+      seg(-0.145, 0.25, 0.155, 0.145, 0.25, 0.155, 0.036, 0.022, 0xc8b48c, { t: PAT.bands, par: 'chest' }),
+      B(0.056, 0.044, 0.034, 0, 0, 0, 0x6a4c2e, { o: [0, 0.25, 0.165], par: 'chest' }),
+      // Iconic bulbous multi-tiered earthenware clay pot carried on back (foot-ring, lower belly, wide banded belly, upper shoulder, neck, flared rim, dark opening, side lug handles)
+      B(0.16, 0.048, 0.16, 0, 0, 0, 0x7c4424, { o: [0, 0.035, -0.275], par: 'chest' }),
+      B(0.23, 0.095, 0.22, 0, 0, 0, 0x92522e, { o: [0, 0.10, -0.275], t: PAT.bands, par: 'chest' }),
+      B(0.29, 0.16, 0.27, 0, 0, 0, 0xaa663e, { o: [0, 0.215, -0.275], t: PAT.bands, par: 'chest' }),
+      B(0.24, 0.085, 0.23, 0, 0, 0, 0x9c5a34, { o: [0, 0.325, -0.275], t: PAT.bands, par: 'chest' }),
+      B(0.165, 0.075, 0.165, 0, 0, 0, 0x945430, { o: [0, 0.395, -0.275], par: 'chest' }),
+      B(0.215, 0.042, 0.215, 0, 0, 0, 0xb8744a, { o: [0, 0.442, -0.275], par: 'chest' }),
+      B(0.135, 0.024, 0.135, 0, 0, 0, 0x381e12, { o: [0, 0.456, -0.275], par: 'chest' }),
+      ...sym([
+        B(0.042, 0.085, 0.048, 0, 0, 0, 0x8e502c, { o: [-0.155, 0.295, -0.275], r: [0, 0, -0.25], par: 'chest' }),
+      ]),
+      // Rune-incised cut stone slab lashed cleanly over the clay pot with diagonal hemp cords
+      B(0.34, 0.33, 0.072, 0, 0, 0, 0x888c94, { o: [0, 0.235, -0.44], r: [0.06, 0, 0], t: PAT.runes, par: 'chest' }),
+      B(0.36, 0.052, 0.086, 0, 0, 0, 0x9c9ea6, { o: [0, 0.385, -0.432], r: [0.06, 0, 0], t: PAT.masonry, par: 'chest' }),
+      B(0.35, 0.048, 0.084, 0, 0, 0, 0x767a82, { o: [0, 0.085, -0.448], r: [0.06, 0, 0], t: PAT.masonry, par: 'chest' }),
+      // Criss-cross hemp lashing cords binding stone slab tightly onto the clay pot
+      seg(-0.175, 0.34, -0.48, 0.175, 0.13, -0.48, 0.032, 0.024, 0xbca882, { t: PAT.bands, par: 'chest' }),
+      seg(0.175, 0.34, -0.48, -0.175, 0.13, -0.48, 0.032, 0.024, 0xbca882, { t: PAT.bands, par: 'chest' }),
+      ...sym([
+        seg(-0.175, 0.24, -0.475, -0.16, 0.24, -0.16, 0.034, 0.030, 0xbca882, { t: PAT.bands, par: 'chest' }),
+      ]),
     ],
   }),
 };
