@@ -222,8 +222,16 @@ export function handPropGlow(itemKey: string): HandPropGlow | null {
 // Vertex Shading & Strict HDR Clamping (<= 1.8) + Zero-Box Geometry Primitives
 // ============================================================================
 
+function srgbToLinear(c: number): number {
+  return Math.pow(clamp(c, 0, 1), 2.2);
+}
+
 function hexToRgb(hex: number): RGB {
-  return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+  return [
+    srgbToLinear(((hex >> 16) & 255) / 255),
+    srgbToLinear(((hex >> 8) & 255) / 255),
+    srgbToLinear((hex & 255) / 255),
+  ];
 }
 
 function mixRgb(a: RGB, b: RGB, t: number): RGB {
@@ -713,16 +721,16 @@ function buildBaitGroup(root: THREE.Group, itemKey: string): void {
       rimHex: 0xffe498, spec: 0.28, pos: [0, 0.33, 0],
     });
     const clapperPivot = makeAnimPivot(root, 'bellClapperPivot', 'relic', [0, -0.14, 0]);
-    addPart(clapperPivot, 'bellClapperOrb', new THREE.OctahedronGeometry(0.056, 0), pal.core, {
-      rimHex: 0xffffff, hdrBoost: pal.hdr, hdr: true, pos: [0, -0.12, 0],
+    addPart(clapperPivot, 'bellClapperOrb', new THREE.OctahedronGeometry(0.058, 0), pal.core, {
+      rimHex: 0xffffff, hdrBoost: pal.hdr, hdr: true, pos: [0, -0.16, 0],
     });
   } else if (pal.variant === 'kite') {
     // Storm-kite / crystal talisman kite with 4 beveled spars, faceted core & gilded halo ring
     const relicPivot = makeAnimPivot(root, 'kiteRelicPivot', 'relic', [0, 0.06, 0]);
     const vSpar = sweptBladeGeo([[0, -0.34, 0, 0.024, 0.018], [0, 0.04, 0, 0.19, 0.024], [0, 0.34, 0, 0.0, 0.0]]);
     addPart(relicPivot, 'kiteFrame', vSpar, pal.body, { topHex: pal.accent, rimHex: pal.core, spec: 0.34 });
-    addPart(relicPivot, 'kiteHalo', new THREE.TorusGeometry(0.18, 0.014, 6, 12), pal.accent, {
-      rimHex: pal.core, spec: 0.36, pos: [0, 0.04, 0],
+    addPart(relicPivot, 'kiteHalo', new THREE.TorusGeometry(0.22, 0.014, 6, 16), pal.accent, {
+      rimHex: pal.core, spec: 0.36, pos: [0, 0.04, 0], rot: [0.32, 0.24, 0],
     });
     addPart(relicPivot, 'kiteCoreCrystal', new THREE.OctahedronGeometry(0.088, 0), pal.core, {
       rimHex: 0xffffff, hdrBoost: pal.hdr, hdr: true, pos: [0, 0.04, 0], scale: [0.85, 1.35, 0.72],
