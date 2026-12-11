@@ -722,35 +722,122 @@ test('CombatFinisherVfxView: 3-Phase Combat Curves (Anticipation -> Snap Oversho
     );
   }
 
-  // 2C. `riposte_break` grounded shockwave ring: minY >= -0.05 across all active frames when triggered at y = 0
-  {
+  // 2C. `riposte_break` grounded shockwave ring & bolder +18% mandala segments:
+  // strict minY >= 0.000 across all active frames when triggered at y = 0 (at both custom & default radius)
+  for (const testRadius of [1.5, getSpec('riposte_break').defaultRadius]) {
     const riposteDur = getSpec('riposte_break').duration;
     view.clear();
-    view.trigger('riposte_break', 0, 0, 0, 0.3, 1.5);
+    view.trigger('riposte_break', 0, 0, 0, 0.3, testRadius);
     const riposteRoot = findSingleActiveSlot(view, 'riposte_break');
+    const rUnit = testRadius / 1.75;
 
     const dt = 0.04;
     let checkedFrames = 0;
+    let peakMandalaMinScale = 0;
     for (let frame = 0; frame < 30; frame++) {
       if (frame > 0) view.update(dt);
       if (!riposteRoot.visible) break;
       checkedFrames++;
 
-      assertAllTransformsFinite(riposteRoot, `riposte_break grounded frame=${frame}`);
+      assertAllTransformsFinite(riposteRoot, `riposte_break grounded (r=${testRadius}) frame=${frame}`);
       const box = computeVisibleWorldBox3(riposteRoot);
       assert.equal(box.isEmpty(), false, `riposte_break frame=${frame}: active finisher must have visible geometry`);
       assert.ok(
-        box.min.y >= -0.05,
-        `riposte_break frame=${frame} (age=${(frame * dt).toFixed(2)}s/${riposteDur}s): `
-        + `must stay grounded at y=0 without sinking below floor (minY=${box.min.y.toFixed(4)} < -0.05)`,
+        box.min.y >= 0,
+        `riposte_break (r=${testRadius}) frame=${frame} (age=${(frame * dt).toFixed(2)}s/${riposteDur}s): `
+        + `must stay strictly grounded at y=0 with zero floor clipping (minY=${box.min.y.toFixed(4)} < 0.0000)`,
       );
+
+      const uNow = (frame * dt) / riposteDur;
+      if (uNow >= 0.32 && uNow <= 0.40) {
+        let minSegScale = Infinity;
+        for (let i = 0; i < 8; i++) {
+          const seg = riposteRoot.getObjectByName(`riposte_mandalaSeg_${i}`);
+          assert.ok(seg instanceof THREE.Group, `riposte_break: missing riposte_mandalaSeg_${i}`);
+          assert.equal(collectMeshes(seg).length, 5, `riposte_mandalaSeg_${i}: expected 5 sculpted meshes`);
+          minSegScale = Math.min(minSegScale, seg.scale.x);
+        }
+        peakMandalaMinScale = Math.max(peakMandalaMinScale, minSegScale);
+      }
     }
 
     assert.ok(
       checkedFrames >= 20,
-      `riposte_break: expected >= 20 active frames audited across ${riposteDur}s lifetime (checked ${checkedFrames})`,
+      `riposte_break (r=${testRadius}): expected >= 20 active frames audited across ${riposteDur}s lifetime (checked ${checkedFrames})`,
+    );
+    assert.ok(
+      peakMandalaMinScale >= rUnit * 1.40,
+      `riposte_break (r=${testRadius}): +18% bolder mandala segments must reach >= ${(rUnit * 1.40).toFixed(3)} scale at peak snap `
+      + `(got min segment scale ${peakMandalaMinScale.toFixed(3)})`,
     );
     assert.equal(view.activeCount(), 0, 'riposte_break: must expire cleanly after all active frames');
+  }
+
+  // 2D. `parry_clash` bolder 8-point starburst diagonals at peak snap (u = 0.35):
+  // all 4 diagonal rays preserve obsidian spine + HDR golden rim and pierce proudly past the outer metallic deflect ring
+  {
+    const parryDur = getSpec('parry_clash').duration;
+    const parryRadius = getSpec('parry_clash').defaultRadius;
+    view.clear();
+    view.trigger('parry_clash', 0, 1.0, 0, 0, parryRadius);
+    const parryRoot = findSingleActiveSlot(view, 'parry_clash');
+
+    advanceToAge(view, 0, parryDur * 0.35, 0.01);
+    parryRoot.updateMatrixWorld(true);
+    assertMaterialsAndHdrAudit(parryRoot, 'parry_clash peak snap u=0.35 diagonal ray audit');
+
+    const centerWorld = new THREE.Vector3(0, 1.0, 0);
+    const maxRadialXY = (obj: THREE.Object3D): number => {
+      let maxR = 0;
+      obj.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        const pos = node.geometry.attributes.position as THREE.BufferAttribute | undefined;
+        if (!pos) return;
+        for (let i = 0; i < pos.count; i++) {
+          _tmpVec.fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld);
+          const dx = _tmpVec.x - centerWorld.x;
+          const dy = _tmpVec.y - centerWorld.y;
+          const r = Math.hypot(dx, dy);
+          if (r > maxR) maxR = r;
+        }
+      });
+      return maxR;
+    };
+
+    const outerRing = parryRoot.getObjectByName('parryShockRingOuter');
+    assert.ok(outerRing instanceof THREE.Group, 'parry_clash: missing parryShockRingOuter');
+    const outerRingMaxR = maxRadialXY(outerRing);
+
+    let minCardinalR = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const card = parryRoot.getObjectByName(`parryCardinalRay_${i}`);
+      assert.ok(card instanceof THREE.Group, `parry_clash: missing parryCardinalRay_${i}`);
+      const cardR = maxRadialXY(card);
+      minCardinalR = Math.min(minCardinalR, cardR);
+      assert.ok(
+        cardR > outerRingMaxR + 0.12 * parryRadius,
+        `parry_clash u=0.35: cardinal ray ${i} (r=${cardR.toFixed(4)}) must pierce past outer ring (r=${outerRingMaxR.toFixed(4)})`,
+      );
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const diag = parryRoot.getObjectByName(`parryDiagonalRay_${i}`);
+      assert.ok(diag instanceof THREE.Group, `parry_clash: missing parryDiagonalRay_${i}`);
+      assert.equal(
+        collectMeshes(diag).length,
+        3,
+        `parryDiagonalRay_${i}: must preserve 3-layer obsidian spine + inner/outer HDR golden rim`,
+      );
+      const diagR = maxRadialXY(diag);
+      assert.ok(
+        diagR > outerRingMaxR + 0.04 * parryRadius,
+        `parry_clash u=0.35: diagonal ray ${i} (r=${diagR.toFixed(4)}) must pierce proudly past outer metallic deflect ring (r=${outerRingMaxR.toFixed(4)})`,
+      );
+      assert.ok(
+        diagR < minCardinalR - 0.05 * parryRadius,
+        `parry_clash u=0.35: diagonal ray ${i} (r=${diagR.toFixed(4)}) should stay subordinate to cardinal rays (min=${minCardinalR.toFixed(4)})`,
+      );
+    }
   }
 
   view.dispose();

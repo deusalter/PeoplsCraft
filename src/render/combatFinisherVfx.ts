@@ -696,6 +696,7 @@ function buildParryClashSlot(ctx: CombatFinisherBuildCtx): void {
 
   for (let i = 0; i < 4; i++) {
     const ray = new THREE.Group();
+    ray.name = `parryCardinalRay_${i}`;
     ray.rotation.z = i * (Math.PI * 0.5);
     // Subtle heroic elongation on the vertical axis vs horizontal
     const axisScale = i % 2 === 1 ? 1.05 : 0.96;
@@ -714,13 +715,14 @@ function buildParryClashSlot(ctx: CombatFinisherBuildCtx): void {
     sparkCross.add(ray);
   }
 
-  // 4 crisp diagonal cross-sparks (±45°, ±135°)
-  const diagCoreGeo = ctx.trackGeo(pcBuildLanceRayGeo(0.50, 0.024, 0.028, 0.05));
-  const diagInnerGeo = ctx.trackGeo(pcBuildLanceRayGeo(0.68, 0.048, 0.017, 0.04));
-  const diagOuterGeo = ctx.trackGeo(pcBuildLanceRayGeo(0.78, 0.068, 0.010, 0.03));
+  // 4 bold diagonal cross-sparks (±45°, ±135°) lengthened so all 8 rays pierce proudly past the outer deflect ring
+  const diagCoreGeo = ctx.trackGeo(pcBuildLanceRayGeo(0.69, 0.027, 0.029, 0.05));
+  const diagInnerGeo = ctx.trackGeo(pcBuildLanceRayGeo(0.91, 0.052, 0.018, 0.04));
+  const diagOuterGeo = ctx.trackGeo(pcBuildLanceRayGeo(1.05, 0.074, 0.011, 0.03));
 
   for (let i = 0; i < 4; i++) {
     const diag = new THREE.Group();
+    diag.name = `parryDiagonalRay_${i}`;
     diag.rotation.z = Math.PI * 0.25 + i * (Math.PI * 0.5);
 
     const dOuter = new THREE.Mesh(diagOuterGeo, ctx.primaryMat);
@@ -1929,7 +1931,8 @@ function animateRiposteBreak(slot: CombatFinisherSlot, u: number, t: number): vo
   if (segs) {
     const cosZ = Math.cos(mandalaRotZ);
     const sinZ = Math.sin(mandalaRotZ);
-    const minWorldSegY = 0.44 * rUnit;
+    const mandalaScaleBoost = 1.18;
+    const invLiftDenom = 1 / Math.max(0.5, cosZ * 0.9928);
     for (let i = 0; i < segs.length; i++) {
       const seg = segs[i];
       const data = seg.userData as RvMandalaSegData;
@@ -1940,9 +1943,17 @@ function animateRiposteBreak(slot: CombatFinisherSlot, u: number, t: number): vo
       if (phase.phaseIndex === 0) {
         // Locked tight posture-seal trembling with hairline stress fractures
         const tremor = Math.sin(t * 78 + i * 2.15) * 0.016 * phase.anticipation;
-        const r = (0.25 + tremor) * radius;
-        const segScale = rUnit * data.scaleBias * lerp(0.92, 1.02, phase.anticipation);
-        seg.position.set(ca * r, sa * r, Math.cos(t * 64 + i * 1.7) * 0.012 * phase.anticipation);
+        const r = (0.295 + tremor) * radius;
+        const segScale = rUnit * mandalaScaleBoost * data.scaleBias * lerp(0.92, 1.02, phase.anticipation);
+        let lx = ca * r;
+        let ly = sa * r;
+        let lz = Math.cos(t * 64 + i * 1.7) * 0.012 * phase.anticipation;
+        const minWorldSegY = Math.max(0.08, segScale * 0.48);
+        const estWorldY = mandalaY + (lx * sinZ + ly * cosZ) * 0.9928 + lz * 0.1197;
+        if (estWorldY < minWorldSegY) {
+          ly += (minWorldSegY - estWorldY) * invLiftDenom + 0.01;
+        }
+        seg.position.set(lx, ly, lz);
         seg.rotation.set(
           Math.sin(t * 70 + i) * 0.04 * phase.anticipation,
           Math.cos(t * 66 + i * 1.3) * 0.04 * phase.anticipation,
@@ -1950,22 +1961,24 @@ function animateRiposteBreak(slot: CombatFinisherSlot, u: number, t: number): vo
         );
         seg.scale.setScalar(segScale);
       } else if (phase.phaseIndex === 1) {
-        // SHATTER!! Explosive radial blast from r = 0.25 -> 1.18 * radius with dramatic 3D tumble
+        // SHATTER!! Explosive radial blast from r = 0.295 -> 0.94 * shatterSpeed * radius with dramatic 3D tumble
         // Downward-flying crystal wedges rebound cleanly above the arena floor instead of clipping into stone.
         const rawS = clamp((u - 0.16 - data.stagger) / Math.max(0.08, 0.40 - data.stagger), 0, 1);
         const blast = easeOutExpo(rawS);
         const overshootPulse = Math.sin(rawS * Math.PI) * 0.10;
-        const r = lerp(0.25, 0.92 * data.shatterSpeed, blast) * radius;
+        const r = lerp(0.295, 0.94 * data.shatterSpeed, blast) * radius;
+        const segScale = rUnit * 1.24 * mandalaScaleBoost * data.scaleBias * (1.02 + overshootPulse);
+        const minWorldSegY = Math.max(0.08, segScale * 0.48);
         let lx = ca * r;
         let ly = sa * r + Math.sin(rawS * Math.PI) * 0.14 * rUnit;
         let lz = data.zDrift * radius * blast;
         const estWorldY = mandalaY + (lx * sinZ + ly * cosZ) * 0.9928 + lz * 0.1197;
         if (estWorldY < minWorldSegY) {
           const deficit = minWorldSegY - estWorldY;
-          ly += deficit * 1.05;
-          lz += (data.zDrift >= 0 ? 1 : -1) * deficit * 0.42;
+          const dLz = (data.zDrift >= 0 ? 1 : -1) * deficit * 0.36;
+          ly += (deficit - dLz * 0.1197) * invLiftDenom + 0.01;
+          lz += dLz;
         }
-        const segScale = rUnit * 1.24 * data.scaleBias * (1.02 + overshootPulse);
 
         seg.position.set(lx, ly, lz);
         seg.rotation.set(
@@ -1978,17 +1991,19 @@ function animateRiposteBreak(slot: CombatFinisherSlot, u: number, t: number): vo
         // Weighted deceleration, subtle gravity settle & crystal dissolve (rebounding cleanly above ground)
         const d = phase.dissipate;
         const drift = smoothstep(0, 1, d);
-        const r = lerp(0.92, 1.14, drift) * data.shatterSpeed * radius;
+        const r = lerp(0.94, 1.16, drift) * data.shatterSpeed * radius;
+        const segScale = rUnit * 1.24 * mandalaScaleBoost * data.scaleBias * lerp(1.0, 0.44, drift);
+        const minWorldSegY = Math.max(0.08, segScale * 0.48);
         let lx = ca * r;
         let ly = sa * r - 0.24 * d * d * rUnit;
         let lz = data.zDrift * radius * (1 + drift * 0.28);
         const estWorldY = mandalaY + (lx * sinZ + ly * cosZ) * 0.9928 + lz * 0.1197;
         if (estWorldY < minWorldSegY) {
           const deficit = minWorldSegY - estWorldY;
-          ly += deficit * 1.05;
-          lz += (data.zDrift >= 0 ? 1 : -1) * deficit * 0.42;
+          const dLz = (data.zDrift >= 0 ? 1 : -1) * deficit * 0.36;
+          ly += (deficit - dLz * 0.1197) * invLiftDenom + 0.01;
+          lz += dLz;
         }
-        const segScale = rUnit * 1.24 * data.scaleBias * lerp(1.0, 0.44, drift);
 
         seg.position.set(lx, ly, lz);
         seg.rotation.set(
