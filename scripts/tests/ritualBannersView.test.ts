@@ -870,3 +870,191 @@ test('RitualBannersView: Zero-Allocation 24-Slot Pooling, setBanner() + syncBann
   assert.equal(view.activeCount(), 0, 'activeCount() stays 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children stays empty after post-dispose calls');
 });
+
+// ============================================================================
+// Suite 4 — AU1 P0/P1 Regression Locks (Plinth Caps, Cloth Arch & Pin Anchor,
+//           Nightlord Horn-Halo Clearance, & Consistent +Z Wind Swing Sign)
+// ============================================================================
+
+test('RitualBannersView: AU1 Regressions — non-whiteout plinth caps (maxVertColor <= 0.95), arched cloth top & pin=0 Z-anchor, Nightlord horn-to-halo clearance, & consistent +Z wind swing', () => {
+  const scene = new THREE.Scene();
+  const view = new RitualBannersView(scene);
+
+  const MAX_VERT_COLOR = 0.95;
+  const MAX_UPWARD_LIN_LUM = Math.pow(0.82, 2.2) + 1e-3;
+
+  // Place all 4 kinds cleanly at origin slots for inspection
+  for (let i = 0; i < RITUAL_BANNER_KINDS.length; i++) {
+    const kind = RITUAL_BANNER_KINDS[i];
+    view.setBanner(`reg-${kind}`, kind, i * 4.0, 0, 0, 0, {
+      scale: 1.0,
+      windStrength: 1.0,
+      windYaw: 0,
+    });
+  }
+  view.update(0.016, 2.4);
+
+  for (const kind of RITUAL_BANNER_KINDS) {
+    const slotRoot = findSingleActiveSlot(view, kind);
+
+    // (a) Vertex color <= 0.95 across every shaded mesh & upward-facing (ny > 0.5) luminance <= 0.82^2.2
+    let kindMaxVertCol = 0;
+    let plinthChecked = false;
+    slotRoot.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const col = obj.geometry.attributes.color as THREE.BufferAttribute | undefined;
+      const nrm = obj.geometry.attributes.normal as THREE.BufferAttribute | undefined;
+      if (!col) return;
+      for (let i = 0; i < col.count; i++) {
+        const r = col.getX(i);
+        const g = col.getY(i);
+        const b = col.getZ(i);
+        const peak = Math.max(r, g, b);
+        if (peak > kindMaxVertCol) kindMaxVertCol = peak;
+        assert.ok(
+          peak <= MAX_VERT_COLOR,
+          `${kind}: mesh "${obj.name || 'unnamed'}" vertex color ${peak.toFixed(4)} exceeds ${MAX_VERT_COLOR}`,
+        );
+        if (nrm && nrm.getY(i) > 0.5) {
+          const linLum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          assert.ok(
+            linLum <= MAX_UPWARD_LIN_LUM,
+            `${kind}: mesh "${obj.name || 'unnamed'}" upward-facing cap linear luminance ${linLum.toFixed(4)} exceeds ${MAX_UPWARD_LIN_LUM.toFixed(4)}`,
+          );
+        }
+      }
+      if (obj.name === 'bannerPlinth') {
+        plinthChecked = true;
+      }
+    });
+    assert.equal(plinthChecked, true, `${kind}: expected named bannerPlinth mesh`);
+    assert.ok(
+      kindMaxVertCol > 0.1 && kindMaxVertCol <= MAX_VERT_COLOR,
+      `${kind}: maxVertColor=${kindMaxVertCol.toFixed(4)} must be in (0.1, ${MAX_VERT_COLOR}]`,
+    );
+
+    // (b) Top cloth edge (uv.y = 0) arches upward toward outer edges (archLift > 0) & shader anchors pin=0 at zOffset
+    const clothObj = slotRoot.getObjectByName('bannerCloth');
+    assert.ok(clothObj instanceof THREE.Mesh, `${kind}: expected named bannerCloth mesh`);
+    const pos = clothObj.geometry.attributes.position as THREE.BufferAttribute;
+    const uv = clothObj.geometry.attributes.uv as THREE.BufferAttribute;
+    assert.ok(pos && uv, `${kind}: bannerCloth must have position and uv attributes`);
+
+    let centerTopY = Infinity;
+    let outerTopY = -Infinity;
+    let maxTopZErr = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (uv.getY(i) < 1e-4) {
+        const x = Math.abs(pos.getX(i));
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        if (x < 0.05) centerTopY = Math.min(centerTopY, y);
+        if (x > 0.35) outerTopY = Math.max(outerTopY, y);
+        maxTopZErr = Math.max(maxTopZErr, Math.abs(z - 0.055));
+      }
+    }
+    const topArchRise = outerTopY - centerTopY;
+    assert.ok(
+      topArchRise > 0.010,
+      `${kind}: bannerCloth top edge (uv.y=0) must arch upward to hug crossbar (outerTopY - centerTopY = ${topArchRise.toFixed(4)}m)`,
+    );
+    assert.ok(
+      maxTopZErr < 1e-4,
+      `${kind}: bannerCloth top edge (uv.y=0) must sit anchored cleanly at zOffset=0.055 (maxErr=${maxTopZErr.toFixed(5)})`,
+    );
+
+    const clothMat = clothObj.material;
+    assert.ok(clothMat instanceof THREE.ShaderMaterial, `${kind}: bannerCloth must use ShaderMaterial`);
+    assert.match(
+      clothMat.vertexShader,
+      /mix\(\s*p\.z\s*,[\s\S]*?,\s*pin\s*\)/,
+      `${kind}: cloth vertex shader must scale forward pole-clearance clamp by pin so uv.y=0 stays anchored at zOffset`,
+    );
+  }
+
+  // (c) Positive 3D clearance between Nightlord crescent horns and amethystHalo across animated frames
+  const nlRoot = findSingleActiveSlot(view, 'nightlord_eclipse_banner');
+  const hornL = nlRoot.getObjectByName('nightlordHornL');
+  const hornR = nlRoot.getObjectByName('nightlordHornR');
+  const haloGrp = nlRoot.getObjectByName('nightlordAmethystHalo');
+  assert.ok(hornL instanceof THREE.Mesh && hornR instanceof THREE.Mesh, 'Nightlord must expose named crescent horns');
+  assert.ok(haloGrp instanceof THREE.Group, 'Nightlord must expose named nightlordAmethystHalo group');
+
+  const sampleWorldPts = (obj: THREE.Object3D): THREE.Vector3[] => {
+    const pts: THREE.Vector3[] = [];
+    obj.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const pAttr = child.geometry.attributes.position as THREE.BufferAttribute | undefined;
+      if (!pAttr) return;
+      const step = Math.max(1, Math.floor(pAttr.count / 120));
+      for (let i = 0; i < pAttr.count; i += step) {
+        pts.push(new THREE.Vector3().fromBufferAttribute(pAttr, i).applyMatrix4(child.matrixWorld));
+      }
+    });
+    return pts;
+  };
+
+  let minHornHaloDist = Infinity;
+  for (const t of [0.0, 0.8, 1.6, 2.4, 3.2]) {
+    view.update(0.016, t);
+    nlRoot.updateMatrixWorld(true);
+    const hornPts = [...sampleWorldPts(hornL), ...sampleWorldPts(hornR)];
+    const haloPts = sampleWorldPts(haloGrp);
+    assert.ok(hornPts.length > 0 && haloPts.length > 0, 'horn and halo vertex samples must be non-empty');
+    for (let i = 0; i < hornPts.length; i++) {
+      for (let j = 0; j < haloPts.length; j++) {
+        const d = hornPts[i].distanceTo(haloPts[j]);
+        if (d < minHornHaloDist) minHornHaloDist = d;
+      }
+    }
+  }
+  assert.ok(
+    minHornHaloDist >= 0.04,
+    `Nightlord crescent horns must maintain >= 0.04m crisp air-gap around amethystHalo (got minDist=${minHornHaloDist.toFixed(4)}m)`,
+  );
+
+  // (d) Consistent +Z wind swing (rotation.x < 0) on Glacies icicles, Glacies chimes & Nightlord censers
+  const glRoot = findSingleActiveSlot(view, 'glacies_frost_banner');
+  const glChimes = [0, 1].map((i) => glRoot.getObjectByName(`glaciesChime_${i}`));
+  const glIcicles = [0, 1, 2, 3, 4].map((i) => glRoot.getObjectByName(`glaciesIcicle_${i}`));
+  const nlCensers = [0, 1].map((i) => nlRoot.getObjectByName(`nightlordCenser_${i}`));
+
+  for (const obj of [...glChimes, ...glIcicles, ...nlCensers]) {
+    assert.ok(obj, 'missing expected hanging wind weight object');
+  }
+
+  let glChimeSum = 0;
+  let glIcicleSum = 0;
+  let nlCenserSum = 0;
+  const sampleCount = 24;
+  for (let s = 0; s < sampleCount; s++) {
+    const t = 0.2 + s * 0.15;
+    view.update(0.016, t);
+    for (const c of glChimes) {
+      assert.ok(c!.rotation.x < 0, `Glacies chime "${c!.name}" @ t=${t.toFixed(2)} must swing into +Z wind (rotX=${c!.rotation.x.toFixed(4)} < 0)`);
+      glChimeSum += c!.rotation.x;
+    }
+    for (const ic of glIcicles) {
+      glIcicleSum += ic!.rotation.x;
+    }
+    for (const cen of nlCensers) {
+      assert.ok(cen!.rotation.x < 0, `Nightlord censer "${cen!.name}" @ t=${t.toFixed(2)} must swing into +Z wind (rotX=${cen!.rotation.x.toFixed(4)} < 0)`);
+      nlCenserSum += cen!.rotation.x;
+    }
+  }
+  assert.ok(glChimeSum / (sampleCount * glChimes.length) < -0.05, 'Glacies chimes mean rotation.x must trail strongly into +Z wind');
+  assert.ok(glIcicleSum / (sampleCount * glIcicles.length) < -0.05, 'Glacies icicles mean rotation.x must trail strongly into +Z wind');
+  assert.ok(nlCenserSum / (sampleCount * nlCensers.length) < -0.05, 'Nightlord censers mean rotation.x must trail strongly into +Z wind');
+
+  // Verify specifically at t = 2.4s (audit frame) that all 5 Glacies hem icicles trail forward (rotation.x < 0)
+  view.update(0.016, 2.4);
+  for (const ic of glIcicles) {
+    assert.ok(
+      ic!.rotation.x < 0,
+      `Glacies icicle "${ic!.name}" @ t=2.40 must trail into +Z wind (rotX=${ic!.rotation.x.toFixed(4)} < 0)`,
+    );
+  }
+
+  view.dispose();
+  assert.equal(scene.children.length, 0);
+});

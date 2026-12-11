@@ -86,6 +86,11 @@ import {
   type ShrineMonumentEntry,
   type ShrineMonumentKind,
 } from './render/shrineMonumentsView';
+import {
+  RitualBannersView,
+  type RitualBannerEntry,
+  type RitualBannerKind,
+} from './render/ritualBannersView';
 import { BossTrophyGallery, buildSanctuaryTrophyPlacements, collectOwnedTrophyIds } from './render/trophyView';
 import { RELIQUARY_KEYS, ReliquaryGalleryView, type ReliquaryEntry, type ReliquaryKey } from './render/relicPedestalView';
 import { TemperAuraView } from './render/temperAura';
@@ -324,6 +329,47 @@ const SHRINE_MONUMENT_SLOT_SPECS: readonly (readonly [string, ShrineMonumentKind
   ['sky_shrine_gale', 'shrine_gale'],
   ['sky_shrine_starfall', 'shrine_starfall'],
 ];
+type MutableRitualBannerEntry = {
+  id: string;
+  kind: RitualBannerKind;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+  windStrength: number;
+  windYaw: number;
+};
+const RITUAL_BANNER_SYNC_INTERVAL = 0.4;
+const RITUAL_BANNER_MOVE_SQ = 16; // resync immediately on >= 4-block movement
+const RITUAL_BANNER_SLOT_SPECS: readonly (readonly [string, RitualBannerKind])[] = [
+  ['ow_sovereign_banner_l', 'sovereign_war_standard'],
+  ['ow_sovereign_banner_r', 'sovereign_war_standard'],
+  ['ow_tempest_banner_l', 'tempest_gale_pennant'],
+  ['ow_tempest_banner_r', 'tempest_gale_pennant'],
+  ['ow_glacies_banner_l', 'glacies_frost_banner'],
+  ['ow_glacies_banner_r', 'glacies_frost_banner'],
+  ['ow_nightlord_banner_l', 'nightlord_eclipse_banner'],
+  ['ow_nightlord_banner_r', 'nightlord_eclipse_banner'],
+  ['hollow_nightlord_banner_l', 'nightlord_eclipse_banner'],
+  ['hollow_nightlord_banner_r', 'nightlord_eclipse_banner'],
+  ['sky_tempest_banner_l', 'tempest_gale_pennant'],
+  ['sky_tempest_banner_r', 'tempest_gale_pennant'],
+  ['sky_nightlord_banner_l', 'nightlord_eclipse_banner'],
+  ['sky_nightlord_banner_r', 'nightlord_eclipse_banner'],
+];
+const RITUAL_BANNER_SPIRAL_X = new Int8Array([
+  0, 1, -1, 0, 0, 1, -1, 1, -1, 2, -2, 0, 0, 2, -2, 2, -2, 1, -1, 1, -1, 2, -2, 2, -2,
+  3, -3, 0, 0, 3, -3, 3, -3, 1, -1, 1, -1,
+]);
+const RITUAL_BANNER_SPIRAL_Z = new Int8Array([
+  0, 0, 0, 1, -1, 1, 1, -1, -1, 0, 0, 2, -2, 1, 1, -1, -1, 2, 2, -2, -2, 2, 2, -2, -2,
+  0, 0, 3, -3, 1, 1, -1, -1, 3, 3, -3, -3,
+]);
+const RITUAL_BANNER_APPROACH_RADII = new Int8Array([18, 17, 19, 16, 20]);
+const RITUAL_BANNER_DOOR_IDS = new Set<number>([
+  B.door_x, B.door_z, B.door_x_open, B.door_z_open,
+]);
 const bossPhaseAuraKind = (key: string): StatusAuraKind | null => {
   switch (key) {
     case 'b_ignis': case 'b_maw': case 'b_arbiter': return 'burn';
@@ -509,6 +555,20 @@ export class Game {
   private readonly smCandSlope = new Uint8Array(SHRINE_MONUMENT_MAX_CANDIDATES);
   private readonly smCandWater = new Uint8Array(SHRINE_MONUMENT_MAX_CANDIDATES);
   private readonly smCandFlat2 = new Uint8Array(SHRINE_MONUMENT_MAX_CANDIDATES);
+  private ritualBanners: RitualBannersView;
+  private readonly ritualBannerEntryPool: MutableRitualBannerEntry[] = RITUAL_BANNER_SLOT_SPECS.map(([id, kind]) => ({
+    id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, windStrength: 1, windYaw: 0,
+  }));
+  private readonly ritualBannerEntries: RitualBannerEntry[] = [];
+  private ritualBannerSyncT = 0;
+  private ritualBannerLastX = NaN;
+  private ritualBannerLastZ = NaN;
+  private ritualBannerLastDim = -1;
+  private ritualBannerLastGateCount = -1;
+  private ritualBannerLastShrineCount = -1;
+  private ritualBannerArrivalX = 0;
+  private ritualBannerArrivalY = 64;
+  private ritualBannerArrivalZ = 0;
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
   private readonly weatherAnchors: WaystoneAnchor[] = [];
   resCharge = 0; concerto = 0;
@@ -670,7 +730,7 @@ export class Game {
     this.pedestals = new PedestalView(this.models);
     this.stationView = new StationView(this.gfx.scene);
     this.altarView = new AltarView(this.gfx.scene);
-    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene); this.shrineMonuments = new ShrineMonumentsView(this.gfx.scene);
+    this.lootBeams = new LootBeamView(this.gfx.scene); this.chestView = new ChestView(this.gfx.scene); this.floraView = new FloraView(this.gfx.scene); this.landmarkPropsView = new LandmarkPropsView(this.gfx.scene); this.liquidVfxView = new LiquidVfxView(this.gfx.scene); this.oreVeinView = new OreVeinView(this.gfx.scene); this.ambientWorldView = new AmbientWorldView(this.gfx.scene); this.arenaPropsView = new ArenaPropsView(this.gfx.scene); this.townAccentsView = new TownAccentsView(this.gfx.scene); this.dungeonPropsView = new DungeonPropsView(this.gfx.scene); this.wayfarerStructures = new WayfarerStructuresView(this.gfx.scene); this.portalGateways = new PortalGatewaysView(this.gfx.scene); this.shrineMonuments = new ShrineMonumentsView(this.gfx.scene); this.ritualBanners = new RitualBannersView(this.gfx.scene);
     this.trophyGallery = new BossTrophyGallery(this.gfx.scene);
     this.reliquaryGallery = new ReliquaryGalleryView(this.gfx.scene);
     this.pool = cfg.pool;
@@ -1236,7 +1296,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.pos[0], m.pos[1], m.pos[2]); this.shrineMonuments.clear(); this.resetShrineMonumentSync(m.dim === 2 ? m.pos[0] : 0, m.dim === 2 ? m.pos[2] : 0); this.ritualBanners.clear(); this.resetRitualBannerSync(m.pos[0], m.pos[1], m.pos[2]); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.lastMobilityVfxAt.air_dash_ring = this.lastMobilityVfxAt.wing_launch_burst = this.lastMobilityVfxAt.dive_slam_crater = this.lastMobilityVfxAt.warp_blink_ribbon = -1e9; this.spellCircles.clear(); this.lastReactionKind = ''; this.lastReactionAt = -1e9; this.lastSkillCastKey = ''; this.lastSkillCastAt = -1e9; this.lastStaggerTelemetryAt = -1e9; resetCombatTelemetryState(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.lastFinisherAt.parry_clash = this.lastFinisherAt.crit_cleave = this.lastFinisherAt.riposte_break = this.lastFinisherAt.void_execute = -1e9; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.lastPlayerLevel = 0; this.lastMasteryBurstAt = -1e9; this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.lastVictoryFanfareAt = -1e9; this.lastWaystoneWarpAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.lastEchoKey = null; this.echoInitSynced = false; this.wasEchoStriking = false; this.lastEchoSummonAt = -1e9; this.bossStartAt.clear(); this.bossKillCount.clear(); this.lastBossVictoryAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.lastTrialVictoryAt = -1e9; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -1248,7 +1308,7 @@ export class Game {
     const wasReady = this.everReady;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.liquidVfxView.clear(); this.oreVeinView.clear(); this.ambientWorldView.clear(); this.arenaPropsView.clear(); this.townAccentsView.clear(); this.dungeonPropsView.clear(); this.wayfarerStructures.clear(); this.resetWayfarerSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.portalGateways.clear(); this.resetPortalGatewaySync(m.x, m.y, m.z); this.shrineMonuments.clear(); this.resetShrineMonumentSync(m.dim === 2 ? m.x : 0, m.dim === 2 ? m.z : 0); this.ritualBanners.clear(); this.resetRitualBannerSync(m.x, m.y, m.z); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.celestialView.clear(); this.bossHazardView.clear(); this.bossAscensionVfx.clear(); this.combatFinishers.clear(); this.mobilityVfx.clear(); this.pendingWarpRibbon = false; this.spellCircles.clear(); this.staggeredMobIds.clear(); this.seenStaggeredIds.clear(); this.batchHadRiposte = false; this.statusAuras.clear(); this.playerAegisT = 0; this.playerFrostWardT = 0; this.domainBossPos.clear(); this.fpOffhand.clear(); this.deflectK = 0; this.mswAtk = this.tmpAtk = this.solAtk = this.frsAtk = this.vdbAtk = 0; this.lastBossAtkKind = ''; this.lastBossAtkWind = 0; this.lastBossHazardAt = -1e9; this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.wingFlapCd = 0; this.wasGliding = 0; this.mountGallopCd = 0; this.wasEchoStriking = false; this.bossStartAt.clear(); this.trialActive = false; this.trialWave = 0; this.lastTrialHornAt = -1e9; this.trialStartAt = -1; this.worldEventPos = null; this.batchHasLevelUp = false; this.batchTrialGrade = null; this.batchTrialSub = ''; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); this.reliquaryGallery.clear(); this.reliquaryMask = -1; if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; this.trophyFlagsN = -1; this.trophyTownRev = -1; this.trophyProgressRev = -1; this.trophyPylonsRev = -1; }
@@ -1381,7 +1441,7 @@ export class Game {
     this.trialView.dispose();
     this.stationView.dispose();
     this.altarView.dispose();
-    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose(); this.shrineMonuments.dispose();
+    this.lootBeams.dispose(); this.chestView.dispose(); this.floraView.dispose(); this.landmarkPropsView.dispose(); this.liquidVfxView.dispose(); this.oreVeinView.dispose(); this.ambientWorldView.dispose(); this.arenaPropsView.dispose(); this.townAccentsView.dispose(); this.dungeonPropsView.dispose(); this.wayfarerStructures.dispose(); this.portalGateways.dispose(); this.shrineMonuments.dispose(); this.ritualBanners.dispose();
     this.trophyGallery.dispose();
     this.reliquaryGallery.dispose();
     this.deathFx.dispose();
@@ -2524,6 +2584,7 @@ export class Game {
       this.updateWayfarerStructures(vdt, p.x, p.z);
       this.updatePortalGateways(vdt, p.x, p.z);
       this.updateShrineMonuments(vdt, p.x, p.y, p.z);
+      this.updateRitualBanners(vdt, p.x, p.z);
       if (this.dim === 0) this.reliquaryGallery.update(vdt, this.time, p.x, p.y, p.z);
     }
     const domainCine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, activeFov);
@@ -4301,6 +4362,612 @@ export class Game {
     if (pickB >= 0) {
       const wx = candX[pickB], wz = candZ[pickB];
       this.pushShrineMonumentEntry(5, wx, candY[pickB], wz, Math.atan2(cx - wx, cz - wz));
+    }
+  }
+
+  private resetRitualBannerSync(ax: number, ay: number, az: number): void {
+    this.ritualBannerEntries.length = 0;
+    this.ritualBannerSyncT = 0;
+    this.ritualBannerLastX = NaN;
+    this.ritualBannerLastZ = NaN;
+    this.ritualBannerLastDim = -1;
+    this.ritualBannerLastGateCount = -1;
+    this.ritualBannerLastShrineCount = -1;
+    this.ritualBannerArrivalX = ax;
+    this.ritualBannerArrivalY = ay;
+    this.ritualBannerArrivalZ = az;
+  }
+
+  private hasAdjacentDoor(wx: number, sy: number, wz: number): boolean {
+    const w = this.world;
+    for (let dy = 1; dy <= 2; dy++) {
+      const y = sy + dy;
+      if (
+        RITUAL_BANNER_DOOR_IDS.has(w.getBlock(wx + 1, y, wz)) ||
+        RITUAL_BANNER_DOOR_IDS.has(w.getBlock(wx - 1, y, wz)) ||
+        RITUAL_BANNER_DOOR_IDS.has(w.getBlock(wx, y, wz + 1)) ||
+        RITUAL_BANNER_DOOR_IDS.has(w.getBlock(wx, y, wz - 1))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Resolves the top solid natural/courtyard terrain block Y at `(wx, wz)` for open-sky realms
+   * (Overworld / Sky Islands), verifying solid footing, 4-block clear headroom, and zero door obstruction.
+   */
+  private sampleRitualBannerColumn(wx: number, wz: number): number {
+    const w = this.world;
+    const ty = w.topY(wx, wz);
+    if (ty < 4 || ty >= 248) return -1;
+    let sy = ty;
+    for (let step = 0; step < 3 && sy > 2; step++) {
+      const id = w.getBlock(wx, sy, wz);
+      if (T_SOLID[id] || T_LIQUID[id]) break;
+      sy--;
+    }
+    const surf = w.getBlock(wx, sy, wz);
+    if (
+      !T_SOLID[surf] ||
+      !T_OPAQUE[surf] ||
+      T_LIQUID[surf] ||
+      T_SWAY[surf] ||
+      PORTAL_GATEWAY_GROUND_SKIP.has(surf) ||
+      RITUAL_BANNER_DOOR_IDS.has(surf)
+    ) {
+      return -1;
+    }
+    for (let dy = 1; dy <= 4; dy++) {
+      const above = w.getBlock(wx, sy + dy, wz);
+      if (T_SOLID[above] || T_LIQUID[above] || RITUAL_BANNER_DOOR_IDS.has(above)) return -1;
+    }
+    if (this.hasAdjacentDoor(wx, sy, wz)) return -1;
+    return sy;
+  }
+
+  /**
+   * Resolves the nearest solid subterranean cavern floor block Y to `refY` in The Hollow (`dim === 1`),
+   * verifying solid cavern footing and 4-block clear headroom below the cavern ceiling.
+   */
+  private sampleHollowRitualBannerColumn(wx: number, wz: number, refY: number): number {
+    const w = this.world;
+    if (w.topY(wx, wz) <= 0) return -1;
+    const baseY = clamp(Math.round(refY), 31, 168);
+    for (let d = 0; d <= 18; d++) {
+      for (let s = 0; s < (d === 0 ? 1 : 2); s++) {
+        const sy = s === 0 ? baseY + d : baseY - d;
+        if (sy < 31 || sy > 168) continue;
+        const surf = w.getBlock(wx, sy, wz);
+        if (
+          !T_SOLID[surf] ||
+          !T_OPAQUE[surf] ||
+          T_LIQUID[surf] ||
+          T_SWAY[surf] ||
+          surf === B.bedrock ||
+          PORTAL_GATEWAY_GROUND_SKIP.has(surf) ||
+          RITUAL_BANNER_DOOR_IDS.has(surf)
+        ) {
+          continue;
+        }
+        let clear = true;
+        for (let dy = 1; dy <= 4; dy++) {
+          const above = w.getBlock(wx, sy + dy, wz);
+          if (T_SOLID[above] || T_LIQUID[above] || RITUAL_BANNER_DOOR_IDS.has(above)) {
+            clear = false;
+            break;
+          }
+        }
+        if (clear && !this.hasAdjacentDoor(wx, sy, wz)) return sy;
+      }
+    }
+    return -1;
+  }
+
+  private isNearShrineMonument(wx: number, wz: number, minDistSq: number): boolean {
+    const list = this.shrineMonumentEntries;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const dx = wx + 0.5 - e.x;
+      const dz = wz + 0.5 - e.z;
+      if (dx * dx + dz * dz < minDistSq) return true;
+    }
+    return false;
+  }
+
+  private isNearRitualBanner(wx: number, wz: number, minDistSq: number): boolean {
+    const list = this.ritualBannerEntries;
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      const dx = wx + 0.5 - e.x;
+      const dz = wz + 0.5 - e.z;
+      if (dx * dx + dz * dz < minDistSq) return true;
+    }
+    return false;
+  }
+
+  private pushRitualBannerEntry(
+    slotIdx: number,
+    wx: number,
+    sy: number,
+    wz: number,
+    yaw: number,
+    windStrength: number,
+    windYaw: number,
+  ): void {
+    const slot = this.ritualBannerEntryPool[slotIdx];
+    slot.x = wx + 0.5;
+    slot.y = sy + 1;
+    slot.z = wz + 0.5;
+    slot.yaw = yaw;
+    slot.scale = 1;
+    slot.windStrength = windStrength;
+    slot.windYaw = windYaw;
+    this.ritualBannerEntries.push(slot);
+  }
+
+  private findPortalGatewayByKind(kind: PortalGatewayKind): PortalGatewayEntry | null {
+    const list = this.portalGatewayEntries;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].kind === kind) return list[i];
+    }
+    return null;
+  }
+
+  /**
+   * Places a grounded left/right ceremonial pair of ritual banners flanking an anchor `(ax, ay, az)`
+   * oriented along `approachYaw`, using zero-allocation spiral grounding around each flank target.
+   */
+  private placeFlankingRitualBannerPair(
+    leftSlot: number,
+    rightSlot: number,
+    ax: number,
+    ay: number,
+    az: number,
+    approachYaw: number,
+    fwdDist: number,
+    sideDist: number,
+    windStrength: number,
+    windYaw: number,
+    hollow: boolean,
+    minY: number,
+    exclX: number,
+    exclZ: number,
+    exclMinSq: number,
+    skyPadZero: boolean,
+  ): void {
+    const fx = Math.sin(approachYaw);
+    const fz = Math.cos(approachYaw);
+    const rx = Math.cos(approachYaw);
+    const rz = -Math.sin(approachYaw);
+    const maxElevDelta = hollow ? 4 : 5;
+
+    for (let s = 0; s < 2; s++) {
+      const side = s === 0 ? -1 : 1;
+      const slotIdx = s === 0 ? leftSlot : rightSlot;
+      const tx = Math.round(ax + fx * fwdDist + rx * sideDist * side);
+      const tz = Math.round(az + fz * fwdDist + rz * sideDist * side);
+
+      let bestX = 0;
+      let bestY = -1;
+      let bestZ = 0;
+      let bestScore = -1e9;
+
+      for (let i = 0; i < RITUAL_BANNER_SPIRAL_X.length; i++) {
+        const ox = RITUAL_BANNER_SPIRAL_X[i];
+        const oz = RITUAL_BANNER_SPIRAL_Z[i];
+        const wx = tx + ox;
+        const wz = tz + oz;
+
+        if (exclMinSq > 0) {
+          const edx = wx - exclX;
+          const edz = wz - exclZ;
+          if (edx * edx + edz * edz < exclMinSq) continue;
+        }
+        if (skyPadZero && wx * wx + wz * wz < 12 * 12) continue;
+        if (this.isNearRitualBanner(wx, wz, 3.2 * 3.2)) continue;
+        if (this.isNearPortalGateway(wx, wz, 3.0 * 3.0)) continue;
+        if (this.isNearShrineMonument(wx, wz, 2.8 * 2.8)) continue;
+        if (this.isNearWayfarerStructure(wx, wz, 4.0 * 4.0)) continue;
+
+        const sy = hollow
+          ? this.sampleHollowRitualBannerColumn(wx, wz, ay)
+          : this.sampleRitualBannerColumn(wx, wz);
+        if (sy < minY) continue;
+        const dy = Math.abs(sy - ay);
+        if (dy > maxElevDelta) continue;
+
+        const score = -(ox * ox + oz * oz) * 2.2 - dy * 3.0;
+        if (score > bestScore) {
+          bestScore = score;
+          bestX = wx;
+          bestY = sy;
+          bestZ = wz;
+        }
+      }
+
+      if (bestY >= 0) {
+        this.pushRitualBannerEntry(
+          slotIdx,
+          bestX,
+          bestY,
+          bestZ,
+          approachYaw - side * 0.22,
+          windStrength,
+          windYaw,
+        );
+      }
+    }
+  }
+
+  /**
+   * Zero-allocation deterministic Ritual Banners placement & live cloth/finial update.
+   * Resyncs every ~0.4s, on >= 4-block player movement, on dimension change, or when nearby gateways/shrines stream in.
+   */
+  private updateRitualBanners(vdt: number, px: number, pz: number): void {
+    this.ritualBannerSyncT -= vdt;
+    const dx = px - this.ritualBannerLastX;
+    const dz = pz - this.ritualBannerLastZ;
+    const moved = !Number.isFinite(dx) || !Number.isFinite(dz) || dx * dx + dz * dz >= RITUAL_BANNER_MOVE_SQ;
+    const dimChanged = this.ritualBannerLastDim !== this.dim;
+    const anchorsChanged =
+      this.portalGatewayEntries.length !== this.ritualBannerLastGateCount ||
+      this.shrineMonumentEntries.length !== this.ritualBannerLastShrineCount;
+
+    if (!dimChanged && !moved && !anchorsChanged && this.ritualBannerSyncT > 0) {
+      this.ritualBanners.update(vdt, this.time);
+      return;
+    }
+
+    this.ritualBannerSyncT = RITUAL_BANNER_SYNC_INTERVAL;
+    this.ritualBannerLastX = px;
+    this.ritualBannerLastZ = pz;
+    this.ritualBannerLastDim = this.dim;
+    this.ritualBannerLastGateCount = this.portalGatewayEntries.length;
+    this.ritualBannerLastShrineCount = this.shrineMonumentEntries.length;
+
+    const ws = this.weatherView.state;
+    const windStrength = this.dim === 1
+      ? clamp(0.68 + ws.intensity * 0.22, 0.55, 1.15)
+      : clamp((this.dim === 2 ? 1.32 : 0.88) + ws.windSpeed * 0.14 + ws.intensity * 0.45, 0.55, 2.2);
+    const windYaw = ws.wx * ws.wx + ws.wz * ws.wz > 1e-4 ? Math.atan2(ws.wx, ws.wz) : 0;
+
+    this.ritualBannerEntries.length = 0;
+    if (this.dim === 0) {
+      this.rebuildOverworldRitualBanners(windStrength, windYaw);
+    } else if (this.dim === 1) {
+      this.rebuildHollowRitualBanners(windStrength, windYaw);
+    } else if (this.dim === 2) {
+      this.rebuildSkyRitualBanners(px, pz, windStrength, windYaw);
+    }
+    this.ritualBanners.syncBanners(this.ritualBannerEntries, vdt, this.time);
+  }
+
+  private rebuildOverworldRitualBanners(windStrength: number, windYaw: number): void {
+    const w = this.world;
+    const sx = Math.floor(this.worldSpawn[0]);
+    const sz = Math.floor(this.worldSpawn[1]);
+    const spawnTop = w.topY(sx, sz);
+    const spawnY = spawnTop > 2 ? spawnTop : Math.floor(this.player.y);
+    const spawnExclSq = 12 * 12;
+
+    // 1. Pair of sovereign_war_standard flanking the Sanctuary courtyard entrance approach (dist ~ 16..20 from worldSpawn)
+    let bestSovScore = -1e9;
+    let bestLx = 0, bestLy = -1, bestLz = 0;
+    let bestRx = 0, bestRy = -1, bestRz = 0;
+    let bestOutYaw = 0;
+    for (let dir = 0; dir < 8; dir++) {
+      const ang = dir * (Math.PI * 0.25);
+      const fx = Math.sin(ang);
+      const fz = Math.cos(ang);
+      const rx = Math.cos(ang);
+      const rz = -Math.sin(ang);
+      for (let ri = 0; ri < RITUAL_BANNER_APPROACH_RADII.length; ri++) {
+        const rad = RITUAL_BANNER_APPROACH_RADII[ri];
+        const cx = Math.round(sx + fx * rad);
+        const cz = Math.round(sz + fz * rad);
+        const cy = this.sampleRitualBannerColumn(cx, cz);
+        if (cy < 0 || Math.abs(cy - spawnY) > 3) continue;
+
+        const lx = Math.round(sx + fx * rad - rx * 3.5);
+        const lz = Math.round(sz + fz * rad - rz * 3.5);
+        const rxPos = Math.round(sx + fx * rad + rx * 3.5);
+        const rzPos = Math.round(sz + fz * rad + rz * 3.5);
+
+        const ld2 = (lx - sx) * (lx - sx) + (lz - sz) * (lz - sz);
+        const rd2 = (rxPos - sx) * (rxPos - sx) + (rzPos - sz) * (rzPos - sz);
+        if (ld2 < 14 * 14 || rd2 < 14 * 14) continue;
+        if (
+          this.isNearPortalGateway(lx, lz, 3.5 * 3.5) ||
+          this.isNearPortalGateway(rxPos, rzPos, 3.5 * 3.5) ||
+          this.isNearShrineMonument(lx, lz, 3.0 * 3.0) ||
+          this.isNearShrineMonument(rxPos, rzPos, 3.0 * 3.0) ||
+          this.isNearWayfarerStructure(lx, lz, 4.5 * 4.5) ||
+          this.isNearWayfarerStructure(rxPos, rzPos, 4.5 * 4.5)
+        ) {
+          continue;
+        }
+
+        const ly = this.sampleRitualBannerColumn(lx, lz);
+        if (ly < 0 || Math.abs(ly - spawnY) > 3) continue;
+        const ry = this.sampleRitualBannerColumn(rxPos, rzPos);
+        if (ry < 0 || Math.abs(ry - spawnY) > 3 || Math.abs(ly - ry) > 2) continue;
+
+        const lSurf = w.getBlock(lx, ly, lz);
+        const rSurf = w.getBlock(rxPos, ry, rzPos);
+        let score = 26 - Math.abs(rad - 18) * 1.6 - Math.abs(ly - ry) * 6.0;
+        score -= (Math.abs(ly - spawnY) + Math.abs(ry - spawnY)) * 2.5;
+        if (dir % 2 === 0) score += 6; // prefer cardinal courtyard avenue
+        if (lSurf === B.stone_bricks || lSurf === B.cobble || lSurf === B.stone || lSurf === B.grass) score += 6;
+        if (rSurf === B.stone_bricks || rSurf === B.cobble || rSurf === B.stone || rSurf === B.grass) score += 6;
+        score += hash01(lx, ly, lz, this.seed ^ 1217) * 1.2;
+
+        if (score > bestSovScore) {
+          bestSovScore = score;
+          bestLx = lx; bestLy = ly; bestLz = lz;
+          bestRx = rxPos; bestRy = ry; bestRz = rzPos;
+          bestOutYaw = ang;
+        }
+      }
+    }
+    if (bestLy >= 0 && bestRy >= 0) {
+      this.pushRitualBannerEntry(0, bestLx, bestLy, bestLz, bestOutYaw + 0.24, windStrength, windYaw);
+      this.pushRitualBannerEntry(1, bestRx, bestRy, bestRz, bestOutYaw - 0.24, windStrength, windYaw);
+    } else {
+      this.placeFlankingRitualBannerPair(
+        0, 1, sx, spawnY, sz, 0, 17.5, 3.5, windStrength, windYaw, false, 4, sx, sz, spawnExclSq, false,
+      );
+    }
+
+    // 2. Pair of tempest_gale_pennant flanking skyrift_citadel_gate (or eastern ridge approach fallback)
+    const skyriftGate = this.findPortalGatewayByKind('skyrift_citadel_gate');
+    if (skyriftGate) {
+      this.placeFlankingRitualBannerPair(
+        2, 3,
+        skyriftGate.x - 0.5, skyriftGate.y - 1, skyriftGate.z - 0.5,
+        skyriftGate.yaw ?? Math.atan2(sx - skyriftGate.x, sz - skyriftGate.z),
+        2.8, 3.8, windStrength, windYaw, false, 4, sx, sz, spawnExclSq, false,
+      );
+    } else {
+      let bestX = 0, bestY = -1, bestZ = 0, bestScore = -1e9;
+      for (let dz = -24; dz <= 24; dz += 4) {
+        for (let dx = 16; dx <= 42; dx += 4) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 < 22 * 22 || d2 > 44 * 44) continue;
+          const wx = sx + dx, wz = sz + dz;
+          if (this.isNearWayfarerStructure(wx, wz, 8 * 8)) continue;
+          const sy = this.sampleRitualBannerColumn(wx, wz);
+          if (sy < 0) continue;
+          const score = (sy - spawnY) * 2.2 - Math.abs(Math.sqrt(d2) - 32) * 0.5 + hash01(wx, sy, wz, this.seed ^ 1249) * 1.5;
+          if (score > bestScore) { bestScore = score; bestX = wx; bestY = sy; bestZ = wz; }
+        }
+      }
+      if (bestY >= 0) {
+        this.placeFlankingRitualBannerPair(
+          2, 3, bestX, bestY, bestZ, Math.atan2(sx - bestX, sz - bestZ),
+          1.5, 3.5, windStrength, windYaw, false, 4, sx, sz, spawnExclSq, false,
+        );
+      }
+    }
+
+    // 3. Pair of glacies_frost_banner flanking the northern/winter wayshrine/vista approach
+    let northShrine: ShrineMonumentEntry | null = null;
+    let bestShrineScore = -1e9;
+    for (let i = 0; i < this.shrineMonumentEntries.length; i++) {
+      const sh = this.shrineMonumentEntries[i];
+      let score = (sz - sh.z) * 1.4;
+      if (sh.kind === 'shrine_starfall' || sh.kind === 'shrine_gale') score += 18;
+      if (sh.z < sz) score += 20;
+      if (score > bestShrineScore) {
+        bestShrineScore = score;
+        northShrine = sh;
+      }
+    }
+    if (northShrine && northShrine.z <= sz + 8) {
+      this.placeFlankingRitualBannerPair(
+        4, 5,
+        northShrine.x - 0.5, northShrine.y - 1, northShrine.z - 0.5,
+        northShrine.yaw ?? Math.atan2(sx - northShrine.x, sz - northShrine.z),
+        2.6, 3.4, windStrength, windYaw, false, 4, sx, sz, spawnExclSq, false,
+      );
+    } else {
+      let bestX = 0, bestY = -1, bestZ = 0, bestScore = -1e9;
+      for (let dz = -44; dz <= -18; dz += 4) {
+        for (let dx = -28; dx <= 28; dx += 4) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 < 22 * 22 || d2 > 46 * 46) continue;
+          const wx = sx + dx, wz = sz + dz;
+          if (this.isNearWayfarerStructure(wx, wz, 8 * 8)) continue;
+          const sy = this.sampleRitualBannerColumn(wx, wz);
+          if (sy < 0) continue;
+          const surf = w.getBlock(wx, sy, wz);
+          let score = (sy - spawnY) * 1.6 - Math.abs(Math.sqrt(d2) - 34) * 0.45 - Math.abs(dx) * 0.2;
+          if (surf === B.snow || surf === B.snowy_grass) score += 24;
+          score += hash01(wx, sy, wz, this.seed ^ 1277) * 1.5;
+          if (score > bestScore) { bestScore = score; bestX = wx; bestY = sy; bestZ = wz; }
+        }
+      }
+      if (bestY >= 0) {
+        this.placeFlankingRitualBannerPair(
+          4, 5, bestX, bestY, bestZ, Math.atan2(sx - bestX, sz - bestZ),
+          1.5, 3.5, windStrength, windYaw, false, 4, sx, sz, spawnExclSq, false,
+        );
+      }
+    }
+
+    // 4. Pair of nightlord_eclipse_banner flanking the nightlord_void_rift gateway
+    const voidRift = this.findPortalGatewayByKind('nightlord_void_rift');
+    if (voidRift) {
+      this.placeFlankingRitualBannerPair(
+        6, 7,
+        voidRift.x - 0.5, voidRift.y - 1, voidRift.z - 0.5,
+        voidRift.yaw ?? Math.atan2(sx - voidRift.x, sz - voidRift.z),
+        2.8, 3.8, windStrength, windYaw, false, 4, sx, sz, spawnExclSq, false,
+      );
+    } else {
+      let bestX = 0, bestY = -1, bestZ = 0, bestScore = -1e9;
+      for (let dz = -46; dz <= -16; dz += 4) {
+        for (let dx = -46; dx <= -16; dx += 4) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 < 26 * 26 || d2 > 48 * 48) continue;
+          const wx = sx + dx, wz = sz + dz;
+          if (this.isNearWayfarerStructure(wx, wz, 8 * 8)) continue;
+          const sy = this.sampleRitualBannerColumn(wx, wz);
+          if (sy < 0) continue;
+          const score = Math.min(12, Math.max(-6, sy - spawnY)) * 1.2 - Math.abs(Math.sqrt(d2) - 38) * 0.45 + hash01(wx, sy, wz, this.seed ^ 1301) * 1.5;
+          if (score > bestScore) { bestScore = score; bestX = wx; bestY = sy; bestZ = wz; }
+        }
+      }
+      if (bestY >= 0) {
+        this.placeFlankingRitualBannerPair(
+          6, 7, bestX, bestY, bestZ, Math.atan2(sx - bestX, sz - bestZ),
+          1.5, 3.5, windStrength, windYaw, false, 4, sx, sz, spawnExclSq, false,
+        );
+      }
+    }
+  }
+
+  private rebuildHollowRitualBanners(windStrength: number, windYaw: number): void {
+    let ax = Math.floor(this.ritualBannerArrivalX);
+    let ay = Math.floor(this.ritualBannerArrivalY);
+    let az = Math.floor(this.ritualBannerArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 1) {
+        ax = Math.floor(g[2]);
+        ay = Math.floor(g[3]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+
+    // Pair of nightlord_eclipse_banner flanking the Hollow arrival gateway (hollow_caldera_gate) on solid cavern ground
+    const hollowGate = this.findPortalGatewayByKind('hollow_caldera_gate');
+    if (hollowGate) {
+      this.placeFlankingRitualBannerPair(
+        8, 9,
+        hollowGate.x - 0.5, hollowGate.y - 1, hollowGate.z - 0.5,
+        hollowGate.yaw ?? Math.atan2(ax - hollowGate.x, az - hollowGate.z),
+        2.4, 3.5, windStrength, windYaw, true, 31, ax, az, 6 * 6, false,
+      );
+      return;
+    }
+
+    let bestX = 0, bestY = -1, bestZ = 0, bestScore = -1e9;
+    for (let dz = -24; dz <= 24; dz += 2) {
+      for (let dx = -24; dx <= 24; dx += 2) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 < 12 * 12 || d2 > 24 * 24) continue;
+        const wx = ax + dx, wz = az + dz;
+        const sy = this.sampleHollowRitualBannerColumn(wx, wz, ay);
+        if (sy < 0) continue;
+        const dist = Math.sqrt(d2);
+        const score = 28 - Math.abs(dist - 17) * 1.6 - Math.abs(sy - ay) * 2.2 + hash01(wx, sy, wz, this.seed ^ 1327) * 1.5;
+        if (score > bestScore) { bestScore = score; bestX = wx; bestY = sy; bestZ = wz; }
+      }
+    }
+    if (bestY >= 0) {
+      this.placeFlankingRitualBannerPair(
+        8, 9, bestX, bestY, bestZ, Math.atan2(ax - bestX, az - bestZ),
+        1.5, 3.4, windStrength, windYaw, true, 31, ax, az, 6 * 6, false,
+      );
+    }
+  }
+
+  private rebuildSkyRitualBanners(px: number, pz: number, windStrength: number, windYaw: number): void {
+    let ax = Math.floor(this.ritualBannerArrivalX);
+    let az = Math.floor(this.ritualBannerArrivalZ);
+    const gates = this.rpg.gates;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      if (g[1] === 2) {
+        ax = Math.floor(g[2]);
+        az = Math.floor(g[4]);
+        break;
+      }
+    }
+    const cx = Math.hypot(px - ax, pz - az) <= 96 ? ax : Math.round(px / 32) * 32;
+    const cz = Math.hypot(px - ax, pz - az) <= 96 ? az : Math.round(pz / 32) * 32;
+    const padExclSq = 12 * 12;
+
+    // 1. Pair of tempest_gale_pennant flanking skyrift_citadel_gate approach (strictly outside central 12-block pad)
+    let pair1X = NaN;
+    let pair1Z = NaN;
+    const skyGate = this.findPortalGatewayByKind('skyrift_citadel_gate');
+    if (skyGate) {
+      pair1X = skyGate.x;
+      pair1Z = skyGate.z;
+      this.placeFlankingRitualBannerPair(
+        10, 11,
+        skyGate.x - 0.5, skyGate.y - 1, skyGate.z - 0.5,
+        skyGate.yaw ?? Math.atan2(cx - skyGate.x, cz - skyGate.z),
+        2.6, 3.5, windStrength, windYaw, false, 24, ax, az, padExclSq, true,
+      );
+    } else {
+      let bestX = 0, bestY = -1, bestZ = 0, bestScore = -1e9;
+      for (let dz = -30; dz <= 30; dz += 2) {
+        for (let dx = -30; dx <= 30; dx += 2) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 < 16 * 16 || d2 > 30 * 30) continue;
+          const wx = cx + dx, wz = cz + dz;
+          const adx = wx - ax, adz = wz - az;
+          if (adx * adx + adz * adz < padExclSq || wx * wx + wz * wz < padExclSq) continue;
+          if (this.isNearWayfarerStructure(wx, wz, 6 * 6)) continue;
+          const sy = this.sampleRitualBannerColumn(wx, wz);
+          if (sy < 24) continue;
+          const dist = Math.sqrt(d2);
+          const score = 32 - Math.abs(dist - 22) * 1.4 + hash01(wx, sy, wz, this.seed ^ 1361) * 1.5;
+          if (score > bestScore) { bestScore = score; bestX = wx; bestY = sy; bestZ = wz; }
+        }
+      }
+      if (bestY >= 0) {
+        pair1X = bestX + 0.5;
+        pair1Z = bestZ + 0.5;
+        this.placeFlankingRitualBannerPair(
+          10, 11, bestX, bestY, bestZ, Math.atan2(cx - bestX, cz - bestZ),
+          1.5, 3.4, windStrength, windYaw, false, 24, ax, az, padExclSq, true,
+        );
+      }
+    }
+
+    // 2. Pair of nightlord_eclipse_banner flanking nightlord_void_rift approach (strictly outside central 12-block pad)
+    const skyVoid = this.findPortalGatewayByKind('nightlord_void_rift');
+    if (skyVoid) {
+      this.placeFlankingRitualBannerPair(
+        12, 13,
+        skyVoid.x - 0.5, skyVoid.y - 1, skyVoid.z - 0.5,
+        skyVoid.yaw ?? Math.atan2(cx - skyVoid.x, cz - skyVoid.z),
+        2.6, 3.5, windStrength, windYaw, false, 24, ax, az, padExclSq, true,
+      );
+    } else {
+      let bestX = 0, bestY = -1, bestZ = 0, bestScore = -1e9;
+      for (let dz = -30; dz <= 30; dz += 2) {
+        for (let dx = -30; dx <= 30; dx += 2) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 < 16 * 16 || d2 > 30 * 30) continue;
+          const wx = cx + dx, wz = cz + dz;
+          const adx = wx - ax, adz = wz - az;
+          if (adx * adx + adz * adz < padExclSq || wx * wx + wz * wz < padExclSq) continue;
+          if (Number.isFinite(pair1X)) {
+            const pdx = wx - pair1X, pdz = wz - pair1Z;
+            if (pdx * pdx + pdz * pdz < 14 * 14) continue;
+          }
+          if (this.isNearWayfarerStructure(wx, wz, 6 * 6)) continue;
+          const sy = this.sampleRitualBannerColumn(wx, wz);
+          if (sy < 24) continue;
+          const dist = Math.sqrt(d2);
+          const score = 32 - Math.abs(dist - 22) * 1.4 + hash01(wx, sy, wz, this.seed ^ 1381) * 1.5;
+          if (score > bestScore) { bestScore = score; bestX = wx; bestY = sy; bestZ = wz; }
+        }
+      }
+      if (bestY >= 0) {
+        this.placeFlankingRitualBannerPair(
+          12, 13, bestX, bestY, bestZ, Math.atan2(cx - bestX, cz - bestZ),
+          1.5, 3.4, windStrength, windYaw, false, 24, ax, az, padExclSq, true,
+        );
+      }
     }
   }
 

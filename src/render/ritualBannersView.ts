@@ -240,14 +240,32 @@ function bakeBannerSculptedGeo(
     const hemi = 0.10 * (0.5 + 0.5 * ny);
     const ao = 1 - aoStrength * (1 - yNorm) * (1 - Math.max(0, ny) * 0.52);
     const spec = Math.pow(clamp(nx * hx + ny * hy + nz * hz, 0, 1), 10) * metallicSpec;
+    // Attenuate grazing rim on horizontal upward-facing surfaces so plinth top caps stay rich & grounded
+    const horizAtten = 1 - ny * ny * 0.85;
     const rimAmt =
-      Math.pow(clamp(1 - Math.abs(nz), 0, 1), rimPower) * rimStrength +
-      Math.max(0, ny) * 0.08;
+      Math.pow(clamp(1 - Math.abs(nz), 0, 1), rimPower) * rimStrength * horizAtten +
+      Math.max(0, ny) * 0.04 * horizAtten;
 
     const lit = (diffuse + hemi) * ao;
-    col[i * 3] = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.34 + base[0]), 0, 1.32);
-    col[i * 3 + 1] = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.34 + base[1]), 0, 1.32);
-    col[i * 3 + 2] = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.34 + base[2]), 0, 1.32);
+    let r = clamp(base[0] * lit + rim[0] * rimAmt + spec * (0.30 + base[0] * 0.85), 0, 0.90);
+    let g = clamp(base[1] * lit + rim[1] * rimAmt + spec * (0.30 + base[1] * 0.85), 0, 0.90);
+    let b = clamp(base[2] * lit + rim[2] * rimAmt + spec * (0.30 + base[2] * 0.85), 0, 0.90);
+
+    // Clamp upward-facing (ny > 0.5) surfaces to pre-decode sRGB luminance <= 0.82
+    // (0.82^2.2 ~= 0.646 linear) to prevent chalky plinth cap whiteout
+    if (ny > 0.5) {
+      const linLum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const maxUpLinLum = Math.pow(0.82, 2.2);
+      if (linLum > maxUpLinLum) {
+        const sc = maxUpLinLum / linLum;
+        r *= sc;
+        g *= sc;
+        b *= sc;
+      }
+    }
+    col[i * 3] = r;
+    col[i * 3 + 1] = g;
+    col[i * 3 + 2] = b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return geo;
@@ -408,7 +426,8 @@ export type BannerClothCut =
 
 /**
  * Builds a high-detail subdivided hanging tapestry / pennant mesh with `uv.y = 0` pinned cleanly at
- * `yTop` and `uv.y = 1` at the sculpted hem cut, sitting at `zOffset` in front of the pole.
+ * `yTop` (arching along `topArch` to hug the crossbar through all clasp rings) and `uv.y = 1` at the
+ * sculpted hem cut, sitting at `zOffset` in front of the pole.
  */
 function buildBannerClothGeo(opts: {
   widthTop: number;
@@ -417,11 +436,15 @@ function buildBannerClothGeo(opts: {
   yTop: number;
   zOffset: number;
   cut: BannerClothCut;
+  topArch?: number;
+  crossbarHalfSpan?: number;
   cols?: number;
   rows?: number;
 }): THREE.BufferGeometry {
   const cols = opts.cols ?? 14;
   const rows = opts.rows ?? 24;
+  const topArch = opts.topArch ?? 0;
+  const cbHalfSpan = Math.max(0.01, opts.crossbarHalfSpan ?? (opts.widthTop * 0.5));
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
@@ -445,17 +468,21 @@ function buildBannerClothGeo(opts: {
         // Sharp crystalline diamond chevron point at center + stepped crystal shoulders
         hemMul = 1.04 - 0.26 * Math.pow(absX, 1.15) + 0.04 * Math.cos(absX * Math.PI * 3);
       } else {
-        // Tattered eclipse void hem: jagged asymmetric ritual rips
+        // Tattered eclipse void hem: jagged asymmetric ritual rips concentrated toward the lower hem
+        // so the upper/mid eclipse sigil field hangs cleanly without vertical UV warping
         const rip =
           Math.sin(u * 21.5 + 0.6) * 0.065 +
           Math.cos(u * 35.0 - 0.9) * 0.045 -
           0.12 * Math.exp(-Math.pow((sx - 0.14) / 0.26, 2));
-        hemMul = 0.88 + 0.14 * absX + rip;
+        hemMul = lerp(0.92, 0.88 + 0.14 * absX + rip, Math.pow(v, 1.6));
       }
 
       const taperW = lerp(opts.widthTop, opts.widthBottom, Math.pow(v, 0.88));
       const x = sx * taperW * 0.5;
-      const y = opts.yTop - v * opts.length * hemMul;
+      // Match crossbar arch along top edge (v = 0) and blend cleanly out toward bottom hem (v = 1)
+      const uArch = clamp((absX * opts.widthTop * 0.5) / cbHalfSpan, 0, 1);
+      const archLiftY = topArch * 0.72 * Math.pow(uArch, 1.35) * (1 - v);
+      const y = opts.yTop + archLiftY - v * opts.length * hemMul;
       // Gentle natural hanging drape away from pole + subtle catenary curve near crossbar
       const z = opts.zOffset + Math.sin(v * Math.PI * 0.85) * 0.035 + (1 - absX * absX) * 0.018 * v;
 
@@ -535,8 +562,13 @@ function createBannerClothShaderMaterial(spec: RitualBannerSpec): THREE.ShaderMa
         // One-sided pole-cleared billowing wave so fabric never passes backward through the iron pole
         float billow = (0.64 + 0.60 * waveNorm) * amp * pin;
 
-        // Forward wind press + lush positive-Z billowing folds + gentle lateral flutter
-        p.z = max(p.z + 0.022 * pin + billow + 0.075 * pow(uv.y, 1.35) * clamp(uWindStrength, 0.2, 1.8) * pin, 0.072);
+        // Keep uv.y = 0 (pin = 0) anchored cleanly at zOffset inside the hanging clasps;
+        // scale pole-clearance clamp by pin so fabric smoothly clears the iron pole as it billows
+        float zBillowed = max(
+          p.z + 0.022 * pin + billow + 0.075 * pow(uv.y, 1.35) * clamp(uWindStrength, 0.2, 1.8) * pin,
+          0.072
+        );
+        p.z = mix(p.z, zBillowed, pin);
         p.x += sin(uv.y * 5.2 - t * 0.92) * 0.048 * pow(uv.y, 1.3) * clamp(uWindStrength, 0.2, 1.8) * pin;
         // Subtle vertical tension lift when billowing strongly
         p.y += billow * 0.14 * pin;
@@ -576,8 +608,8 @@ function createBannerClothShaderMaterial(spec: RitualBannerSpec): THREE.ShaderMa
         // Ornate woven border trim along left, right, top, and hem edges
         float edgeSide = smoothstep(0.78, 0.85, absX) * (1.0 - smoothstep(0.92, 0.97, absX));
         float innerPin = smoothstep(0.68, 0.71, absX) * (1.0 - smoothstep(0.73, 0.76, absX));
-        float topBand = smoothstep(0.02, 0.04, uv.y) * (1.0 - smoothstep(0.08, 0.105, uv.y));
-        float hemBand = smoothstep(0.86, 0.90, uv.y) * (1.0 - smoothstep(0.95, 0.985, uv.y));
+        float topBand = smoothstep(0.015, 0.024, uv.y) * (1.0 - smoothstep(0.045, 0.055, uv.y));
+        float hemBand = smoothstep(0.910, 0.922, uv.y) * (1.0 - smoothstep(0.954, 0.965, uv.y));
         float trimMask = clamp(edgeSide + innerPin * 0.65 + topBand + hemBand * 0.75, 0.0, 1.0);
         cloth = mix(cloth, uTrimColor, trimMask * 0.85);
 
@@ -588,13 +620,14 @@ function createBannerClothShaderMaterial(spec: RitualBannerSpec): THREE.ShaderMa
 
         if (uKind < 0.5) {
           // 0: Sovereign War Standard — Radiant 8-point solar sunburst medallion + gold chevron spine
-          vec2 p = vec2(cx * 0.86, (uv.y - 0.36) * 2.15);
+          // Aspect-normalized for cloth ratio (~1.85) so sunburst medallion renders truly circular
+          vec2 p = vec2(cx * 0.88, (uv.y - 0.35) * 3.05);
           float r = length(p);
           float ang = atan(p.y, p.x);
           float sunRing = smoothstep(0.045, 0.015, abs(r - 0.32));
           float sunCore = smoothstep(0.14, 0.09, r);
           float rays = smoothstep(0.70, 0.88, cos(ang * 8.0)) * smoothstep(0.14, 0.26, r) * (1.0 - smoothstep(0.46, 0.56, r));
-          float spine = smoothstep(0.045, 0.012, absX) * smoothstep(0.56, 0.62, uv.y) * (1.0 - smoothstep(0.84, 0.88, uv.y));
+          float spine = smoothstep(0.045, 0.012, absX) * smoothstep(0.55, 0.61, uv.y) * (1.0 - smoothstep(0.84, 0.88, uv.y));
           glowMask = clamp(sunRing + rays + spine * 0.85, 0.0, 1.0);
           secGlowMask = sunCore;
         } else if (uKind < 1.5) {
@@ -607,23 +640,25 @@ function createBannerClothShaderMaterial(spec: RitualBannerSpec): THREE.ShaderMa
           secGlowMask = bolt * 0.90;
         } else if (uKind < 2.5) {
           // 2: Glacies Frost Banner — Faceted 6-point cryo-star crest + diamond frost lattice veins
-          vec2 p = vec2(cx * 0.88, (uv.y - 0.38) * 2.10);
+          // Aspect-normalized for angular_chevron cloth ratio so 6-point cryo-star renders truly circular
+          vec2 p = vec2(cx * 0.88, (uv.y - 0.36) * 3.45);
           float r = length(p);
           float ang = atan(p.y, p.x);
           float hex = smoothstep(0.042, 0.014, abs(r - (0.28 + 0.06 * cos(ang * 6.0))));
           float star = smoothstep(0.74, 0.92, cos(ang * 6.0)) * smoothstep(0.05, 0.14, r) * (1.0 - smoothstep(0.42, 0.52, r));
-          float lattice = smoothstep(0.04, 0.014, abs(fract((uv.y * 3.8 + absX * 1.1)) - 0.5)) * smoothstep(0.56, 0.62, uv.y) * (1.0 - smoothstep(0.88, 0.93, uv.y)) * (1.0 - smoothstep(0.58, 0.68, absX));
+          float lattice = smoothstep(0.04, 0.014, abs(fract((uv.y * 3.8 + absX * 1.1)) - 0.5)) * smoothstep(0.54, 0.60, uv.y) * (1.0 - smoothstep(0.88, 0.93, uv.y)) * (1.0 - smoothstep(0.58, 0.68, absX));
           glowMask = clamp(hex + star + lattice * 0.65, 0.0, 1.0);
           secGlowMask = smoothstep(0.12, 0.05, r);
         } else {
           // 3: Nightlord Eclipse Banner — Sundered crescent-moon eclipse seal + amethyst-gold stitched arcane bars
-          vec2 p = vec2(cx * 0.88, (uv.y - 0.36) * 2.05);
+          // Aspect-normalized for tattered_eclipse cloth ratio (~1.94) so eclipse ring & crescent render truly circular
+          vec2 p = vec2(cx * 0.88, (uv.y - 0.35) * 3.30);
           float rOuter = length(p);
           float rInner = length(p - vec2(0.11, 0.04));
           float crescent = smoothstep(0.38, 0.34, rOuter) * smoothstep(0.24, 0.29, rInner);
           float eclipseRing = smoothstep(0.036, 0.012, abs(rOuter - 0.44));
-          float stitch = smoothstep(0.042, 0.014, abs(absX - 0.56)) * step(0.45, fract(uv.y * 14.0)) * smoothstep(0.14, 0.20, uv.y) * (1.0 - smoothstep(0.84, 0.90, uv.y));
-          float slit = smoothstep(0.032, 0.010, absX) * smoothstep(0.58, 0.64, uv.y) * (1.0 - smoothstep(0.86, 0.90, uv.y));
+          float stitch = smoothstep(0.042, 0.014, abs(absX - 0.56)) * step(0.45, fract(uv.y * 14.0)) * smoothstep(0.12, 0.18, uv.y) * (1.0 - smoothstep(0.84, 0.90, uv.y));
+          float slit = smoothstep(0.032, 0.010, absX) * smoothstep(0.54, 0.60, uv.y) * (1.0 - smoothstep(0.86, 0.90, uv.y));
           glowMask = clamp(crescent * 0.95 + slit * 0.90, 0.0, 1.0);
           secGlowMask = clamp(eclipseRing * 0.90 + stitch * 0.85, 0.0, 1.0);
         }
@@ -1184,6 +1219,70 @@ function stBuildLightningWingGeo(
 }
 
 /**
+ * Builds a razor-thin glowing lightning-vein core riding the exact spine of `stBuildLightningWingGeo`
+ * so each storm-wing bridges cleanly into its outer discharge tip.
+ */
+function stBuildLightningWingVeinGeo(sideSign: 1 | -1, scale: number): THREE.BufferGeometry {
+  const spine: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.065, 0.025, 0.009, 0.024],
+    [0.145, 0.088, 0.011, 0.022],
+    [0.125, 0.132, 0.009, 0.019],
+    [0.290, 0.228, 0.010, 0.017],
+    [0.270, 0.252, 0.008, 0.014],
+    [0.420, 0.295, 0.006, 0.009],
+  ];
+
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i < spine.length; i++) {
+    const [sx, sy, hh, hz] = spine[i];
+    const x = sx * scale * sideSign;
+    const y = sy * scale;
+    const dy = hh * scale;
+    const dz = hz * scale;
+    pos.push(
+      x, y + dy, 0,
+      x, y, dz,
+      x, y - dy, 0,
+      x, y, -dz,
+    );
+  }
+
+  for (let i = 0; i < spine.length - 1; i++) {
+    const a = i * 4;
+    const b = (i + 1) * 4;
+    for (let s = 0; s < 4; s++) {
+      const sn = (s + 1) % 4;
+      if (sideSign > 0) {
+        idx.push(a + s, b + s, a + sn, a + sn, b + s, b + sn);
+      } else {
+        idx.push(a + s, a + sn, b + s, a + sn, b + sn, b + s);
+      }
+    }
+  }
+
+  const tipIdx = pos.length / 3;
+  pos.push(0.455 * scale * sideSign, 0.308 * scale, 0);
+  const last = (spine.length - 1) * 4;
+  for (let s = 0; s < 4; s++) {
+    const sn = (s + 1) % 4;
+    if (sideSign > 0) {
+      idx.push(last + s, tipIdx, last + sn);
+    } else {
+      idx.push(last + s, last + sn, tipIdx);
+    }
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(idx);
+  const geo = indexed.toNonIndexed();
+  indexed.dispose();
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * Builds a vertical jagged faceted lightning-bolt core (`y = 0..height`) for the Tempest spire finial.
  */
 function stBuildJaggedBoltGeo(
@@ -1465,6 +1564,7 @@ function buildSovereignStandardSlot(ctx: RitualBannerBuildCtx): void {
     )),
     shadedMat,
   );
+  plinth.name = 'bannerPlinth';
   root.add(plinth);
 
   // Crisp glowing gold inlay band seated around the granite dado (y = 0.188..0.228)
@@ -1688,13 +1788,13 @@ function buildSovereignStandardSlot(ctx: RitualBannerBuildCtx): void {
   const loopXs = [-0.46, -0.23, 0.00, 0.23, 0.46];
   for (let i = 0; i < loopXs.length; i++) {
     const lx = loopXs[i];
-    const archY = 2.66 + 0.030 * Math.min(1, Math.abs(lx) / 0.64) * 0.68;
+    const archY = gnCrossbarArchY(lx, 0.64, 2.66, 0.030);
     const loop = new THREE.Mesh(loopGeo, shadedMat);
-    loop.position.set(lx, archY - 0.005, 0.014);
+    loop.position.set(lx, archY - 0.004, 0.016);
     root.add(loop);
 
     const tab = new THREE.Mesh(claspTabGeo, shadedMat);
-    tab.position.set(lx, 2.642, 0.055);
+    tab.position.set(lx, archY - 0.016, 0.067);
     root.add(tab);
   }
 
@@ -1771,9 +1871,9 @@ function buildSovereignStandardSlot(ctx: RitualBannerBuildCtx): void {
   spearVein.position.y = 3.095;
   root.add(spearVein);
 
-  // Swept crescent halberd axe-blade on +X (y = 2.98..3.43)
+  // Swept crescent halberd axe-blade on +X (y = 2.98..3.43) — deeper burnished bronze for crisp contrast vs solarHalo
   const halberdAxe = new THREE.Mesh(
-    trackGeo(stBuildHalberdAxeGeo(ST_GILT_BASE, ST_GILT_RIM)),
+    trackGeo(stBuildHalberdAxeGeo(0x5c421a, 0xe8be64)),
     shadedMat,
   );
   halberdAxe.position.set(0, 3.19, 0);
@@ -1831,11 +1931,14 @@ function buildSovereignStandardSlot(ctx: RitualBannerBuildCtx): void {
       widthTop: 1.06,
       widthBottom: 0.94,
       length: 1.86,
-      yTop: 2.64,
+      yTop: 2.648,
       zOffset: 0.055,
+      topArch: 0.030,
+      crossbarHalfSpan: 0.64,
     })),
     clothMat,
   );
+  tapestry.name = 'bannerCloth';
   root.add(tapestry);
 }
 
@@ -1912,6 +2015,7 @@ function buildTempestPennantSlot(ctx: RitualBannerBuildCtx): void {
     )),
     shadedMat,
   );
+  plinth.name = 'bannerPlinth';
   root.add(plinth);
 
   // Subtle glowing cobalt grounding conductor ring seated in the slate plinth (y = 0.178..0.212)
@@ -2109,16 +2213,21 @@ function buildTempestPennantSlot(ctx: RitualBannerBuildCtx): void {
   poleUpper.add(mainCrossbar);
 
   // Swept silver-brass end-cap horns on main crossbar tips
-  const tipHornGeo = trackGeo(buildCurvedHornGeo(
-    0.16,
-    0.032,
-    0.045,
-    0.065,
-    0,
-    6,
-    6,
-    srgbHexToLinear(ST_SILVER_BASE),
-    srgbHexToLinear(ST_SILVER_RIM),
+  const tipHornGeo = trackGeo(bakeBannerSculptedGeo(
+    buildCurvedHornGeo(
+      0.16,
+      0.032,
+      0.045,
+      0.065,
+      0,
+      6,
+      6,
+      srgbHexToLinear(ST_SILVER_BASE),
+      srgbHexToLinear(ST_SILVER_RIM),
+    ),
+    ST_SILVER_BASE,
+    ST_SILVER_RIM,
+    { aoStrength: 0.22, metallicSpec: 0.68 },
   ));
   for (let side = -1; side <= 1; side += 2) {
     const tip = new THREE.Mesh(tipHornGeo, shadedMat);
@@ -2128,19 +2237,34 @@ function buildTempestPennantSlot(ctx: RitualBannerBuildCtx): void {
     poleUpper.add(tip);
   }
 
-  // 5 hammered-silver clasp rings pinning the forked pennant top edge
-  const silverClaspGeo = trackGeo(stBuildFacetedRingGeo(0.046, 0.010, 0.010, 8, 4, 'yz', {
+  // 5 hammered-silver clasp rings & proud clasp tabs pinning the forked pennant top edge
+  const silverClaspGeo = trackGeo(stBuildFacetedRingGeo(0.052, 0.011, 0.011, 8, 4, 'yz', {
     baseHex: ST_SILVER_BASE,
     rimHex: ST_SILVER_RIM,
     metallicSpec: 0.78,
   }));
+  const silverTabGeo = trackGeo(buildBannerLoftGeo(
+    [
+      { y: -0.052, rx: 0.020, rz: 0.012 },
+      { y: -0.016, rx: 0.024, rz: 0.014 },
+      { y: 0.014, rx: 0.016, rz: 0.011 },
+    ],
+    6,
+    ST_SILVER_BASE,
+    ST_SILVER_RIM,
+    { metallicSpec: 0.74 },
+  ));
   const claspXs = [-0.40, -0.20, 0.00, 0.20, 0.40];
   for (let i = 0; i < claspXs.length; i++) {
     const cx = claspXs[i];
-    const archY = 1.21 + 0.044 * Math.min(1, Math.abs(cx) / 0.58) * 0.68;
+    const archY = gnCrossbarArchY(cx, 0.58, 1.21, 0.044);
     const clasp = new THREE.Mesh(silverClaspGeo, shadedMat);
-    clasp.position.set(cx, archY - 0.004, 0.014);
+    clasp.position.set(cx, archY - 0.004, 0.016);
     poleUpper.add(clasp);
+
+    const tab = new THREE.Mesh(silverTabGeo, shadedMat);
+    tab.position.set(cx, archY - 0.016, 0.067);
+    poleUpper.add(tab);
   }
 
   // Secondary swept upward lightning-wing guard blades (local y = 1.38..1.72 -> world y = 3.03..3.37)
@@ -2165,15 +2289,22 @@ function buildTempestPennantSlot(ctx: RitualBannerBuildCtx): void {
   const dischargeTips: THREE.Object3D[] = [];
   for (let side = -1; side <= 1; side += 2) {
     const sgn = side as 1 | -1;
-    // Upper primary lightning wing blade
+    // Upper primary lightning wing blade (brightened storm-silver bevel + inner glow vein)
     const wing = new THREE.Mesh(
-      trackGeo(stBuildLightningWingGeo(sgn, 1.0, ST_SILVER_BASE, ST_SILVER_RIM)),
+      trackGeo(stBuildLightningWingGeo(sgn, 1.0, 0x7c98b8, 0xe6f8ff)),
       shadedMat,
     );
     wing.position.set(0, 1.40, 0);
     poleUpper.add(wing);
 
-    // Lower secondary swept storm barb
+    const wingVein = new THREE.Mesh(
+      trackGeo(stBuildLightningWingVeinGeo(sgn, 1.0)),
+      primaryMat,
+    );
+    wingVein.position.set(0, 1.40, 0);
+    poleUpper.add(wingVein);
+
+    // Lower secondary swept storm barb + inner glow vein
     const subWing = new THREE.Mesh(
       trackGeo(stBuildLightningWingGeo(sgn, 0.64, ST_BRASS_BASE, ST_BRASS_RIM)),
       shadedMat,
@@ -2182,18 +2313,26 @@ function buildTempestPennantSlot(ctx: RitualBannerBuildCtx): void {
     subWing.rotation.z = -sgn * 0.22;
     poleUpper.add(subWing);
 
-    // Glowing cobalt discharge tip on primary wing
+    const subWingVein = new THREE.Mesh(
+      trackGeo(stBuildLightningWingVeinGeo(sgn, 0.64)),
+      primaryMat,
+    );
+    subWingVein.position.set(0, 1.365, 0);
+    subWingVein.rotation.z = -sgn * 0.22;
+    poleUpper.add(subWingVein);
+
+    // Glowing cobalt discharge tip snapped directly onto primary wing tip
     const tipPri = new THREE.Mesh(dischargeTipGeo, primaryMat);
-    tipPri.position.set(sgn * 0.435, 1.695, 0);
-    tipPri.rotation.z = -sgn * 0.96;
+    tipPri.position.set(sgn * 0.448, 1.706, 0);
+    tipPri.rotation.z = -sgn * 1.18;
     poleUpper.add(tipPri);
     dischargeTips.push(tipPri);
 
-    // Glowing silver-blue discharge tip on lower barb
+    // Glowing silver-blue discharge tip snapped onto exact rotated tip of subWing
     const tipSec = new THREE.Mesh(dischargeTipGeo, secondaryMat);
     tipSec.scale.setScalar(0.74);
-    tipSec.position.set(sgn * 0.295, 1.500, 0);
-    tipSec.rotation.z = -sgn * 1.15;
+    tipSec.position.set(sgn * 0.320, 1.493, 0);
+    tipSec.rotation.z = -sgn * 1.42;
     poleUpper.add(tipSec);
     dischargeTips.push(tipSec);
   }
@@ -2312,18 +2451,21 @@ function buildTempestPennantSlot(ctx: RitualBannerBuildCtx): void {
   }
   partLists['sparks'] = sparks;
 
-  // --- F. Elongated Cobalt-and-Silver Forked Storm Pennant (world yTop = 2.84 -> local yTop = 1.19) ---
+  // --- F. Elongated Cobalt-and-Silver Forked Storm Pennant (world yTop = 2.848 -> local yTop = 1.198) ---
   const pennant = new THREE.Mesh(
     trackGeo(buildBannerClothGeo({
       cut: 'forked_pennant',
       widthTop: 0.92,
       widthBottom: 0.72,
       length: 2.16,
-      yTop: 2.84 - pivotY,
+      yTop: 2.848 - pivotY,
       zOffset: 0.055,
+      topArch: 0.044,
+      crossbarHalfSpan: 0.58,
     })),
     clothMat,
   );
+  pennant.name = 'bannerCloth';
   poleUpper.add(pennant);
 }
 
@@ -2416,7 +2558,7 @@ interface GnIcicleAnchor {
   readonly radius: number;
 }
 
-const GN_GLACIES_CLOTH_Y_TOP = 2.60;
+const GN_GLACIES_CLOTH_Y_TOP = 2.608;
 const GN_GLACIES_CLOTH_LENGTH = 1.82;
 const GN_GLACIES_CLOTH_W_TOP = 0.98;
 const GN_GLACIES_CLOTH_W_BOT = 0.88;
@@ -2589,6 +2731,87 @@ function gnCrossbarArchY(x: number, halfSpan: number, yCenter: number, archLift:
   return yCenter + archLift * (0.72 * Math.pow(u, 1.35));
 }
 
+/**
+ * Builds a wide sweeping beveled lunar-crescent iron horn for the Nightlord finial (`x < 0`,
+ * mirrored with `scale.x = -1` for `+X`). Sweeps wide to `x = -0.278m` around the singularity
+ * before curving cleanly up to a razor lunar tip at `y = 0.598m` with generous halo clearance.
+ */
+function gnBuildCrescentHornGeo(baseHex: number, rimHex: number): THREE.BufferGeometry {
+  // Stations in crestPivot local space: [x, y, rInPlane, rOutPlane]
+  const stations: ReadonlyArray<readonly [number, number, number, number]> = [
+    [-0.078, 0.010, 0.044, 0.036],
+    [-0.168, 0.058, 0.042, 0.034],
+    [-0.242, 0.150, 0.038, 0.030],
+    [-0.278, 0.285, 0.032, 0.026],
+    [-0.268, 0.425, 0.024, 0.020],
+    [-0.218, 0.535, 0.015, 0.013],
+    [-0.172, 0.576, 0.008, 0.007],
+  ];
+  const sides = 6;
+  const pos: number[] = [];
+  const idx: number[] = [];
+
+  for (let i = 0; i < stations.length; i++) {
+    const [cx, cy, rIn, rOut] = stations[i];
+    const prev = stations[Math.max(0, i - 1)];
+    const next = stations[Math.min(stations.length - 1, i + 1)];
+    const tx = next[0] - prev[0];
+    const ty = next[1] - prev[1];
+    const tLen = Math.hypot(tx, ty) || 1;
+    // In-plane outward normal perpendicular to XY tangent
+    const nx = ty / tLen;
+    const ny = -tx / tLen;
+
+    for (let s = 0; s < sides; s++) {
+      const a = (s / sides) * TAU;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      // Slight razor crease along inner/outer crescent edges (ca = ±1)
+      const edgeFlare = 1 + 0.18 * Math.pow(Math.abs(ca), 3);
+      pos.push(
+        cx + nx * ca * rIn * edgeFlare,
+        cy + ny * ca * rIn * edgeFlare,
+        sa * rOut,
+      );
+    }
+  }
+
+  for (let i = 0; i < stations.length - 1; i++) {
+    const a = i * sides;
+    const b = (i + 1) * sides;
+    for (let s = 0; s < sides; s++) {
+      const sn = (s + 1) % sides;
+      idx.push(a + s, b + s, a + sn, a + sn, b + s, b + sn);
+    }
+  }
+
+  // Cap base and razor lunar tip
+  const baseCenter = pos.length / 3;
+  pos.push(stations[0][0], stations[0][1], 0);
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    idx.push(baseCenter, sn, s);
+  }
+  const tipCenter = pos.length / 3;
+  pos.push(-0.145, 0.598, 0);
+  const lastRow = (stations.length - 1) * sides;
+  for (let s = 0; s < sides; s++) {
+    const sn = (s + 1) % sides;
+    idx.push(tipCenter, lastRow + s, lastRow + sn);
+  }
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  indexed.setIndex(idx);
+  const geo = indexed.toNonIndexed();
+  indexed.dispose();
+  geo.computeVertexNormals();
+  return bakeBannerSculptedGeo(geo, baseHex, rimHex, {
+    aoStrength: 0.24,
+    metallicSpec: 0.66,
+  });
+}
+
 // ============================================================================
 // Glacies Frost Banner (`glacies_frost_banner`, target height ~3.45m, minY=0)
 // ============================================================================
@@ -2624,7 +2847,9 @@ function buildGlaciesBannerSlot(ctx: RitualBannerBuildCtx): void {
     STONE_RIM,
     { aoStrength: 0.30, metallicSpec: 0.38 },
   ));
-  root.add(new THREE.Mesh(plinthGeo, shadedMat));
+  const glaciesPlinth = new THREE.Mesh(plinthGeo, shadedMat);
+  glaciesPlinth.name = 'bannerPlinth';
+  root.add(glaciesPlinth);
 
   // Frost-iron hexagonal socket collar & glowing sapphire plinth step inlay
   const plinthCrownGeo = trackGeo(buildBannerLoftGeo(
@@ -2643,14 +2868,14 @@ function buildGlaciesBannerSlot(ctx: RitualBannerBuildCtx): void {
 
   const plinthRuneBandGeo = trackGeo(buildBannerLoftGeo(
     [
-      { y: 0.174, rx: 0.286, rz: 0.286 },
-      { y: 0.186, rx: 0.296, rz: 0.296 },
-      { y: 0.198, rx: 0.268, rz: 0.268 },
+      { y: 0.174, rx: 0.294, rz: 0.294 },
+      { y: 0.186, rx: 0.298, rz: 0.298 },
+      { y: 0.198, rx: 0.252, rz: 0.252 },
     ],
     6,
     CRYSTAL_BASE,
     CRYSTAL_RIM,
-    { bakeColor: false },
+    { bakeColor: false, capTop: false, capBottom: false },
   ));
   root.add(new THREE.Mesh(plinthRuneBandGeo, primaryMat));
 
@@ -2725,7 +2950,7 @@ function buildGlaciesBannerSlot(ctx: RitualBannerBuildCtx): void {
       6,
       CRYSTAL_BASE,
       CRYSTAL_RIM,
-      { bakeColor: false },
+      { bakeColor: false, capTop: false, capBottom: false },
     ));
     root.add(new THREE.Mesh(bandGeo, i === inlayYs.length - 1 ? secondaryMat : primaryMat));
   }
@@ -2787,8 +3012,8 @@ function buildGlaciesBannerSlot(ctx: RitualBannerBuildCtx): void {
     root.add(tipGrp);
   }
 
-  // 5 Frost-iron clasp loops gripping the banner top edge
-  const claspRingGeo = trackGeo(gnBuildFacetedRingGeo(0.052, 0.013, 6, 8, SILVER_BASE, SILVER_RIM));
+  // 5 Frost-iron clasp loops gripping the banner top edge (proud tabs sit cleanly in front of cloth)
+  const claspRingGeo = trackGeo(gnBuildFacetedRingGeo(0.054, 0.013, 6, 8, SILVER_BASE, SILVER_RIM));
   claspRingGeo.rotateY(Math.PI * 0.5);
   const claspTongueGeo = trackGeo(buildBannerBladeGeo(0.082, 0.024, 0.014, {
     shoulderU: 0.30,
@@ -2798,11 +3023,11 @@ function buildGlaciesBannerSlot(ctx: RitualBannerBuildCtx): void {
     const cx = GN_GLACIES_CLASP_XS[i];
     const cy = gnCrossbarArchY(cx, 0.62, 2.62, 0.032);
     const ringMesh = new THREE.Mesh(claspRingGeo, shadedMat);
-    ringMesh.position.set(cx, cy, 0.005);
+    ringMesh.position.set(cx, cy - 0.004, 0.014);
     root.add(ringMesh);
 
     const tongue = new THREE.Mesh(claspTongueGeo, shadedMat);
-    tongue.position.set(cx, cy - 0.015, 0.056);
+    tongue.position.set(cx, cy - 0.012, 0.067);
     tongue.rotation.x = Math.PI;
     root.add(tongue);
   }
@@ -2856,6 +3081,7 @@ function buildGlaciesBannerSlot(ctx: RitualBannerBuildCtx): void {
       pivot.add(spur);
     }
 
+    pivot.name = side < 0 ? 'glaciesChime_0' : 'glaciesChime_1';
     root.add(pivot);
     chimeList.push(pivot);
   }
@@ -2944,14 +3170,19 @@ function buildGlaciesBannerSlot(ctx: RitualBannerBuildCtx): void {
     length: GN_GLACIES_CLOTH_LENGTH,
     yTop: GN_GLACIES_CLOTH_Y_TOP,
     zOffset: GN_GLACIES_CLOTH_Z_OFF,
+    topArch: 0.032,
+    crossbarHalfSpan: 0.62,
   }));
-  root.add(new THREE.Mesh(clothGeo, clothMat));
+  const glaciesCloth = new THREE.Mesh(clothGeo, clothMat);
+  glaciesCloth.name = 'bannerCloth';
+  root.add(glaciesCloth);
 
   const stitchBeadGeo = trackGeo(gnBuildCryoPrismGeo(0.018, 0.018, SILVER_BASE, SILVER_RIM, true));
   const icicleList: THREE.Object3D[] = [];
   for (let i = 0; i < GN_GLACIES_ICICLE_ANCHORS.length; i++) {
     const anc = GN_GLACIES_ICICLE_ANCHORS[i];
     const icicleGrp = new THREE.Group();
+    icicleGrp.name = `glaciesIcicle_${i}`;
     icicleGrp.position.set(anc.x0, anc.y0, anc.z0);
 
     const bead = new THREE.Mesh(stitchBeadGeo, shadedMat);
@@ -3015,7 +3246,7 @@ function animateGlaciesBanner(slot: RitualBannerSlot, t: number): void {
     crest.rotation.z = Math.sin(t * 1.9 + phase) * 0.012 * clamp(wind, 0.2, 2.0);
   }
 
-  // 3. Hanging ice-chime pendulums swaying with wind & harmonic twist
+  // 3. Hanging ice-chime pendulums swaying forward in +Z wind (negative X rotation) with harmonic twist
   const chimes = slot.partLists.glaciesChimes;
   if (chimes) {
     const wAmp = clamp(wind, 0.15, 2.2);
@@ -3024,7 +3255,7 @@ function animateGlaciesBanner(slot: RitualBannerSlot, t: number): void {
       const sign = i === 0 ? -1 : 1;
       const ph = phase + i * 1.75;
       ch.rotation.x =
-        (0.06 + 0.16 * Math.sin(t * (2.4 + 0.55 * wAmp) + ph) + 0.05 * Math.cos(t * 4.1 - ph)) * wAmp;
+        -(0.115 + 0.08 * Math.sin(t * (2.4 + 0.55 * wAmp) + ph) + 0.025 * Math.cos(t * 4.1 - ph)) * wAmp;
       ch.rotation.z =
         (sign * 0.04 + 0.11 * Math.cos(t * (1.85 + 0.4 * wAmp) + ph * 0.8)) * wAmp;
       ch.rotation.y = Math.sin(t * 1.45 + ph) * 0.32;
@@ -3060,7 +3291,7 @@ function animateGlaciesBanner(slot: RitualBannerSlot, t: number): void {
       const dwDx = (2.1 * Math.cos(ph1) + 3.8 * 0.36 * Math.sin(ph2)) * (0.60 / 1.58) * amp;
 
       icicle.position.set(anc.x0 + dx, anc.y0 + dy, zWorld);
-      icicle.rotation.x = clamp(-dwDy * 0.28 + billow * 0.95, -0.50, 0.50);
+      icicle.rotation.x = clamp(-dwDy * 0.12 - billow * 0.95, -0.50, 0.50);
       icicle.rotation.z = clamp(dwDx * 0.30 + dx * 2.2, -0.34, 0.34);
       icicle.rotation.y = Math.sin(wt * 0.65 + i * 1.25) * 0.20;
     }
@@ -3102,7 +3333,9 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
     OBSIDIAN_RIM,
     { aoStrength: 0.32, metallicSpec: 0.46 },
   ));
-  root.add(new THREE.Mesh(plinthGeo, shadedMat));
+  const nightlordPlinth = new THREE.Mesh(plinthGeo, shadedMat);
+  nightlordPlinth.name = 'bannerPlinth';
+  root.add(nightlordPlinth);
 
   // Tarnished-gold upper eclipse collar molding on plinth
   const plinthGoldGeo = trackGeo(buildBannerLoftGeo(
@@ -3119,30 +3352,32 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
   ));
   root.add(new THREE.Mesh(plinthGoldGeo, shadedMat));
 
-  // Subtle amethyst fissure ring + 4 vertical recessed fissure seams (strictly y >= 0.03)
+  // Subtle amethyst fissure ring (open top/bottom so no flat shelf protrudes) + 4 narrow recessed fissure seams
   const fissureRingGeo = trackGeo(buildBannerLoftGeo(
     [
-      { y: 0.186, rx: 0.296, rz: 0.296 },
-      { y: 0.198, rx: 0.304, rz: 0.304 },
-      { y: 0.210, rx: 0.268, rz: 0.268 },
+      { y: 0.186, rx: 0.298, rz: 0.298 },
+      { y: 0.198, rx: 0.303, rz: 0.303 },
+      { y: 0.210, rx: 0.262, rz: 0.262 },
     ],
     8,
     AMETHYST_BASE,
     AMETHYST_RIM,
-    { bakeColor: false },
+    { bakeColor: false, capTop: false, capBottom: false },
   ));
   root.add(new THREE.Mesh(fissureRingGeo, primaryMat));
 
   const fissureVeinGeo = trackGeo(buildBannerLoftGeo(
     [
-      { y: 0.032, rx: 0.011, rz: 0.012, zOff: 0.365 },
-      { y: 0.145, rx: 0.012, rz: 0.014, zOff: 0.312 },
-      { y: 0.275, rx: 0.009, rz: 0.011, zOff: 0.228 },
+      { y: 0.042, rx: 0.0055, rz: 0.006, zOff: 0.382 },
+      { y: 0.096, rx: 0.0060, rz: 0.006, zOff: 0.329 },
+      { y: 0.185, rx: 0.0060, rz: 0.006, zOff: 0.299 },
+      { y: 0.214, rx: 0.0055, rz: 0.006, zOff: 0.247 },
+      { y: 0.295, rx: 0.0045, rz: 0.005, zOff: 0.218 },
     ],
     4,
     AMETHYST_BASE,
     AMETHYST_RIM,
-    { bakeColor: false },
+    { bakeColor: false, capTop: false, capBottom: false },
   ));
   for (let i = 0; i < 4; i++) {
     const seam = new THREE.Mesh(fissureVeinGeo, primaryMat);
@@ -3222,7 +3457,7 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
         8,
         OBSIDIAN_BASE,
         OBSIDIAN_RIM,
-        { bakeColor: false },
+        { bakeColor: false, capTop: false, capBottom: false },
       ));
       root.add(new THREE.Mesh(voidRingGeo, darkCoreMat));
 
@@ -3234,7 +3469,7 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
         8,
         AMETHYST_BASE,
         AMETHYST_RIM,
-        { bakeColor: false },
+        { bakeColor: false, capTop: false, capBottom: false },
       ));
       root.add(new THREE.Mesh(slitGeo, primaryMat));
     }
@@ -3322,7 +3557,7 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
     root.add(endGrp);
   }
 
-  // 5 Obsidian-Gold Hanging Rings clasping the tattered void banner top edge
+  // 5 Obsidian-Gold Hanging Rings clasping the tattered void banner top edge (proud tabs sit cleanly in front of cloth)
   const hangRingGeo = trackGeo(gnBuildFacetedRingGeo(0.056, 0.014, 6, 10, GOLD_BASE, GOLD_RIM));
   hangRingGeo.rotateY(Math.PI * 0.5);
   const rivetTabGeo = trackGeo(buildBannerBladeGeo(0.088, 0.022, 0.014, {
@@ -3333,11 +3568,11 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
     const rx = GN_NIGHTLORD_RING_XS[i];
     const ry = gnCrossbarArchY(rx, 0.66, 2.72, 0.052);
     const ring = new THREE.Mesh(hangRingGeo, shadedMat);
-    ring.position.set(rx, ry, 0.005);
+    ring.position.set(rx, ry - 0.004, 0.014);
     root.add(ring);
 
     const tab = new THREE.Mesh(rivetTabGeo, shadedMat);
-    tab.position.set(rx, ry - 0.016, 0.056);
+    tab.position.set(rx, ry - 0.012, 0.067);
     tab.rotation.x = Math.PI;
     root.add(tab);
   }
@@ -3414,6 +3649,7 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
     goldBelt.position.y = -0.312;
     pivot.add(goldBelt);
 
+    pivot.name = side < 0 ? 'nightlordCenser_0' : 'nightlordCenser_1';
     root.add(pivot);
     censerList.push(pivot);
   }
@@ -3452,30 +3688,15 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
   root.add(crestPivot);
   parts.nightlordCrest = crestPivot;
 
-  // Twin dramatic upward-sweeping dark-iron crescent horns (tips reach y = 3.02 + 0.604 = 3.624m!)
-  const mainHornGeo = trackGeo(bakeBannerSculptedGeo(
-    buildCurvedHornGeo(
-      0.43,
-      0.048,
-      0.49,
-      -0.07,
-      0.0,
-      10,
-      7,
-      srgbHexToLinear(DARK_IRON_BASE),
-      srgbHexToLinear(DARK_IRON_RIM),
-    ),
-    DARK_IRON_BASE,
-    DARK_IRON_RIM,
-    { aoStrength: 0.24, metallicSpec: 0.66 },
-  ));
-  // Secondary outer flared obsidian crescent spurs for rich forked silhouette
+  // Twin wide-sweeping forged-iron lunar crescent horns (x reaching +-0.278m, tips at y = 3.618m!)
+  const mainHornGeo = trackGeo(gnBuildCrescentHornGeo(DARK_IRON_BASE, DARK_IRON_RIM));
+  // Secondary outer flared gold-rimmed crescent spurs (+0.08m wider outward sweep)
   const spurHornGeo = trackGeo(bakeBannerSculptedGeo(
     buildCurvedHornGeo(
-      0.23,
-      0.028,
-      0.14,
-      -0.02,
+      0.24,
+      0.026,
+      -0.06,
+      0.02,
       0.0,
       7,
       6,
@@ -3491,42 +3712,42 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
     if (side === 1) hornWrap.scale.x = -1;
 
     const mainHorn = new THREE.Mesh(mainHornGeo, shadedMat);
-    mainHorn.position.set(-0.088, 0.0, 0);
-    mainHorn.rotation.z = 1.05;
+    mainHorn.name = side < 0 ? 'nightlordHornL' : 'nightlordHornR';
     hornWrap.add(mainHorn);
 
     const spur = new THREE.Mesh(spurHornGeo, shadedMat);
-    spur.position.set(-0.142, 0.115, 0);
-    spur.rotation.z = 0.76;
+    spur.position.set(-0.232, 0.142, 0);
+    spur.rotation.z = 0.82;
     hornWrap.add(spur);
 
     crestPivot.add(hornWrap);
   }
 
-  // Floating pitch-ink eclipse singularity + rotating razor amethyst-gold eclipse halo
+  // Floating pitch-ink eclipse singularity + tightened rotating amethyst-gold halo with crisp dark air-gap
   const eclipseCoreGrp = new THREE.Group();
-  eclipseCoreGrp.position.set(0, 0.33, 0); // World y = 3.35 inside crescent horns
+  eclipseCoreGrp.position.set(0, 0.33, 0); // World y = 3.35 framed cleanly inside crescent horns
   crestPivot.add(eclipseCoreGrp);
   parts.nightlordCore = eclipseCoreGrp;
 
-  const singularityGeo = trackGeo(new THREE.OctahedronGeometry(0.084, 1));
+  const singularityGeo = trackGeo(new THREE.OctahedronGeometry(0.068, 1));
   eclipseCoreGrp.add(new THREE.Mesh(singularityGeo, darkCoreMat));
 
   // Inner razor tarnished-gold eclipse corona
-  const goldCoronaGeo = trackGeo(gnBuildFacetedRingGeo(0.114, 0.010, 6, 20));
+  const goldCoronaGeo = trackGeo(gnBuildFacetedRingGeo(0.092, 0.0085, 6, 20));
   const goldCorona = new THREE.Mesh(goldCoronaGeo, secondaryMat);
   eclipseCoreGrp.add(goldCorona);
   parts.nightlordGoldCorona = goldCorona;
 
-  // Outer canted razor amethyst eclipse halo with 4 micro diamond cardinal barbs
+  // Outer canted razor amethyst eclipse halo (radius 0.116 <= 0.122m) with 4 micro cardinal barbs
   const amethystHaloGrp = new THREE.Group();
-  const amethystRingGeo = trackGeo(gnBuildFacetedRingGeo(0.146, 0.008, 6, 24));
+  amethystHaloGrp.name = 'nightlordAmethystHalo';
+  const amethystRingGeo = trackGeo(gnBuildFacetedRingGeo(0.116, 0.0075, 6, 24));
   amethystHaloGrp.add(new THREE.Mesh(amethystRingGeo, primaryMat));
-  const haloPipGeo = trackGeo(buildBannerBladeGeo(0.044, 0.012, 0.010, { shoulderU: 0.35 }));
+  const haloPipGeo = trackGeo(buildBannerBladeGeo(0.032, 0.010, 0.008, { shoulderU: 0.35 }));
   for (let p = 0; p < 4; p++) {
     const a = (p * Math.PI) * 0.5;
     const pip = new THREE.Mesh(haloPipGeo, p % 2 === 0 ? secondaryMat : primaryMat);
-    pip.position.set(Math.cos(a) * 0.140, Math.sin(a) * 0.140, 0);
+    pip.position.set(Math.cos(a) * 0.114, Math.sin(a) * 0.114, 0);
     pip.rotation.z = a - Math.PI * 0.5;
     amethystHaloGrp.add(pip);
   }
@@ -3539,10 +3760,14 @@ function buildNightlordBannerSlot(ctx: RitualBannerBuildCtx): void {
     widthTop: 1.04,
     widthBottom: 0.96,
     length: 1.96,
-    yTop: 2.70,
+    yTop: 2.708,
     zOffset: 0.055,
+    topArch: 0.052,
+    crossbarHalfSpan: 0.66,
   }));
-  root.add(new THREE.Mesh(clothGeo, clothMat));
+  const nightlordCloth = new THREE.Mesh(clothGeo, clothMat);
+  nightlordCloth.name = 'bannerCloth';
+  root.add(nightlordCloth);
 }
 
 function animateNightlordBanner(slot: RitualBannerSlot, t: number): void {
@@ -3589,7 +3814,7 @@ function animateNightlordBanner(slot: RitualBannerSlot, t: number): void {
     amethystHalo.rotation.y = Math.sin(t * 0.90 + phase) * 0.28;
   }
 
-  // 3. Swinging obsidian-gold censer-talisman weights driven by wind strength
+  // 3. Swinging obsidian-gold censer-talisman weights trailing forward in +Z wind (negative X rotation)
   const censers = slot.partLists.nightlordCensers;
   if (censers) {
     const wAmp = clamp(wind, 0.15, 2.2);
@@ -3598,7 +3823,7 @@ function animateNightlordBanner(slot: RitualBannerSlot, t: number): void {
       const sign = i === 0 ? -1 : 1;
       const ph = phase + i * 2.05;
       cen.rotation.x =
-        (0.05 + 0.15 * Math.sin(t * (2.15 + 0.50 * wAmp) + ph) + 0.04 * Math.sin(t * 3.8 - ph)) * wAmp;
+        -(0.11 + 0.075 * Math.sin(t * (2.15 + 0.50 * wAmp) + ph) + 0.025 * Math.sin(t * 3.8 - ph)) * wAmp;
       cen.rotation.z =
         (sign * 0.035 + 0.105 * Math.cos(t * (1.70 + 0.35 * wAmp) + ph * 0.9)) * wAmp;
       cen.rotation.y = Math.sin(t * 1.25 + ph) * 0.26;
