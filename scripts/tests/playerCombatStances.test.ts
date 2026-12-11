@@ -1060,3 +1060,234 @@ test('6-tier wings smoothly fold when grounded, flare monotonically when airborn
   t.diagnostic(summaries.join(' | '));
   disposeItems();
 });
+
+// ============================================================================
+// 6. Tiered Offhand Shields, Arcane Focuses, Back-Gear Props & Clean Swap Disposal
+// ============================================================================
+
+test('Tiered offhand shields, arcane focuses, ranger_quiver, sovereign_scabbard, caching & clean swap disposal on PlayerRender', (t) => {
+  const { items, dispose: disposeItems } = makeDummyItems();
+  const world = makeDummyWorld();
+  const renderer = new PlayerRender(items);
+  const { batch } = makeDummyBatch();
+
+  const GROUND_Y = 10;
+  let simTime = 1.0;
+
+  const renderStep = (viewPatch: CombatViewPatch, infoPatch: Partial<PlayerInfo>, dt = 0.03): THREE.Group => {
+    simTime += dt;
+    const v = makeView({ flags: PF_GROUND, moving: 0, y: GROUND_Y, py: GROUND_Y, ...viewPatch });
+    const info = makeInfo(infoPatch);
+    renderer.render(batch, [v], 1, simTime, () => info, world, null, 1);
+    const rig = findActiveRig(renderer);
+    assertAllMatricesFinite(renderer.group, `offhand(t=${simTime.toFixed(2)})`);
+    return rig;
+  };
+
+  // --- 6a. All 6 Tiered Sculpted Shields & Bucklers on wristL/parryBuckler during parry-guard ---
+  const shieldTiers: ReadonlyArray<{ label: string; armor: [string, string, string]; expected: string }> = [
+    { label: 'iron', armor: ['iron_melee_0', 'iron_melee_1', 'iron_melee_2'], expected: 'iron_kite_shield' },
+    { label: 'cinder', armor: ['cinder_melee_0', 'cinder_melee_1', 'cinder_melee_2'], expected: 'gold_aegis_buckler' },
+    { label: 'lumenite', armor: ['lumenite_melee_0', 'lumenite_melee_1', 'lumenite_melee_2'], expected: 'lumenite_bulwark' },
+    { label: 'skydancer', armor: HERO_SETS.skydancer, expected: 'aetherium_star_buckler' },
+    { label: 'umbrite', armor: ['umbrite_melee_0', 'umbrite_melee_1', 'umbrite_melee_2'], expected: 'hollow_obsidian_bastion' },
+    { label: 'duelist', armor: HERO_SETS.duelist, expected: 'eclipse_rift_ward' },
+  ];
+
+  let prevShieldGroup: THREE.Object3D | null = null;
+  for (const tier of shieldTiers) {
+    const rig = renderStep({ guard: 1, parryImpact: 0.30 }, { held: 'iron_sword', armor: tier.armor });
+    const chest = getJoint(rig, 'chest');
+    const forearmL = getJoint(rig, 'forearmL');
+    const wristL = getJoint(rig, 'wristL');
+    const parryBuckler = getJoint(rig, 'parryBuckler');
+    const focusMount = getJoint(rig, 'offhandFocusMount');
+
+    assert.equal(isDescendantOf(parryBuckler, wristL), true, `${tier.label}: parryBuckler must be mounted on wristL`);
+    assert.equal(isDescendantOf(parryBuckler, forearmL), true, `${tier.label}: parryBuckler must remain a descendant of forearmL`);
+    assert.equal(parryBuckler.visible, true, `${tier.label}: parryBuckler must be visible during parry-guard`);
+    assert.equal(focusMount.visible, false, `${tier.label}: offhandFocusMount must stay hidden for melee shield`);
+
+    const shieldGroup = parryBuckler.getObjectByName(tier.expected);
+    assert.ok(shieldGroup, `${tier.label}: expected sculpted shield "${tier.expected}" attached under parryBuckler`);
+    assert.equal(shieldGroup.userData.offhandDisposed, false, `${tier.label}: active shield must not be disposed`);
+
+    if (prevShieldGroup) {
+      assert.equal(
+        prevShieldGroup.userData.offhandDisposed,
+        true,
+        `${tier.label}: previous shield must be cleanly disposed on tier swap`,
+      );
+      assert.equal(prevShieldGroup.parent, null, `${tier.label}: previous shield must be detached on tier swap`);
+    }
+
+    // Zero-allocation cache check: consecutive frame with identical loadout reuses exact same THREE.Group
+    renderStep({ guard: 1, parryImpact: 0.25 }, { held: 'iron_sword', armor: tier.armor });
+    assert.equal(
+      parryBuckler.getObjectByName(tier.expected),
+      shieldGroup,
+      `${tier.label}: cached shield group must be reused with zero per-frame rebuilds`,
+    );
+
+    // Chest clearance check in rig-local space during active guard
+    const invRoot = rig.matrixWorld.clone().invert();
+    const chestLocal = chest.getWorldPosition(new THREE.Vector3()).applyMatrix4(invRoot);
+    const shieldLocal = parryBuckler.getWorldPosition(new THREE.Vector3()).applyMatrix4(invRoot);
+    assert.ok(
+      shieldLocal.z > chestLocal.z + 0.12,
+      `${tier.label}: raised parry shield must clear chest forward (shieldZ=${shieldLocal.z.toFixed(3)}, chestZ=${chestLocal.z.toFixed(3)})`,
+    );
+
+    const audit = auditSceneGraphHardCraft(renderer.group, `offhand_shield_${tier.expected}`);
+    assert.ok(audit.maxPlayerHdr <= 1.8001, `${tier.label}: shield HDR must stay <= 1.80 (got ${audit.maxPlayerHdr.toFixed(4)})`);
+    prevShieldGroup = shieldGroup;
+  }
+
+  // --- 6b. All 4 Sculpted Arcane Focuses on wristL/offhandFocusMount during caster idle & channel ---
+  const focusLoadouts: ReadonlyArray<{ held: string; armor: [string, string, string]; expected: string }> = [
+    { held: 'ember_staff', armor: ['iron_melee_0', 'iron_melee_1', 'iron_melee_2'], expected: 'ember_grimoire' },
+    { held: 'frost_staff', armor: ['lumenite_melee_0', 'lumenite_melee_1', 'lumenite_melee_2'], expected: 'frost_astrolabe' },
+    { held: 'storm_staff', armor: HERO_SETS.stormcaller, expected: 'storm_conduit_orb' },
+    { held: 'prism_star_focus', armor: HERO_SETS.stormcaller, expected: 'void_reliquary_lantern' },
+  ];
+
+  let prevWristGroup: THREE.Object3D | null = prevShieldGroup;
+  for (const spec of focusLoadouts) {
+    const rigIdle = renderStep({ flags: PF_GROUND, guard: 0 }, { held: spec.held, armor: spec.armor });
+    const wristL = getJoint(rigIdle, 'wristL');
+    const parryBuckler = getJoint(rigIdle, 'parryBuckler');
+    const focusMount = getJoint(rigIdle, 'offhandFocusMount');
+
+    assert.equal(isDescendantOf(focusMount, wristL), true, `${spec.expected}: offhandFocusMount must be mounted on wristL`);
+    assert.equal(focusMount.visible, true, `${spec.expected}: offhandFocusMount must be visible for caster staff/focus`);
+    assert.equal(parryBuckler.visible, false, `${spec.expected}: parryBuckler must stay hidden for caster staff/focus`);
+
+    const focusGroup = focusMount.getObjectByName(spec.expected);
+    assert.ok(focusGroup, `${spec.expected}: expected sculpted focus attached under offhandFocusMount`);
+
+    if (prevWristGroup) {
+      assert.equal(prevWristGroup.userData.offhandDisposed, true, `${spec.expected}: previous wrist offhand must be disposed on swap`);
+      assert.equal(prevWristGroup.parent, null, `${spec.expected}: previous wrist offhand must be detached on swap`);
+    }
+
+    const sigil = focusGroup.getObjectByName('sigil');
+    const ringOuter = focusGroup.getObjectByName('ringOuter');
+    assert.ok(sigil && ringOuter, `${spec.expected}: sculpted focus must contain animated "sigil" and "ringOuter" children`);
+    const idleSnap = [
+      sigil.position.y, sigil.position.z, sigil.rotation.y, sigil.rotation.z, sigil.scale.x,
+      ringOuter.rotation.x, ringOuter.rotation.y, ringOuter.rotation.z,
+      focusMount.scale.x,
+    ];
+
+    // Active caster channel (`PF_USING`) at the same timestamp reuses cached group and drives updateOffhandAnim response
+    renderStep({ flags: PF_GROUND | PF_USING, guard: 0 }, { held: spec.held, armor: spec.armor }, 0);
+    assert.equal(
+      focusMount.getObjectByName(spec.expected),
+      focusGroup,
+      `${spec.expected}: cached focus group must be reused across idle -> channel`,
+    );
+    const chanSnap = [
+      sigil.position.y, sigil.position.z, sigil.rotation.y, sigil.rotation.z, sigil.scale.x,
+      ringOuter.rotation.x, ringOuter.rotation.y, ringOuter.rotation.z,
+      focusMount.scale.x,
+    ];
+    let channelPoseDelta = 0;
+    for (let i = 0; i < idleSnap.length; i++) {
+      channelPoseDelta = Math.max(channelPoseDelta, Math.abs(chanSnap[i] - idleSnap[i]));
+    }
+    assert.ok(
+      channelPoseDelta > 0.05,
+      `${spec.expected}: caster channel must visibly articulate focus via updateOffhandAnim (delta=${channelPoseDelta.toFixed(4)})`,
+    );
+
+    const audit = auditSceneGraphHardCraft(renderer.group, `offhand_focus_${spec.expected}`);
+    assert.ok(audit.maxPlayerHdr <= 1.8001, `${spec.expected}: focus HDR must stay <= 1.80 (got ${audit.maxPlayerHdr.toFixed(4)})`);
+    prevWristGroup = focusGroup;
+  }
+
+  // --- 6c. Bow Draw hides wristL offhand & mounts ranger_quiver cleanly on upper back ---
+  const bowRig = renderStep(
+    { flags: PF_GROUND | PF_USING, bowDraw: 1 },
+    { held: 'lunar_longbow', armor: HERO_SETS.skydancer, wings: 'solar_cairn_wings' },
+  );
+  const bowChest = getJoint(bowRig, 'chest');
+  const bowBuckler = getJoint(bowRig, 'parryBuckler');
+  const bowFocus = getJoint(bowRig, 'offhandFocusMount');
+  const backMount = getJoint(bowRig, 'backGearMount');
+  const hipMount = getJoint(bowRig, 'hipGearMount');
+  const leftWeaponMount = getJoint(bowRig, 'leftWeaponMount');
+  const bootR = getJoint(bowRig, 'bootR');
+  const bootL = getJoint(bowRig, 'bootL');
+
+  assert.equal(bowBuckler.visible, false, 'bow draw must hide wristL parryBuckler');
+  assert.equal(bowFocus.visible, false, 'bow draw must hide wristL offhandFocusMount');
+  assert.equal(prevWristGroup?.userData.offhandDisposed, true, 'swapping to bow must dispose previous wristL focus');
+  assert.equal(isDescendantOf(backMount, bowChest), true, 'backGearMount must be mounted on chest');
+  assert.equal(backMount.visible, true, 'bow draw must show backGearMount with ranger_quiver');
+  assert.equal(hipMount.visible, false, 'bow draw must keep hipGearMount hidden');
+
+  const quiverGroup = backMount.getObjectByName('ranger_quiver');
+  assert.ok(quiverGroup, 'bow draw must mount sculpted "ranger_quiver" under backGearMount');
+
+  const invBowRoot = bowRig.matrixWorld.clone().invert();
+  const quiverLocal = backMount.getWorldPosition(new THREE.Vector3()).applyMatrix4(invBowRoot);
+  const chestLocalBow = bowChest.getWorldPosition(new THREE.Vector3()).applyMatrix4(invBowRoot);
+  const bowLeftMountLocal = leftWeaponMount.getWorldPosition(new THREE.Vector3()).applyMatrix4(invBowRoot);
+  assert.ok(
+    quiverLocal.z < chestLocalBow.z - 0.12,
+    `ranger_quiver must sit cleanly behind chest armor (quiverZ=${quiverLocal.z.toFixed(3)}, chestZ=${chestLocalBow.z.toFixed(3)})`,
+  );
+  assert.ok(
+    bowLeftMountLocal.z > 0.45,
+    `bow leftWeaponMount must remain cleanly extended forward (localZ=${bowLeftMountLocal.z.toFixed(3)})`,
+  );
+  const minBowFootY = Math.min(measureBootMinY(bootR), measureBootMinY(bootL)) - GROUND_Y;
+  assert.ok(
+    minBowFootY >= -0.04 && minBowFootY <= 0.05,
+    `bow draw with quiver must keep boots grounded (minFootY=${minBowFootY.toFixed(4)})`,
+  );
+  auditSceneGraphHardCraft(renderer.group, 'offhand_bow_quiver');
+
+  // --- 6d. Greatsword sovereign_scabbard on back (no wings) -> hip shift (with wings) & clean dispose() ---
+  renderStep({ flags: PF_GROUND, guard: 0 }, { held: 'eclipse_cleaver', armor: HERO_SETS.crucible, wings: '' });
+  assert.equal(quiverGroup.userData.offhandDisposed, true, 'swapping from bow to greatsword must dispose ranger_quiver');
+  assert.equal(quiverGroup.parent, null, 'disposed ranger_quiver must be detached');
+
+  const scabbardGroup = backMount.getObjectByName('sovereign_scabbard');
+  assert.ok(scabbardGroup, 'greatsword without wings must mount "sovereign_scabbard" on backGearMount');
+  assert.equal(backMount.visible, true, 'backGearMount must be visible for greatsword without wings');
+  assert.equal(hipMount.visible, false, 'hipGearMount must stay hidden when wings are absent');
+
+  // Equipping wings reparents cached sovereign_scabbard to hipGearMount (zero rebuild, zero wing overlap)
+  renderStep(
+    { flags: PF_GROUND, guard: 0 },
+    { held: 'eclipse_cleaver', armor: HERO_SETS.crucible, wings: 'solar_cairn_wings' },
+  );
+  assert.equal(backMount.visible, false, 'backGearMount must hide sovereign_scabbard when wings are equipped');
+  assert.equal(hipMount.visible, true, 'hipGearMount must carry sovereign_scabbard clear of wings');
+  assert.equal(
+    hipMount.getObjectByName('sovereign_scabbard'),
+    scabbardGroup,
+    'wing toggle must reparent cached sovereign_scabbard without rebuilding',
+  );
+
+  // Also grab the cached greatsword parry shield before full disposal
+  renderStep(
+    { flags: PF_GROUND, guard: 1 },
+    { held: 'eclipse_cleaver', armor: HERO_SETS.crucible, wings: 'solar_cairn_wings' },
+  );
+  const finalShield = bowBuckler.getObjectByName('eclipse_rift_ward');
+  assert.ok(finalShield, 'crucible greatsword parry-guard must mount tier-matched "eclipse_rift_ward"');
+  auditSceneGraphHardCraft(renderer.group, 'offhand_greatsword_scabbard_and_ward');
+
+  // Full PlayerRender.dispose() must cleanly dispose both active wrist & back offhand groups
+  renderer.dispose();
+  assert.equal(scabbardGroup.userData.offhandDisposed, true, 'PlayerRender.dispose() must dispose active back-gear model');
+  assert.equal(scabbardGroup.parent, null, 'PlayerRender.dispose() must detach active back-gear model');
+  assert.equal(finalShield.userData.offhandDisposed, true, 'PlayerRender.dispose() must dispose active wrist offhand model');
+  assert.equal(finalShield.parent, null, 'PlayerRender.dispose() must detach active wrist offhand model');
+  assert.doesNotThrow(() => renderer.dispose(), 'double PlayerRender.dispose() must remain idempotent');
+
+  t.diagnostic('verified 6 tiered shields + 4 arcane focuses + ranger_quiver + sovereign_scabbard + clean swap & dispose');
+  disposeItems();
+});

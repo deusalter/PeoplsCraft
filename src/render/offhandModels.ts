@@ -276,6 +276,14 @@ function buildLinearLoftGeo(
   });
 }
 
+interface BeveledShieldBodyOptions {
+  /**
+   * Optional explicit interior center (cx, cy) for concave/crescent contours.
+   * When omitted, defaults to the contour's local centroid (average of XY points).
+   */
+  center?: readonly [number, number];
+}
+
 /**
  * Builds a sculpted 3D faceted shield body from a 2D closed contour (XY points)
  * with curved front crown (+Z dome), chamfered outer bevel rim, and recessed armored back (-Z).
@@ -289,17 +297,36 @@ function buildBeveledShieldBodyGeo(
   baseHex: number,
   rimHex: number,
   metallicSpec = 0.34,
+  opts?: BeveledShieldBodyOptions,
 ): THREE.BufferGeometry {
   const n = contour.length;
   const positions: number[] = [];
   const indices: number[] = [];
 
+  let cx = 0;
+  let cy = 0;
+  if (opts?.center) {
+    cx = opts.center[0];
+    cy = opts.center[1];
+  } else if (n > 0) {
+    for (let i = 0; i < n; i++) {
+      cx += contour[i][0];
+      cy += contour[i][1];
+    }
+    cx /= n;
+    cy /= n;
+  }
+
   // Ring 0: front center crown apex
-  positions.push(0, 0, depthFront + domeCrown);
+  positions.push(cx, cy, depthFront + domeCrown);
   // Ring 1: inner front bevel ring (1..n)
   for (let i = 0; i < n; i++) {
     const [x, y] = contour[i];
-    positions.push(x * (1 - bevelInset), y * (1 - bevelInset), depthFront + domeCrown * 0.32);
+    positions.push(
+      cx + (x - cx) * (1 - bevelInset),
+      cy + (y - cy) * (1 - bevelInset),
+      depthFront + domeCrown * 0.32,
+    );
   }
   // Ring 2: outer front rim edge (n+1..2n)
   for (let i = 0; i < n; i++) {
@@ -309,16 +336,24 @@ function buildBeveledShieldBodyGeo(
   // Ring 3: outer back rim edge (2n+1..3n)
   for (let i = 0; i < n; i++) {
     const [x, y] = contour[i];
-    positions.push(x * 0.96, y * 0.96, -depthBack * 0.55);
+    positions.push(
+      cx + (x - cx) * 0.96,
+      cy + (y - cy) * 0.96,
+      -depthBack * 0.55,
+    );
   }
   // Ring 4: inner back bevel ring (3n+1..4n)
   for (let i = 0; i < n; i++) {
     const [x, y] = contour[i];
-    positions.push(x * (1 - bevelInset * 1.15), y * (1 - bevelInset * 1.15), -depthBack);
+    positions.push(
+      cx + (x - cx) * (1 - bevelInset * 1.15),
+      cy + (y - cy) * (1 - bevelInset * 1.15),
+      -depthBack,
+    );
   }
   // Back center vertex (4n+1)
   const backCenter = 4 * n + 1;
-  positions.push(0, 0, -depthBack * 0.82);
+  positions.push(cx, cy, -depthBack * 0.82);
 
   for (let i = 0; i < n; i++) {
     const ni = (i + 1) % n;
@@ -983,8 +1018,8 @@ function shieldAddRearGripAssembly(
 function buildIronKiteShield(ctx: BuildRigCtx): void {
   const steelBase = 0x5c6878;
   const steelRim = 0xb4c6da;
-  const darkIronBase = 0x2a313c;
-  const darkIronRim = 0x7b8ea6;
+  const darkIronBase = 0x3b4554;
+  const darkIronRim = 0x8ea4be;
   const silverBase = 0x9aaac0;
   const silverRim = 0xe2eefc;
   const leatherBase = 0x4b3120;
@@ -1090,10 +1125,10 @@ function buildIronKiteShield(ctx: BuildRigCtx): void {
   bakeLinearSculptedGeo(browPlate, darkIronBase, darkIronRim, { metallicSpec: 0.40 });
   shieldAddMesh(ctx, ctx.core, browPlate, ctx.shadedMat, 'iron_kite_brow_plate');
 
-  // [ringOuter] 5. Heavy beveled dark-iron perimeter rim bezel
+  // [core] 5. Heavy beveled dark-iron perimeter rim bezel (unified with shield body during guard)
   shieldAddMesh(
     ctx,
-    ctx.ringOuter,
+    ctx.core,
     buildContourFrameGeo(kiteContourCW, 0.915, 1.045, 0.020, 0.018, {
       baseHex: darkIronBase,
       rimHex: darkIronRim,
@@ -1103,7 +1138,7 @@ function buildIronKiteShield(ctx: BuildRigCtx): void {
     'iron_kite_outer_bezel',
   );
 
-  // [ringOuter] 6. Studded perimeter rim rivets (12 faceted steel studs)
+  // [core] 6. Studded perimeter rim rivets (12 faceted steel studs unified with bezel)
   const rimStuds: THREE.BufferGeometry[] = [];
   for (let i = 0; i < kiteContour.length; i++) {
     const [cx, cy] = kiteContour[i];
@@ -1116,7 +1151,7 @@ function buildIronKiteShield(ctx: BuildRigCtx): void {
       ),
     );
   }
-  shieldAddMesh(ctx, ctx.ringOuter, shieldMergeGeos(rimStuds), ctx.shadedMat, 'iron_kite_rim_studs');
+  shieldAddMesh(ctx, ctx.core, shieldMergeGeos(rimStuds), ctx.shadedMat, 'iron_kite_rim_studs');
 
   // [ringOuter] 7. Crisp ice-blue steel glowing ward inlay ring
   shieldAddMesh(
@@ -1276,10 +1311,10 @@ function buildGoldAegisBuckler(ctx: BuildRigCtx): void {
     'gold_aegis_solar_boss',
   );
 
-  // [ringOuter] 4. Scalloped gilded perimeter bezel trim
+  // [core] 4. Scalloped gilded perimeter bezel trim (unified with buckler body during guard)
   shieldAddMesh(
     ctx,
-    ctx.ringOuter,
+    ctx.core,
     buildContourFrameGeo(scallopContourCW, 0.90, 1.045, 0.018, 0.017, {
       baseHex: goldBase,
       rimHex: goldRim,
@@ -1289,7 +1324,7 @@ function buildGoldAegisBuckler(ctx: BuildRigCtx): void {
     'gold_aegis_outer_bezel',
   );
 
-  // [ringOuter] 5. 12 gilded pearl studs seated on each scallop crest
+  // [core] 5. 12 gilded pearl studs seated on each scallop crest
   const rimPearls: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 12; i++) {
     const [px, py] = scallopContour[i * 2];
@@ -1302,7 +1337,7 @@ function buildGoldAegisBuckler(ctx: BuildRigCtx): void {
       ),
     );
   }
-  shieldAddMesh(ctx, ctx.ringOuter, shieldMergeGeos(rimPearls), ctx.shadedMat, 'gold_aegis_rim_studs');
+  shieldAddMesh(ctx, ctx.core, shieldMergeGeos(rimPearls), ctx.shadedMat, 'gold_aegis_rim_studs');
 
   // [ringOuter] 6. Warm amber-gold glowing inlay sun-ring
   const sunRingCW = shieldReverseContour(shieldRegularContour(12, 0.200, 0.200, Math.PI * 0.5));
@@ -1539,10 +1574,10 @@ function buildLumeniteBulwark(ctx: BuildRigCtx): void {
     'lumenite_bulwark_spines',
   );
 
-  // [ringOuter] 5. Reinforced armored hexagonal tower perimeter bezel
+  // [core] 5. Reinforced armored hexagonal tower perimeter bezel (unified with shield body during guard)
   shieldAddMesh(
     ctx,
-    ctx.ringOuter,
+    ctx.core,
     buildContourFrameGeo(bulwarkContourCW, 0.905, 1.055, 0.024, 0.022, {
       baseHex: obsidianBase,
       rimHex: obsidianRim,
@@ -1721,10 +1756,10 @@ function buildAetheriumStarBuckler(ctx: BuildRigCtx): void {
     'aetherium_diamond_boss',
   );
 
-  // [ringOuter] 4. Silver-titanium 8-point star perimeter bezel
+  // [core] 4. Silver-titanium 8-point star perimeter bezel (unified with buckler body during guard)
   shieldAddMesh(
     ctx,
-    ctx.ringOuter,
+    ctx.core,
     buildContourFrameGeo(starContourCW, 0.90, 1.045, 0.018, 0.015, {
       baseHex: titaniumBase,
       rimHex: titaniumRim,
@@ -1903,37 +1938,39 @@ function buildHollowObsidianBastion(ctx: BuildRigCtx): void {
   shieldAddMesh(ctx, ctx.core, shieldMergeGeos(basaltParts), ctx.shadedMat, 'obsidian_bastion_basalt_plates');
 
   // [core] 3. Dramatic curved obsidian brow horns + twin lower flank horn spurs
+  const hornBase = 0x2a213c;
+  const hornRim = 0xc6a0f6;
   const hornParts: THREE.BufferGeometry[] = [];
   for (const dir of [-1, 1] as const) {
     const browHorn = buildCurvedHornGeo(
-      0.138,
-      0.022,
-      dir * 0.074,
-      0.018,
-      0.034,
+      0.210,
+      0.028,
+      dir * 0.148,
+      0.026,
+      0.044,
+      6,
       5,
-      4,
-      srgbHexToLinear(obsidianBase),
-      srgbHexToLinear(obsidianRim),
+      srgbHexToLinear(hornBase),
+      srgbHexToLinear(hornRim),
     );
-    browHorn.translate(dir * 0.145, 0.288, 0.034);
-    bakeLinearSculptedGeo(browHorn, obsidianBase, obsidianRim, { metallicSpec: 0.44 });
+    browHorn.translate(dir * 0.168, 0.305, 0.032);
+    bakeLinearSculptedGeo(browHorn, hornBase, hornRim, { aoStrength: 0.18, metallicSpec: 0.54 });
     hornParts.push(browHorn);
 
     const flankSpur = buildCurvedHornGeo(
-      0.105,
-      0.018,
-      dir * 0.045,
-      -0.014,
-      0.024,
-      4,
-      4,
-      srgbHexToLinear(obsidianBase),
-      srgbHexToLinear(obsidianRim),
+      0.148,
+      0.022,
+      dir * 0.068,
+      -0.018,
+      0.030,
+      5,
+      5,
+      srgbHexToLinear(hornBase),
+      srgbHexToLinear(hornRim),
     );
-    flankSpur.rotateZ(dir * -1.25);
-    flankSpur.translate(dir * 0.215, -0.085, 0.028);
-    bakeLinearSculptedGeo(flankSpur, obsidianBase, obsidianRim, { metallicSpec: 0.44 });
+    flankSpur.rotateZ(dir * -1.18);
+    flankSpur.translate(dir * 0.238, -0.095, 0.026);
+    bakeLinearSculptedGeo(flankSpur, hornBase, hornRim, { aoStrength: 0.18, metallicSpec: 0.54 });
     hornParts.push(flankSpur);
   }
   shieldAddMesh(ctx, ctx.core, shieldMergeGeos(hornParts), ctx.shadedMat, 'obsidian_bastion_horns');
@@ -1976,10 +2013,10 @@ function buildHollowObsidianBastion(ctx: BuildRigCtx): void {
   }
   shieldAddMesh(ctx, ctx.core, shieldMergeGeos(spineParts), ctx.shadedMat, 'obsidian_bastion_spine_boss');
 
-  // [ringOuter] 5. Jagged gothic dark-bronze perimeter bezel
+  // [core] 5. Jagged gothic dark-bronze perimeter bezel (unified with shield body during guard)
   shieldAddMesh(
     ctx,
-    ctx.ringOuter,
+    ctx.core,
     buildContourFrameGeo(bastionContourCW, 0.905, 1.05, 0.024, 0.021, {
       baseHex: bronzeBase,
       rimHex: bronzeRim,
@@ -2150,6 +2187,7 @@ function buildEclipseRiftWard(ctx: BuildRigCtx): void {
     obsidianBase,
     obsidianRim,
     0.42,
+    { center: [-0.24, 0] },
   );
   const wingRight = buildBeveledShieldBodyGeo(
     rightWingContour,
@@ -2160,6 +2198,7 @@ function buildEclipseRiftWard(ctx: BuildRigCtx): void {
     obsidianBase,
     obsidianRim,
     0.42,
+    { center: [0.24, 0] },
   );
   // Sculpted crimson-obsidian layered lunar wing armor crests on each flank
   const leftCrestContour: ShieldPoint2[] = [
@@ -2185,6 +2224,7 @@ function buildEclipseRiftWard(ctx: BuildRigCtx): void {
     crimsonObsBase,
     crimsonObsRim,
     0.46,
+    { center: [-0.235, 0] },
   );
   wingCrestL.translate(0, 0, 0.038);
   const wingCrestR = buildBeveledShieldBodyGeo(
@@ -2196,6 +2236,7 @@ function buildEclipseRiftWard(ctx: BuildRigCtx): void {
     crimsonObsBase,
     crimsonObsRim,
     0.46,
+    { center: [0.235, 0] },
   );
   wingCrestR.translate(0, 0, 0.038);
   shieldAddMesh(
@@ -2211,35 +2252,35 @@ function buildEclipseRiftWard(ctx: BuildRigCtx): void {
   for (const dir of [-1, 1] as const) {
     // Upper gilded polar crescent horns curving gracefully inward like an eclipse crown
     const topHorn = buildCurvedHornGeo(
-      0.145,
-      0.020,
-      dir * -0.064,
-      0.012,
-      0.030,
+      0.156,
+      0.028,
+      dir * -0.070,
+      0.014,
+      0.032,
       5,
-      4,
+      5,
       srgbHexToLinear(eclipseGoldBase),
       srgbHexToLinear(eclipseGoldRim),
     );
-    topHorn.translate(dir * 0.106, 0.274, 0.030);
-    bakeLinearSculptedGeo(topHorn, eclipseGoldBase, eclipseGoldRim, { metallicSpec: 0.54 });
+    topHorn.translate(dir * 0.112, 0.278, 0.032);
+    bakeLinearSculptedGeo(topHorn, eclipseGoldBase, eclipseGoldRim, { metallicSpec: 0.56 });
     polarHorns.push(topHorn);
 
     // Lower gilded polar crescent horns curving inward toward the nadir
     const botHorn = buildCurvedHornGeo(
-      0.145,
-      0.020,
-      dir * 0.064,
-      0.012,
-      -0.030,
+      0.156,
+      0.028,
+      dir * 0.070,
+      0.014,
+      -0.032,
       5,
-      4,
+      5,
       srgbHexToLinear(eclipseGoldBase),
       srgbHexToLinear(eclipseGoldRim),
     );
     botHorn.rotateZ(Math.PI);
-    botHorn.translate(dir * 0.106, -0.274, 0.030);
-    bakeLinearSculptedGeo(botHorn, eclipseGoldBase, eclipseGoldRim, { metallicSpec: 0.54 });
+    botHorn.translate(dir * 0.112, -0.278, 0.032);
+    bakeLinearSculptedGeo(botHorn, eclipseGoldBase, eclipseGoldRim, { metallicSpec: 0.56 });
     polarHorns.push(botHorn);
   }
   shieldAddMesh(ctx, ctx.core, shieldMergeGeos(polarHorns), ctx.shadedMat, 'eclipse_ward_polar_horns');
@@ -2269,11 +2310,11 @@ function buildEclipseRiftWard(ctx: BuildRigCtx): void {
     'eclipse_ward_singularity_corona',
   );
 
-  // [ringOuter] 5. Outer orbiting gilded-obsidian eclipse bezel ring
+  // [core] 5. Outer forged gilded-obsidian eclipse bezel ring (unified with lunar wings during guard)
   const outerHaloCW = shieldReverseContour(shieldRegularContour(14, 0.262, 0.284, Math.PI * 0.5));
   shieldAddMesh(
     ctx,
-    ctx.ringOuter,
+    ctx.core,
     buildContourFrameGeo(outerHaloCW, 0.92, 1.035, 0.044, 0.015, {
       baseHex: eclipseGoldBase,
       rimHex: eclipseGoldRim,
@@ -2533,8 +2574,10 @@ function buildEmberGrimoire(ctx: BuildRigCtx): void {
   ctx.core.add(trimR);
 
   // --- RING INNER: 3 layered curved parchment page groups with glowing ember script ---
-  const parchBase = srgbHexToLinear(0xdac69e);
-  const parchRim = srgbHexToLinear(0xfff0d2);
+  const parchBaseHex = 0xd4b67e;
+  const parchRimHex = 0xe8cfa0;
+  const parchBase = srgbHexToLinear(parchBaseHex);
+  const parchRim = srgbHexToLinear(parchRimHex);
 
   const pageL = new THREE.Group();
   pageL.name = 'pageL';
@@ -2547,9 +2590,9 @@ function buildEmberGrimoire(ctx: BuildRigCtx): void {
         flareOut: 0.02,
         notchBot: 0,
       }),
-      0xdac69e,
-      0xffeac2,
-      { aoStrength: 0.16, metallicSpec: 0.08 },
+      parchBaseHex,
+      parchRimHex,
+      { aoStrength: 0.22, metallicSpec: 0.06 },
     ),
   );
   pageLGeo.translate(-0.105, 0.182, 0);
@@ -2559,8 +2602,8 @@ function buildEmberGrimoire(ctx: BuildRigCtx): void {
       [-0.175, 0.08, 0.024],
       [-0.105, 0.0, 0.036],
       [-0.035, -0.09, 0.024],
-      0.0065,
-      0.004,
+      0.0082,
+      0.0052,
       5,
       4,
       0xff9030,
@@ -2582,9 +2625,9 @@ function buildEmberGrimoire(ctx: BuildRigCtx): void {
         flareOut: 0.02,
         notchBot: 0,
       }),
-      0xdac69e,
-      0xffeac2,
-      { aoStrength: 0.16, metallicSpec: 0.08 },
+      parchBaseHex,
+      parchRimHex,
+      { aoStrength: 0.22, metallicSpec: 0.06 },
     ),
   );
   pageRGeo.translate(0.105, 0.182, 0);
@@ -2594,8 +2637,8 @@ function buildEmberGrimoire(ctx: BuildRigCtx): void {
       [0.035, 0.09, 0.024],
       [0.105, 0.0, 0.036],
       [0.175, -0.08, 0.024],
-      0.0065,
-      0.004,
+      0.0082,
+      0.0052,
       5,
       4,
       0xff9030,
@@ -2617,9 +2660,9 @@ function buildEmberGrimoire(ctx: BuildRigCtx): void {
         flareOut: 0.03,
         notchBot: 0,
       }),
-      0xe4d2ad,
-      0xfff4d8,
-      { aoStrength: 0.14, metallicSpec: 0.08 },
+      0xd8bc86,
+      0xecd5a6,
+      { aoStrength: 0.20, metallicSpec: 0.06 },
     ),
   );
   pageMidGeo.translate(-0.092, 0.172, 0);
@@ -2629,8 +2672,8 @@ function buildEmberGrimoire(ctx: BuildRigCtx): void {
       [-0.148, 0.055, 0.026],
       [-0.092, -0.01, 0.038],
       [-0.036, -0.065, 0.026],
-      0.0055,
-      0.0038,
+      0.0070,
+      0.0046,
       5,
       4,
       0xff9030,
@@ -2845,17 +2888,17 @@ function buildFrostAstrolabe(ctx: BuildRigCtx): void {
   alidade.rotation.set(0.45, 0.35, 0.55);
   ctx.ringInner.add(alidade);
 
-  // --- SIGIL: Floating 6-point ice-crystal star sigil ---
+  // --- SIGIL: Floating 6-point ice-crystal star sigil (trimmed to keep nested gimbals unobstructed) ---
   const iceStarGlow = new THREE.Mesh(
-    ctx.trackGeo(buildEmblemStarGeo(6, 0.126, 0.042, 0.022)),
+    ctx.trackGeo(buildEmblemStarGeo(6, 0.094, 0.032, 0.018)),
     ctx.hdrPrimaryMat,
   );
-  iceStarGlow.position.set(0, 0, 0.055);
+  iceStarGlow.position.set(0, 0, 0.036);
   ctx.sigil.add(iceStarGlow);
 
   const iceStarFrame = new THREE.Mesh(
     ctx.trackGeo(
-      buildEmblemStarGeo(6, 0.090, 0.032, 0.026, {
+      buildEmblemStarGeo(6, 0.070, 0.024, 0.022, {
         baseHex: 0x366494,
         rimHex: 0xdaf8ff,
         metallicSpec: 0.62,
@@ -2863,7 +2906,7 @@ function buildFrostAstrolabe(ctx: BuildRigCtx): void {
     ),
     ctx.shadedMat,
   );
-  iceStarFrame.position.set(0, 0, 0.062);
+  iceStarFrame.position.set(0, 0, 0.042);
   iceStarFrame.rotation.z = Math.PI / 6;
   ctx.sigil.add(iceStarFrame);
 
@@ -3886,11 +3929,11 @@ function animateOffhandRig(
 
       rig.sigil.position.set(
         0,
-        Math.sin(t * 2.6) * 0.012,
-        0.018 + g * 0.032 + deflectSnap * 0.075 + c * 0.032,
+        Math.sin(t * 2.6) * 0.010,
+        0.014 + g * 0.020 + deflectSnap * 0.048 + c * 0.016,
       );
       rig.sigil.rotation.set(0, 0, -t * (0.48 + c * 1.65) + deflectExpo * 0.62);
-      rig.sigil.scale.setScalar(1 + g * 0.08 + deflectSnap * 0.28 + c * 0.14);
+      rig.sigil.scale.setScalar(0.96 + g * 0.05 + deflectSnap * 0.18 + c * 0.06);
 
       rig.grip.position.set(0, Math.sin(t * 1.9) * 0.007, 0);
       rig.grip.rotation.set(-g * 0.08 + deflectExpo * 0.10, 0, 0);

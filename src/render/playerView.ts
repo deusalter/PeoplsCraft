@@ -27,6 +27,15 @@ import {
 } from './bossRig';
 import { U } from './gfx';
 import type { ItemModels } from './itemModel';
+import {
+  OFFHAND_ARCHETYPES,
+  buildOffhandModel,
+  disposeOffhandModel,
+  resolveOffhandArchetype,
+  updateOffhandAnim,
+  type OffhandArchetypeSpec,
+  type OffhandKey,
+} from './offhandModels';
 import { createWingRig, isWingKey, type WingFlightMode, type WingRig } from './wingModels';
 import { FOG_COMMON, SKY_COMMON } from './shaders';
 
@@ -453,9 +462,74 @@ const C_KNUCKLE = rgbOf(0xc48e68, 1.10);
 const C_HAIR = rgbOf(0x3a2a1e, 1.18);
 const C_EYE: RGB = [0.14, 0.17, 0.24];
 const C_EYE_WHITE: RGB = [0.92, 0.94, 0.98];
-const C_BUCKLER_STEEL = rgbOf(0x283244, 1.15);
-const C_BUCKLER_BOSS = rgbOf(0x4c5a72, 1.15);
-const C_BUCKLER_GOLD = rgbOf(0xdcb860, 1.12);
+
+const OFFHAND_SPEC_BY_KEY = new Map<OffhandKey, OffhandArchetypeSpec>(
+  OFFHAND_ARCHETYPES.map((a) => [a.key, a]),
+);
+
+interface PlayerOffhandSlotPlan {
+  wristKey: OffhandKey | '';
+  wristCategory: 'shield' | 'focus' | '';
+  backKey: OffhandKey | '';
+}
+
+function resolvePlayerOffhandSlots(
+  held: string,
+  wClass: WeaponClass,
+  armor: readonly string[],
+  trinket: string,
+): PlayerOffhandSlotPlan {
+  const armorHint = armor.filter(Boolean).join(' ');
+  const primaryKey = resolveOffhandArchetype(held || null, armorHint || null, trinket || null);
+  const primarySpec = OFFHAND_SPEC_BY_KEY.get(primaryKey) ?? OFFHAND_ARCHETYPES[0];
+
+  // Bows occupy wristL via leftWeaponMount -> hide wristL offhand and show sculpted back-gear quiver.
+  if (wClass === 'bow') {
+    return {
+      wristKey: '',
+      wristCategory: '',
+      backKey: primarySpec.category === 'backgear' ? primaryKey : 'ranger_quiver',
+    };
+  }
+
+  // Explicit arcane focus or caster staff/wand/totem -> sculpted arcane focus hovering near wristL.
+  if (primarySpec.category === 'focus') {
+    return {
+      wristKey: primaryKey,
+      wristCategory: 'focus',
+      backKey: '',
+    };
+  }
+  if (wClass === 'staff') {
+    const focusKey = resolveOffhandArchetype(`${held}_focus`, armorHint || null, trinket || null);
+    const focusSpec = OFFHAND_SPEC_BY_KEY.get(focusKey);
+    if (focusSpec?.category === 'focus') {
+      return {
+        wristKey: focusKey,
+        wristCategory: 'focus',
+        backKey: '',
+      };
+    }
+  }
+
+  // Back-gear (e.g. greatsword/polearm -> sovereign_scabbard) also resolves a tier-matched parry shield for active guard.
+  if (primarySpec.category === 'backgear') {
+    const shieldFallback = resolveOffhandArchetype('sword', armorHint || null, null);
+    const shieldSpec = OFFHAND_SPEC_BY_KEY.get(shieldFallback);
+    return {
+      wristKey: shieldSpec?.category === 'shield' ? shieldFallback : 'iron_kite_shield',
+      wristCategory: 'shield',
+      backKey: primaryKey,
+    };
+  }
+
+  // Standard melee / default -> tiered sculpted shield or parry buckler on wristL.
+  return {
+    wristKey: primaryKey,
+    wristCategory: 'shield',
+    backKey: '',
+  };
+}
 
 const RIM_COOL: RGB = [0.24, 0.34, 0.48];
 const RIM_WARM: RGB = [0.40, 0.28, 0.18];
@@ -541,8 +615,6 @@ interface PlayerBodyGeos {
   kneeCap: THREE.BufferGeometry;
   shin: THREE.BufferGeometry;
   boot: THREE.BufferGeometry;
-  bucklerPlate: THREE.BufferGeometry;
-  bucklerRim: THREE.BufferGeometry;
   empty: THREE.BufferGeometry;
 }
 
@@ -1001,72 +1073,6 @@ function buildPlayerBodyGeos(): PlayerBodyGeos {
     },
   ]);
 
-  // 13. Sculpted dark tempered-steel & gilded kite-buckler plate (mounted on forearmL during active guard/parry)
-  const bucklerPlate = mergeSculptGeos([
-    {
-      geo: buildCurvedPlateGeo(5.8 * PU, 6.4 * PU, 0.72 * PU, 0.42 * PU, C_BUCKLER_STEEL, RIM_COOL, {
-        taperBot: 0.48,
-        flareOut: 0.04,
-        notchBot: 0.85 * PU,
-      }),
-      pos: [0, 3.20 * PU, 0],
-    },
-    // Gilded upper brow plate
-    {
-      geo: buildCurvedPlateGeo(6.1 * PU, 1.35 * PU, 0.78 * PU, 0.48 * PU, C_BUCKLER_GOLD, RIM_GOLD, {
-        taperBot: 0.92,
-        flareOut: 0.02,
-        notchBot: 0,
-      }),
-      pos: [0, 3.35 * PU, 0.05 * PU],
-    },
-    // Sculpted vertical gilded central rib
-    {
-      geo: buildLoftedArmorGeo(
-        [
-          { y: -3.25 * PU, rx: 0.20 * PU, rz: 0.18 * PU },
-          { y: -0.90 * PU, rx: 0.34 * PU, rz: 0.26 * PU, frontCrest: 0.08 * PU },
-          { y: 1.40 * PU, rx: 0.36 * PU, rz: 0.26 * PU, frontCrest: 0.08 * PU },
-          { y: 3.15 * PU, rx: 0.24 * PU, rz: 0.18 * PU },
-        ],
-        6,
-        C_BUCKLER_GOLD,
-        RIM_GOLD,
-        { aoStrength: 0.14, metallicSpec: 0.36 },
-      ),
-      pos: [0, 0, 0.88 * PU],
-    },
-    // Burnished central steel boss / umbo dome
-    {
-      geo: buildLoftedArmorGeo(
-        [
-          { y: 0.0, rx: 1.46 * PU, rz: 1.46 * PU },
-          { y: 0.42 * PU, rx: 1.06 * PU, rz: 1.06 * PU },
-          { y: 0.78 * PU, rx: 0.36 * PU, rz: 0.36 * PU },
-        ],
-        8,
-        C_BUCKLER_BOSS,
-        RIM_COOL,
-        { aoStrength: 0.16, metallicSpec: 0.38 },
-      ),
-      pos: [0, 0.35 * PU, 0.86 * PU],
-      rot: [Math.PI / 2, 0, 0],
-    },
-  ]);
-
-  // 14. Beveled octagonal energy ward rim for the parry buckler (clamped base RGB <= 1.0, rendered with uGain <= 1.65)
-  const bucklerRim = new THREE.TorusGeometry(2.85 * PU, 0.20 * PU, 6, 8);
-  bucklerRim.scale(0.92, 1.12, 0.75);
-  bucklerRim.translate(0, 0.25 * PU, 0.68 * PU);
-  const rimVerts = bucklerRim.attributes.position.count;
-  const rimCol = new Float32Array(rimVerts * 3);
-  for (let i = 0; i < rimVerts; i++) {
-    rimCol[i * 3] = 0.56;
-    rimCol[i * 3 + 1] = 0.86;
-    rimCol[i * 3 + 2] = 1.0;
-  }
-  bucklerRim.setAttribute('color', new THREE.BufferAttribute(rimCol, 3));
-
   return {
     pelvis,
     spine,
@@ -1080,8 +1086,6 @@ function buildPlayerBodyGeos(): PlayerBodyGeos {
     kneeCap,
     shin,
     boot,
-    bucklerPlate,
-    bucklerRim,
     empty: new THREE.BufferGeometry(),
   };
 }
@@ -1255,7 +1259,13 @@ interface PlayerSculptRig {
   wristL: THREE.Group;
   leftWeaponMount: THREE.Group;
   parryBuckler: THREE.Group;
-  bucklerGlow: number;
+  offhandFocusMount: THREE.Group;
+  backGearMount: THREE.Group;
+  hipGearMount: THREE.Group;
+  wristOffhandKey: OffhandKey | '';
+  wristOffhandGroup: THREE.Group | null;
+  backOffhandKey: OffhandKey | '';
+  backOffhandGroup: THREE.Group | null;
 
   capeRoot: THREE.Group;
   capeSeg1: THREE.Group;
@@ -1432,16 +1442,29 @@ function createSculptRig(
   leftWeaponMount.rotation.set(Math.PI / 2, 0.68, 0, 'XYZ');
   wristL.add(leftWeaponMount);
 
-  // Sculpted kite-buckler shield mounted cleanly on the outer face of forearmL (visible only during guard/parry)
-  const parryBuckler = makeJoint('parryBuckler', 2.10 * PU, -2.30 * PU, 0.25 * PU);
+  // Dynamic tiered sculpted offhand shield/buckler mount on wristL (descendant of forearmL; visible during active guard/parry)
+  const parryBuckler = makeJoint('parryBuckler', 2.45 * PU, 1.85 * PU, 0.25 * PU);
   parryBuckler.rotation.set(0, Math.PI / 2, 0, 'YXZ');
   parryBuckler.visible = false;
-  const bucklerPlateMesh = makeBodyMesh('parryBuckler_plate', geos.bucklerPlate, bodyMat, light);
-  const bucklerRimMesh = new THREE.Mesh(geos.bucklerRim, emissiveMat);
-  bucklerRimMesh.name = 'parryBuckler_rim';
-  bucklerRimMesh.frustumCulled = false;
-  parryBuckler.add(bucklerPlateMesh, bucklerRimMesh);
-  forearmL.add(parryBuckler);
+  wristL.add(parryBuckler);
+
+  // Dynamic sculpted arcane focus mount hovering cleanly near wristL for caster staves/wands/relics
+  const offhandFocusMount = makeJoint('offhandFocusMount', 1.35 * PU, -1.65 * PU, 2.25 * PU);
+  offhandFocusMount.rotation.set(Math.PI / 2, 0, 0, 'YXZ');
+  offhandFocusMount.visible = false;
+  wristL.add(offhandFocusMount);
+
+  // Dynamic sculpted back-gear mount on upper chest back (ranger_quiver & sovereign_scabbard, clear of armor/cape/wings)
+  const backGearMount = makeJoint('backGearMount', -1.65 * PU, 3.15 * PU, -3.45 * PU);
+  backGearMount.rotation.set(0.04, Math.PI, 0, 'YXZ');
+  backGearMount.visible = false;
+  chest.add(backGearMount);
+
+  // Dynamic sculpted hip-carry scabbard mount on pelvis when wings are equipped (zero wing overlap)
+  const hipGearMount = makeJoint('hipGearMount', 4.45 * PU, -0.35 * PU, -0.85 * PU);
+  hipGearMount.rotation.set(0.46, Math.PI / 2, 0.16, 'YXZ');
+  hipGearMount.visible = false;
+  pelvis.add(hipGearMount);
 
   // 3-segment velocity-reactive Hero Mantle / Cloak
   const capeRoot = makeJoint('capeRoot', 0, 5.85 * PU, -2.70 * PU);
@@ -1578,7 +1601,13 @@ function createSculptRig(
     wristL,
     leftWeaponMount,
     parryBuckler,
-    bucklerGlow: 0,
+    offhandFocusMount,
+    backGearMount,
+    hipGearMount,
+    wristOffhandKey: '',
+    wristOffhandGroup: null,
+    backOffhandKey: '',
+    backOffhandGroup: null,
     capeRoot,
     capeSeg1,
     capeSeg2,
@@ -1620,13 +1649,6 @@ function createSculptRig(
     _capeWhipX: 0.16,
     _capeWhipZ: 0,
     _wingFlareBlend: 0,
-  };
-
-  bucklerRimMesh.onBeforeRender = (_r, _s, _c, _g, material) => {
-    const sm = material as THREE.ShaderMaterial;
-    sm.uniforms.uObj.value.copy(light);
-    sm.uniforms.uGain.value = clamp(rigObj.bucklerGlow, 0, 1.65);
-    sm.uniformsNeedUpdate = true;
   };
 
   return rigObj;
@@ -1805,7 +1827,9 @@ export class PlayerRender {
       if (!r.used) {
         if (r.root.visible) r.root.visible = false;
         r.parryBuckler.visible = false;
-        r.bucklerGlow = 0;
+        r.offhandFocusMount.visible = false;
+        r.backGearMount.visible = false;
+        r.hipGearMount.visible = false;
         r._wingFlareBlend = 0;
         r.slashTrail.clear();
         r._hasTime = false;
@@ -1899,7 +1923,9 @@ export class PlayerRender {
       rig._capeWhipZ = 0;
       rig._wingFlareBlend = 0;
       rig.parryBuckler.visible = false;
-      rig.bucklerGlow = 0;
+      rig.offhandFocusMount.visible = false;
+      rig.backGearMount.visible = false;
+      rig.hipGearMount.visible = false;
       rig.slashTrail.clear();
     }
     rig.used = true;
@@ -1915,6 +1941,16 @@ export class PlayerRender {
         r.wingRig.dispose();
         r.wingRig = null;
         r.wingKey = '';
+      }
+      if (r.wristOffhandGroup) {
+        disposeOffhandModel(r.wristOffhandGroup);
+        r.wristOffhandGroup = null;
+        r.wristOffhandKey = '';
+      }
+      if (r.backOffhandGroup) {
+        disposeOffhandModel(r.backOffhandGroup);
+        r.backOffhandGroup = null;
+        r.backOffhandKey = '';
       }
       r.slashTrail.dispose();
     }
@@ -1945,8 +1981,6 @@ export class PlayerRender {
       this.bodyGeos.kneeCap.dispose();
       this.bodyGeos.shin.dispose();
       this.bodyGeos.boot.dispose();
-      this.bodyGeos.bucklerPlate.dispose();
-      this.bodyGeos.bucklerRim.dispose();
       this.bodyGeos.empty.dispose();
       this.bodyGeos = null;
     }
@@ -2652,14 +2686,103 @@ export class PlayerRender {
       sculpt.elbowL.rotation.set(P.elLRx, 0, 0, 'YXZ');
       sculpt.wristL.rotation.set(P.wrLRx, 0, 0, 'YXZ');
 
-      const showBuckler = guardK > 0.08 || pImp > 0.05;
-      sculpt.parryBuckler.visible = showBuckler;
-      if (showBuckler) {
-        const bScale = 0.88 + 0.12 * clamp(guardK + pImp * 0.45, 0, 1);
+      // Dynamic Tiered Sculpted Offhand Shields, Parry Bucklers, Arcane Focuses & Back-Gear Props
+      const hasSculptWings = !!wings && isWingKey(wings);
+      const offhandPlan = resolvePlayerOffhandSlots(held, wClass, armor, trinket);
+      const channelK = clamp(Math.max(P.use, P.isAtk ? atkFade : 0, isHeavy ? hFade : 0), 0, 1);
+
+      // Sync cached wristL offhand model (tiered shield/buckler on parryBuckler OR arcane focus on offhandFocusMount)
+      if (sculpt.wristOffhandKey !== offhandPlan.wristKey) {
+        if (sculpt.wristOffhandGroup) {
+          disposeOffhandModel(sculpt.wristOffhandGroup);
+          sculpt.wristOffhandGroup = null;
+        }
+        sculpt.wristOffhandKey = offhandPlan.wristKey;
+        if (offhandPlan.wristKey) {
+          const built = buildOffhandModel(offhandPlan.wristKey);
+          if (offhandPlan.wristCategory === 'focus') {
+            sculpt.offhandFocusMount.add(built);
+          } else {
+            sculpt.parryBuckler.add(built);
+          }
+          sculpt.wristOffhandGroup = built;
+        }
+      }
+
+      const showBuckler = offhandPlan.wristCategory === 'shield' && wClass !== 'bow' && (guardK > 0.08 || pImp > 0.05);
+      const showFocus = offhandPlan.wristCategory === 'focus' && wClass !== 'bow' && alive > 0 && lie <= 0;
+
+      sculpt.parryBuckler.visible = showBuckler && !!sculpt.wristOffhandGroup;
+      sculpt.parryBuckler.userData.offhandKey = offhandPlan.wristCategory === 'shield' ? sculpt.wristOffhandKey : '';
+      if (sculpt.parryBuckler.visible && sculpt.wristOffhandGroup) {
+        const bScale = 0.62 * (0.90 + 0.10 * clamp(guardK + pImp * 0.45, 0, 1));
         sculpt.parryBuckler.scale.setScalar(bScale);
-        sculpt.bucklerGlow = clamp(1.18 + guardK * 0.18 + pImp * 0.29, 0, 1.65);
+        updateOffhandAnim(sculpt.wristOffhandGroup, P.idle, guardK, pImp, channelK);
+      }
+
+      sculpt.offhandFocusMount.visible = showFocus && !!sculpt.wristOffhandGroup;
+      sculpt.offhandFocusMount.userData.offhandKey = offhandPlan.wristCategory === 'focus' ? sculpt.wristOffhandKey : '';
+      if (sculpt.offhandFocusMount.visible && sculpt.wristOffhandGroup) {
+        const fScale = 0.62 * (1 + channelK * 0.06 + guardK * 0.04);
+        sculpt.offhandFocusMount.scale.setScalar(fScale);
+        updateOffhandAnim(sculpt.wristOffhandGroup, P.idle, guardK, pImp, channelK);
+      }
+
+      // Sync cached back-gear prop (ranger_quiver on chest back for bows; sovereign_scabbard on back or hip if wings equipped)
+      if (sculpt.backOffhandKey !== offhandPlan.backKey) {
+        if (sculpt.backOffhandGroup) {
+          disposeOffhandModel(sculpt.backOffhandGroup);
+          sculpt.backOffhandGroup = null;
+        }
+        sculpt.backOffhandKey = offhandPlan.backKey;
+        if (offhandPlan.backKey) {
+          const built = buildOffhandModel(offhandPlan.backKey);
+          const targetMount = (offhandPlan.backKey === 'sovereign_scabbard' && hasSculptWings)
+            ? sculpt.hipGearMount
+            : sculpt.backGearMount;
+          targetMount.add(built);
+          sculpt.backOffhandGroup = built;
+        }
+      }
+
+      if (sculpt.backOffhandGroup && sculpt.backOffhandKey && alive > 0 && lie <= 0) {
+        const useHipMount = sculpt.backOffhandKey === 'sovereign_scabbard' && hasSculptWings;
+        const activeMount = useHipMount ? sculpt.hipGearMount : sculpt.backGearMount;
+        if (sculpt.backOffhandGroup.parent !== activeMount) {
+          activeMount.add(sculpt.backOffhandGroup);
+        }
+        if (useHipMount) {
+          sculpt.backGearMount.visible = false;
+          sculpt.backGearMount.userData.offhandKey = '';
+          sculpt.hipGearMount.visible = true;
+          sculpt.hipGearMount.userData.offhandKey = sculpt.backOffhandKey;
+          sculpt.hipGearMount.scale.setScalar(0.60);
+        } else {
+          sculpt.hipGearMount.visible = false;
+          sculpt.hipGearMount.userData.offhandKey = '';
+          sculpt.backGearMount.visible = true;
+          sculpt.backGearMount.userData.offhandKey = sculpt.backOffhandKey;
+          if (sculpt.backOffhandKey === 'ranger_quiver') {
+            if (hasSculptWings) {
+              sculpt.backGearMount.position.set(-2.35 * PU, 2.15 * PU, -3.65 * PU);
+            } else {
+              sculpt.backGearMount.position.set(-1.65 * PU, 3.15 * PU, -3.45 * PU);
+            }
+            sculpt.backGearMount.rotation.set(0.04, Math.PI, 0, 'YXZ');
+            sculpt.backGearMount.scale.setScalar(0.72);
+          } else {
+            sculpt.backGearMount.position.set(0.35 * PU, 2.55 * PU, -3.50 * PU);
+            sculpt.backGearMount.rotation.set(0.05, Math.PI, -0.46, 'YXZ');
+            sculpt.backGearMount.scale.setScalar(0.70);
+          }
+        }
+        const backChannel = sculpt.backOffhandKey === 'ranger_quiver' ? drawK : channelK;
+        updateOffhandAnim(sculpt.backOffhandGroup, P.idle, guardK, pImp, backChannel);
       } else {
-        sculpt.bucklerGlow = 0;
+        sculpt.backGearMount.visible = false;
+        sculpt.backGearMount.userData.offhandKey = '';
+        sculpt.hipGearMount.visible = false;
+        sculpt.hipGearMount.userData.offhandKey = '';
       }
 
       // Right leg: hipR -> thighR -> kneeR (kneeCapR at half angle) -> shinR -> ankleR -> bootR

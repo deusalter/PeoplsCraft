@@ -514,3 +514,63 @@ test('disposeOffhandModel cleanly detaches all 12 models, frees GPU resources on
 
   assert.equal(scene.children.length, 0, 'scene must be completely empty after disposing all 12 models');
 });
+
+// ============================================================================
+// Test 5 — Regression Guards: Open Eclipse Rift & Unified Shield Outer Bezels
+// ============================================================================
+test('eclipse_rift_ward keeps central singularity rift open and shields keep solid bezels in core', () => {
+  // 1. Verify eclipse_rift_ward lunar wing plates have zero vertices/triangles crossing x = 0
+  const eclipse = buildOffhandModel('eclipse_rift_ward');
+  const wingsMesh = eclipse.getObjectByName('eclipse_ward_lunar_wings');
+  assert.ok(wingsMesh instanceof THREE.Mesh, 'eclipse_ward_lunar_wings mesh must exist');
+  const pos = wingsMesh.geometry.getAttribute('position');
+  assert.ok(pos && pos.count >= 9, 'eclipse_ward_lunar_wings must have non-empty positions');
+
+  const triCount = Math.floor(pos.count / 3);
+  for (let t = 0; t < triCount; t++) {
+    const x0 = pos.getX(t * 3);
+    const x1 = pos.getX(t * 3 + 1);
+    const x2 = pos.getX(t * 3 + 2);
+    const minX = Math.min(x0, x1, x2);
+    const maxX = Math.max(x0, x1, x2);
+    assert.ok(
+      maxX <= -0.075 || minX >= 0.075,
+      `eclipse_ward_lunar_wings triangle ${t} must stay strictly outside central rift x=0 (got x in [${minX.toFixed(4)}, ${maxX.toFixed(4)}])`,
+    );
+  }
+  disposeOffhandModel(eclipse);
+
+  // 2. Verify all 6 shields attach solid metallic outer bezels to rig.core and keep HDR ward rings in rig.ringOuter
+  const shieldBezelChecks: readonly { key: OffhandKey; bezelName: string }[] = [
+    { key: 'iron_kite_shield', bezelName: 'iron_kite_outer_bezel' },
+    { key: 'gold_aegis_buckler', bezelName: 'gold_aegis_outer_bezel' },
+    { key: 'lumenite_bulwark', bezelName: 'lumenite_bulwark_outer_bezel' },
+    { key: 'aetherium_star_buckler', bezelName: 'aetherium_star_outer_bezel' },
+    { key: 'hollow_obsidian_bastion', bezelName: 'obsidian_bastion_outer_bezel' },
+    { key: 'eclipse_rift_ward', bezelName: 'eclipse_ward_outer_bezel' },
+  ];
+
+  for (const { key, bezelName } of shieldBezelChecks) {
+    const group = buildOffhandModel(key);
+    const rig = group.userData.offhandRig as OffhandRigData;
+    const bezel = rig.core.getObjectByName(bezelName);
+    assert.ok(bezel instanceof THREE.Mesh, `${key}: solid bezel "${bezelName}" must be attached to rig.core`);
+    assert.equal(
+      rig.ringOuter.getObjectByName(bezelName),
+      undefined,
+      `${key}: solid bezel "${bezelName}" must not detach inside rig.ringOuter`,
+    );
+
+    const outerMeshes = collectMeshes(rig.ringOuter);
+    assert.ok(outerMeshes.length >= 1, `${key}: rig.ringOuter must still contain HDR ward ring mesh(es)`);
+    for (const m of outerMeshes) {
+      const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+      assert.equal(
+        (mat as THREE.MeshBasicMaterial).toneMapped,
+        false,
+        `${key}: rig.ringOuter mesh "${m.name}" should be an HDR energy ward (toneMapped: false)`,
+      );
+    }
+    disposeOffhandModel(group);
+  }
+});

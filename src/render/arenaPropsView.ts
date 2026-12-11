@@ -2139,10 +2139,10 @@ function buildSpikedCenserShellGeo(): THREE.BufferGeometry {
 // 7. Family 4 Sculptors: Hollow & Rift Tethered Floating Obelisk Shards
 // ============================================================================
 
-const HOLLOW_BASALT_BASE: RGB = [0.16, 0.13, 0.17];
-const HOLLOW_BASALT_RIM: RGB = [0.58, 0.26, 0.22];
-const RIFT_OBSIDIAN_BASE: RGB = [0.14, 0.17, 0.28];
-const RIFT_OBSIDIAN_RIM: RGB = [0.52, 0.62, 0.90];
+const HOLLOW_BASALT_BASE: RGB = [0.24, 0.19, 0.24];
+const HOLLOW_BASALT_RIM: RGB = [0.62, 0.30, 0.26];
+const RIFT_OBSIDIAN_BASE: RGB = [0.20, 0.24, 0.38];
+const RIFT_OBSIDIAN_RIM: RGB = [0.58, 0.68, 0.94];
 
 /** Grounded dimensional anchor hex pedestal (`minY = 0.0`) for Hollow basalt or Rift obsidian. */
 function buildObeliskBaseGeo(isRift: boolean): THREE.BufferGeometry {
@@ -2511,7 +2511,7 @@ export class ArenaPropsView {
       buildCrystalDiamondGeo(0.115, 0.115, 8, [0.96, 0.72, 0.38], [1.0, 0.96, 0.78], false),
     );
     this.wispMoteGeo = this.trackGeo(
-      buildCrystalDiamondGeo(0.028, 0.044, 6, [0.94, 0.86, 0.74], [1.0, 1.0, 0.96], false),
+      buildCrystalDiamondGeo(0.042, 0.068, 6, [0.94, 0.86, 0.74], [1.0, 1.0, 0.96], false),
     );
 
     this.hollowBaseGeo = this.trackGeo(buildObeliskBaseGeo(false));
@@ -2895,7 +2895,7 @@ export class ArenaPropsView {
         slot.pennantMat.uniforms.uVariantMode.value = 1.0;
       } else {
         // Mount pennant cleanly at the canted greatsword's lower crossguard ring
-        slot.pennantAnchor.position.set(0.76, 1.88, 0.16);
+        slot.pennantAnchor.position.set(0.71, 1.84, -0.30);
         setClampedRGB(slot.pennantMat.uniforms.uClothBase.value as THREE.Color, 0.48, 0.09, 0.11, 1.0);
         setClampedRGB(slot.pennantMat.uniforms.uClothShade.value as THREE.Color, 0.16, 0.03, 0.04, 1.0);
         setClampedRGB(slot.pennantMat.uniforms.uTrimHdr.value as THREE.Color, 1.52, 1.08, 0.34, ARENA_PROP_MAX_HDR);
