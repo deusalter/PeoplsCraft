@@ -73,11 +73,19 @@ import {
   type TownRosterSpreadView,
   townRosterPages,
 } from './town';
+import {
+  JUKEBOX_LIST_VISIBLE,
+  JUKEBOX_REALM_KEYS,
+  type JukeboxPhotoView,
+  jukeboxPhotoPages,
+} from './jukebox';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
 export type { BestiaryView } from './bestiary';
 export type { EncounterGuideView } from './encounters';
+export { JUKEBOX_LIST_VISIBLE, JUKEBOX_REALM_KEYS, jukeboxPhotoPages } from './jukebox';
+export type { JukeboxPhotoView } from './jukebox';
 export type { LoadoutSpreadView } from './loadout';
 export { LORE_CATEGORY_KEYS, LORE_LIST_VISIBLE, loreCodexPages } from './lore';
 export type { LoreCodexView } from './lore';
@@ -85,7 +93,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters';
-export type StandingMode = 'standing' | 'town' | 'atlas';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio';
 export type CrewMode = 'crew' | 'build' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -208,11 +216,12 @@ export interface JournalView {
   tonight: string[];
   asked: AskedRowView[]; ask: number;
   peoples: PeopleSpreadView[]; people: number;
-  /** Standing sub-mode: peoples standing, Living Town Roster, or interactive Realm Atlas & Waystone Fast-Travel spread. */
+  /** Standing sub-mode: peoples standing, Living Town Roster, Realm Atlas, or Soundtrack Jukebox & Photo Studio spread. */
   standingMode?: StandingMode;
   onStandingMode?(mode: StandingMode): void;
   townRoster?: TownRosterSpreadView;
   atlas?: AtlasSpreadView;
+  jukebox?: JukeboxPhotoView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -710,6 +719,7 @@ const standingAt = { people: -1, part: 0 };
 function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'town' && v.townRoster) return townRosterPages(v.townRoster);
   if (v.standingMode === 'atlas' && v.atlas) return atlasPages(v.atlas);
+  if (v.standingMode === 'studio' && v.jukebox) return jukeboxPhotoPages(v.jukebox);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -877,6 +887,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inEncounters = sec === 'guide' && v.guideMode === 'encounters' && !!v.encounters;
   const inTown = sec === 'standing' && v.standingMode === 'town' && !!v.townRoster;
   const inAtlas = sec === 'standing' && v.standingMode === 'atlas' && !!v.atlas;
+  const inStudio = sec === 'standing' && v.standingMode === 'studio' && !!v.jukebox;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inMilestones = sec === 'crew' && v.crewMode === 'milestones' && !!v.milestones;
   const inLore = sec === 'crew' && v.crewMode === 'lore' && !!v.lore;
@@ -886,6 +897,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inEncounters ? v.encounters!.items.length
     : inTown ? v.townRoster!.rows.length
     : inAtlas ? v.atlas!.rows.length
+    : inStudio ? v.jukebox!.rows.length
     : inLoadout ? v.loadout!.trials.rows.length
     : inMilestones ? v.milestones!.rows.length
     : inLore ? (v.lore!.activeCategory === 'ledger' ? 0 : v.lore!.entries.length)
@@ -898,6 +910,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inEncounters ? v.encounters!.row
     : inTown ? v.townRoster!.rowIdx
     : inAtlas ? v.atlas!.rowIdx
+    : inStudio ? v.jukebox!.rowIdx
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inMilestones ? v.milestones!.rowIdx
     : inLore ? v.lore!.rowIdx
@@ -919,12 +932,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inTown || inAtlas ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inTown || inAtlas || inStudio ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inTown || inAtlas ? 0
+  const at = inRecipes || inBestiary || inEncounters || inTown || inAtlas || inStudio ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -971,6 +984,14 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inStudio && e.key >= '1' && e.key <= '4') {
+          const realm = JUKEBOX_REALM_KEYS[Number(e.key) - 1];
+          if (realm) {
+            ui.cue('page');
+            v.jukebox!.onRealm(realm);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -1010,6 +1031,14 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           const next = ATLAS_GROUP_KEYS[(idx + dir + ATLAS_GROUP_KEYS.length) % ATLAS_GROUP_KEYS.length];
           ui.cue('page');
           v.atlas!.onGroup(next);
+          return true;
+        }
+        if (inStudio && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const idx = Math.max(0, JUKEBOX_REALM_KEYS.indexOf(v.jukebox!.activeRealm));
+          const next = JUKEBOX_REALM_KEYS[(idx + dir + JUKEBOX_REALM_KEYS.length) % JUKEBOX_REALM_KEYS.length];
+          ui.cue('page');
+          v.jukebox!.onRealm(next);
           return true;
         }
         if (inMilestones && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -1063,6 +1092,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             v.atlas!.onRow(j);
             const focusIdx = Math.max(0, Math.min(ATLAS_LIST_VISIBLE - 1, j - nextScroll));
             ui.focusOn(`jr.atlas.row.${focusIdx}`, true);
+          } else if (inStudio) {
+            const curScroll = v.jukebox!.scroll;
+            const nextScroll = j < curScroll ? j : j >= curScroll + JUKEBOX_LIST_VISIBLE ? j - JUKEBOX_LIST_VISIBLE + 1 : curScroll;
+            v.jukebox!.onRow(j);
+            const focusIdx = Math.max(0, Math.min(JUKEBOX_LIST_VISIBLE - 1, j - nextScroll));
+            ui.focusOn(`jk.row.${focusIdx}`, true);
           } else if (inLoadout) {
             v.loadout!.trials.onTrial(j);
             ui.focusOn(`bld.trial.${j}`, true);
@@ -1094,6 +1129,10 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
       wheel: (ev) => {
         if (inLore && v.lore!.activeCategory !== 'ledger' && v.lore!.entries.length > LORE_LIST_VISIBLE) {
           v.lore!.onScroll(ev.notches > 0 ? 1 : -1);
+          return true;
+        }
+        if (inStudio && v.jukebox!.rows.length > JUKEBOX_LIST_VISIBLE) {
+          v.jukebox!.onScroll(ev.notches > 0 ? 1 : -1);
           return true;
         }
         return false;
