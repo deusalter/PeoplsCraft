@@ -1097,6 +1097,19 @@ const UI_BOOKS = {
   'dm_fl_n.solar_sanctuary_sigil': [], 'dm_fl_n.glacial_permafrost_field': [], 'dm_fl_n.tempest_conduit_grid': [], 'dm_fl_n.nightlord_eclipse_mire': [],
   'dm_fl_s.solar_sanctuary_sigil': [], 'dm_fl_s.glacial_permafrost_field': [], 'dm_fl_s.tempest_conduit_grid': [], 'dm_fl_s.nightlord_eclipse_mire': [],
   'dm_fl_e.solar_sanctuary_sigil': [], 'dm_fl_e.glacial_permafrost_field': [], 'dm_fl_e.tempest_conduit_grid': [], 'dm_fl_e.nightlord_eclipse_mire': [],
+  fm_tab: [], fm_left_title: [], fm_right_title: [],
+  fm_of_all: [], fm_of_aligned: [], fm_of_dormant: [],
+  fm_ob_short: ['{n}'], fm_ob_tally: ['{n}'],
+  fm_ob_aligned: [], fm_ob_dormant: [], fm_ob_sel: [], fm_ob_pick: [], fm_ob_scan: ['{m}'], fm_ob_empty: [],
+  'fm_ob_n.solar_heliostat_dome': [], 'fm_ob_n.glacial_star_sextant': [], 'fm_ob_n.tempest_barometer_spire': [], 'fm_ob_n.nightlord_eclipse_orrery': [],
+  'fm_ob_p.solar_heliostat_dome': [], 'fm_ob_p.glacial_star_sextant': [], 'fm_ob_p.tempest_barometer_spire': [], 'fm_ob_p.nightlord_eclipse_orrery': [],
+  'fm_ob_a.solar_heliostat_dome': [], 'fm_ob_a.glacial_star_sextant': [], 'fm_ob_a.tempest_barometer_spire': [], 'fm_ob_a.nightlord_eclipse_orrery': [],
+  fm_mf_all: [], fm_mf_solar: [], fm_mf_frost: [], fm_mf_storm: [], fm_mf_void: [],
+  fm_mt_tally: ['{n}'], fm_mt_rad: ['{m}'], fm_mt_empty: [],
+  'fm_mt_n.solar_crucible_meteor': [], 'fm_mt_n.glacial_comet_hail': [], 'fm_mt_n.tempest_thunderbolt_lance': [], 'fm_mt_n.nightlord_eclipse_star': [],
+  'fm_mt_t.solar_crucible_meteor': [], 'fm_mt_t.glacial_comet_hail': [], 'fm_mt_t.tempest_thunderbolt_lance': [], 'fm_mt_t.nightlord_eclipse_star': [],
+  'fm_mt_i.solar_crucible_meteor': [], 'fm_mt_i.glacial_comet_hail': [], 'fm_mt_i.tempest_thunderbolt_lance': [], 'fm_mt_i.nightlord_eclipse_star': [],
+  'fm_mt_c.solar_crucible_meteor': [], 'fm_mt_c.glacial_comet_hail': [], 'fm_mt_c.tempest_thunderbolt_lance': [], 'fm_mt_c.nightlord_eclipse_star': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
