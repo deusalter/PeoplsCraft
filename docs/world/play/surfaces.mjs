@@ -938,6 +938,17 @@ const UI_BOOKS = {
   'fp_syn_r.bw_offhand': [], 'fp_syn_r.bw_relic': [], 'fp_syn_r.bw_echo': [],
   'fp_syn_r.bl_offhand': [], 'fp_syn_r.bl_relic': [], 'fp_syn_r.bl_echo': [],
   'fp_syn_sum.greatsword': [], 'fp_syn_sum.halberd': [], 'fp_syn_sum.staff': [], 'fp_syn_sum.bow': [], 'fp_syn_sum.blade': [],
+  sh_tab: [], sh_title: [], sh_portals_title: [],
+  sh_active: [], sh_dormant: [], sh_track: [], sh_tracked: [],
+  sh_attuned: [], sh_locked: [], sh_focus: [], sh_focused: [],
+  sh_active_tally: ['{n}'], sh_portal_tally: ['{n}'], sh_gp: ['{n}'],
+  'sh_n.sunfire': [], 'sh_n.tideglass': [], 'sh_n.gale': [], 'sh_n.starfall': [],
+  'sh_b.sunfire': [], 'sh_b.tideglass': [], 'sh_b.gale': [], 'sh_b.starfall': [],
+  'sh_e.sunfire': [], 'sh_e.tideglass': [], 'sh_e.gale': [], 'sh_e.starfall': [],
+  'sh_l.sunfire': [], 'sh_l.tideglass': [], 'sh_l.gale': [], 'sh_l.starfall': [],
+  'sh_p_n.hollow_caldera': [], 'sh_p_n.skyrift_citadel': [], 'sh_p_n.crucible_trial': [], 'sh_p_n.nightlord_rift': [],
+  'sh_p_r.hollow_caldera': [], 'sh_p_r.skyrift_citadel': [], 'sh_p_r.crucible_trial': [], 'sh_p_r.nightlord_rift': [],
+  'sh_p_t.hollow_caldera': [], 'sh_p_t.skyrift_citadel': [], 'sh_p_t.crucible_trial': [], 'sh_p_t.nightlord_rift': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

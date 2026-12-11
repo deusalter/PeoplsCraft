@@ -39,6 +39,7 @@ import {
   type LoreCodexView,
   type MilestonesSpreadView,
   type RecipeCodexView,
+  type ShrinesPortalsSpreadView,
   type StandingMode,
   type TownBoardView,
   type TownRosterSpreadView,
@@ -120,6 +121,14 @@ import {
   recipeCodexModel,
   togglePinnedRecipeId,
 } from '../models/recipeCodex';
+import {
+  focusRealmPortal,
+  getShrinePortalGuideRev,
+  getShrinePortalGuideState,
+  realmPortalsModel,
+  shrineBlessingsModel,
+  trackWayshrine,
+} from '../models/shrinePortalGuide';
 import { skillDeckModel } from '../models/skillDeck';
 import { mainTree, skillsModel } from '../models/skills';
 import { type TownRosterGroup, townRosterModel } from '../models/townRoster';
@@ -1521,6 +1530,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       townTab: tx('ui.books:twn_tab'),
       atlasTab: tx('ui.books:atl_tab'),
       studioTab: tx('ui.books:jk_tab'),
+      shrinesTab: tx('ui.books:sh_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1549,6 +1559,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onStudioMode: () => {
       kept.standingMode = 'studio';
+      bump();
+    },
+    onShrinesMode: () => {
+      kept.standingMode = 'shrines';
       bump();
     },
     onGroup: (grp) => {
@@ -1849,6 +1863,86 @@ function buildJukeboxPhotoView(g: PlayGame, bump: () => void): JukeboxPhotoView 
   };
 }
 
+function buildShrinesPortalsView(g: PlayGame, bump: () => void): ShrinesPortalsSpreadView {
+  const st = getShrinePortalGuideState();
+  const sm = shrineBlessingsModel({
+    flags: g.flags,
+    buffs: g.stats.buffs,
+    trackedShrineId: st.trackedShrineId,
+    onTrackShrine: (id) => {
+      trackWayshrine(id);
+      bump();
+    },
+  });
+  const pm = realmPortalsModel({
+    flags: g.flags,
+    dim: g.dim,
+    focusedPortalId: st.focusedPortalId,
+    onFocusPortal: (id) => {
+      focusRealmPortal(id);
+      bump();
+    },
+  });
+
+  return {
+    shrines: sm.shrines.map((s) => ({
+      id: s.id,
+      name: s.name,
+      boonTitle: s.boon,
+      bonusText: s.bonus,
+      locationHint: s.location,
+      active: s.active,
+      remainingSec: s.remainingSec,
+      statusLabel: s.statusLabel,
+      tracked: s.tracked,
+      trackLabel: s.trackLabel,
+      accent: s.accent,
+    })),
+    activeTally: sm.tallyText,
+    trackedShrineId: sm.trackedShrineId,
+    portals: pm.portals.map((p) => ({
+      id: p.id,
+      name: p.name,
+      destinationRealm: p.destinationRealm,
+      powerText: p.powerText,
+      bossThreat: p.bossThreat,
+      attuned: p.attuned,
+      focused: p.focused,
+      statusLabel: p.statusLabel,
+      focusLabel: p.focusLabel,
+      accent: p.accent,
+    })),
+    attunedTally: pm.tallyText,
+    focusedPortalId: pm.focusedPortalId,
+    words: {
+      standingTab: tx('ui.books:atl_tab_standing'),
+      townTab: tx('ui.books:twn_tab'),
+      atlasTab: tx('ui.books:atl_tab'),
+      shrinesTab: tx('ui.books:sh_tab'),
+      leftTitle: tx('ui.books:sh_title'),
+      rightTitle: tx('ui.books:sh_portals_title'),
+    },
+    onStandingMode: () => {
+      kept.standingMode = 'standing';
+      bump();
+    },
+    onTownMode: () => {
+      kept.standingMode = 'town';
+      bump();
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onTrackShrine: (id) => {
+      sm.onTrackShrine(id);
+    },
+    onFocusPortal: (id) => {
+      pm.onFocusPortal(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -1903,6 +1997,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const townRoster = buildTownRosterView(g, bump);
   const atlas = buildAtlasView(g, bump);
   const jukebox = buildJukeboxPhotoView(g, bump);
+  const shrines = buildShrinesPortalsView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -2006,6 +2101,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     townRoster,
     atlas,
     jukebox,
+    shrines,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -2055,7 +2151,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

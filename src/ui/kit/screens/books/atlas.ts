@@ -46,6 +46,7 @@ export interface AtlasSpreadWords {
   readonly townTab?: string;
   readonly atlasTab: string;
   readonly studioTab?: string;
+  readonly shrinesTab?: string;
   readonly groupLabels: Readonly<Record<AtlasRealmGroup, string>>;
   readonly hereTag: string;
   readonly unlockedTag: string;
@@ -69,6 +70,7 @@ export interface AtlasSpreadView {
   onStandingMode(): void;
   onTownMode?(): void;
   onStudioMode?(): void;
+  onShrinesMode?(): void;
   onGroup(g: AtlasRealmGroup): void;
   onRow(i: number): void;
   onScroll(d: number): void;
@@ -213,24 +215,31 @@ export function atlasPages(v: AtlasSpreadView): { left: Node[]; right: Node[] } 
   const chosen = rows.length ? Math.max(0, Math.min(rows.length - 1, v.rowIdx)) : 0;
 
   // ---- Left Page (126 x 148): Header + 6 Realm Chips + Tally + 5 Destination Rows ----
-  const left: Node[] = v.onTownMode && w.townTab && v.onStudioMode && w.studioTab
+  const left: Node[] = v.onTownMode && w.townTab && v.onShrinesMode && w.shrinesTab
     ? [
       smallPill('jr.atlas.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
       smallPill('jr.atlas.town', 40, 0, 26, cutSmall(w.townTab, 22), false, () => v.onTownMode?.()),
       smallPill('jr.atlas.atlas', 68, 0, 28, cutSmall(w.atlasTab, 24), true, () => {}),
-      smallPill('jr.atlas.studio', 98, 0, 28, cutSmall(w.studioTab, 24), false, () => v.onStudioMode?.()),
+      smallPill('jr.atlas.shrines', 98, 0, 28, cutSmall(w.shrinesTab, 24), false, () => v.onShrinesMode?.()),
     ]
-    : v.onTownMode && w.townTab
+    : v.onTownMode && w.townTab && v.onStudioMode && w.studioTab
       ? [
-        smallPill('jr.atlas.standing', 0, 0, 44, cutSmall(w.standingTab, 40), false, () => v.onStandingMode()),
-        smallPill('jr.atlas.town', 46, 0, 38, cutSmall(w.townTab, 34), false, () => v.onTownMode?.()),
-        smallPill('jr.atlas.atlas', 86, 0, 40, cutSmall(w.atlasTab, 36), true, () => {}),
+        smallPill('jr.atlas.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
+        smallPill('jr.atlas.town', 40, 0, 26, cutSmall(w.townTab, 22), false, () => v.onTownMode?.()),
+        smallPill('jr.atlas.atlas', 68, 0, 28, cutSmall(w.atlasTab, 24), true, () => {}),
+        smallPill('jr.atlas.studio', 98, 0, 28, cutSmall(w.studioTab, 24), false, () => v.onStudioMode?.()),
       ]
-      : [
-        pageHeading({ x: 0, y: 0, w: 44, text: cut(w.title, 44) }),
-        smallPill('jr.atlas.standing', 46, 0, 42, cutSmall(w.standingTab, 38), false, () => v.onStandingMode()),
-        smallPill('jr.atlas.atlas', 90, 0, 36, cutSmall(w.atlasTab, 32), true, () => {}),
-      ];
+      : v.onTownMode && w.townTab
+        ? [
+          smallPill('jr.atlas.standing', 0, 0, 44, cutSmall(w.standingTab, 40), false, () => v.onStandingMode()),
+          smallPill('jr.atlas.town', 46, 0, 38, cutSmall(w.townTab, 34), false, () => v.onTownMode?.()),
+          smallPill('jr.atlas.atlas', 86, 0, 40, cutSmall(w.atlasTab, 36), true, () => {}),
+        ]
+        : [
+          pageHeading({ x: 0, y: 0, w: 44, text: cut(w.title, 44) }),
+          smallPill('jr.atlas.standing', 46, 0, 42, cutSmall(w.standingTab, 38), false, () => v.onStandingMode()),
+          smallPill('jr.atlas.atlas', 90, 0, 36, cutSmall(w.atlasTab, 32), true, () => {}),
+        ];
 
   // 6 realm group chips in 2 rows x 3 columns (w = 40, h = 10, gap = 3px: x = 0, 43, 86; y = 14, 26)
   ATLAS_GROUP_KEYS.forEach((gKey, i) => {
