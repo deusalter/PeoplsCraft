@@ -197,7 +197,7 @@ const boss = (key: string, name: string, hp: number, dmg: number, def: number, h
   ({ key, name, hp, dmg, def, speed: spec.phases[0].speed, xp, coins: [hp / 12, hp / 8], hw, h, ai: 'boss', hostile: true, parts, drops, aggro: 90, knockRes: 1, boss: spec, voice: 0.25, glow: true });
 
 M.push(
-  boss('b_colossus', 'Vanahar', 420, 12, 4, 1.7, 5.8, 150, colossus, [['heartroot', 1, 6, 9], ['mossheart_sprig', 0.33, 1, 1], ['salve', 1, 3, 5], ['iron_bar', 1, 4, 8]], {
+  boss('b_colossus', 'Vanahar', 420, 12, 4, 1.7, 5.8, 150, colossus, [['heartroot', 1, 6, 9], ['trophy_colossus', 1, 1, 1], ['mossheart_sprig', 0.33, 1, 1], ['salve', 1, 3, 5], ['iron_bar', 1, 4, 8]], {
     n: 1, move: 'walk', stomp: 0.12, cast: 4.05, title: '', intro: tx('eight.intro:b_colossus'), phases: [
       { below: 1, speed: 2.8, cd: [1.3, 2.0], attacks: [
         { t: 'slam', radius: 6, dmg: 14, windup: 0.92, leap: true },
@@ -212,7 +212,7 @@ M.push(
           { t: 'ring', proj: 'rootspike', n: 12, dmg: 14, waves: 2 },
         ] },
     ] }),
-  boss('b_maw', 'Maruhar', 900, 20, 8, 1.2, 2.2, 320, maw, [['scorched_core', 1, 6, 9], ['maw_fang', 0.33, 1, 1], ['gold_bar', 1, 5, 10], ['salve', 1, 3, 6]], {
+  boss('b_maw', 'Maruhar', 900, 20, 8, 1.2, 2.2, 320, maw, [['scorched_core', 1, 6, 9], ['trophy_maw', 1, 1, 1], ['maw_fang', 0.33, 1, 1], ['gold_bar', 1, 5, 10], ['salve', 1, 3, 6]], {
     n: 2, move: 'burrow', segments: 12, seg: mawSeg, title: '', intro: tx('eight.intro:b_maw'), phases: [
       { below: 1, speed: 10, cd: [1.3, 2.0], attacks: [
         { t: 'burrow', dmg: 22 },
@@ -227,7 +227,7 @@ M.push(
           { t: 'volley', proj: 'sandball', n: 7, spread: 0.78, dmg: 16, bursts: 3, gap: 0.24 },
         ] },
     ] }),
-  boss('b_warden', 'Kankāl', 1500, 26, 12, 1.3, 5.6, 600, warden, [['warden_sigil', 1, 6, 9], ['wardens_aegis', 0.33, 1, 1], ['lumenite', 1, 4, 8], ['greater_salve', 1, 2, 4]], {
+  boss('b_warden', 'Kankāl', 1500, 26, 12, 1.3, 5.6, 600, warden, [['warden_sigil', 1, 6, 9], ['trophy_warden', 1, 1, 1], ['wardens_aegis', 0.33, 1, 1], ['lumenite', 1, 4, 8], ['greater_salve', 1, 2, 4]], {
     n: 3, move: 'hover', cast: 3.85, spin: [0.7, 1.1], castSound: 'bell', title: '', intro: tx('eight.intro:b_warden'), phases: [
       { below: 1, speed: 3.8, cd: [1.15, 1.8], attacks: [
         { t: 'teleport' },
@@ -249,7 +249,7 @@ M.push(
           { t: 'teleport', ringAfter: ['wardenorb', 14] },
         ] },
     ] }),
-  boss('b_sporemother', 'Guhamāt', 2600, 34, 16, 2.3, 5.6, 1100, sporemother, [['queen_spore', 1, 6, 9], ['mycelial_crown', 0.33, 1, 1], ['umbrite_bar', 1, 6, 12], ['greater_salve', 1, 3, 5]], {
+  boss('b_sporemother', 'Guhamāt', 2600, 34, 16, 2.3, 5.6, 1100, sporemother, [['queen_spore', 1, 6, 9], ['trophy_sporemother', 1, 1, 1], ['mycelial_crown', 0.33, 1, 1], ['umbrite_bar', 1, 6, 12], ['greater_salve', 1, 3, 5]], {
     n: 4, move: 'hover', cast: 2.55, spin: [0.8, 0.8], title: '', intro: tx('eight.intro:b_sporemother'), phases: [
       { below: 1, speed: 2.0, cd: [1.2, 1.85], attacks: [
         { t: 'rain', proj: 'sporebomb', n: 9, radius: 9, dmg: 28 },
@@ -269,7 +269,7 @@ M.push(
         { t: 'spiral', proj: 'sporebomb', arms: 5, dur: 2.8, dmg: 28, spin: -1.9, counter: true },
       ] },
     ] }),
-  boss('b_regent', 'Jīmūt', 3800, 42, 18, 1.5, 3.0, 1800, regent, [['storm_plume', 1, 6, 9], ['tempest_feather', 0.33, 1, 1], ['noctrium_bar', 1, 6, 12], ['greater_salve', 1, 3, 6]], {
+  boss('b_regent', 'Jīmūt', 3800, 42, 18, 1.5, 3.0, 1800, regent, [['storm_plume', 1, 6, 9], ['trophy_regent', 1, 1, 1], ['tempest_feather', 0.33, 1, 1], ['noctrium_bar', 1, 6, 12], ['greater_salve', 1, 3, 6]], {
     n: 5, move: 'fly', cast: 2.6, title: '', intro: tx('eight.intro:b_regent'), phases: [
       { below: 1, speed: 8.8, cd: [1.15, 1.8], attacks: [
         { t: 'charge', speed: 24, dmg: 40, windup: 0.6, dur: 1.15 },
@@ -289,7 +289,7 @@ M.push(
         { t: 'rain', proj: 'lightning', n: 18, radius: 11, dmg: 38 },
       ] },
     ] }),
-  boss('b_luminarch', 'Ratan', 5400, 50, 22, 1.7, 5.6, 2800, luminarch, [['prism_heart', 1, 6, 9], ['prism_core', 0.33, 1, 1], ['aether_bar', 1, 6, 12], ['greater_salve', 1, 4, 6]], {
+  boss('b_luminarch', 'Ratan', 5400, 50, 22, 1.7, 5.6, 2800, luminarch, [['prism_heart', 1, 6, 9], ['trophy_luminarch', 1, 1, 1], ['prism_core', 0.33, 1, 1], ['aether_bar', 1, 6, 12], ['greater_salve', 1, 4, 6]], {
     n: 6, move: 'hover', cast: 2.8, spin: [0.5, 2.5], title: '', intro: tx('eight.intro:b_luminarch'), phases: [
       { below: 1, speed: 5.0, cd: [1.1, 1.75], attacks: [
         { t: 'beam', proj: 'prismray', dmg: 40, windup: 0.8, dur: 1.7, beams: 1 },
@@ -312,7 +312,7 @@ M.push(
           { t: 'teleport', ringAfter: ['prismray', 16] },
         ] },
     ] }),
-  boss('b_hart', 'Kuranga', 7200, 60, 26, 1.25, 3.9, 4000, hart, [['eclipse_ember', 1, 6, 9], ['eclipse_shard', 0.33, 1, 1], ['prism_bar', 1, 6, 12], ['moon_sliver', 1, 4, 8]], {
+  boss('b_hart', 'Kuranga', 7200, 60, 26, 1.25, 3.9, 4000, hart, [['eclipse_ember', 1, 6, 9], ['trophy_hart', 1, 1, 1], ['eclipse_shard', 0.33, 1, 1], ['prism_bar', 1, 6, 12], ['moon_sliver', 1, 4, 8]], {
     n: 7, move: 'walk', gallop: true, cast: 4.3, head: [2.4, 2.2, 4.7, 0.9], title: '', intro: tx('eight.intro:b_hart'), phases: [
       { below: 1, speed: 7.8, cd: [1.05, 1.65], attacks: [
         { t: 'charge', speed: 26, dmg: 58, windup: 0.55, dur: 1.0 },
@@ -335,7 +335,7 @@ M.push(
         { t: 'spiral', proj: 'moonblade', arms: 5, dur: 2.8, dmg: 44, spin: 2.6, counter: true },
       ] },
     ] }),
-  boss('b_sovereign', 'Nihān', 11000, 72, 30, 1.9, 6.8, 8000, sovereign, [['cairn_heart', 1, 1, 1], ['sovereign_light', 1, 1, 1], ['cairn_edge', 0.5, 1, 1], ['cairn_bow', 0.5, 1, 1], ['cairn_staff', 0.5, 1, 1], ['cairn_totem', 0.5, 1, 1], ['eclipse_bar', 1, 8, 14]], {
+  boss('b_sovereign', 'Nihān', 11000, 72, 30, 1.9, 6.8, 8000, sovereign, [['cairn_heart', 1, 1, 1], ['trophy_sovereign', 1, 1, 1], ['sovereign_light', 1, 1, 1], ['cairn_edge', 0.5, 1, 1], ['cairn_bow', 0.5, 1, 1], ['cairn_staff', 0.5, 1, 1], ['cairn_totem', 0.5, 1, 1], ['eclipse_bar', 1, 8, 14]], {
     n: 8, move: 'hover', cast: 4.25, spin: [0.9, 1.4], title: '', intro: tx('eight.intro:b_sovereign'), phases: [
       { below: 1, speed: 4.8, cd: [1.1, 1.65], attacks: [
         { t: 'judgementPillars', proj: 'cairnstar', count: 3, dmg: 58 },

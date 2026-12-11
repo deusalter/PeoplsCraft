@@ -472,7 +472,8 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   meleeBlow(sim, p, m);
   const harm = weaponHarm(def), tool = def?.tool?.kind ?? null;
   mobs.hurt(m, dmg, dx, dz, knock, crit, p, null, harm, tool);
-  if (st.lifesteal && !st.dead) { st.heal(Math.max(1, Math.min(6, Math.round(dmg * 0.06)))); p.statsDirty = true; }
+  const leech = st.leechRate(0.06);
+  if (leech > 0 && !st.dead) { st.heal(Math.max(1, Math.min(st.lifesteal && st.trophyAura.lifeLeech > 0 ? 8 : 6, Math.round(dmg * leech)))); p.statsDirty = true; }
   if (finisher) {
     realm.burst(BURST.puff, m.x, m.y + m.h * 0.6, m.z, 10, 0xffe27a);
     realm.sound('slash_finisher', 0.85, 1.05, m.x, m.y + m.h * 0.6, m.z);
@@ -559,7 +560,7 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   if (el && m.active) applyElementalMark(sim, p, m, el, dmg);
   if (wev && m.active) applyWorldEventHit(sim, p, m, dmg, crit, isEmberOrAerial);
   gainConcerto(sim, p, finisher ? 22 : 14);
-  const resMul = (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.flasks.resGainMul;
+  const resMul = (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.resGainMul();
   const rg = gainResonance(p.resCharge, (finisher ? 20 : 12) * resMul);
   p.resCharge = rg.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
@@ -631,7 +632,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
       }
     }
     sim.sink.emit(others, ['s', 'bow', 1, arch?.boomerang ? 1.35 : 1, ox, oy, oz]);
-    const rg = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.flasks.resGainMul);
+    const rg = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.resGainMul());
     p.resCharge = rg.next;
     sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
     if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
@@ -690,7 +691,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.some((q) => q.fed)); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
-  const rgM = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.flasks.resGainMul);
+  const rgM = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1) * st.resGainMul());
   p.resCharge = rgM.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
   if (rgM.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);

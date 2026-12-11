@@ -341,7 +341,8 @@ export function applyVoidBossPostureDamage(
   const m = realm?.mobs.byId(st.mobId);
   if (!realm || !m || !m.active) return false;
 
-  st.posture = Math.min(st.maxPosture, st.posture + amount);
+  const postureMul = by ? 1 + by.stats.trophyAura.postureBreakMul : 1;
+  st.posture = Math.min(st.maxPosture, st.posture + amount * postureMul);
   st.postureDelay = VOID_POSTURE_DECAY_DELAY;
 
   if (st.posture >= st.maxPosture) {
@@ -504,6 +505,10 @@ function concludeVoidVictory(sim: Sim, st: VoidBossState): null {
   }
   if (ITEMS.has('night_tear_orb')) {
     realm.drops.spawn(lx + 0.45, ly + 0.1, lz + 0.35, { k: 'night_tear_orb', n: 1 });
+  }
+  // Guaranteed Boss Trophy: Kāla-Nāsa
+  if (ITEMS.has('trophy_void')) {
+    realm.drops.spawn(lx + 0.35, ly + 0.25, lz + 0.45, { k: 'trophy_void', n: 1 });
   }
 
   // Guaranteed Endgame Signature Weapon drop

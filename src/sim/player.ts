@@ -188,7 +188,7 @@ export function hurtPlayer(sim: Sim, p: SimPlayer, dmg: number, fx: number, fz: 
   if (sim.tick <= p.parryTick && kind !== 'fall' && kind !== 'sun') {
     p.parryTick = -1e9;
     st.mana = Math.min(st.maxMana, st.mana + st.maxMana * 0.25 * st.flasks.parryCounterMul);
-    const rg = gainResonance(p.resCharge, 28 * st.flasks.resGainMul);
+    const rg = gainResonance(p.resCharge, 28 * st.resGainMul());
     p.resCharge = rg.next;
     sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
     if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);

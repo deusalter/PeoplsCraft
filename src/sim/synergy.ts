@@ -526,7 +526,7 @@ export function applyElementalMark(
 
   // Reward Concerto Swap (+14) and Resonance Ult (+10), scaled by Awakening rate bonuses
   gainConcerto(sim, p, REACTION_CONCERTO_GAIN);
-  const resBonus = (1 + awakeningBonusesOf(p).resRate) * p.stats.flasks.resGainMul;
+  const resBonus = (1 + awakeningBonusesOf(p).resRate) * p.stats.resGainMul();
   const rg = gainResonance(p.resCharge, REACTION_RESONANCE_GAIN * resBonus);
   p.resCharge = rg.next;
   p.statsDirty = true;

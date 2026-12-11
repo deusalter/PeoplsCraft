@@ -1320,6 +1320,8 @@ const NEVER_SHOWN_TEXT = [
     .map((n) => ['src/sim/mastery.ts', n, 'internal/developer mastery summary helper strings, not directly rendered on HUD']),
   ...["'Honed'", "label: '+1 Honed'", "'Tempered'", "'+2 Tempered'", "'Resonant'", "'+3 Resonant'", "'Ascended'", "'+4 Ascended'", "'Star-Forged'", "label: '+5 Star-Forged'", "'Sunder Edge'", "'Critical and heavy melee strikes shred 25% armor and unleash a 35% crescent cleave shockwave.'", "'Astral Echo'", "'Spells weave a delayed Astral Echo bolt for 35% spell damage and refund 20% mana on critical hits.'", "'Pierce Cascade'", "'Projectiles pierce +1 extra target and fracture on critical hits into 2 star-splinters for 30% damage.'", "'Twin Spirit'", "'Grants +1 bonus minion slot and echoes summon strikes with a Twin Spirit lash (+25% summon haste).'"]
     .map((n) => ['src/data/mastery.ts', n, 'internal tempering tier & capstone definitions in data table, not yet bound to a UI surface']),
+  ...["'Veiled Eclipse'", "'Vajra-Jīmūt'", "'Glacies Frost-Crown'", "'Ignis Solar-Forge'", "'Kāla-Nāsa'"]
+    .map((n) => ['src/data/trophies.ts', n, 'internal domain-boss trophy catalog titles, not directly rendered on HUD']),
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {
   const t = src(file), i = t.indexOf(needle);

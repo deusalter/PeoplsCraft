@@ -303,6 +303,10 @@ function concludeFrostVictory(sim: Sim, st: FrostBossState): null {
   if (ITEMS.has('glacial_halberd')) {
     realm.drops.spawn(lx - 0.35, ly + 0.1, lz + 0.25, { k: 'glacial_halberd', n: 1 });
   }
+  // Guaranteed Boss Trophy: Glacies Frost-Crown
+  if (ITEMS.has('trophy_glacies')) {
+    realm.drops.spawn(lx + 0.35, ly + 0.25, lz + 0.45, { k: 'trophy_glacies', n: 1 });
+  }
 
   // Guaranteed glacial endgame weapon drop (valid keys from src/data/items.ts)
   const primaryGear = sim.rnd() < 0.5 ? 'seam_reaper' : 'prism_raillance';

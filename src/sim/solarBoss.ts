@@ -218,6 +218,10 @@ function concludeSolarVictory(sim: Sim, st: SolarBossState): null {
   if (ITEMS.has('crucible_maul')) {
     realm.drops.spawn(lx - 0.35, ly + 0.1, lz + 0.25, { k: 'crucible_maul', n: 1 });
   }
+  // Guaranteed Boss Trophy: Ignis Solar-Forge
+  if (ITEMS.has('trophy_ignis')) {
+    realm.drops.spawn(lx + 0.35, ly + 0.25, lz + 0.45, { k: 'trophy_ignis', n: 1 });
+  }
 
   // Guaranteed signature crucible drop: crucible_1 or solstice_lance
   const primaryGear = sim.rnd() < 0.5 ? 'crucible_1' : 'solstice_lance';

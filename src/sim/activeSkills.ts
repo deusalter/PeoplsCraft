@@ -2532,7 +2532,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
             if (m.active) applyState(realm, m, MS_LOOSE, MOB_LOOSE_S, { by: owner });
           }
           if (owner && !owner.stats.dead) {
-            const rg = gainResonance(owner.resCharge, 3 * owner.stats.flasks.resGainMul);
+            const rg = gainResonance(owner.resCharge, 3 * owner.stats.resGainMul());
             owner.resCharge = rg.next;
             sim.sink.emit({ p: owner.slot }, ['res', owner.resCharge]);
             if (rg.justReady) sim.sink.emit({ p: owner.slot }, ['s', 'ult_ready', 0.9, 1]);
@@ -2789,7 +2789,7 @@ export function tickActiveSkills(sim: Sim, dt: number): void {
           }
           hurtSkillMob(sim, realm, owner, target, u.power * 0.85, vx || 0.1, vz, 3, true, 'edge', u.kind);
           if (target.active) applyState(realm, target, MS_LOOSE, MOB_LOOSE_S, { by: owner });
-          const rg = gainResonance(owner.resCharge, 4 * owner.stats.flasks.resGainMul);
+          const rg = gainResonance(owner.resCharge, 4 * owner.stats.resGainMul());
           owner.resCharge = rg.next;
           sim.sink.emit({ p: owner.slot }, ['res', owner.resCharge]);
           if (rg.justReady) sim.sink.emit({ p: owner.slot }, ['s', 'ult_ready', 0.9, 1]);

@@ -100,6 +100,21 @@ mat('storm_plume', 'Jīmūt Remains', 'feather', 0x9ab6ff, 0xf4f8ff, 4);
 mat('prism_heart', 'Ratan Remains', 'gem', 0xf4f0ff, undefined, 5);
 mat('eclipse_ember', 'Kuranga Remains', 'dust', 0xd86af6, 0x2a0a3a, 5);
 mat('cairn_heart', 'Nihān Remains', 'gem', 0xffd27a, undefined, 6);
+// boss trophies (collectible sanctuary relics dropped by the 8 Story Bosses & 5 Endgame Domain Bosses)
+mat('trophy_colossus', 'Vanahar Iron-Horn Trophy', 'helm', 0x7fd66b, 0x3b8c3c, 4);
+mat('trophy_maw', 'Maruhar Serpent-Fang Trophy', 'fang', 0xffa13c, 0xe64818, 4);
+mat('trophy_warden', 'Kankāl Bone-Crest Trophy', 'shield', 0x5aa9ff, 0xd8b44a, 4);
+mat('trophy_sporemother', 'Guhamāt Mire-Skull Trophy', 'mask', 0x72f2c8, 0xb86cff, 4);
+mat('trophy_regent', 'Jīmūt Tidal-Trident Trophy', 'lance', 0x74c8ff, 0xfff0a0, 4);
+mat('trophy_luminarch', 'Ratan Prism-Shard Trophy', 'gem', 0xf06ce4, 0x5cc8ff, 5);
+mat('trophy_hart', 'Kuranga Antler-Crown Trophy', 'crown', 0xc86aff, 0xffe8c8, 5);
+mat('trophy_sovereign', 'Nihān Ember-Mask Trophy', 'mask', 0xffd86b, 0xff8a38, 5);
+mat('trophy_eclipse', 'Cleft-Moon Blade Trophy', 'greatsword', 0xd83a7c, 0xffb848, 5);
+mat('trophy_tempest', 'Vajra-Jīmūt Halberd Trophy', 'halberd', 0x5ce0ff, 0xc4f4ff, 5);
+mat('trophy_glacies', 'Glacies Frost-Spire Trophy', 'focus', 0x7eeeff, 0x5898ff, 5);
+mat('trophy_ignis', 'Ignis Solar-Halo Trophy', 'chakram', 0xff9830, 0xffe478, 6);
+mat('trophy_void', 'Kāla-Nāsa Night-Crown Trophy', 'crown', 0x9c7eff, 0x9ce2ff, 6);
+for (const i of L) if (i.key.startsWith('trophy_')) { i.stack = 1; i.tags = ['trophy', 'relic']; }
 // optional side-boss & endgame wing cores
 mat('harrier_pinion', 'Vāyuha Pinion', 'feather', 0xe6a842, 0xffd27a, 3);
 mat('seraph_vane', 'Marīci Vane', 'feather', 0xf6a0f0, 0x5ab8ff, 5);

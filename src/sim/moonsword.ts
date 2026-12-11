@@ -134,6 +134,10 @@ function concludeVictory(sim: Sim, st: MoonswordState): null {
   if (ITEMS.has('eclipse_cleaver')) {
     realm.drops.spawn(lx, ly, lz, { k: 'eclipse_cleaver', n: 1 });
   }
+  // Guaranteed Boss Trophy: Veiled Eclipse
+  if (ITEMS.has('trophy_eclipse')) {
+    realm.drops.spawn(lx + 0.35, ly + 0.25, lz + 0.45, { k: 'trophy_eclipse', n: 1 });
+  }
   // 4-6 Seam Essence
   const ess = 4 + Math.floor(sim.rnd() * 3);
   if (ITEMS.has('seam_essence')) {

@@ -293,9 +293,10 @@ export class ProjSim {
           projHit(realm, p, r.m, by);
           if (by && p.el && r.m.active && r.m.def.hostile) applyElementalMark(sim, by, r.m, p.el, p.dmg);
         }
-        // Blood-Thorn Ring passive lifesteal on projectile hits
-        if (by && by.stats.lifesteal && !by.stats.dead) {
-          by.stats.heal(Math.max(1, Math.min(6, Math.round(p.dmg * 0.06))));
+        // Blood-Thorn Ring & Sanctuary Trophy Aura passive lifesteal on projectile hits
+        const leech = by ? by.stats.leechRate(0.06) : 0;
+        if (by && leech > 0 && !by.stats.dead) {
+          by.stats.heal(Math.max(1, Math.min(by.stats.lifesteal && by.stats.trophyAura.lifeLeech > 0 ? 8 : 6, Math.round(p.dmg * leech))));
           by.statsDirty = true;
         }
         if (p.split) this.spawnSplit(p, r.m, by);

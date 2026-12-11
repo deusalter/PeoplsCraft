@@ -1,6 +1,7 @@
 // Player vitals and the RPG layer: levels, stat points, and every bonus derived from gear.
 import { MOD_BY_KEY, StatKey, Stats, Style, item, setBonus } from '../data/items';
 import { type DashSpec, type GrappleSpec, type WingSpec, dashOf, grappleOf, wingOf } from '../data/mobility';
+import { BOSS_TROPHY_BY_ID } from '../data/trophies';
 import { tx } from '../core/text';
 import type { Inventory } from './inventory';
 import { oldSet } from './old';
@@ -66,6 +67,110 @@ const defaultFlaskBonuses = (): FlaskBonuses => ({
   bossVoidMitigation: 1,
 });
 
+/** Passive Sanctuary Aura bonuses granted by unique Boss Trophies carried in the player's inventory. */
+export interface TrophyAuraBonuses {
+  count: number;
+  ids: string[];
+  maxHp: number;
+  def: number;
+  crit: number;
+  dmgMul: number;
+  meleeMul: number;
+  rangedMul: number;
+  spellMul: number;
+  moveMul: number;
+  glideMul: number;
+  staminaRegenMul: number;
+  resonanceGain: number;
+  postureBreakMul: number;
+  lifeLeech: number;
+}
+
+/** Clean endgame caps on passive Sanctuary Trophy Aura bonuses so all 13 trophies feel rewarding without breaking balance. */
+export const TROPHY_AURA_CAPS = {
+  maxHp: 40,
+  def: 15,
+  crit: 0.12,
+  dmgMul: 0.15,
+  meleeMul: 0.12,
+  rangedMul: 0.12,
+  spellMul: 0.12,
+  moveMul: 0.12,
+  glideMul: 0.15,
+  staminaRegenMul: 0.2,
+  resonanceGain: 0.2,
+  postureBreakMul: 0.25,
+  lifeLeech: 0.06,
+} as const;
+
+const defaultTrophyAura = (): TrophyAuraBonuses => ({
+  count: 0,
+  ids: [],
+  maxHp: 0,
+  def: 0,
+  crit: 0,
+  dmgMul: 0,
+  meleeMul: 0,
+  rangedMul: 0,
+  spellMul: 0,
+  moveMul: 0,
+  glideMul: 0,
+  staminaRegenMul: 0,
+  resonanceGain: 0,
+  postureBreakMul: 0,
+  lifeLeech: 0,
+});
+
+/** Compute passive Sanctuary Trophy Aura bonuses from unique Boss Trophies owned in the player's inventory.
+ *  Duplicate copies of the same trophy never double-stack, and totals are bounded by `TROPHY_AURA_CAPS`. */
+export function computeTrophyAura(inv: Inventory): TrophyAuraBonuses {
+  const out = defaultTrophyAura();
+  const seen = new Set<string>();
+  const scan = (list: readonly ({ k: string; n: number } | null)[]): void => {
+    for (const s of list) {
+      if (!s || s.n <= 0 || seen.has(s.k)) continue;
+      const def = BOSS_TROPHY_BY_ID.get(s.k);
+      if (!def) continue;
+      seen.add(s.k);
+      out.ids.push(def.id);
+      const a = def.auraStat;
+      const frac = a.unit === 'pct' ? a.value / 100 : a.value;
+      switch (a.stat) {
+        case 'max_hp': out.maxHp += a.value; break;
+        case 'armor': out.def += a.value; break;
+        case 'crit_chance': out.crit += frac; break;
+        case 'all_damage': out.dmgMul += frac; break;
+        case 'melee_damage': out.meleeMul += frac; break;
+        case 'ranged_damage': out.rangedMul += frac; break;
+        case 'spell_damage': out.spellMul += frac; break;
+        case 'move_speed': out.moveMul += frac; break;
+        case 'glide_speed': out.glideMul += frac; break;
+        case 'stamina_regen': out.staminaRegenMul += frac; break;
+        case 'resonance_gain': out.resonanceGain += frac; break;
+        case 'posture_break': out.postureBreakMul += frac; break;
+        case 'life_leech': out.lifeLeech += frac; break;
+      }
+    }
+  };
+  scan(inv.slots);
+  scan(inv.acc);
+  out.count = out.ids.length;
+  out.maxHp = Math.min(TROPHY_AURA_CAPS.maxHp, out.maxHp);
+  out.def = Math.min(TROPHY_AURA_CAPS.def, out.def);
+  out.crit = Math.min(TROPHY_AURA_CAPS.crit, +out.crit.toFixed(6));
+  out.dmgMul = Math.min(TROPHY_AURA_CAPS.dmgMul, +out.dmgMul.toFixed(6));
+  out.meleeMul = Math.min(TROPHY_AURA_CAPS.meleeMul, +out.meleeMul.toFixed(6));
+  out.rangedMul = Math.min(TROPHY_AURA_CAPS.rangedMul, +out.rangedMul.toFixed(6));
+  out.spellMul = Math.min(TROPHY_AURA_CAPS.spellMul, +out.spellMul.toFixed(6));
+  out.moveMul = Math.min(TROPHY_AURA_CAPS.moveMul, +out.moveMul.toFixed(6));
+  out.glideMul = Math.min(TROPHY_AURA_CAPS.glideMul, +out.glideMul.toFixed(6));
+  out.staminaRegenMul = Math.min(TROPHY_AURA_CAPS.staminaRegenMul, +out.staminaRegenMul.toFixed(6));
+  out.resonanceGain = Math.min(TROPHY_AURA_CAPS.resonanceGain, +out.resonanceGain.toFixed(6));
+  out.postureBreakMul = Math.min(TROPHY_AURA_CAPS.postureBreakMul, +out.postureBreakMul.toFixed(6));
+  out.lifeLeech = Math.min(TROPHY_AURA_CAPS.lifeLeech, +out.lifeLeech.toFixed(6));
+  return out;
+}
+
 /** Forty zeros: no rank in any node (docs/rpg/DESIGN.md 1.4). */
 export const SK_NONE = '0'.repeat(40);
 
@@ -104,6 +209,8 @@ export class PlayerStats {
   townAura: { rank: number; regen: number; stamina: number; craft: number } = { rank: 0, regen: 0, stamina: 0, craft: 0 };
   /** Combat multipliers granted by active endgame boss-prep flasks. */
   flasks: FlaskBonuses = defaultFlaskBonuses();
+  /** Passive Sanctuary Aura bonuses granted by unique Boss Trophies carried in inventory. */
+  trophyAura: TrophyAuraBonuses = defaultTrophyAura();
   private regenT = 0; private starveT = 0; private gearRev = -1; private gearSel = -1;
 
   xpNeeded(): number { return Math.floor(30 + this.level * 22 + this.level * this.level * 4); }
@@ -160,13 +267,16 @@ export class PlayerStats {
       staminaRegenMul: hasStar ? 1.35 : 1,
       bossVoidMitigation: hasVoid ? 0.75 : 1,
     };
-    this.wing = bestWing && hasGale
+    const ta = computeTrophyAura(inv);
+    this.trophyAura = ta;
+    const wingMul = (hasGale ? 1.22 : 1) * (1 + ta.glideMul);
+    this.wing = bestWing && wingMul > 1
       ? {
           ...bestWing,
-          ascent: +(bestWing.ascent * 1.22).toFixed(3),
-          maxVy: +(bestWing.maxVy * 1.22).toFixed(3),
-          glideVy: +(bestWing.glideVy / 1.22).toFixed(3),
-          horizMul: +(bestWing.horizMul * 1.22).toFixed(3),
+          ascent: +(bestWing.ascent * wingMul).toFixed(3),
+          maxVy: +(bestWing.maxVy * wingMul).toFixed(3),
+          glideVy: +(bestWing.glideVy / wingMul).toFixed(3),
+          horizMul: +(bestWing.horizMul * wingMul).toFixed(3),
         }
       : bestWing;
     this.dash = bestDash && hasGale ? { ...bestDash, cd: +(bestDash.cd * 0.75).toFixed(3) } : bestDash;
@@ -189,6 +299,16 @@ export class PlayerStats {
       d.regen += this.townAura.regen;
       d.manaRegen += this.townAura.stamina * 4;
     }
+    if (ta.count > 0) {
+      d.hp += ta.maxHp;
+      d.def += ta.def;
+      d.crit += ta.crit;
+      d.dmg += ta.dmgMul;
+      d.melee += ta.meleeMul;
+      d.ranged += ta.rangedMul;
+      d.magic += ta.spellMul;
+      d.speed += ta.moveMul;
+    }
     this.maxHp = Math.round(100 + (this.level - 1) * 4 + a.vit * 6 + d.hp);
     this.maxMana = Math.round(40 + a.arc * 6 + d.mana);
     if (this.hp > this.maxHp) this.hp = this.maxHp;
@@ -202,6 +322,12 @@ export class PlayerStats {
 
   dmgMult(style: Style): number { return 1 + this.d[style] + this.d.dmg; }
 
+  /** Combined Resonance gain multiplier from active flasks and passive Sanctuary Trophy Aura. */
+  resGainMul(): number { return this.flasks.resGainMul * (1 + this.trophyAura.resonanceGain); }
+
+  /** Total life-leech fraction from Blood-Thorn Ring plus passive Sanctuary Trophy Aura (e.g. Ignis). */
+  leechRate(base = 0.06): number { return (this.lifesteal ? base : 0) + this.trophyAura.lifeLeech; }
+
   /** `noHeal`: natural healing stops (docs/rpg/DESIGN.md 2.3, spore). */
   tick(dt: number, inv: Inventory, sprinting: boolean, noHeal = false): void {
     if (this.dead) return;
@@ -212,9 +338,10 @@ export class PlayerStats {
     if (this.frenzy && (this.hp <= this.maxHp * 0.5) !== this.frenzyOn) changed = true;
     if (changed) this.recompute(inv);
     this.lastThrowT += dt;
-    this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * this.flasks.staminaRegenMul * dt);
+    const stamMul = this.flasks.staminaRegenMul * (1 + this.trophyAura.staminaRegenMul);
+    this.mana = Math.min(this.maxMana, this.mana + (2.2 + this.attr.arc * 0.12 + this.d.manaRegen) * manaMul(this) * stamMul * dt);
     // hunger: a slow baseline plus exhaustion from effort
-    const exhMul = (1 - Math.min(0.5, this.townAura.stamina)) / this.flasks.staminaRegenMul;
+    const exhMul = (1 - Math.min(0.5, this.townAura.stamina)) / stamMul;
     this.exhaustion += dt * (sprinting ? 0.055 : 0.014) * exhMul;
     if (this.exhaustion >= 1) { this.exhaustion -= 1; this.hunger = Math.max(0, this.hunger - 1); }
     this.regenT += dt;

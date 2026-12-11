@@ -378,8 +378,9 @@ function strikeMob(
     const markEl = el !== undefined ? el : (p.inv.held()?.k ? elementOfWeapon(p.inv.held()!.k) : null);
     if (markEl) applyElementalMark(realm.sim, p, m, markEl, raw);
   }
-  if (p && p.stats.lifesteal && !p.stats.dead) {
-    p.stats.heal(Math.max(1, Math.min(6, Math.round(raw * 0.05))));
+  const leech = p ? p.stats.leechRate(0.05) : 0;
+  if (p && leech > 0 && !p.stats.dead) {
+    p.stats.heal(Math.max(1, Math.min(p.stats.lifesteal && p.stats.trophyAura.lifeLeech > 0 ? 8 : 6, Math.round(raw * leech))));
     p.statsDirty = true;
   }
 }
@@ -414,7 +415,7 @@ export function triggerHeavyArt(
   if (!p.modes.creative) st.mana = Math.max(0, st.mana - art.mana);
   setHeavyCd(p, art.cd);
   p.swingSeq++;
-  const rg = gainResonance(p.resCharge, art.resGain * (1 + awakeningBonusesOf(p).resRate) * st.flasks.resGainMul);
+  const rg = gainResonance(p.resCharge, art.resGain * (1 + awakeningBonusesOf(p).resRate) * st.resGainMul());
   p.resCharge = rg.next;
   p.statsDirty = true;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);

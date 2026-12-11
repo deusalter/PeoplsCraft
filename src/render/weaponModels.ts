@@ -51,8 +51,9 @@ function rotXYZ(x: number, y: number, z: number, rx: number, ry: number, rz: num
 }
 
 /**
- * Clean voxel-craft 3D geometry builder supporting boxes, oriented boxes, faceted tapered blades,
- * polygonal 3D rings, crystal octahedra, and point-to-point rods inside a local weapon grip frame.
+ * Clean sculpted 3D geometry builder supporting chamfered beveled prisms, fluted/chipped multi-ring
+ * blades, lofted polygonal tubes, beveled torus rings, crystal octahedra, faceted spheres, and rods
+ * inside a local weapon grip frame. Zero raw box primitives.
  */
 class WeaponBuilder {
   private pos: number[] = [];
@@ -161,41 +162,67 @@ class WeaponBuilder {
     this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
-  /** Axis-aligned 3D box in the local weapon frame. */
-  addBox(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, color: number, glow = 1): void {
-    const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
-    const x0 = cx - hx, x1 = cx + hx, y0 = cy - hy, y1 = cy + hy, z0 = cz - hz, z1 = cz + hz;
-    // +Z front, -Z back, +X right, -X left, +Y top, -Y bottom (all outward CCW)
-    this.pushQuad([x0, y1, z1], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], color, glow, 1.0);
-    this.pushQuad([x1, y1, z0], [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], color, glow, 0.94);
-    this.pushQuad([x1, y1, z1], [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], color, glow, 1.02);
-    this.pushQuad([x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], color, glow, 0.90);
-    this.pushQuad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], color, glow, 1.05);
-    this.pushQuad([x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], color, glow, 0.86);
-  }
-
-  /** Oriented 3D box rotated by XYZ Euler (rx, ry, rz) around (cx, cy, cz). */
-  addRotatedBox(
+  /**
+   * Oriented 3D chamfered/beveled octagonal-section prism rotated by XYZ Euler (rx, ry, rz)
+   * around (cx, cy, cz). Eliminates flat 90-degree brick corners so metallic & obsidian bevels
+   * catch directional and rim shading cleanly from every angle.
+   */
+  addBeveledPrism(
     cx: number, cy: number, cz: number,
     sx: number, sy: number, sz: number,
     rx: number, ry: number, rz: number,
     color: number, glow = 1,
+    bevel = 0.24,
   ): void {
     const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+    if (hx < 1e-6 || hy < 1e-6 || hz < 1e-6) return;
     const pt = (lx: number, ly: number, lz: number): Vec3 => {
       const r = rotXYZ(lx, ly, lz, rx, ry, rz);
       return [cx + r[0], cy + r[1], cz + r[2]];
     };
-    const p000 = pt(-hx, -hy, -hz), p100 = pt(hx, -hy, -hz);
-    const p010 = pt(-hx, hy, -hz), p110 = pt(hx, hy, -hz);
-    const p001 = pt(-hx, -hy, hz), p101 = pt(hx, -hy, hz);
-    const p011 = pt(-hx, hy, hz), p111 = pt(hx, hy, hz);
-    this.pushQuad(p011, p001, p101, p111, color, glow, 1.0);
-    this.pushQuad(p110, p100, p000, p010, color, glow, 0.94);
-    this.pushQuad(p111, p101, p100, p110, color, glow, 1.02);
-    this.pushQuad(p010, p000, p001, p011, color, glow, 0.90);
-    this.pushQuad(p010, p011, p111, p110, color, glow, 1.05);
-    this.pushQuad(p001, p000, p100, p101, color, glow, 0.86);
+    const bv = Math.max(0.08, Math.min(0.42, bevel));
+    const makeRing = (lx: number, yr: number, zr: number): Vec3[] => {
+      const cyi = yr * bv, czi = zr * bv;
+      return [
+        pt(lx, yr, zr - czi),
+        pt(lx, yr - cyi, zr),
+        pt(lx, -yr + cyi, zr),
+        pt(lx, -yr, zr - czi),
+        pt(lx, -yr, -zr + czi),
+        pt(lx, -yr + cyi, -zr),
+        pt(lx, yr - cyi, -zr),
+        pt(lx, yr, -zr + czi),
+      ];
+    };
+    const bx = Math.min(hx * 0.24, hy * bv, hz * bv);
+    const shrink = bx * 0.70;
+    const useEndBevel = bx > 1e-4 && hx - bx > 1e-4 && hy - shrink > 1e-4 && hz - shrink > 1e-4;
+    const rings: Vec3[][] = useEndBevel
+      ? [
+          makeRing(-hx, hy - shrink, hz - shrink),
+          makeRing(-hx + bx, hy, hz),
+          makeRing(hx - bx, hy, hz),
+          makeRing(hx, hy - shrink, hz - shrink),
+        ]
+      : [makeRing(-hx, hy, hz), makeRing(hx, hy, hz)];
+
+    const shades = [1.04, 1.00, 0.95, 0.86, 0.88, 0.93, 1.01, 1.06];
+    for (let i = 0; i < rings.length - 1; i++) {
+      const ra = rings[i], rb = rings[i + 1];
+      for (let k = 0; k < 8; k++) {
+        const kn = (k + 1) % 8;
+        this.pushQuad(ra[k], ra[kn], rb[kn], rb[k], color, glow, shades[k]);
+      }
+    }
+    const cStart = pt(-hx, 0, 0);
+    const cEnd = pt(hx, 0, 0);
+    const rFirst = rings[0];
+    const rLast = rings[rings.length - 1];
+    for (let k = 0; k < 8; k++) {
+      const kn = (k + 1) % 8;
+      this.pushTri(cStart, rFirst[kn], rFirst[k], color, glow, 0.88);
+      this.pushTri(cEnd, rLast[k], rLast[kn], color, glow, 1.03);
+    }
   }
 
   /**
@@ -761,6 +788,90 @@ class WeaponBuilder {
     }
   }
 
+  /**
+   * Sculpted 8-point fluted hexagonal/cathedral blade along +X from x0 to x1 with raised or recessed
+   * central fuller ridge, razor beveled cutting flanks, tapered profile, and optional clamped HDR edge.
+   */
+  addFlutedBlade(
+    x0: number, x1: number,
+    baseWidth: number, baseThick: number,
+    segs: number,
+    edgeColor: number, bevelColor: number, fullerColor: number,
+    opts?: {
+      fullerDepth?: number;
+      taperStart?: number;
+      belly?: number;
+      edgeGlow?: number;
+    },
+  ): void {
+    const n = Math.max(8, Math.round(segs));
+    const fullerDepth = opts?.fullerDepth ?? 0.66;
+    const taperStart = opts?.taperStart ?? 0.72;
+    const belly = opts?.belly ?? 0;
+    const edgeGlow = opts?.edgeGlow ?? 1;
+    const rings: Vec3[][] = [];
+
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const x = x0 + (x1 - x0) * u;
+      let prof: number;
+      if (u < 0.12) {
+        prof = 0.88 + (u / 0.12) * 0.14;
+      } else if (u < taperStart) {
+        const s = (u - 0.12) / Math.max(0.05, taperStart - 0.12);
+        prof = 1.02 - s * 0.24 + Math.sin(s * Math.PI) * belly;
+      } else {
+        const s = (u - taperStart) / Math.max(0.05, 1 - taperStart);
+        prof = Math.pow(Math.max(0, 1 - s), 0.72) * 0.78;
+      }
+      const hw = Math.max(0.007, baseWidth * 0.5 * prof);
+      const rY = Math.max(0.004, baseWidth * 0.24 * prof);
+      const th = Math.max(0.006, baseThick * 0.5 * Math.pow(1 - u * 0.78, 0.64));
+      const fuller = th * fullerDepth;
+
+      rings.push([
+        [x, hw, 0],
+        [x, rY, th],
+        [x, 0, fuller],
+        [x, -rY, th],
+        [x, -hw, 0],
+        [x, -rY, -th],
+        [x, 0, -fuller],
+        [x, rY, -th],
+      ]);
+    }
+
+    const stripColors = [
+      edgeColor, bevelColor, fullerColor, edgeColor,
+      edgeColor, fullerColor, bevelColor, edgeColor,
+    ];
+    const stripGlows = [
+      edgeGlow, 1, 1, edgeGlow,
+      edgeGlow, 1, 1, edgeGlow,
+    ];
+    const stripShades = [1.06, 0.96, 0.86, 0.94, 0.92, 0.84, 0.95, 1.02];
+
+    for (let i = 0; i < n - 1; i++) {
+      const a = rings[i], b = rings[i + 1];
+      for (let k = 0; k < 8; k++) {
+        const kn = (k + 1) % 8;
+        this.pushQuad(a[k], a[kn], b[kn], b[k], stripColors[k], stripGlows[k], stripShades[k]);
+      }
+    }
+    const last = rings[n - 1];
+    const tip: Vec3 = [x1, 0, 0];
+    for (let k = 0; k < 8; k++) {
+      const kn = (k + 1) % 8;
+      this.pushTri(last[k], last[kn], tip, stripColors[k], stripGlows[k], stripShades[k]);
+    }
+    const first = rings[0];
+    const c0: Vec3 = [x0, 0, 0];
+    for (let k = 0; k < 8; k++) {
+      const kn = (k + 1) % 8;
+      this.pushTri(c0, first[kn], first[k], fullerColor, 1, 0.86);
+    }
+  }
+
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -783,21 +894,21 @@ function buildEclipseCleaver(): THREE.BufferGeometry {
   const MAG = 0xff5ce0, CORE = 0xffe0ff;
 
   // Crescent pommel cradling a magenta gem
-  b.addBox(-0.22, 0, 0, 0.055, 0.09, 0.08, OBS);
-  b.addRotatedBox(-0.265, 0.07, 0, 0.09, 0.036, 0.055, 0, 0, -0.58, OBS);
-  b.addRotatedBox(-0.265, -0.07, 0, 0.09, 0.036, 0.055, 0, 0, 0.58, OBS);
-  b.addRotatedBox(-0.305, 0.095, 0, 0.045, 0.024, 0.04, 0, 0, -0.85, GOLD);
-  b.addRotatedBox(-0.305, -0.095, 0, 0.045, 0.024, 0.04, 0, 0, 0.85, GOLD);
+  b.addBeveledPrism(-0.22, 0, 0, 0.055, 0.09, 0.08, 0, 0, 0, OBS);
+  b.addBeveledPrism(-0.265, 0.07, 0, 0.09, 0.036, 0.055, 0, 0, -0.58, OBS);
+  b.addBeveledPrism(-0.265, -0.07, 0, 0.09, 0.036, 0.055, 0, 0, 0.58, OBS);
+  b.addBeveledPrism(-0.305, 0.095, 0, 0.045, 0.024, 0.04, 0, 0, -0.85, GOLD);
+  b.addBeveledPrism(-0.305, -0.095, 0, 0.045, 0.024, 0.04, 0, 0, 0.85, GOLD);
   b.addCrystal(-0.25, 0, 0, 0, 0, 0, 0.035, 0.038, 0.038, MAG, 2.15);
 
   // Wrapped hilt
-  b.addBox(-0.04, 0, 0, 0.30, 0.056, 0.064, WRAP);
+  b.addBeveledPrism(-0.04, 0, 0, 0.30, 0.056, 0.064, 0, 0, 0, WRAP);
   for (let i = 0; i < 5; i++) {
-    b.addRotatedBox(-0.15 + i * 0.055, 0, 0, 0.026, 0.066, 0.072, 0, 0, 0.28, i % 2 === 0 ? GOLD : STEEL);
+    b.addBeveledPrism(-0.15 + i * 0.055, 0, 0, 0.026, 0.066, 0.072, 0, 0, 0.28, i % 2 === 0 ? GOLD : STEEL);
   }
 
   // Wide 4-point star crossguard (Y wings + Z star spikes)
-  b.addBox(0.14, 0, 0, 0.08, 0.14, 0.12, OBS);
+  b.addBeveledPrism(0.14, 0, 0, 0.08, 0.14, 0.12, 0, 0, 0, OBS);
   b.addTaperedBlade(0.14, 0.06, 0, 0.19, 0.30, 0, 0.075, 0, 0.075, 0, OBS, 1, GOLD, 1.35);
   b.addTaperedBlade(0.14, -0.06, 0, 0.19, -0.30, 0, 0.075, 0, 0.075, 0, OBS, 1, GOLD, 1.35);
   b.addTaperedBlade(0.14, 0, 0.05, 0.17, 0, 0.16, 0.065, 0, 0.055, 0, STEEL);
@@ -832,14 +943,14 @@ function buildEclipseCleaver(): THREE.BufferGeometry {
   b.addTaperedBlade(0.18, 0, 0, 0.96, 0, 0, 0.048, 0.022, 0.042, 0.018, MAG, 2.15);
   b.addTaperedBlade(0.22, 0, 0, 0.88, 0, 0, 0.022, 0.008, 0.052, 0.024, CORE, 2.35);
   // Jagged energy arcs bridging the twin crescents
-  b.addRotatedBox(0.38, 0.02, 0, 0.09, 0.022, 0.028, 0, 0, 0.62, CORE, 2.25);
-  b.addRotatedBox(0.58, -0.02, 0, 0.11, 0.022, 0.028, 0, 0, -0.55, MAG, 2.2);
-  b.addRotatedBox(0.78, 0.015, 0, 0.08, 0.02, 0.026, 0, 0, 0.48, CORE, 2.25);
+  b.addBeveledPrism(0.38, 0.02, 0, 0.09, 0.022, 0.028, 0, 0, 0.62, CORE, 2.25);
+  b.addBeveledPrism(0.58, -0.02, 0, 0.11, 0.022, 0.028, 0, 0, -0.55, MAG, 2.2);
+  b.addBeveledPrism(0.78, 0.015, 0, 0.08, 0.02, 0.026, 0, 0, 0.48, CORE, 2.25);
   // Gold fuller inlays on blade shoulders
-  b.addRotatedBox(0.32, 0.09, 0.04, 0.16, 0.018, 0.016, 0, 0, 0.2, GOLD);
-  b.addRotatedBox(0.32, 0.09, -0.04, 0.16, 0.018, 0.016, 0, 0, 0.2, GOLD);
-  b.addRotatedBox(0.32, -0.09, 0.04, 0.16, 0.018, 0.016, 0, 0, -0.2, GOLD);
-  b.addRotatedBox(0.32, -0.09, -0.04, 0.16, 0.018, 0.016, 0, 0, -0.2, GOLD);
+  b.addBeveledPrism(0.32, 0.09, 0.04, 0.16, 0.018, 0.016, 0, 0, 0.2, GOLD);
+  b.addBeveledPrism(0.32, 0.09, -0.04, 0.16, 0.018, 0.016, 0, 0, 0.2, GOLD);
+  b.addBeveledPrism(0.32, -0.09, 0.04, 0.16, 0.018, 0.016, 0, 0, -0.2, GOLD);
+  b.addBeveledPrism(0.32, -0.09, -0.04, 0.16, 0.018, 0.016, 0, 0, -0.2, GOLD);
 
   return b.build();
 }
@@ -852,19 +963,19 @@ function buildAshenKatana(): THREE.BufferGeometry {
   const EMBER = 0xff6a1a, HOT = 0xffd264;
 
   // Kashira end cap + diamond-wrapped tsuka hilt
-  b.addBox(-0.24, 0, 0, 0.036, 0.052, 0.06, GOLD);
-  b.addBox(-0.05, 0, 0, 0.34, 0.044, 0.052, TSUKA);
+  b.addBeveledPrism(-0.24, 0, 0, 0.036, 0.052, 0.06, 0, 0, 0, GOLD);
+  b.addBeveledPrism(-0.05, 0, 0, 0.34, 0.044, 0.052, 0, 0, 0, TSUKA);
   for (let i = 0; i < 6; i++) {
     const x = -0.19 + i * 0.052;
-    b.addRotatedBox(x, 0, 0.026, 0.032, 0.032, 0.012, 0, 0, Math.PI / 4, ITO);
-    b.addRotatedBox(x, 0, -0.026, 0.032, 0.032, 0.012, 0, 0, Math.PI / 4, ITO);
-    b.addBox(x + 0.026, 0, 0, 0.016, 0.05, 0.056, TSUKA);
+    b.addBeveledPrism(x, 0, 0.026, 0.032, 0.032, 0.012, 0, 0, Math.PI / 4, ITO);
+    b.addBeveledPrism(x, 0, -0.026, 0.032, 0.032, 0.012, 0, 0, Math.PI / 4, ITO);
+    b.addBeveledPrism(x + 0.026, 0, 0, 0.016, 0.05, 0.056, 0, 0, 0, TSUKA);
   }
   // Fuchi collar + circular gold tsuba guard (perpendicular to X blade axis)
-  b.addBox(0.115, 0, 0, 0.028, 0.052, 0.06, GOLD);
+  b.addBeveledPrism(0.115, 0, 0, 0.028, 0.052, 0.06, 0, 0, 0, GOLD);
   b.addRing(0.14, 0, 0, 0.088, 0.016, 12, 0, Math.PI / 2, 0, GOLD);
-  b.addBox(0.14, 0, 0, 0.022, 0.135, 0.135, 0x3b2a14);
-  b.addBox(0.165, 0, 0, 0.042, 0.054, 0.046, GOLD); // habaki blade collar
+  b.addBeveledPrism(0.14, 0, 0, 0.022, 0.135, 0.135, 0, 0, 0, 0x3b2a14);
+  b.addBeveledPrism(0.165, 0, 0, 0.042, 0.054, 0.046, 0, 0, 0, GOLD); // habaki blade collar
 
   // Gracefully curved folded-steel katana blade with blazing ember-orange razor edge
   const segs = 6;
@@ -899,25 +1010,25 @@ function buildVeilOdachi(): THREE.BufferGeometry {
   const VIO = 0xc884ff, WHITE = 0xf5e8ff;
 
   // Extra-long two-handed tsuka
-  b.addBox(-0.11, 0, 0, 0.46, 0.044, 0.052, INDIGO);
+  b.addBeveledPrism(-0.11, 0, 0, 0.46, 0.044, 0.052, 0, 0, 0, INDIGO);
   for (let i = 0; i < 8; i++) {
-    b.addBox(-0.30 + i * 0.054, 0, 0, 0.022, 0.052, 0.06, i % 2 === 0 ? OBS : SILVER);
+    b.addBeveledPrism(-0.30 + i * 0.054, 0, 0, 0.022, 0.052, 0.06, 0, 0, 0, i % 2 === 0 ? OBS : SILVER);
   }
-  b.addBox(-0.35, 0, 0, 0.04, 0.054, 0.06, SILVER);
+  b.addBeveledPrism(-0.35, 0, 0, 0.04, 0.054, 0.06, 0, 0, 0, SILVER);
 
   // Trailing dark tassel blocks draping off the pommel
   b.addCrystal(-0.38, -0.02, 0, 0, 0, 0, 0.022, 0.022, 0.022, VIO, 2.0);
-  b.addRotatedBox(-0.42, -0.07, 0.015, 0.065, 0.026, 0.026, 0, 0.15, 0.72, OBS);
-  b.addRotatedBox(-0.46, -0.14, 0.025, 0.07, 0.032, 0.03, 0.1, 0.2, 0.95, INDIGO);
-  b.addRotatedBox(-0.49, -0.22, 0.03, 0.075, 0.036, 0.032, 0.15, 0.25, 1.12, OBS);
-  b.addRotatedBox(-0.44, -0.11, -0.025, 0.06, 0.024, 0.024, -0.1, -0.2, 0.85, INDIGO);
-  b.addRotatedBox(-0.48, -0.18, -0.035, 0.068, 0.028, 0.026, -0.15, -0.2, 1.05, VIO, 1.75);
+  b.addBeveledPrism(-0.42, -0.07, 0.015, 0.065, 0.026, 0.026, 0, 0.15, 0.72, OBS);
+  b.addBeveledPrism(-0.46, -0.14, 0.025, 0.07, 0.032, 0.03, 0.1, 0.2, 0.95, INDIGO);
+  b.addBeveledPrism(-0.49, -0.22, 0.03, 0.075, 0.036, 0.032, 0.15, 0.25, 1.12, OBS);
+  b.addBeveledPrism(-0.44, -0.11, -0.025, 0.06, 0.024, 0.024, -0.1, -0.2, 0.85, INDIGO);
+  b.addBeveledPrism(-0.48, -0.18, -0.035, 0.068, 0.028, 0.026, -0.15, -0.2, 1.05, VIO, 1.75);
 
   // Twin interlocking ring crossguard
   b.addRing(0.14, 0.02, 0.01, 0.095, 0.015, 10, 0.35, Math.PI / 2 - 0.35, 0, SILVER);
   b.addRing(0.14, -0.02, -0.01, 0.095, 0.015, 10, -0.35, Math.PI / 2 + 0.35, 0, OBS);
   b.addCrystal(0.14, 0, 0, 0, 0, 0, 0.034, 0.034, 0.042, VIO, 2.2);
-  b.addBox(0.17, 0, 0, 0.042, 0.058, 0.044, SILVER);
+  b.addBeveledPrism(0.17, 0, 0, 0.042, 0.058, 0.044, 0, 0, 0, SILVER);
 
   // Extra-long curved odachi blade with recessed obsidian fuller & violet-white glowing edge
   const segs = 7;
@@ -967,13 +1078,13 @@ function buildHollowScythe(): THREE.BufferGeometry {
     const p0 = shaft[i], p1 = shaft[i + 1];
     b.addRod(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], 0.025, 0.027, i % 2 === 0 ? SLATE : BONE);
     // Bone knuckle joint rings
-    b.addBox(p1[0], p1[1], p1[2], 0.042, 0.068, 0.068, i % 2 === 0 ? BONE : BONE_DK);
+    b.addBeveledPrism(p1[0], p1[1], p1[2], 0.042, 0.068, 0.068, 0, 0, 0, i % 2 === 0 ? BONE : BONE_DK);
   }
   // Pointed bone butt-spike
   b.addTaperedBlade(-0.36, -0.02, 0, -0.47, -0.04, 0, 0.048, 0, 0.048, 0, BONE);
 
   // Ribbed bone-and-slate mounting crook, lateral bone ribs & dorsal horn
-  b.addRotatedBox(0.84, 0.08, 0, 0.12, 0.095, 0.105, 0, 0, 0.25, SLATE);
+  b.addBeveledPrism(0.84, 0.08, 0, 0.12, 0.095, 0.105, 0, 0, 0.25, SLATE);
   b.addTaperedBlade(0.84, 0.08, 0.04, 0.88, 0.12, 0.115, 0.042, 0, 0.036, 0, BONE);
   b.addTaperedBlade(0.84, 0.08, -0.04, 0.88, 0.12, -0.115, 0.042, 0, 0.036, 0, BONE);
   b.addTaperedBlade(0.86, 0.04, 0, 0.99, -0.06, 0, 0.055, 0, 0.052, 0, BONE);
@@ -997,20 +1108,20 @@ function buildHollowScythe(): THREE.BufferGeometry {
     const off0 = a[2] * 0.52, off1 = c[2] * 0.52;
     b.addRod(a[0] + inx * off0, a[1] + iny * off0, 0, c[0] + inx * off1, c[1] + iny * off1, 0, 0.015, 0.012, CYAN, 2.15);
     if (i < arc.length - 2) {
-      b.addBox(mx + inx * (off0 * 0.55), my + iny * (off0 * 0.55), 0, 0.022, 0.022, 0.046, MINT, 2.3);
+      b.addBeveledPrism(mx + inx * (off0 * 0.55), my + iny * (off0 * 0.55), 0, 0.022, 0.022, 0.046, 0, 0, 0, MINT, 2.3);
     }
   }
 
   // Hanging glowing spore-lantern dangling beneath the crook
   b.addRod(0.75, 0.01, 0, 0.72, -0.09, 0, 0.01, 0.01, SLATE);
-  b.addBox(0.71, -0.10, 0, 0.082, 0.024, 0.092, SLATE);
-  b.addBox(0.71, -0.22, 0, 0.072, 0.022, 0.082, SLATE);
+  b.addBeveledPrism(0.71, -0.10, 0, 0.082, 0.024, 0.092, 0, 0, 0, SLATE);
+  b.addBeveledPrism(0.71, -0.22, 0, 0.072, 0.022, 0.082, 0, 0, 0, SLATE);
   // 4 lantern cage bars
   for (const sx of [-0.032, 0.032]) for (const sz of [-0.036, 0.036]) {
-    b.addBox(0.71 + sx, -0.16, sz, 0.014, 0.105, 0.014, BONE_DK);
+    b.addBeveledPrism(0.71 + sx, -0.16, sz, 0.014, 0.105, 0.014, 0, 0, 0, BONE_DK);
   }
   b.addCrystal(0.71, -0.16, 0, 0.3, 0.4, 0, 0.042, 0.05, 0.046, CYAN, 2.25);
-  b.addBox(0.71, -0.16, 0, 0.026, 0.03, 0.028, MINT, 2.35);
+  b.addBeveledPrism(0.71, -0.16, 0, 0.026, 0.03, 0.028, 0, 0, 0, MINT, 2.35);
 
   return b.build();
 }
@@ -1023,14 +1134,14 @@ function buildSeamReaper(): THREE.BufferGeometry {
   const MAG = 0xff2e7a, HOT = 0xffbfd9;
 
   // Heavy reinforced war-shaft & executioner pommel
-  b.addBox(0.24, 0, 0, 1.24, 0.056, 0.062, OBS);
+  b.addBeveledPrism(0.24, 0, 0, 1.24, 0.056, 0.062, 0, 0, 0, OBS);
   for (let i = 0; i < 6; i++) {
-    b.addBox(-0.26 + i * 0.20, 0, 0, 0.036, 0.07, 0.074, i % 2 === 0 ? CRIM_IRON : SILVER);
+    b.addBeveledPrism(-0.26 + i * 0.20, 0, 0, 0.036, 0.07, 0.074, 0, 0, 0, i % 2 === 0 ? CRIM_IRON : SILVER);
   }
   b.addTaperedBlade(-0.38, 0, 0, -0.50, 0, 0, 0.07, 0, 0.068, 0, CRIM_IRON, 1, MAG, 1.9);
 
   // Horned crown socket & rear executioner counter-cleaver spike
-  b.addBox(0.84, 0.02, 0, 0.13, 0.12, 0.095, CRIM_IRON);
+  b.addBeveledPrism(0.84, 0.02, 0, 0.13, 0.12, 0.095, 0, 0, 0, CRIM_IRON);
   b.addTaperedBlade(0.82, -0.05, 0, 0.72, -0.24, 0, 0.075, 0, 0.05, 0, OBS, 1, MAG, 2.0);
 
   // Massive jagged twin-spine obsidian crescent blade
@@ -1087,11 +1198,11 @@ function buildThornFangs(): THREE.BufferGeometry {
 
   const buildDagger = (oz: number, oy: number, ox: number, flipY: number): void => {
     // Briar-wrapped hilt with thorny vine ribs
-    b.addBox(ox - 0.04, oy, oz, 0.26, 0.046, 0.048, BRIAR);
+    b.addBeveledPrism(ox - 0.04, oy, oz, 0.26, 0.046, 0.048, 0, 0, 0, BRIAR);
     for (let i = 0; i < 4; i++) {
-      b.addRotatedBox(ox - 0.13 + i * 0.06, oy, oz, 0.022, 0.058, 0.058, 0, 0, 0.35 * flipY, MOSS);
+      b.addBeveledPrism(ox - 0.13 + i * 0.06, oy, oz, 0.022, 0.058, 0.058, 0, 0, 0.35 * flipY, MOSS);
     }
-    b.addBox(ox - 0.18, oy, oz, 0.044, 0.056, 0.056, MOSS);
+    b.addBeveledPrism(ox - 0.18, oy, oz, 0.044, 0.056, 0.056, 0, 0, 0, MOSS);
     // Swept thorn-spur guard
     b.addTaperedBlade(ox + 0.10, oy, oz, ox + 0.17, oy + 0.13 * flipY, oz, 0.044, 0, 0.042, 0, MOSS);
     b.addTaperedBlade(ox + 0.10, oy, oz, ox + 0.05, oy - 0.09 * flipY, oz, 0.038, 0, 0.038, 0, BRIAR);
@@ -1136,9 +1247,9 @@ function buildEclipseFangs(): THREE.BufferGeometry {
   const buildKarambit = (oz: number, oy: number, ox: number, sgn: number): void => {
     // True 3D finger-ring pommel
     b.addRing(ox - 0.16, oy, oz, 0.068, 0.016, 10, 0, 0, 0, LILAC);
-    b.addBox(ox - 0.01, oy, oz, 0.22, 0.048, 0.046, OBS);
-    b.addBox(ox + 0.02, oy, oz, 0.04, 0.056, 0.054, PLUM);
-    b.addBox(ox - 0.06, oy, oz, 0.04, 0.056, 0.054, PLUM);
+    b.addBeveledPrism(ox - 0.01, oy, oz, 0.22, 0.048, 0.046, 0, 0, 0, OBS);
+    b.addBeveledPrism(ox + 0.02, oy, oz, 0.04, 0.056, 0.054, 0, 0, 0, PLUM);
+    b.addBeveledPrism(ox - 0.06, oy, oz, 0.04, 0.056, 0.054, 0, 0, 0, PLUM);
     // Sleek tight sickle-curved karambit talon sweeping dramatically
     const pts: [number, number, number, number][] = [
       [ox + 0.10, oy, 0.084, 0.044],
@@ -1178,19 +1289,19 @@ function buildSporeGrimoire(): THREE.BufferGeometry {
   const TURQ = 0x3cf0d0, AQUA = 0xc8fff6;
 
   // Thick sculpted leather spine centered near grip-forward (L=0.18)
-  b.addBox(0.18, 0.0, 0, 0.42, 0.068, 0.095, LEATHER_DK);
+  b.addBeveledPrism(0.18, 0.0, 0, 0.42, 0.068, 0.095, 0, 0, 0, LEATHER_DK);
   for (let i = -2; i <= 2; i++) {
-    b.addBox(0.18 + i * 0.085, -0.024, 0, 0.028, 0.042, 0.106, BRASS);
+    b.addBeveledPrism(0.18 + i * 0.085, -0.024, 0, 0.028, 0.042, 0.106, 0, 0, 0, BRASS);
   }
 
   // Two angled 3D open hardcover boards fanned out at +/- 52 deg around X axis
   const openA = 0.56;
-  b.addRotatedBox(0.18, 0.075, 0.155, 0.44, 0.034, 0.28, openA, 0, 0, LEATHER);
-  b.addRotatedBox(0.18, 0.075, -0.155, 0.44, 0.034, 0.28, -openA, 0, 0, LEATHER);
+  b.addBeveledPrism(0.18, 0.075, 0.155, 0.44, 0.034, 0.28, openA, 0, 0, LEATHER);
+  b.addBeveledPrism(0.18, 0.075, -0.155, 0.44, 0.034, 0.28, -openA, 0, 0, LEATHER);
   // Brass corner clasps on covers
   for (const sx of [-0.19, 0.19]) {
-    b.addRotatedBox(0.18 + sx, 0.145, 0.26, 0.06, 0.042, 0.06, openA, 0, 0, BRASS);
-    b.addRotatedBox(0.18 + sx, 0.145, -0.26, 0.06, 0.042, 0.06, -openA, 0, 0, BRASS);
+    b.addBeveledPrism(0.18 + sx, 0.145, 0.26, 0.06, 0.042, 0.06, openA, 0, 0, BRASS);
+    b.addBeveledPrism(0.18 + sx, 0.145, -0.26, 0.06, 0.042, 0.06, -openA, 0, 0, BRASS);
   }
 
   // Glowing turquoise fanned 3D pages (3 stepped tiers per side)
@@ -1200,21 +1311,21 @@ function buildSporeGrimoire(): THREE.BufferGeometry {
     const yOff = 0.095 + tier * 0.026;
     const c = tier === 2 ? TURQ : PAGE;
     const g = tier === 2 ? 1.85 : 1;
-    b.addRotatedBox(0.18, yOff, zOff, 0.38 - tier * 0.02, 0.018, 0.24 - tier * 0.015, a, 0, 0, c, g);
-    b.addRotatedBox(0.18, yOff, -zOff, 0.38 - tier * 0.02, 0.018, 0.24 - tier * 0.015, -a, 0, 0, c, g);
+    b.addBeveledPrism(0.18, yOff, zOff, 0.38 - tier * 0.02, 0.018, 0.24 - tier * 0.015, a, 0, 0, c, g);
+    b.addBeveledPrism(0.18, yOff, -zOff, 0.38 - tier * 0.02, 0.018, 0.24 - tier * 0.015, -a, 0, 0, c, g);
   }
   // Glowing turquoise rune script bars across the top open pages
   for (let i = -1; i <= 1; i++) {
-    b.addRotatedBox(0.18 + i * 0.10, 0.16, 0.10, 0.03, 0.012, 0.12, openA - 0.34, 0, 0, AQUA, 2.2);
-    b.addRotatedBox(0.18 + i * 0.10, 0.16, -0.10, 0.03, 0.012, 0.12, -(openA - 0.34), 0, 0, AQUA, 2.2);
+    b.addBeveledPrism(0.18 + i * 0.10, 0.16, 0.10, 0.03, 0.012, 0.12, openA - 0.34, 0, 0, AQUA, 2.2);
+    b.addBeveledPrism(0.18 + i * 0.10, 0.16, -0.10, 0.03, 0.012, 0.12, -(openA - 0.34), 0, 0, AQUA, 2.2);
   }
 
   // Floating tilted glowing rune crystal hovering above the open spine
   b.addCrystal(0.20, 0.38, 0, 0.35, 0.45, 0.28, 0.085, 0.135, 0.085, TURQ, 2.15);
   b.addCrystal(0.20, 0.38, 0, 0.35, 0.45, 0.28, 0.048, 0.075, 0.048, AQUA, 2.35);
   // Two tiny floating spore-mote cubes flanking the crystal
-  b.addRotatedBox(0.32, 0.33, 0.09, 0.032, 0.032, 0.032, 0.4, 0.6, 0.2, AQUA, 2.2);
-  b.addRotatedBox(0.08, 0.42, -0.09, 0.028, 0.028, 0.028, -0.3, 0.5, 0.4, TURQ, 2.1);
+  b.addBeveledPrism(0.32, 0.33, 0.09, 0.032, 0.032, 0.032, 0.4, 0.6, 0.2, AQUA, 2.2);
+  b.addBeveledPrism(0.08, 0.42, -0.09, 0.028, 0.028, 0.028, -0.3, 0.5, 0.4, TURQ, 2.1);
 
   return b.build();
 }
@@ -1227,31 +1338,31 @@ function buildAstralCodex(): THREE.BufferGeometry {
   const STAR_GOLD = 0xffe066, STAR_CYAN = 0xb8ecff;
 
   // Ornate indigo & gilded gold spine
-  b.addBox(0.18, 0.0, 0, 0.44, 0.068, 0.10, INDIGO);
+  b.addBeveledPrism(0.18, 0.0, 0, 0.44, 0.068, 0.10, 0, 0, 0, INDIGO);
   for (let i = -2; i <= 2; i++) {
-    b.addBox(0.18 + i * 0.09, -0.022, 0, 0.026, 0.044, 0.112, GOLD);
+    b.addBeveledPrism(0.18 + i * 0.09, -0.022, 0, 0.026, 0.044, 0.112, 0, 0, 0, GOLD);
   }
 
   // Open ornate indigo hardcover boards with golden trim edges
   const openA = 0.54;
-  b.addRotatedBox(0.18, 0.075, 0.16, 0.46, 0.034, 0.29, openA, 0, 0, INDIGO);
-  b.addRotatedBox(0.18, 0.075, -0.16, 0.46, 0.034, 0.29, -openA, 0, 0, INDIGO);
+  b.addBeveledPrism(0.18, 0.075, 0.16, 0.46, 0.034, 0.29, openA, 0, 0, INDIGO);
+  b.addBeveledPrism(0.18, 0.075, -0.16, 0.46, 0.034, 0.29, -openA, 0, 0, INDIGO);
   // Gilded outer trim rails
-  b.addRotatedBox(0.18, 0.155, 0.29, 0.47, 0.042, 0.03, openA, 0, 0, GOLD);
-  b.addRotatedBox(0.18, 0.155, -0.29, 0.47, 0.042, 0.03, -openA, 0, 0, GOLD);
-  b.addRotatedBox(0.40, 0.08, 0.16, 0.032, 0.042, 0.29, openA, 0, 0, GOLD);
-  b.addRotatedBox(0.40, 0.08, -0.16, 0.032, 0.042, 0.29, -openA, 0, 0, GOLD);
+  b.addBeveledPrism(0.18, 0.155, 0.29, 0.47, 0.042, 0.03, openA, 0, 0, GOLD);
+  b.addBeveledPrism(0.18, 0.155, -0.29, 0.47, 0.042, 0.03, -openA, 0, 0, GOLD);
+  b.addBeveledPrism(0.40, 0.08, 0.16, 0.032, 0.042, 0.29, openA, 0, 0, GOLD);
+  b.addBeveledPrism(0.40, 0.08, -0.16, 0.032, 0.042, 0.29, -openA, 0, 0, GOLD);
 
   // Open illuminated parchment pages
   for (let tier = 0; tier < 3; tier++) {
     const a = openA - 0.11 - tier * 0.11;
     const zOff = 0.14 - tier * 0.014;
     const yOff = 0.098 + tier * 0.025;
-    b.addRotatedBox(0.18, yOff, zOff, 0.40 - tier * 0.02, 0.018, 0.24 - tier * 0.015, a, 0, 0, tier === 2 ? STAR_GOLD : PAGE, tier === 2 ? 1.75 : 1);
-    b.addRotatedBox(0.18, yOff, -zOff, 0.40 - tier * 0.02, 0.018, 0.24 - tier * 0.015, -a, 0, 0, tier === 2 ? STAR_GOLD : PAGE, tier === 2 ? 1.75 : 1);
+    b.addBeveledPrism(0.18, yOff, zOff, 0.40 - tier * 0.02, 0.018, 0.24 - tier * 0.015, a, 0, 0, tier === 2 ? STAR_GOLD : PAGE, tier === 2 ? 1.75 : 1);
+    b.addBeveledPrism(0.18, yOff, -zOff, 0.40 - tier * 0.02, 0.018, 0.24 - tier * 0.015, -a, 0, 0, tier === 2 ? STAR_GOLD : PAGE, tier === 2 ? 1.75 : 1);
   }
   // Royal sapphire center bookmark ribbon
-  b.addBox(0.42, 0.06, 0, 0.09, 0.024, 0.032, ROYAL);
+  b.addBeveledPrism(0.42, 0.06, 0, 0.09, 0.024, 0.032, 0, 0, 0, ROYAL);
 
   // Floating golden 3D octagonal constellation ring hovering above the open codex!
   const cx = 0.20, cy = 0.40, cz = 0;
@@ -1276,16 +1387,16 @@ function buildPrismRaillance(): THREE.BufferGeometry {
 
   // Heavy counterweight pommel & armored grip
   b.addTaperedBlade(-0.22, 0, 0, -0.34, 0, 0, 0.088, 0, 0.088, 0, STEEL);
-  b.addBox(-0.07, 0, 0, 0.30, 0.056, 0.058, STEEL);
-  b.addBox(-0.14, 0, 0, 0.04, 0.072, 0.072, SLATE);
+  b.addBeveledPrism(-0.07, 0, 0, 0.30, 0.056, 0.058, 0, 0, 0, STEEL);
+  b.addBeveledPrism(-0.14, 0, 0, 0.04, 0.072, 0.072, 0, 0, 0, SLATE);
 
   // Wide flared armored jousting vamplate handguard
-  b.addBox(0.11, 0, 0, 0.07, 0.26, 0.22, STEEL);
-  b.addBox(0.18, 0, 0, 0.085, 0.22, 0.18, SLATE);
+  b.addBeveledPrism(0.11, 0, 0, 0.07, 0.26, 0.22, 0, 0, 0, STEEL);
+  b.addBeveledPrism(0.18, 0, 0, 0.085, 0.22, 0.18, 0, 0, 0, SLATE);
   b.addTaperedBlade(0.13, 0.12, 0, 0.24, 0.26, 0, 0.07, 0, 0.055, 0, LILAC, 1.6);
   b.addTaperedBlade(0.13, -0.12, 0, 0.24, -0.26, 0, 0.07, 0, 0.055, 0, LILAC, 1.6);
-  b.addBox(0.14, 0, 0.11, 0.11, 0.06, 0.03, LILAC, 1.5);
-  b.addBox(0.14, 0, -0.11, 0.11, 0.06, 0.03, LILAC, 1.5);
+  b.addBeveledPrism(0.14, 0, 0.11, 0.11, 0.06, 0.03, 0, 0, 0, LILAC, 1.5);
+  b.addBeveledPrism(0.14, 0, -0.11, 0.11, 0.06, 0.03, 0, 0, 0, LILAC, 1.5);
 
   // Twin parallel dark-steel accelerator rails with glowing magnetic coil bands
   b.addTaperedBlade(0.22, 0.095, 0, 1.14, 0.058, 0, 0.072, 0.022, 0.072, 0.024, STEEL);
@@ -1298,8 +1409,8 @@ function buildPrismRaillance(): THREE.BufferGeometry {
   for (let i = 0; i < 4; i++) {
     const x = 0.34 + i * 0.21;
     const y = 0.092 - i * 0.008;
-    b.addBox(x, y, 0, 0.042, 0.078 - i * 0.008, 0.082 - i * 0.008, CYAN, 1.95);
-    b.addBox(x, -y, 0, 0.042, 0.078 - i * 0.008, 0.082 - i * 0.008, CYAN, 1.95);
+    b.addBeveledPrism(x, y, 0, 0.042, 0.078 - i * 0.008, 0.082 - i * 0.008, 0, 0, 0, CYAN, 1.95);
+    b.addBeveledPrism(x, -y, 0, 0.042, 0.078 - i * 0.008, 0.082 - i * 0.008, 0, 0, 0, CYAN, 1.95);
   }
 
   // 4 levitating cyan-prism energy cores floating down the open center channel!
@@ -1322,11 +1433,11 @@ function buildSolsticeLance(): THREE.BufferGeometry {
 
   // Counterweight pommel & royal wrapped grip
   b.addCrystal(-0.30, 0, 0, 0, 0, 0, 0.06, 0.052, 0.052, GOLD);
-  b.addBox(-0.08, 0, 0, 0.34, 0.054, 0.056, PLUM);
-  for (let i = 0; i < 4; i++) b.addBox(-0.20 + i * 0.08, 0, 0, 0.022, 0.064, 0.066, GOLD);
+  b.addBeveledPrism(-0.08, 0, 0, 0.34, 0.054, 0.056, 0, 0, 0, PLUM);
+  for (let i = 0; i < 4; i++) b.addBeveledPrism(-0.20 + i * 0.08, 0, 0, 0.022, 0.064, 0.066, 0, 0, 0, GOLD);
 
   // Flared winged solar guard (layered golden wings in V and W)
-  b.addBox(0.14, 0, 0, 0.11, 0.16, 0.16, GOLD);
+  b.addBeveledPrism(0.14, 0, 0, 0.11, 0.16, 0.16, 0, 0, 0, GOLD);
   b.addTaperedBlade(0.12, 0.06, 0, 0.28, 0.31, 0.04, 0.10, 0, 0.05, 0, GOLD, 1, SUN, 2.0);
   b.addTaperedBlade(0.12, -0.06, 0, 0.28, -0.31, -0.04, 0.10, 0, 0.05, 0, GOLD, 1, SUN, 2.0);
   b.addTaperedBlade(0.14, 0.05, -0.04, 0.24, 0.24, -0.14, 0.07, 0, 0.04, 0, BRONZE);
@@ -1350,7 +1461,7 @@ function buildSolsticeLance(): THREE.BufferGeometry {
     const rad = 0.155;
     const fy = Math.cos(a) * rad, fz = Math.sin(a) * rad;
     b.addTaperedBlade(0.42, fy, fz, 0.72, fy * 0.82, fz * 0.82, 0.052, 0, 0.026, 0, GOLD, 1, SUN, 2.2);
-    b.addBox(0.46, fy, fz, 0.08, 0.024, 0.024, WHITE, 2.3);
+    b.addBeveledPrism(0.46, fy, fz, 0.08, 0.024, 0.024, 0, 0, 0, WHITE, 2.3);
   }
 
   return b.build();
@@ -1364,33 +1475,33 @@ function buildWorldBreaker(): THREE.BufferGeometry {
   const MAGMA_VIO = 0xc844ff, MAGMA_HOT = 0xff7c38;
 
   // Heavy reinforced haft with banded gold grip collars & heavy octagonal pommel
-  b.addBox(0.22, 0, 0, 1.12, 0.068, 0.072, OBS);
-  b.addBox(-0.36, 0, 0, 0.085, 0.105, 0.105, GOLD);
+  b.addBeveledPrism(0.22, 0, 0, 1.12, 0.068, 0.072, 0, 0, 0, OBS);
+  b.addBeveledPrism(-0.36, 0, 0, 0.085, 0.105, 0.105, 0, 0, 0, GOLD);
   b.addCrystal(-0.42, 0, 0, 0, 0, 0, 0.036, 0.048, 0.048, MAGMA_VIO, 2.1);
   for (let i = 0; i < 5; i++) {
-    b.addBox(-0.22 + i * 0.17, 0, 0, 0.04, 0.084, 0.088, i % 2 === 0 ? GOLD : BRONZE);
+    b.addBeveledPrism(-0.22 + i * 0.17, 0, 0, 0.04, 0.084, 0.088, 0, 0, 0, i % 2 === 0 ? GOLD : BRONZE);
   }
 
   // Cracked glowing magma-violet core visible INSIDE the twin-headed hammerhead!
-  b.addBox(0.76, 0, 0, 0.25, 0.44, 0.22, MAGMA_VIO, 2.15);
-  b.addBox(0.76, 0, 0, 0.14, 0.48, 0.24, MAGMA_HOT, 2.3);
+  b.addBeveledPrism(0.76, 0, 0, 0.25, 0.44, 0.22, 0, 0, 0, MAGMA_VIO, 2.15);
+  b.addBeveledPrism(0.76, 0, 0, 0.14, 0.48, 0.24, 0, 0, 0, MAGMA_HOT, 2.3);
 
   // Split obsidian & gold armored outer cheek plates framing glowing fissures
   for (const sx of [-0.09, 0.09]) {
     for (const sy of [-0.14, 0.14]) {
-      b.addBox(0.76 + sx, sy, 0.125, 0.125, 0.20, 0.065, OBS);
-      b.addBox(0.76 + sx, sy, -0.125, 0.125, 0.20, 0.065, OBS);
+      b.addBeveledPrism(0.76 + sx, sy, 0.125, 0.125, 0.20, 0.065, 0, 0, 0, OBS);
+      b.addBeveledPrism(0.76 + sx, sy, -0.125, 0.125, 0.20, 0.065, 0, 0, 0, OBS);
     }
     // Gold vertical corner strapping
-    b.addBox(0.76 + sx * 1.45, 0, 0, 0.042, 0.50, 0.28, GOLD);
+    b.addBeveledPrism(0.76 + sx * 1.45, 0, 0, 0.042, 0.50, 0.28, 0, 0, 0, GOLD);
   }
   // Colossal beveled twin impact faces (+Y and -Y)
   for (const dir of [-1, 1]) {
-    b.addBox(0.76, dir * 0.275, 0, 0.34, 0.11, 0.32, OBS_HI);
-    b.addBox(0.76, dir * 0.34, 0, 0.28, 0.045, 0.26, GOLD);
+    b.addBeveledPrism(0.76, dir * 0.275, 0, 0.34, 0.11, 0.32, 0, 0, 0, OBS_HI);
+    b.addBeveledPrism(0.76, dir * 0.34, 0, 0.28, 0.045, 0.26, 0, 0, 0, GOLD);
     // Gold impact rivets
     for (const rx of [-0.11, 0.11]) for (const rz of [-0.10, 0.10]) {
-      b.addBox(0.76 + rx, dir * 0.365, rz, 0.032, 0.025, 0.032, OBS);
+      b.addBeveledPrism(0.76 + rx, dir * 0.365, rz, 0.032, 0.025, 0.032, 0, 0, 0, OBS);
     }
   }
   // Crown finial spike atop the hammerhead
@@ -1406,9 +1517,9 @@ function buildSolsticeHalberd(): THREE.BufferGeometry {
   const GOLD = 0xebb942, PURPLE = 0x452268, IVORY = 0xfef0be, SUN = 0xffe066, WHITE = 0xfffce0;
 
   // Long royal purple & gold polearm shaft
-  b.addBox(0.22, 0, 0, 1.16, 0.048, 0.052, PURPLE);
+  b.addBeveledPrism(0.22, 0, 0, 1.16, 0.048, 0.052, 0, 0, 0, PURPLE);
   for (let i = 0; i < 6; i++) {
-    b.addBox(-0.28 + i * 0.19, 0, 0, 0.032, 0.062, 0.064, GOLD);
+    b.addBeveledPrism(-0.28 + i * 0.19, 0, 0, 0.032, 0.062, 0.064, 0, 0, 0, GOLD);
   }
   b.addTaperedBlade(-0.36, 0, 0, -0.46, 0, 0, 0.056, 0, 0.056, 0, GOLD);
 
@@ -1421,9 +1532,9 @@ function buildSolsticeHalberd(): THREE.BufferGeometry {
   b.addTaperedBlade(0.84, 0, 0, 1.14, 0, 0, 0.034, 0, 0.068, 0, SUN, 2.1);
 
   // Curved solar axe-blade sweeping generously along +Y
-  b.addRotatedBox(0.72, 0.14, 0, 0.22, 0.16, 0.044, 0, 0, 0.06, GOLD);
-  b.addRotatedBox(0.78, 0.26, 0, 0.28, 0.12, 0.036, 0, 0, -0.22, IVORY);
-  b.addRotatedBox(0.64, 0.24, 0, 0.22, 0.10, 0.036, 0, 0, 0.34, GOLD);
+  b.addBeveledPrism(0.72, 0.14, 0, 0.22, 0.16, 0.044, 0, 0, 0.06, GOLD);
+  b.addBeveledPrism(0.78, 0.26, 0, 0.28, 0.12, 0.036, 0, 0, -0.22, IVORY);
+  b.addBeveledPrism(0.64, 0.24, 0, 0.22, 0.10, 0.036, 0, 0, 0.34, GOLD);
   // Blazing white-gold crescent axe cutting edge
   const edgePts: Vec3[] = [
     [0.52, 0.22, 0],
@@ -1452,8 +1563,8 @@ function buildSkyWeaverBow(): THREE.BufferGeometry {
   const IVORY = 0xdce8f6, AZURE = 0x488ee8, GOLD = 0xf0c858, CYAN = 0x48f0ff, WHITE = 0xe6ffff;
 
   // Sculpted 3D riser grip & forward arrow-rest wings
-  b.addBox(0, 0, 0, 0.068, 0.18, 0.068, GOLD);
-  b.addBox(0.03, 0, 0, 0.05, 0.12, 0.088, IVORY);
+  b.addBeveledPrism(0, 0, 0, 0.068, 0.18, 0.068, 0, 0, 0, GOLD);
+  b.addBeveledPrism(0.03, 0, 0, 0.05, 0.12, 0.088, 0, 0, 0, IVORY);
   b.addTaperedBlade(0.02, 0.06, 0.04, 0.13, 0.11, 0.08, 0.042, 0, 0.022, 0, AZURE);
   b.addTaperedBlade(0.02, -0.06, -0.04, 0.13, -0.11, -0.08, 0.042, 0, 0.022, 0, AZURE);
 
@@ -1501,8 +1612,8 @@ function buildCometBow(): THREE.BufferGeometry {
   const INDIGO = 0x1d2458, GOLD = 0xf4c84c, CYAN = 0x58dcff, COMET = 0xffe066, WHITE = 0xdff8ff;
 
   // Ornate celestial riser & miniature astrolabe arrow-ring
-  b.addBox(0, 0, 0, 0.066, 0.17, 0.066, INDIGO);
-  b.addBox(0.025, 0, 0, 0.046, 0.13, 0.08, GOLD);
+  b.addBeveledPrism(0, 0, 0, 0.066, 0.17, 0.066, 0, 0, 0, INDIGO);
+  b.addBeveledPrism(0.025, 0, 0, 0.046, 0.13, 0.08, 0, 0, 0, GOLD);
   b.addRing(0.06, 0, 0, 0.075, 0.012, 8, 0, Math.PI / 2, 0, GOLD, 1.5);
 
   // Twin crescent star-forged limbs
@@ -1547,14 +1658,14 @@ function buildNovaConduit(): THREE.BufferGeometry {
   const SLATE = 0x26344a, GOLD = 0xf0c448, EMERALD = 0x44f0c8, CORE = 0xfff6c8;
 
   // Sculpted arcane war-staff shaft
-  b.addBox(0.14, 0, 0, 0.96, 0.05, 0.052, SLATE);
+  b.addBeveledPrism(0.14, 0, 0, 0.96, 0.05, 0.052, 0, 0, 0, SLATE);
   for (let i = 0; i < 5; i++) {
-    b.addBox(-0.26 + i * 0.20, 0, 0, 0.032, 0.064, 0.066, GOLD);
+    b.addBeveledPrism(-0.26 + i * 0.20, 0, 0, 0.032, 0.064, 0.066, 0, 0, 0, GOLD);
   }
   b.addCrystal(-0.36, 0, 0, 0, 0, 0, 0.042, 0.032, 0.032, EMERALD, 2.0);
 
   // Golden 4-prong arcane cradle flaring around an open crystal sanctuary
-  b.addBox(0.64, 0, 0, 0.075, 0.11, 0.11, GOLD);
+  b.addBeveledPrism(0.64, 0, 0, 0.075, 0.11, 0.11, 0, 0, 0, GOLD);
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
     const cy = Math.cos(a), cz = Math.sin(a);
@@ -1583,9 +1694,9 @@ function buildHaloScepter(): THREE.BufferGeometry {
   const GOLD = 0xebc65c, COBALT = 0x2c4678, CYAN = 0x6ce8ff, HALO_GOLD = 0xffe87a, WHITE = 0xf4feff;
 
   // Tall fluted royal scepter shaft
-  b.addBox(0.18, 0, 0, 1.02, 0.044, 0.046, COBALT);
+  b.addBeveledPrism(0.18, 0, 0, 1.02, 0.044, 0.046, 0, 0, 0, COBALT);
   for (let i = 0; i < 6; i++) {
-    b.addBox(-0.28 + i * 0.185, 0, 0, 0.03, 0.058, 0.06, GOLD);
+    b.addBeveledPrism(-0.28 + i * 0.185, 0, 0, 0.03, 0.058, 0.06, 0, 0, 0, GOLD);
   }
   b.addCrystal(-0.35, 0, 0, 0, 0, 0, 0.038, 0.034, 0.034, CYAN, 2.05);
 
@@ -1622,22 +1733,22 @@ function buildVoidHarpoon(): THREE.BufferGeometry {
   const SLATE = 0x243148, IRON = 0x3d526e, OBS = 0x19142c, VIO = 0xb85cff, CYAN = 0x44e8e0;
 
   // Rear tether-reel stock & anchor butt-ring
-  b.addBox(-0.18, 0, 0, 0.42, 0.062, 0.068, SLATE);
+  b.addBeveledPrism(-0.18, 0, 0, 0.42, 0.062, 0.068, 0, 0, 0, SLATE);
   b.addRing(-0.41, 0, 0, 0.062, 0.015, 8, 0, 0, 0, IRON);
   // Coiled glowing violet tether spool under the stock with flared 3D side-reels
-  b.addBox(-0.14, -0.055, 0, 0.14, 0.062, 0.13, OBS);
-  b.addBox(-0.14, -0.055, 0.072, 0.15, 0.074, 0.018, IRON);
-  b.addBox(-0.14, -0.055, -0.072, 0.15, 0.074, 0.018, IRON);
-  b.addBox(-0.14, -0.055, 0, 0.095, 0.05, 0.118, VIO, 2.05);
+  b.addBeveledPrism(-0.14, -0.055, 0, 0.14, 0.062, 0.13, 0, 0, 0, OBS);
+  b.addBeveledPrism(-0.14, -0.055, 0.072, 0.15, 0.074, 0.018, 0, 0, 0, IRON);
+  b.addBeveledPrism(-0.14, -0.055, -0.072, 0.15, 0.074, 0.018, 0, 0, 0, IRON);
+  b.addBeveledPrism(-0.14, -0.055, 0, 0.095, 0.05, 0.118, 0, 0, 0, VIO, 2.05);
 
   // Twin armored launcher yoke framing the glowing violet energy core
-  b.addBox(0.14, 0.065, 0, 0.30, 0.046, 0.088, IRON);
-  b.addBox(0.14, -0.065, 0, 0.30, 0.046, 0.088, IRON);
+  b.addBeveledPrism(0.14, 0.065, 0, 0.30, 0.046, 0.088, 0, 0, 0, IRON);
+  b.addBeveledPrism(0.14, -0.065, 0, 0.30, 0.046, 0.088, 0, 0, 0, IRON);
   b.addCrystal(0.14, 0, 0, 0.3, 0.4, 0, 0.098, 0.052, 0.062, VIO, 2.25);
   b.addRod(0.02, 0, 0, 0.34, 0, 0, 0.018, 0.018, CYAN, 2.15);
 
   // Heavy trident collar + side stabilizer fins + barbed 3-prong void harpoon head
-  b.addBox(0.32, 0, 0, 0.072, 0.22, 0.11, OBS);
+  b.addBeveledPrism(0.32, 0, 0, 0.072, 0.22, 0.11, 0, 0, 0, OBS);
   b.addTaperedBlade(0.32, 0, 0.05, 0.26, 0, 0.12, 0.052, 0, 0.036, 0, SLATE);
   b.addTaperedBlade(0.32, 0, -0.05, 0.26, 0, -0.12, 0.052, 0, 0.036, 0, SLATE);
   // Central massive barbed spear prong
@@ -1663,9 +1774,9 @@ function buildSplitterGlaive(): THREE.BufferGeometry {
   const INDIGO = 0x1e2238, GOLD = 0xf0c448, CYAN = 0x4cf0ff, MOON = 0xc884ff, WHITE = 0xe6ffff;
 
   // Central wrapped grip & golden moon-ring knuckle guard
-  b.addBox(0, 0, 0, 0.054, 0.26, 0.054, INDIGO);
-  b.addBox(0, 0.09, 0, 0.068, 0.036, 0.068, GOLD);
-  b.addBox(0, -0.09, 0, 0.068, 0.036, 0.068, GOLD);
+  b.addBeveledPrism(0, 0, 0, 0.054, 0.26, 0.054, 0, 0, 0, INDIGO);
+  b.addBeveledPrism(0, 0.09, 0, 0.068, 0.036, 0.068, 0, 0, 0, GOLD);
+  b.addBeveledPrism(0, -0.09, 0, 0.068, 0.036, 0.068, 0, 0, 0, GOLD);
   b.addRing(0.03, 0, 0, 0.115, 0.015, 10, 0, 0.35, 0, GOLD, 1.5, MOON, 2.0);
   b.addCrystal(0.03, 0, 0, 0, 0, 0, 0.038, 0.044, 0.044, CYAN, 2.25);
 
@@ -1700,15 +1811,15 @@ function buildTempestHalberd(): THREE.BufferGeometry {
   const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4);
   const INDIGO = 0x111a30, SILVER = 0x8fa6c8, CYAN = 0x38d8ff, GOLD = 0xf0c248, ICE_CYAN = 0x9aefff;
   // Storm-obsidian polearm shaft with metallic collars & controlled cyan lightning bands (<= 1.65 HDR)
-  b.addBox(0.24, 0, 0, 1.24, 0.048, 0.052, INDIGO);
-  for (let i = 0; i < 5; i++) b.addBox(-0.26 + i * 0.22, 0, 0, 0.036, 0.066, 0.066, i % 2 === 0 ? SILVER : CYAN, i % 2 === 0 ? 1 : 1.45);
+  b.addBeveledPrism(0.24, 0, 0, 1.24, 0.048, 0.052, 0, 0, 0, INDIGO);
+  for (let i = 0; i < 5; i++) b.addBeveledPrism(-0.26 + i * 0.22, 0, 0, 0.036, 0.066, 0.066, 0, 0, 0, i % 2 === 0 ? SILVER : CYAN, i % 2 === 0 ? 1 : 1.45);
   b.addTaperedBlade(-0.38, 0, 0, -0.5, 0, 0, 0.058, 0, 0.058, 0, SILVER);
   // Floating twin-axis Vajra storm-coil ring + central levitating storm crystal
   b.addRing(0.76, 0, 0, 0.135, 0.018, 10, 0.35, 0.25, 0, CYAN, 1.52, GOLD, 1.42);
   b.addCrystal(0.76, 0, 0, 0, 0, 0, 0.062, 0.062, 0.072, ICE_CYAN, 1.60);
   // Twin forked lightning halberd prongs sweeping forward & outward with crisp dark metal & cyan runes
   for (const sgn of [-1, 1] as const) {
-    b.addRotatedBox(0.84, 0.11 * sgn, 0, 0.24, 0.07, 0.038, 0, 0, -0.32 * sgn, SILVER);
+    b.addBeveledPrism(0.84, 0.11 * sgn, 0, 0.24, 0.07, 0.038, 0, 0, -0.32 * sgn, SILVER);
     b.addTaperedBlade(0.88, 0.14 * sgn, 0, 1.32, 0.065 * sgn, 0, 0.068, 0, 0.044, 0, INDIGO, 1, CYAN, 1.58);
     b.addRod(0.82, 0.08 * sgn, 0, 1.24, 0.055 * sgn, 0, 0.015, 0.012, GOLD, 1.48);
     b.addTaperedBlade(0.72, 0.18 * sgn, 0, 0.56, 0.28 * sgn, 0, 0.052, 0, 0.036, 0, CYAN, 1.45);
@@ -2051,7 +2162,7 @@ function buildAbyssalTwinblades(): THREE.BufferGeometry {
   ], 6, OBS, 1, true, true);
   // Diagonal eclipse hilt bindings
   for (const gx of [-0.16, -0.08, 0.10, 0.18]) {
-    b.addRotatedBox(gx, 0, 0, 0.022, 0.064, 0.068, 0, 0, 0.34, PLUM);
+    b.addBeveledPrism(gx, 0, 0, 0.022, 0.064, 0.068, 0, 0, 0.34, PLUM);
   }
 
   // Dark-void singularity jewel core at center knuckle-guard with tilted event-horizon ring
@@ -2116,7 +2227,7 @@ function buildArbiterGreatsword(): THREE.BufferGeometry {
   ], 8, OBS, 1, true, true);
   // Crossed golden hilt chevron collars
   for (let i = 0; i < 4; i++) {
-    b.addRotatedBox(-0.20 + i * 0.075, 0, 0, 0.024, 0.072, 0.078, 0, 0, i % 2 === 0 ? 0.28 : -0.28, GOLD);
+    b.addBeveledPrism(-0.20 + i * 0.075, 0, 0, 0.024, 0.072, 0.078, 0, 0, i % 2 === 0 ? 0.28 : -0.28, GOLD);
   }
 
   // Layered obsidian-and-gold winged cathedral crossguard (3 stepped pinions per side + Z flanges)
@@ -2156,8 +2267,8 @@ function buildArbiterGreatsword(): THREE.BufferGeometry {
   b.addTaperedBlade(0.24, 0, 0, 0.96, 0, 0, 0.024, 0.014, 0.054, 0.036, CORE, 2.18);
   for (let i = 0; i < 4; i++) {
     const rx = 0.32 + i * 0.18;
-    b.addRotatedBox(rx, 0.016, 0, 0.055, 0.016, 0.058, 0, 0, 0.58, GOLD);
-    b.addRotatedBox(rx, -0.016, 0, 0.055, 0.016, 0.058, 0, 0, -0.58, GOLD);
+    b.addBeveledPrism(rx, 0.016, 0, 0.055, 0.016, 0.058, 0, 0, 0.58, GOLD);
+    b.addBeveledPrism(rx, -0.016, 0, 0.055, 0.016, 0.058, 0, 0, -0.58, GOLD);
   }
 
   // Monumental beveled diamond broad-tip fusing both cathedral blade walls
@@ -2356,6 +2467,771 @@ function buildNightTearOrb(): THREE.BufferGeometry {
   return b.build();
 }
 
+// ---- Wave N2: 12 Sculpted Endgame, Final-Boss & Signature Weapons (29-40) -------------------
+
+/** 29. cairn_edge (Nihān's Sovereign Cairn Sword):
+ *      Cathedral ivory-and-gold two-handed sovereign greatsword with fluted obsidian fuller,
+ *      twin winged sun-crown crossguard, tilted solar halo ring, and clamped ivory-gold HDR runes. */
+function buildCairnEdge(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4, { rimColor: 0xffe494, rimStrength: 0.24, maxHdr: 1.8 });
+  const BASALT = 0x16141d, BRONZE = 0x7c5a24, GOLD = 0xe8bc4c, IVORY = 0xece6d6;
+  const SOLAR = 0xffd966, RADIANT = 0xfff8dc;
+
+  // 1. Sunburst diamond counterweight pommel & dark-basalt heart crystal (-0.42 .. -0.26)
+  b.addLoftedTube([
+    { x: -0.42, y: 0, z: 0, ru: 0, rv: 0, color: GOLD },
+    { x: -0.35, y: 0, z: 0, ru: 0.048, rv: 0.044, color: IVORY },
+    { x: -0.30, y: 0, z: 0, ru: 0.062, rv: 0.056, color: GOLD },
+    { x: -0.25, y: 0, z: 0, ru: 0.036, rv: 0.034, color: BRONZE },
+  ], 8, GOLD, 1, false, true);
+  b.addCrystal(-0.32, 0, 0, 0, 0, Math.PI / 4, 0.032, 0.038, 0.062, BASALT, 1);
+  b.addCrystal(-0.32, 0, 0.056, 0, 0, Math.PI / 4, 0.016, 0.018, 0.012, SOLAR, 1.72);
+  b.addCrystal(-0.32, 0, -0.056, 0, 0, Math.PI / 4, 0.016, 0.018, 0.012, SOLAR, 1.72);
+
+  // 2. Fluted 8-sided royal obsidian-and-gold grip with helical beveled wrap rings
+  b.addLoftedTube([
+    { x: -0.26, y: 0, z: 0, ru: 0.036, rv: 0.034, color: BRONZE },
+    { x: -0.16, y: 0, z: 0, ru: 0.029, rv: 0.031, color: BASALT },
+    { x: -0.04, y: 0, z: 0, ru: 0.032, rv: 0.034, color: BASALT },
+    { x: 0.06, y: 0, z: 0, ru: 0.030, rv: 0.032, color: BRONZE },
+    { x: 0.13, y: 0, z: 0, ru: 0.046, rv: 0.044, color: GOLD },
+  ], 8, BASALT, 1, true, true);
+  for (let i = 0; i < 5; i++) {
+    const gx = -0.21 + i * 0.072;
+    b.addBeveledRing(gx, 0, 0, 0.035, 0.008, 0.009, 10, 5, 0, Math.PI / 2, (i % 2 === 0 ? 1 : -1) * 0.26, i % 2 === 0 ? GOLD : IVORY);
+  }
+
+  // 3. Twin-winged cathedral sun-crown crossguard + tilted solar halo ring
+  b.addLoftedTube([
+    { x: 0.11, y: 0, z: 0, ru: 0.068, rv: 0.058, color: BRONZE },
+    { x: 0.16, y: 0, z: 0, ru: 0.092, rv: 0.076, color: GOLD },
+    { x: 0.22, y: 0, z: 0, ru: 0.078, rv: 0.058, color: IVORY },
+  ], 8, GOLD, 1, true, true);
+  b.addCrystal(0.165, 0, 0, 0.2, 0.3, Math.PI / 4, 0.040, 0.046, 0.068, BASALT, 1);
+  b.addBeveledRing(0.165, 0, 0, 0.145, 0.013, 0.015, 16, 6, 0.16, Math.PI / 2 - 0.12, 0.08, GOLD, 1, SOLAR, 1.72);
+  for (const sgn of [1, -1] as const) {
+    b.addSweptBlade([
+      [0.14, 0.06 * sgn, 0, 0.074, 0.046],
+      [0.19, 0.17 * sgn, 0.016 * sgn, 0.062, 0.038],
+      [0.27, 0.27 * sgn, 0.022 * sgn, 0.040, 0.026],
+      [0.35, 0.33 * sgn, 0.016 * sgn, 0, 0],
+    ], GOLD, 1, { color: SOLAR, glow: 1.74, side: sgn, widthScale: 0.22 });
+    b.addTaperedBlade(0.14, 0.08 * sgn, -0.02 * sgn, 0.10, 0.22 * sgn, -0.05 * sgn, 0.042, 0, 0.026, 0, IVORY);
+    b.addTaperedBlade(0.16, 0, 0.055 * sgn, 0.22, 0, 0.155 * sgn, 0.052, 0, 0.034, 0, GOLD);
+  }
+
+  // 4. Sculpted 8-point fluted royal cathedral blade with dark-basalt recessed fuller & ivory bevels
+  b.addFlutedBlade(0.20, 1.28, 0.215, 0.068, 20, IVORY, GOLD, BASALT, { fullerDepth: 0.62, taperStart: 0.74, belly: 0.05 });
+
+  // 5. Recessed solar-ivory runic fuller channel & chevron inlays along both blade faces (+Z / -Z)
+  for (const sideZ of [1, -1] as const) {
+    b.addRod(0.24, 0, sideZ * 0.025, 1.06, 0, sideZ * 0.010, 0.010, 0.006, SOLAR, 1.74);
+    b.addRod(0.28, 0, sideZ * 0.029, 0.96, 0, sideZ * 0.013, 0.005, 0.005, RADIANT, 1.78);
+    for (let i = 0; i < 4; i++) {
+      const rx = 0.36 + i * 0.17;
+      const zOff = sideZ * (0.028 - i * 0.003);
+      b.addBeveledPrism(rx, 0.024, zOff, 0.044, 0.012, 0.012, 0, 0, 0.56, GOLD);
+      b.addBeveledPrism(rx, -0.024, zOff, 0.044, 0.012, 0.012, 0, 0, -0.56, GOLD);
+    }
+  }
+  // Subtle clamped solar-gold razor edge glints flanking the royal spear-point
+  b.addRod(0.88, 0.082, 0, 1.12, 0.052, 0, 0.006, 0.006, SOLAR, 1.72);
+  b.addRod(1.12, 0.052, 0, 1.28, 0, 0, 0.005, 0.005, RADIANT, 1.76);
+  b.addRod(0.88, -0.082, 0, 1.12, -0.052, 0, 0.006, 0.006, SOLAR, 1.72);
+  b.addRod(1.12, -0.052, 0, 1.28, 0, 0, 0.005, 0.005, RADIANT, 1.76);
+
+  return b.build();
+}
+
+/** 30. cairn_bow (Nihān's Sovereign Cairn Bow):
+ *      Double-recurved gilded cathedral ivory-and-basalt warbow with sun-halo arrow sight,
+ *      swept golden pinion fins, luminous solar string, and nocked faceted crystal arrow. */
+function buildCairnBow(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(0.16, 0.14, 0, Math.PI / 4, { rimColor: 0xffdf88, rimStrength: 0.22, maxHdr: 1.8 });
+  const BASALT = 0x1a1722, BRONZE = 0x856026, GOLD = 0xebb848, IVORY = 0xf0ead8;
+  const SOLAR = 0xffdc66, RADIANT = 0xfff8de;
+
+  // 1. Sculpted 8-sided gilded riser grip + solar halo arrow-sight ring
+  b.addLoftedTube([
+    { x: 0, y: -0.11, z: 0, ru: 0.036, rv: 0.036, color: GOLD },
+    { x: 0.012, y: -0.045, z: 0, ru: 0.032, rv: 0.038, color: BASALT },
+    { x: 0.012, y: 0.045, z: 0, ru: 0.032, rv: 0.038, color: BASALT },
+    { x: 0, y: 0.11, z: 0, ru: 0.036, rv: 0.036, color: GOLD },
+  ], 8, GOLD, 1, true, true);
+  b.addBeveledRing(0.082, 0, 0, 0.086, 0.012, 0.013, 14, 6, 0, Math.PI / 2, 0, GOLD, 1, SOLAR, 1.72);
+  b.addCrystal(0.082, 0, 0, 0, 0, Math.PI / 4, 0.032, 0.032, 0.032, BASALT, 1);
+  // Lateral swept golden sight-buttresses in +/-Z
+  b.addTaperedBlade(0.02, 0.05, 0.032, 0.15, 0.12, 0.115, 0.044, 0, 0.024, 0, IVORY, 1, SOLAR, 1.72);
+  b.addTaperedBlade(0.02, -0.05, -0.032, 0.15, -0.12, -0.115, 0.044, 0, 0.024, 0, IVORY, 1, SOLAR, 1.72);
+
+  // 2. Double-recurved gilded cathedral limbs (+Y upper, -Y lower)
+  for (const sgn of [1, -1] as const) {
+    b.addLoftedTube([
+      { x: 0.01, y: sgn * 0.10, z: 0, ru: 0.030, rv: 0.032, color: GOLD },
+      { x: 0.10, y: sgn * 0.23, z: 0, ru: 0.028, rv: 0.030, color: IVORY },
+      { x: 0.06, y: sgn * 0.37, z: 0, ru: 0.024, rv: 0.026, color: BASALT },
+      { x: -0.05, y: sgn * 0.49, z: 0, ru: 0.020, rv: 0.022, color: GOLD },
+      { x: -0.17, y: sgn * 0.59, z: 0, ru: 0.015, rv: 0.016, color: BRONZE },
+      { x: -0.14, y: sgn * 0.65, z: 0, ru: 0, rv: 0, color: SOLAR, glow: 1.74 },
+    ], 6, GOLD, 1, true, false);
+
+    // Swept cathedral ivory & gold sun-ray limb blades
+    b.addSweptBlade([
+      [0.09, sgn * 0.20, 0.02, 0.048, 0.022],
+      [0.16, sgn * 0.31, 0.055, 0.038, 0.018],
+      [0.21, sgn * 0.39, 0.075, 0, 0],
+    ], IVORY, 1, { color: SOLAR, glow: 1.72, side: sgn, widthScale: 0.24 });
+    b.addSweptBlade([
+      [0.09, sgn * 0.20, -0.02, 0.048, 0.022],
+      [0.16, sgn * 0.31, -0.055, 0.038, 0.018],
+      [0.21, sgn * 0.39, -0.075, 0, 0],
+    ], IVORY, 1, { color: SOLAR, glow: 1.72, side: sgn, widthScale: 0.24 });
+    b.addCrystal(0.08, sgn * 0.37, 0, 0, 0, -sgn * 0.28, 0.026, 0.046, 0.024, RADIANT, 1.76);
+  }
+
+  // 3. Clamped solar-gold bowstring & nocked faceted ivory-sunstone arrow
+  b.addRod(-0.17, 0.59, 0, -0.28, 0, 0, 0.009, 0.009, SOLAR, 1.74);
+  b.addRod(-0.28, 0, 0, -0.17, -0.59, 0, 0.009, 0.009, SOLAR, 1.74);
+  b.addCrystal(-0.28, 0, 0, 0, 0, 0, 0.022, 0.022, 0.022, RADIANT, 1.78);
+  b.addRod(-0.28, 0, 0, 0.35, 0, 0, 0.011, 0.011, IVORY, 1);
+  b.addTaperedBlade(-0.27, 0.01, 0, -0.14, 0.060, 0, 0.024, 0, 0.010, 0, SOLAR, 1.72);
+  b.addTaperedBlade(-0.27, -0.01, 0, -0.14, -0.060, 0, 0.024, 0, 0.010, 0, SOLAR, 1.72);
+  b.addTaperedBlade(-0.27, 0, 0.01, -0.14, 0, 0.055, 0.024, 0, 0.010, 0, RADIANT, 1.76);
+  b.addTaperedBlade(0.29, 0, 0, 0.49, 0, 0, 0.070, 0, 0.044, 0, GOLD, 1, RADIANT, 1.78);
+  b.addCrystal(0.35, 0, 0, 0.2, 0.3, 0, 0.048, 0.032, 0.032, SOLAR, 1.76);
+
+  return b.build();
+}
+
+/** 31. cairn_staff (Nihān's Sovereign Cairn Staff):
+ *      Tall fluted 8-sided ivory-and-basalt spire staff topped by four curved golden temple arches
+ *      cradling a dark-core obsidian sunstone orb, twin astrolabe halo rings, and golden finial spire. */
+function buildCairnStaff(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4, { rimColor: 0xffe08a, rimStrength: 0.24, maxHdr: 1.8 });
+  const VOID_STONE = 0x0b0912, BASALT = 0x1e1b29, BRONZE = 0x805e24, GOLD = 0xebb948, IVORY = 0xeee8d8;
+  const SOLAR = 0xffdb64, RADIANT = 0xfff8de;
+
+  // 1. Tall fluted 8-sided ivory-obsidian scepter shaft with lotus butt-finial (-0.42 .. +0.62)
+  b.addLoftedTube([
+    { x: -0.44, y: 0, z: 0, ru: 0, rv: 0, color: GOLD },
+    { x: -0.35, y: 0, z: 0, ru: 0.044, rv: 0.044, color: IVORY },
+    { x: -0.29, y: 0, z: 0, ru: 0.028, rv: 0.030, color: BASALT },
+    { x: 0.02, y: 0, z: 0, ru: 0.027, rv: 0.029, color: IVORY },
+    { x: 0.34, y: 0, z: 0, ru: 0.030, rv: 0.032, color: BASALT },
+    { x: 0.56, y: 0, z: 0, ru: 0.052, rv: 0.052, color: GOLD },
+    { x: 0.63, y: 0, z: 0, ru: 0.072, rv: 0.072, color: BRONZE },
+  ], 8, BASALT, 1, false, true);
+  for (let i = 0; i < 5; i++) {
+    const cx = -0.24 + i * 0.20;
+    b.addBeveledRing(cx, 0, 0, 0.036, 0.008, 0.010, 10, 5, 0, Math.PI / 2, 0.18 * (i % 2 === 0 ? 1 : -1), i % 2 === 0 ? GOLD : IVORY);
+  }
+
+  // 2. Four sweeping gilded lotus-arch prongs cradling the celestial sunstone orb (x = 0.85)
+  const ox = 0.85;
+  for (let k = 0; k < 4; k++) {
+    const ang = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    const cy = Math.cos(ang), cz = Math.sin(ang);
+    b.addLoftedTube([
+      { x: 0.60, y: cy * 0.058, z: cz * 0.058, ru: 0.018, rv: 0.016, color: BRONZE },
+      { x: 0.72, y: cy * 0.155, z: cz * 0.155, ru: 0.016, rv: 0.014, color: GOLD },
+      { x: 0.86, y: cy * 0.195, z: cz * 0.195, ru: 0.013, rv: 0.012, color: IVORY },
+      { x: 0.99, y: cy * 0.135, z: cz * 0.135, ru: 0, rv: 0, color: SOLAR, glow: 1.74 },
+    ], 5, GOLD, 1, true, false);
+  }
+
+  // 3. Hovering dark-core obsidian sunstone orb split by clamped solar-gold meridian seams
+  b.addFacetedSphere(ox, 0, 0, 0.112, 12, 8, VOID_STONE, 1);
+  b.addBeveledRing(ox, 0, 0, 0.118, 0.008, 0.008, 16, 5, 0.35, -0.30, 0.14, SOLAR, 1.74, RADIANT, 1.78);
+  b.addBeveledRing(ox, 0, 0, 0.118, 0.007, 0.007, 14, 5, -0.88, 0.52, 0.22, GOLD, 1, SOLAR, 1.72);
+
+  // 4. Dual counter-tilted beveled astrolabe halo rings & 4 radial solar diamond rays
+  const rx1 = 0.42, ry1 = 0.56, rz1 = 0.15;
+  b.addBeveledRing(ox, 0, 0, 0.210, 0.013, 0.015, 16, 6, rx1, ry1, rz1, GOLD, 1, SOLAR, 1.72);
+  const rx2 = -0.48, ry2 = 0.42, rz2 = -0.25;
+  b.addBeveledRing(ox, 0, 0, 0.268, 0.011, 0.013, 18, 6, rx2, ry2, rz2, IVORY, 1, RADIANT, 1.76);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    const pIn = rotXYZ(Math.cos(a) * 0.255, Math.sin(a) * 0.255, 0, rx2, ry2, rz2);
+    const pOut = rotXYZ(Math.cos(a) * 0.335, Math.sin(a) * 0.335, 0, rx2, ry2, rz2);
+    b.addTaperedBlade(ox + pIn[0], pIn[1], pIn[2], ox + pOut[0], pOut[1], pOut[2], 0.032, 0, 0.022, 0, GOLD, 1, SOLAR, 1.76);
+  }
+
+  // 5. Apex sovereign crown spire projecting forward (+X)
+  b.addTaperedBlade(1.03, 0, 0, 1.24, 0, 0, 0.056, 0, 0.038, 0, IVORY, 1, RADIANT, 1.78);
+
+  return b.build();
+}
+
+/** 32. cairn_totem (Nihān's Sovereign Cairn Reliquary Lamp):
+ *      Upright sculpted gilded temple-lantern held vertically along +Y (summon upright convention),
+ *      with fluted finial handle, four arched cathedral ribs, dark-core ember orb, and solar halo rings. */
+function buildCairnTotem(): THREE.BufferGeometry {
+  // Summon upright grip: (0, -0.26, 0), angleZ = Math.PI / 2 so local +X stands straight up along +Y!
+  const b = new WeaponBuilder(0, -0.26, 0, Math.PI / 2, { rimColor: 0xffd97a, rimStrength: 0.24, maxHdr: 1.8 });
+  const VOID_CORE = 0x0b0812, BASALT = 0x1e1a28, BRONZE = 0x825e24, GOLD = 0xebb848, IVORY = 0xf0ead8;
+  const SOLAR = 0xffdb64, RADIANT = 0xfff8de;
+
+  // 1. Fluted temple grip handle & stepped octagonal lantern pedestal (-0.24 .. +0.26)
+  b.addLoftedTube([
+    { x: -0.24, y: 0, z: 0, ru: 0, rv: 0, color: GOLD },
+    { x: -0.17, y: 0, z: 0, ru: 0.044, rv: 0.044, color: BRONZE },
+    { x: -0.11, y: 0, z: 0, ru: 0.030, rv: 0.030, color: BASALT },
+    { x: 0.08, y: 0, z: 0, ru: 0.032, rv: 0.032, color: BASALT },
+    { x: 0.16, y: 0, z: 0, ru: 0.068, rv: 0.068, color: BRONZE },
+    { x: 0.22, y: 0, z: 0, ru: 0.135, rv: 0.135, color: GOLD },
+    { x: 0.26, y: 0, z: 0, ru: 0.115, rv: 0.115, color: IVORY },
+  ], 8, GOLD, 1, false, true);
+  b.addBeveledRing(-0.02, 0, 0, 0.038, 0.008, 0.009, 10, 5, 0, Math.PI / 2, 0.20, GOLD);
+  b.addBeveledRing(0.22, 0, 0, 0.145, 0.013, 0.013, 14, 6, 0, Math.PI / 2, 0, GOLD, 1, SOLAR, 1.72);
+
+  // 2. Four arched cathedral lantern cage ribs rising from pedestal (x=0.22) to crown roof (x=0.66)
+  for (let k = 0; k < 4; k++) {
+    const ang = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    const cy = Math.cos(ang), cz = Math.sin(ang);
+    b.addLoftedTube([
+      { x: 0.22, y: cy * 0.125, z: cz * 0.125, ru: 0.016, rv: 0.016, color: BRONZE },
+      { x: 0.36, y: cy * 0.185, z: cz * 0.185, ru: 0.015, rv: 0.015, color: GOLD },
+      { x: 0.52, y: cy * 0.175, z: cz * 0.175, ru: 0.014, rv: 0.014, color: IVORY },
+      { x: 0.66, y: cy * 0.095, z: cz * 0.095, ru: 0.014, rv: 0.014, color: GOLD },
+    ], 5, GOLD, 1, true, true);
+    // Outward cardinal temple finials flanking the lantern body (ensuring rich X & Z 3D breadth!)
+    b.addTaperedBlade(0.44, cy * 0.18, cz * 0.18, 0.48, cy * 0.27, cz * 0.27, 0.032, 0, 0.024, 0, SOLAR, 1.74);
+  }
+
+  // 3. Stepped octagonal temple roof & radiant crown finial (+0.64 .. +0.92)
+  b.addLoftedTube([
+    { x: 0.64, y: 0, z: 0, ru: 0.138, rv: 0.138, color: GOLD },
+    { x: 0.70, y: 0, z: 0, ru: 0.105, rv: 0.105, color: IVORY },
+    { x: 0.77, y: 0, z: 0, ru: 0.052, rv: 0.052, color: GOLD },
+    { x: 0.92, y: 0, z: 0, ru: 0, rv: 0, color: RADIANT, glow: 1.78 },
+  ], 8, GOLD, 1, true, false);
+
+  // 4. Floating dark-core ember orb suspended inside the lantern cage (x = 0.44) + dual halo rings
+  b.addFacetedSphere(0.44, 0, 0, 0.098, 12, 8, VOID_CORE, 1);
+  b.addBeveledRing(0.44, 0, 0, 0.104, 0.008, 0.008, 16, 5, 0.40, 0.35, 0.15, SOLAR, 1.74, RADIANT, 1.78);
+  b.addBeveledRing(0.44, 0, 0, 0.155, 0.010, 0.011, 16, 5, -0.52, 0.48, -0.22, GOLD, 1, SOLAR, 1.72);
+  b.addCrystal(0.44, 0.098, 0, 0, 0, 0, 0.022, 0.022, 0.022, RADIANT, 1.76);
+  b.addCrystal(0.44, -0.098, 0, 0, 0, 0, 0.022, 0.022, 0.022, RADIANT, 1.76);
+
+  return b.build();
+}
+
+/** 33. starfall_blade (Starfall Comet-Blade):
+ *      Celestial curved greatsword with midnight-cobalt fluted fuller, asymmetrical swept comet-wing
+ *      crossguard, tilted cyan-gold orbit ring, clamped starlight-cyan/gold edge, and trailing comet shards. */
+function buildStarfallBlade(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4, { rimColor: 0x70e8ff, rimStrength: 0.24, maxHdr: 1.8 });
+  const VOID_BLUE = 0x0b1024, COBALT = 0x1e2c5c, STEEL = 0x6a86b8, GOLD = 0xefc654;
+  const CYAN = 0x52e8ff, COMET_GOLD = 0xffe066, WHITE = 0xe6fbff;
+
+  // 1. Star-faceted counterweight pommel & helically wrapped 8-sided midnight-cobalt grip
+  b.addCrystal(-0.34, 0, 0, 0.2, 0.3, Math.PI / 4, 0.056, 0.056, 0.056, GOLD);
+  b.addCrystal(-0.34, 0, 0, 0, 0, 0, 0.028, 0.028, 0.064, CYAN, 1.74);
+  b.addLoftedTube([
+    { x: -0.28, y: 0, z: 0, ru: 0.036, rv: 0.036, color: GOLD },
+    { x: -0.17, y: 0, z: 0, ru: 0.028, rv: 0.030, color: VOID_BLUE },
+    { x: 0.04, y: 0, z: 0, ru: 0.031, rv: 0.033, color: COBALT },
+    { x: 0.13, y: 0, z: 0, ru: 0.046, rv: 0.044, color: GOLD },
+  ], 8, COBALT, 1, true, true);
+  for (let i = 0; i < 5; i++) {
+    b.addBeveledRing(-0.22 + i * 0.072, 0, 0, 0.034, 0.007, 0.009, 10, 5, 0, Math.PI / 2, (i % 2 === 0 ? 1 : -1) * 0.30, i % 2 === 0 ? GOLD : STEEL);
+  }
+
+  // 2. Asymmetrical swept comet-wing crossguard & tilted star-orbit ring
+  b.addLoftedTube([
+    { x: 0.11, y: 0, z: 0, ru: 0.068, rv: 0.056, color: COBALT },
+    { x: 0.16, y: 0, z: 0, ru: 0.088, rv: 0.072, color: GOLD },
+    { x: 0.21, y: 0, z: 0, ru: 0.074, rv: 0.054, color: STEEL },
+  ], 8, COBALT, 1, true, true);
+  b.addCrystal(0.16, 0, 0, 0.2, 0.3, Math.PI / 4, 0.042, 0.046, 0.070, VOID_BLUE, 1);
+  b.addBeveledRing(0.165, 0, 0, 0.140, 0.012, 0.014, 14, 6, 0.28, Math.PI / 2 - 0.22, 0.14, CYAN, 1.72, COMET_GOLD, 1.74);
+  // Swept forward upper comet wing (+Y) & counter-swept lower wing (-Y)
+  b.addSweptBlade([
+    [0.15, 0.06, 0, 0.076, 0.044],
+    [0.24, 0.18, 0.018, 0.060, 0.034],
+    [0.36, 0.28, 0.025, 0.036, 0.022],
+    [0.46, 0.32, 0.018, 0, 0],
+  ], GOLD, 1, { color: CYAN, glow: 1.74, side: 1, widthScale: 0.24 });
+  b.addSweptBlade([
+    [0.15, -0.06, 0, 0.064, 0.040],
+    [0.10, -0.17, -0.018, 0.048, 0.030],
+    [0.02, -0.25, -0.024, 0, 0],
+  ], COBALT, 1, { color: COMET_GOLD, glow: 1.72, side: -1, widthScale: 0.22 });
+  b.addTaperedBlade(0.16, 0, 0.05, 0.22, 0, 0.145, 0.046, 0, 0.030, 0, STEEL);
+  b.addTaperedBlade(0.16, 0, -0.05, 0.22, 0, -0.145, 0.046, 0, 0.030, 0, STEEL);
+
+  // 3. Sweeping curved celestial comet-blade with midnight-cobalt spine & clamped cyan-gold edge
+  b.addSweptBlade([
+    [0.20, 0.0, 0, 0.185, 0.066],
+    [0.44, 0.022, 0, 0.175, 0.060],
+    [0.68, 0.058, 0, 0.155, 0.052],
+    [0.92, 0.108, 0, 0.118, 0.040],
+    [1.12, 0.155, 0, 0.064, 0.026],
+    [1.26, 0.205, 0, 0, 0],
+  ], COBALT, 1, { color: CYAN, glow: 1.76, side: 1, widthScale: 0.22 });
+
+  // Raised burnished gold comet-tail spine ridge & recessed cyan-gold starlight channels on both faces
+  const spinePts: Vec3[] = [
+    [0.22, -0.02, 0], [0.46, 0.004, 0], [0.70, 0.038, 0], [0.94, 0.086, 0], [1.14, 0.135, 0],
+  ];
+  for (let i = 0; i < spinePts.length - 1; i++) {
+    const a = spinePts[i], c = spinePts[i + 1];
+    b.addRod(a[0], a[1], 0.028 - i * 0.004, c[0], c[1], 0.024 - i * 0.004, 0.011, 0.007, i % 2 === 0 ? COMET_GOLD : WHITE, 1.75);
+    b.addRod(a[0], a[1], -(0.028 - i * 0.004), c[0], c[1], -(0.024 - i * 0.004), 0.011, 0.007, i % 2 === 0 ? COMET_GOLD : WHITE, 1.75);
+    b.addRod(a[0], a[1] - 0.062 + i * 0.008, 0, c[0], c[1] - 0.054 + i * 0.008, 0, 0.014, 0.018, GOLD);
+  }
+
+  // 4. Two floating starlight comet micro-shards trailing above the blade spine
+  b.addTaperedBlade(0.48, 0.175, 0.018, 0.64, 0.215, 0.024, 0.032, 0, 0.018, 0, CYAN, 1.74);
+  b.addTaperedBlade(0.76, 0.210, -0.018, 0.90, 0.255, -0.024, 0.028, 0, 0.016, 0, COMET_GOLD, 1.76);
+
+  return b.build();
+}
+
+/** 34. lunar_longbow (Lunar Crescent Bow):
+ *      Deep-curved obsidian & tarnished-silver crescent moonbow with a dark-moon singularity riser,
+ *      swept crescent limb fins, violet-moonlight energy bowstring, and crescent-broadhead lunar arrow. */
+function buildLunarLongbow(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(0.16, 0.14, 0, Math.PI / 4, { rimColor: 0xc878ff, rimStrength: 0.24, maxHdr: 1.8 });
+  const VOID = 0x0a0714, OBS = 0x1b152b, PLUM = 0x3b2658, SILVER = 0xa89ec4;
+  const VIO = 0xd068ff, MOON = 0xfff0d0;
+
+  // 1. Sculpted obsidian riser + dark-moon core orb framed by a tilted silver lunar halo ring
+  b.addLoftedTube([
+    { x: 0, y: -0.10, z: 0, ru: 0.034, rv: 0.034, color: SILVER },
+    { x: 0.015, y: -0.04, z: 0, ru: 0.030, rv: 0.036, color: OBS },
+    { x: 0.015, y: 0.04, z: 0, ru: 0.030, rv: 0.036, color: OBS },
+    { x: 0, y: 0.10, z: 0, ru: 0.034, rv: 0.034, color: SILVER },
+  ], 8, OBS, 1, true, true);
+  b.addFacetedSphere(0.088, 0, 0, 0.042, 10, 8, VOID, 1);
+  b.addBeveledRing(0.088, 0, 0, 0.082, 0.011, 0.012, 14, 6, 0.22, Math.PI / 2 - 0.15, 0, SILVER, 1, VIO, 1.74);
+  b.addTaperedBlade(0.02, 0.04, 0.03, 0.14, 0.10, 0.105, 0.038, 0, 0.022, 0, PLUM, 1, MOON, 1.72);
+  b.addTaperedBlade(0.02, -0.04, -0.03, 0.14, -0.10, -0.105, 0.038, 0, 0.022, 0, PLUM, 1, MOON, 1.72);
+
+  // 2. Deep-sweeping crescent moonbow limbs (+Y and -Y) with razor outer moon-blades
+  for (const sgn of [1, -1] as const) {
+    b.addLoftedTube([
+      { x: 0.02, y: sgn * 0.09, z: 0, ru: 0.030, rv: 0.030, color: OBS },
+      { x: 0.13, y: sgn * 0.24, z: 0, ru: 0.028, rv: 0.028, color: PLUM },
+      { x: 0.11, y: sgn * 0.40, z: 0, ru: 0.024, rv: 0.024, color: OBS },
+      { x: -0.02, y: sgn * 0.53, z: 0, ru: 0.019, rv: 0.020, color: SILVER },
+      { x: -0.18, y: sgn * 0.60, z: 0, ru: 0.014, rv: 0.015, color: OBS },
+      { x: -0.24, y: sgn * 0.54, z: 0, ru: 0, rv: 0, color: MOON, glow: 1.74 },
+    ], 6, OBS, 1, true, false);
+    // Outer crescent moonblade crest sweeping along each limb
+    b.addSweptBlade([
+      [0.11, sgn * 0.18, 0, 0.056, 0.028],
+      [0.18, sgn * 0.32, 0, 0.064, 0.026],
+      [0.12, sgn * 0.47, 0, 0.046, 0.020],
+      [-0.02, sgn * 0.57, 0, 0, 0],
+    ], OBS, 1, { color: VIO, glow: 1.74, side: sgn, widthScale: 0.24 });
+    // Silver inner filigree & glowing lunar inlay crystal
+    b.addCrystal(0.145, sgn * 0.31, 0, 0, 0, -sgn * 0.22, 0.024, 0.044, 0.026, MOON, 1.76);
+  }
+
+  // 3. Clamped violet-moonlight bowstring & nocked crescent-broadhead lunar arrow
+  b.addRod(-0.18, 0.60, 0, -0.28, 0, 0, 0.009, 0.009, VIO, 1.74);
+  b.addRod(-0.28, 0, 0, -0.18, -0.60, 0, 0.009, 0.009, VIO, 1.74);
+  b.addRod(-0.28, 0, 0, 0.34, 0, 0, 0.011, 0.011, SILVER, 1);
+  b.addTaperedBlade(-0.27, 0.01, 0, -0.15, 0.058, 0, 0.024, 0, 0.010, 0, VIO, 1.72);
+  b.addTaperedBlade(-0.27, -0.01, 0, -0.15, -0.058, 0, 0.024, 0, 0.010, 0, VIO, 1.72);
+  // Forked crescent lunar broadhead
+  b.addTaperedBlade(0.28, 0, 0, 0.47, 0, 0, 0.062, 0, 0.038, 0, MOON, 1.76);
+  b.addTaperedBlade(0.32, 0.02, 0, 0.44, 0.085, 0, 0.034, 0, 0.020, 0, VIO, 1.74);
+  b.addTaperedBlade(0.32, -0.02, 0, 0.44, -0.085, 0, 0.034, 0, 0.020, 0, VIO, 1.74);
+
+  return b.build();
+}
+
+/** 35. prism_crossbow (Prism Repeater Crossbow):
+ *      Sculpted faceted slate-and-silver crossbow tiller with fluted grip, twin accelerator deck rails,
+ *      swept horizontal 3D crystalline prod limbs with octagonal pulley cams, and suspended prism bolt. */
+function buildPrismCrossbow(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(0.16, 0.14, 0, Math.PI / 4, { rimColor: 0x98d8ff, rimStrength: 0.22, maxHdr: 1.8 });
+  const OBS = 0x1a1e30, SLATE = 0x3b4868, SILVER = 0xb8c4de;
+  const ROSE = 0xf678e8, CYAN = 0x4ee8ff, WHITE = 0xf2fbff;
+
+  // 1. Sculpted 8-sided crossbow tiller stock & rear counterweight cheek (-0.42 .. +0.34)
+  b.addLoftedTube([
+    { x: -0.44, y: -0.04, z: 0, ru: 0.058, rv: 0.032, color: SLATE },
+    { x: -0.34, y: -0.02, z: 0, ru: 0.046, rv: 0.030, color: OBS },
+    { x: -0.14, y: 0.0, z: 0, ru: 0.034, rv: 0.034, color: SLATE },
+    { x: 0.14, y: 0.01, z: 0, ru: 0.042, rv: 0.044, color: OBS },
+    { x: 0.34, y: 0.01, z: 0, ru: 0.054, rv: 0.056, color: SILVER },
+  ], 8, OBS, 1, true, true);
+  // Angled fluted pistol grip below the stock
+  b.addLoftedTube([
+    { x: -0.08, y: -0.02, z: 0, ru: 0.026, rv: 0.028, color: OBS },
+    { x: -0.13, y: -0.13, z: 0, ru: 0.024, rv: 0.026, color: SLATE },
+    { x: -0.16, y: -0.21, z: 0, ru: 0.028, rv: 0.028, color: SILVER },
+  ], 6, OBS, 1, true, true);
+  // Dorsal holographic prism sight ring
+  b.addBeveledRing(-0.04, 0.09, 0, 0.056, 0.009, 0.010, 12, 5, 0, Math.PI / 2, 0, SILVER, 1, CYAN, 1.74);
+
+  // 2. Twin split accelerator deck rails extending forward along +X (0.28 .. 0.62)
+  for (const sgn of [1, -1] as const) {
+    b.addTaperedBlade(0.28, 0.02, sgn * 0.045, 0.62, 0.01, sgn * 0.034, 0.044, 0.018, 0.028, 0.014, OBS, 1, CYAN, 1.72);
+    // Swept horizontal-tilted recurved prism prod limbs extending wide in +/-Z (massive 3D crossbow silhouette!)
+    b.addLoftedTube([
+      { x: 0.32, y: 0.01, z: sgn * 0.05, ru: 0.030, rv: 0.026, color: SILVER },
+      { x: 0.36, y: 0.04, z: sgn * 0.17, ru: 0.026, rv: 0.024, color: SLATE },
+      { x: 0.29, y: 0.06, z: sgn * 0.31, ru: 0.022, rv: 0.020, color: OBS },
+      { x: 0.16, y: 0.05, z: sgn * 0.41, ru: 0.016, rv: 0.016, color: SILVER },
+    ], 6, SLATE, 1, true, true);
+    // Secondary lower stabilizer prod blade
+    b.addSweptBlade([
+      [0.30, -0.02, sgn * 0.06, 0.040, 0.020],
+      [0.24, -0.08, sgn * 0.22, 0.034, 0.018],
+      [0.14, -0.11, sgn * 0.34, 0, 0],
+    ], OBS, 1, { color: ROSE, glow: 1.74, side: -1, widthScale: 0.24 });
+    // Octagonal prism pulley cam at each prod tip
+    b.addBeveledRing(0.16, 0.05, sgn * 0.41, 0.048, 0.010, 0.012, 8, 5, Math.PI / 2, 0, 0, SILVER, 1, ROSE, 1.74);
+    b.addCrystal(0.16, 0.05, sgn * 0.41, 0, 0, 0, 0.024, 0.024, 0.024, CYAN, 1.76);
+  }
+
+  // 3. Clamped cyan-rose energy string drawn to the nut + suspended faceted prism bolt
+  b.addRod(0.16, 0.05, 0.41, -0.02, 0.045, 0, 0.009, 0.009, CYAN, 1.74);
+  b.addRod(-0.02, 0.045, 0, 0.16, 0.05, -0.41, 0.009, 0.009, ROSE, 1.74);
+  b.addRod(-0.02, 0.045, 0, 0.56, 0.045, 0, 0.012, 0.012, WHITE, 1.76);
+  b.addTaperedBlade(0.48, 0.045, 0, 0.72, 0.045, 0, 0.066, 0, 0.046, 0, ROSE, 1.76);
+  b.addCrystal(0.55, 0.045, 0, 0.2, 0.3, 0, 0.046, 0.030, 0.030, CYAN, 1.78);
+
+  return b.build();
+}
+
+/** 36. prism_star_focus (Cairn Star Focus):
+ *      Ornate rose-gold & obsidian wand-chalice opening into four sculpted lotus petals cradling
+ *      a dark-core 8-point star crystal, dual beveled prism-gold halo rings, and orbiting star shards. */
+function buildPrismStarFocus(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.20, -0.20, 0, Math.PI / 4, { rimColor: 0xf6b8ff, rimStrength: 0.24, maxHdr: 1.8 });
+  const VOID = 0x0c0818, OBS = 0x1e182e, ROSE_GOLD = 0xdc9e7a, GOLD = 0xf0c858;
+  const ROSE = 0xff7ae6, SOLAR = 0xffe070, WHITE = 0xfff8f4;
+
+  // 1. Sculpted fluted 8-sided chalice-wand grip & dark-core pommel jewel (-0.32 .. +0.24)
+  b.addLoftedTube([
+    { x: -0.34, y: 0, z: 0, ru: 0, rv: 0, color: GOLD },
+    { x: -0.26, y: 0, z: 0, ru: 0.042, rv: 0.042, color: ROSE_GOLD },
+    { x: -0.19, y: 0, z: 0, ru: 0.027, rv: 0.029, color: OBS },
+    { x: -0.02, y: 0, z: 0, ru: 0.030, rv: 0.032, color: OBS },
+    { x: 0.12, y: 0, z: 0, ru: 0.046, rv: 0.046, color: ROSE_GOLD },
+    { x: 0.20, y: 0, z: 0, ru: 0.074, rv: 0.074, color: GOLD },
+    { x: 0.24, y: 0, z: 0, ru: 0.052, rv: 0.052, color: OBS },
+  ], 8, OBS, 1, false, true);
+  b.addBeveledRing(-0.11, 0, 0, 0.035, 0.008, 0.009, 10, 5, 0, Math.PI / 2, 0.22, GOLD);
+  b.addBeveledRing(0.05, 0, 0, 0.037, 0.008, 0.009, 10, 5, 0, Math.PI / 2, -0.22, ROSE, 1.72);
+  b.addBeveledRing(0.19, 0, 0, 0.080, 0.012, 0.012, 12, 6, 0, Math.PI / 2, 0, GOLD, 1, ROSE_GOLD, 1);
+
+  // 2. Four swept gilded crescent lotus petals opening forward around the star core (x = 0.46)
+  const ox = 0.46;
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2;
+    const cy = Math.cos(a), cz = Math.sin(a);
+    b.addLoftedTube([
+      { x: 0.19, y: cy * 0.065, z: cz * 0.065, ru: 0.020, rv: 0.016, color: GOLD },
+      { x: 0.30, y: cy * 0.165, z: cz * 0.165, ru: 0.018, rv: 0.014, color: ROSE_GOLD },
+      { x: 0.44, y: cy * 0.215, z: cz * 0.215, ru: 0.014, rv: 0.011, color: GOLD },
+      { x: 0.58, y: cy * 0.155, z: cz * 0.155, ru: 0, rv: 0, color: ROSE, glow: 1.74 },
+    ], 5, GOLD, 1, true, false);
+  }
+
+  // 3. Floating dark-core obsidian octahedron nested inside a blazing 6-spike star crystal
+  b.addCrystal(ox, 0, 0, 0.25, 0.35, 0.18, 0.095, 0.095, 0.095, VOID, 1);
+  const dirs: Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  for (let i = 0; i < dirs.length; i++) {
+    const d = dirs[i];
+    b.addTaperedBlade(
+      ox + d[0] * 0.06, d[1] * 0.06, d[2] * 0.06,
+      ox + d[0] * 0.195, d[1] * 0.195, d[2] * 0.195,
+      0.044, 0, 0.032, 0,
+      i % 2 === 0 ? SOLAR : ROSE, 1.74,
+    );
+  }
+  b.addCrystal(ox, 0, 0, 0, 0, Math.PI / 4, 0.052, 0.052, 0.052, WHITE, 1.78);
+
+  // 4. Dual counter-tilted beveled prism-gold rings + 6 orbiting star-prism shards
+  const rx1 = 0.48, ry1 = 0.54, rz1 = 0.20;
+  b.addBeveledRing(ox, 0, 0, 0.238, 0.014, 0.015, 16, 6, rx1, ry1, rz1, GOLD, 1, ROSE, 1.74);
+  const rx2 = -0.50, ry2 = 0.36, rz2 = -0.28;
+  b.addBeveledRing(ox, 0, 0, 0.312, 0.012, 0.014, 18, 6, rx2, ry2, rz2, ROSE_GOLD, 1, SOLAR, 1.74);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const pIn = rotXYZ(Math.cos(a) * 0.288, Math.sin(a) * 0.288, 0, rx2, ry2, rz2);
+    const pOut = rotXYZ(Math.cos(a) * 0.378, Math.sin(a) * 0.378, 0, rx2, ry2, rz2);
+    b.addTaperedBlade(ox + pIn[0], pIn[1], pIn[2], ox + pOut[0], pOut[1], pOut[2], 0.028, 0, 0.020, 0, i % 2 === 0 ? WHITE : ROSE, 1.74);
+  }
+
+  return b.build();
+}
+
+/** 37. sovereign_lash (Sovereign Astral Whip-Blade):
+ *      Royal saber-whip hilt with curved golden knuckle-bow guard seamlessly flowing into an
+ *      articulated 3D S-curved segmented obsidian-and-gold whip-blade with clamped prism-rose/gold barbs. */
+function buildSovereignLash(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4, { rimColor: 0xffc4e8, rimStrength: 0.24, maxHdr: 1.8 });
+  const OBS = 0x181324, PLUM = 0x3a224e, GOLD = 0xefc24a, ROSE_GOLD = 0xdc9e82;
+  const ROSE = 0xff70d8, SOLAR = 0xffe068, WHITE = 0xfff8f0;
+
+  // 1. Royal fluted saber grip, pommel gem & sweeping curved golden knuckle-bow guard (-0.28 .. +0.16)
+  b.addCrystal(-0.29, 0, 0, 0, 0, Math.PI / 4, 0.044, 0.046, 0.046, GOLD);
+  b.addCrystal(-0.29, 0, 0, 0, 0, 0, 0.022, 0.022, 0.054, ROSE, 1.74);
+  b.addLoftedTube([
+    { x: -0.24, y: 0, z: 0, ru: 0.034, rv: 0.034, color: GOLD },
+    { x: -0.12, y: 0, z: 0, ru: 0.028, rv: 0.030, color: OBS },
+    { x: 0.06, y: 0, z: 0, ru: 0.030, rv: 0.032, color: PLUM },
+    { x: 0.14, y: 0, z: 0, ru: 0.052, rv: 0.050, color: GOLD },
+  ], 8, OBS, 1, true, true);
+  // Swept golden knuckle-bow curving from cross-collar down to pommel (-Y)
+  b.addLoftedTube([
+    { x: 0.14, y: -0.04, z: 0, ru: 0.015, rv: 0.016, color: GOLD },
+    { x: 0.08, y: -0.14, z: 0.01, ru: 0.014, rv: 0.015, color: ROSE_GOLD },
+    { x: -0.08, y: -0.16, z: 0.01, ru: 0.013, rv: 0.014, color: GOLD },
+    { x: -0.23, y: -0.09, z: 0, ru: 0.012, rv: 0.013, color: ROSE_GOLD },
+    { x: -0.26, y: -0.02, z: 0, ru: 0.012, rv: 0.012, color: GOLD },
+  ], 6, GOLD, 1, true, true);
+  b.addBeveledRing(0.15, 0, 0, 0.072, 0.011, 0.012, 12, 6, 0, Math.PI / 2, 0.18, GOLD, 1, SOLAR, 1.72);
+
+  // 2. Articulated 10-segment S-curved 3D segmented metallic whip-blade (curving cleanly in both Y and Z!)
+  const segs = 10;
+  const spine: Vec3[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const x = 0.16 + t * 1.06;
+    const y = Math.sin(t * Math.PI * 1.85) * 0.22 * (0.45 + 0.55 * t);
+    const z = Math.sin(t * Math.PI * 1.45) * 0.14 * (0.35 + 0.65 * t);
+    spine.push([x, y, z]);
+  }
+  for (let i = 0; i < segs; i++) {
+    const p0 = spine[i], p1 = spine[i + 1];
+    const t = i / segs;
+    const isTip = i === segs - 1;
+    const w0 = 0.078 * (1 - t * 0.68);
+    const w1 = isTip ? 0 : 0.078 * (1 - ((i + 1) / segs) * 0.68);
+    const th0 = 0.044 * (1 - t * 0.64);
+    const th1 = isTip ? 0 : 0.044 * (1 - ((i + 1) / segs) * 0.64);
+    // Alternating obsidian & gilded vertebra blade segments
+    b.addTaperedBlade(
+      p0[0], p0[1], p0[2], p1[0], p1[1], p1[2],
+      w0, w1, th0, th1,
+      i % 2 === 0 ? OBS : PLUM, 1,
+      i % 2 === 0 ? ROSE : SOLAR, 1.74,
+    );
+    // Beveled golden articulation joint ring between each vertebra
+    if (i > 0) {
+      b.addBeveledRing(p0[0], p0[1], p0[2], w0 * 0.52, 0.008, 0.009, 8, 5, 0.2 * i, Math.PI / 2, 0.15, i % 2 === 0 ? GOLD : ROSE_GOLD);
+    }
+    // Swept dorsal serrated whip-barbs flaring off alternating vertebrae
+    if (i > 0 && i < segs - 1) {
+      const sgn = i % 2 === 0 ? 1 : -1;
+      const mx = (p0[0] + p1[0]) * 0.5, my = (p0[1] + p1[1]) * 0.5, mz = (p0[2] + p1[2]) * 0.5;
+      b.addTaperedBlade(mx, my, mz, mx - 0.04, my + sgn * 0.095 * (1 - t * 0.35), mz + sgn * 0.04, 0.032, 0, 0.020, 0, GOLD, 1, WHITE, 1.76);
+    }
+    // Continuous clamped glowing inner whip-cord filament
+    b.addRod(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], 0.008, 0.008, i % 2 === 0 ? SOLAR : WHITE, 1.76);
+  }
+  // Forked scorpion-tail sovereign stinger barb at the whip tip
+  const tip = spine[segs];
+  const prev = spine[segs - 1];
+  b.addTaperedBlade(prev[0], prev[1], prev[2], tip[0] + 0.09, tip[1] + 0.06, tip[2] + 0.03, 0.036, 0, 0.022, 0, SOLAR, 1.76);
+  b.addTaperedBlade(prev[0], prev[1], prev[2], tip[0] + 0.07, tip[1] - 0.05, tip[2] - 0.03, 0.030, 0, 0.020, 0, ROSE, 1.74);
+
+  return b.build();
+}
+
+/** 38. seam_breaker (Seam-Breaker Rift Cleaver):
+ *      Heavy twin-wall obsidian & bronze rift greatsword cleaved down its core by a glowing
+ *      violet-ember & azure dimensional seam, bridged by forged bronze clamp staples. */
+function buildSeamBreaker(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4, { rimColor: 0xa678ff, rimStrength: 0.24, maxHdr: 1.8 });
+  const VOID = 0x0c0816, OBS = 0x1a1526, GUNMETAL = 0x342f48, BRONZE = 0x9c622e;
+  const VIO = 0xb864ff, EMBER = 0xff7a2a, AZURE = 0x5cc0ff;
+
+  // 1. Heavy bronze-and-obsidian counterweight pommel & two-handed fluted grip
+  b.addLoftedTube([
+    { x: -0.40, y: 0, z: 0, ru: 0.042, rv: 0.042, color: BRONZE },
+    { x: -0.33, y: 0, z: 0, ru: 0.062, rv: 0.056, color: OBS },
+    { x: -0.26, y: 0, z: 0, ru: 0.038, rv: 0.036, color: BRONZE },
+    { x: -0.06, y: 0, z: 0, ru: 0.032, rv: 0.034, color: OBS },
+    { x: 0.12, y: 0, z: 0, ru: 0.050, rv: 0.048, color: BRONZE },
+  ], 8, OBS, 1, true, true);
+  b.addCrystal(-0.42, 0, 0, 0, 0, 0, 0.034, 0.042, 0.042, EMBER, 1.74);
+  for (let i = 0; i < 4; i++) {
+    b.addBeveledRing(-0.20 + i * 0.08, 0, 0, 0.038, 0.009, 0.010, 10, 5, 0, Math.PI / 2, (i % 2 === 0 ? 1 : -1) * 0.28, i % 2 === 0 ? BRONZE : GUNMETAL);
+  }
+
+  // 2. Jagged twin-horn obsidian & bronze rift crossguard + dark-void heart crystal
+  b.addLoftedTube([
+    { x: 0.10, y: 0, z: 0, ru: 0.076, rv: 0.066, color: OBS },
+    { x: 0.16, y: 0, z: 0, ru: 0.098, rv: 0.082, color: BRONZE },
+    { x: 0.22, y: 0, z: 0, ru: 0.084, rv: 0.066, color: OBS },
+  ], 8, OBS, 1, true, true);
+  b.addCrystal(0.16, 0, 0, 0.25, 0.35, Math.PI / 4, 0.048, 0.052, 0.076, VOID, 1);
+  b.addCrystal(0.16, 0, 0.066, 0, 0, Math.PI / 4, 0.022, 0.024, 0.016, VIO, 1.74);
+  b.addCrystal(0.16, 0, -0.066, 0, 0, Math.PI / 4, 0.022, 0.024, 0.016, VIO, 1.74);
+  for (const sgn of [1, -1] as const) {
+    b.addSweptBlade([
+      [0.14, 0.065 * sgn, 0, 0.078, 0.050],
+      [0.21, 0.18 * sgn, 0.02 * sgn, 0.064, 0.040],
+      [0.31, 0.28 * sgn, 0.028 * sgn, 0, 0],
+    ], OBS, 1, { color: EMBER, glow: 1.74, side: sgn, widthScale: 0.24 });
+    b.addTaperedBlade(0.16, 0, 0.06 * sgn, 0.22, 0, 0.155 * sgn, 0.052, 0, 0.036, 0, BRONZE);
+  }
+
+  // 3. Heavy split twin-wall obsidian cleaver blade framing a glowing violet-ember/azure rift seam
+  for (const sgn of [1, -1] as const) {
+    b.addSweptBlade([
+      [0.21, 0.074 * sgn, 0, 0.096, 0.068],
+      [0.48, 0.082 * sgn, 0, 0.104, 0.064],
+      [0.76, 0.076 * sgn, 0, 0.096, 0.056],
+      [0.98, 0.056 * sgn, 0, 0.074, 0.044],
+      [1.14, 0.020 * sgn, 0, 0, 0],
+    ], OBS, 1, { color: sgn > 0 ? VIO : AZURE, glow: 1.74, side: sgn, widthScale: 0.20 });
+    // Forged bronze armor-breaker serration lugs along outer blade shoulders
+    b.addTaperedBlade(0.36, 0.12 * sgn, 0, 0.44, 0.18 * sgn, 0, 0.046, 0, 0.034, 0, BRONZE, 1, EMBER, 1.72);
+    b.addTaperedBlade(0.68, 0.115 * sgn, 0, 0.76, 0.165 * sgn, 0, 0.042, 0, 0.030, 0, GUNMETAL, 1, VIO, 1.72);
+  }
+
+  // 4. Blazing clamped violet-ember/azure dimensional seam fissure & 3 forged bronze bridge clamps
+  b.addTaperedBlade(0.22, 0, 0, 1.04, 0, 0, 0.052, 0.024, 0.042, 0.022, VIO, 1.74);
+  b.addTaperedBlade(0.26, 0, 0, 0.96, 0, 0, 0.022, 0.010, 0.054, 0.026, EMBER, 1.76);
+  for (let i = 0; i < 3; i++) {
+    const cx = 0.36 + i * 0.24;
+    b.addBeveledRing(cx, 0, 0, 0.052 - i * 0.004, 0.011, 0.013, 8, 5, 0, Math.PI / 2, 0, BRONZE);
+    b.addCrystal(cx, 0, 0, 0, 0, Math.PI / 4, 0.026, 0.026, 0.048, i === 1 ? AZURE : EMBER, 1.76);
+  }
+  // Pointed executioner seam-tip crystal bridging the twin walls
+  b.addTaperedBlade(0.96, 0, 0, 1.24, 0, 0, 0.068, 0, 0.042, 0, AZURE, 1.76);
+
+  return b.build();
+}
+
+/** 39. long_pike (Ancient Azure Long-Pike):
+ *      Extra-long 8-sided ironwood & steel-banded war-pike with conical steel butt-spike,
+ *      swept twin boar-spear wing-lugs, recessed azure core gem, and elongated fluted armor-piercing head. */
+function buildLongPike(): THREE.BufferGeometry {
+  const b = new WeaponBuilder(-0.22, -0.22, 0, Math.PI / 4, { rimColor: 0x68c8ff, rimStrength: 0.22, maxHdr: 1.8 });
+  const WOOD = 0x5c3e24, WOOD_DK = 0x3b2615, STEEL = 0x3d4c62, SILVER = 0x9ab4d2, BRONZE = 0x9e7434;
+  const AZURE = 0x48c4ff, SKY = 0xc8f2ff;
+
+  // 1. Conical steel butt-spike (sauroter) & extra-long 8-sided ironwood polearm shaft (-0.52 .. +0.72)
+  b.addLoftedTube([
+    { x: -0.52, y: 0, z: 0, ru: 0, rv: 0, color: SILVER },
+    { x: -0.38, y: 0, z: 0, ru: 0.034, rv: 0.034, color: STEEL },
+    { x: -0.32, y: 0, z: 0, ru: 0.026, rv: 0.027, color: WOOD_DK },
+    { x: -0.02, y: 0, z: 0, ru: 0.027, rv: 0.028, color: WOOD },
+    { x: 0.30, y: 0, z: 0, ru: 0.028, rv: 0.029, color: WOOD_DK },
+    { x: 0.58, y: 0, z: 0, ru: 0.032, rv: 0.034, color: STEEL },
+    { x: 0.72, y: 0, z: 0, ru: 0.048, rv: 0.048, color: SILVER },
+  ], 8, WOOD, 1, false, true);
+
+  // 5 forged steel & bronze shaft reinforcement ferrules
+  for (let i = 0; i < 5; i++) {
+    const cx = -0.26 + i * 0.22;
+    b.addBeveledRing(cx, 0, 0, 0.033, 0.008, 0.010, 10, 5, 0, Math.PI / 2, 0, i % 2 === 0 ? STEEL : BRONZE);
+  }
+
+  // 2. Heavy faceted steel socket collar, twin swept boar-spear wing-lugs & azure core gem
+  b.addLoftedTube([
+    { x: 0.66, y: 0, z: 0, ru: 0.056, rv: 0.050, color: STEEL },
+    { x: 0.73, y: 0, z: 0, ru: 0.068, rv: 0.058, color: SILVER },
+    { x: 0.80, y: 0, z: 0, ru: 0.052, rv: 0.046, color: STEEL },
+  ], 8, STEEL, 1, true, true);
+  b.addCrystal(0.73, 0, 0, 0.2, 0.3, Math.PI / 4, 0.036, 0.040, 0.062, 0x101c30, 1);
+  b.addCrystal(0.73, 0, 0.056, 0, 0, Math.PI / 4, 0.018, 0.020, 0.014, AZURE, 1.74);
+  b.addCrystal(0.73, 0, -0.056, 0, 0, Math.PI / 4, 0.018, 0.020, 0.014, AZURE, 1.74);
+  b.addBeveledRing(0.73, 0, 0, 0.095, 0.011, 0.012, 12, 6, 0.24, Math.PI / 2 - 0.18, 0, BRONZE, 1, AZURE, 1.72);
+  for (const sgn of [1, -1] as const) {
+    // Swept forward-hooked boar-spear cross-wings (+Y / -Y)
+    b.addSweptBlade([
+      [0.72, 0.045 * sgn, 0, 0.062, 0.038],
+      [0.78, 0.145 * sgn, 0.012 * sgn, 0.048, 0.028],
+      [0.86, 0.225 * sgn, 0.018 * sgn, 0, 0],
+    ], STEEL, 1, { color: AZURE, glow: 1.72, side: sgn, widthScale: 0.24 });
+    // Lateral Z stabilizer fins
+    b.addTaperedBlade(0.72, 0, 0.045 * sgn, 0.80, 0, 0.125 * sgn, 0.040, 0, 0.024, 0, SILVER);
+  }
+
+  // 3. Elongated fluted 8-point azure-steel thrusting pike head (x = 0.78 .. 1.44)
+  b.addFlutedBlade(0.78, 1.44, 0.145, 0.066, 18, SILVER, STEEL, 0x16243a, {
+    fullerDepth: 1.18, // Raised central diamond armor-piercing ridge!
+    taperStart: 0.54,
+    belly: 0.08,
+  });
+  // Clamped azure-sky HDR fuller veins & needle-tip edge glints
+  for (const sideZ of [1, -1] as const) {
+    b.addRod(0.81, 0, sideZ * 0.032, 1.24, 0, sideZ * 0.012, 0.008, 0.006, AZURE, 1.74);
+  }
+  b.addRod(1.06, 0.056, 0, 1.44, 0, 0, 0.006, 0.006, SKY, 1.76);
+  b.addRod(1.06, -0.056, 0, 1.44, 0, 0, 0.006, 0.006, SKY, 1.76);
+
+  return b.build();
+}
+
+/** 40. ember_flail (Cinder-Chain Meteor):
+ *      Sculpted charred-iron & bronze flail handle with flared knuckle guard, articulated 3D forged
+ *      beveled chain links arcing forward to a cracked volcanic basalt meteor head with 8 bronze spikes
+ *      and a clamped molten-amber/crimson furnace core. */
+function buildEmberFlail(): THREE.BufferGeometry {
+  // Ranged flail grip convention: (0.16, 0.14, 0), grip centered around (0, 0, 0), chain arcing forward (+X/+Y)
+  const b = new WeaponBuilder(0.16, 0.14, 0, Math.PI / 4, { rimColor: 0xff9844, rimStrength: 0.24, maxHdr: 1.8 });
+  const CHAR = 0x181316, BASALT = 0x2a2124, IRON = 0x48424a, BRONZE = 0x9c6228;
+  const EMBER = 0xff6e20, SOLAR = 0xffdc64;
+
+  // 1. Charred-iron & bronze fluted flail handle (-0.34 .. +0.12) with pommel spike & flared collar
+  b.addLoftedTube([
+    { x: -0.38, y: 0, z: 0, ru: 0, rv: 0, color: BRONZE },
+    { x: -0.30, y: 0, z: 0, ru: 0.044, rv: 0.044, color: IRON },
+    { x: -0.24, y: 0, z: 0, ru: 0.030, rv: 0.032, color: CHAR },
+    { x: 0.02, y: 0, z: 0, ru: 0.032, rv: 0.034, color: BASALT },
+    { x: 0.11, y: 0, z: 0, ru: 0.052, rv: 0.052, color: BRONZE },
+  ], 8, CHAR, 1, false, true);
+  b.addBeveledRing(-0.14, 0, 0, 0.036, 0.008, 0.009, 10, 5, 0, Math.PI / 2, 0.24, BRONZE);
+  b.addBeveledRing(-0.02, 0, 0, 0.038, 0.008, 0.009, 10, 5, 0, Math.PI / 2, -0.24, IRON);
+  b.addBeveledRing(0.11, 0, 0, 0.068, 0.011, 0.012, 12, 6, 0, Math.PI / 2, 0, IRON, 1, EMBER, 1.72);
+
+  // 2. Articulated 3D forged beveled iron chain of 5 alternating orthogonal links arcing forward (+X / +Y)
+  const links: [number, number, number, number, number][] = [
+    [0.16, 0.02, 0.0, 0, 0.25],
+    [0.23, 0.05, 0.01, Math.PI / 2, 0.35],
+    [0.30, 0.09, 0.02, 0, 0.42],
+    [0.37, 0.12, 0.01, Math.PI / 2, 0.20],
+    [0.44, 0.13, 0.0, 0, -0.10],
+  ];
+  for (let i = 0; i < links.length; i++) {
+    const [lx, ly, lz, rx, rz] = links[i];
+    b.addBeveledRing(lx, ly, lz, 0.044, 0.011, 0.012, 10, 5, rx, 0, rz, i % 2 === 0 ? IRON : BRONZE);
+  }
+
+  // 3. Colossal cracked volcanic basalt meteor head (x = 0.62, y = 0.12) with molten furnace core seams
+  const mx = 0.62, my = 0.12;
+  b.addFacetedSphere(mx, my, 0, 0.155, 14, 10, CHAR, 1);
+  // Cracked molten-amber & solar furnace fissures wrapping the basalt meteor sphere
+  b.addBeveledRing(mx, my, 0, 0.160, 0.012, 0.012, 16, 5, 0.38, -0.25, 0.15, EMBER, 1.74, SOLAR, 1.78);
+  b.addBeveledRing(mx, my, 0, 0.160, 0.010, 0.010, 16, 5, -0.82, 0.62, 0.22, SOLAR, 1.76, EMBER, 1.72);
+  // Orbiting bronze-iron meteor cage ring
+  b.addBeveledRing(mx, my, 0, 0.195, 0.013, 0.015, 14, 6, 0.55, 0.42, -0.18, BRONZE, 1, IRON, 1);
+
+  // 4. 8 faceted obsidian-and-bronze impact spikes radiating outward in 3D from the meteor head
+  const spikeDirs: Vec3[] = [
+    [1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
+    [0.707, 0.707, 0], [0.707, -0.707, 0], [-0.5, 0.6, 0.62],
+  ];
+  for (let i = 0; i < spikeDirs.length; i++) {
+    const d = spikeDirs[i];
+    b.addTaperedBlade(
+      mx + d[0] * 0.12, my + d[1] * 0.12, d[2] * 0.12,
+      mx + d[0] * 0.275, my + d[1] * 0.275, d[2] * 0.275,
+      0.056, 0, 0.044, 0,
+      i % 2 === 0 ? BRONZE : BASALT, 1,
+      i % 2 === 0 ? EMBER : SOLAR, 1.74,
+    );
+  }
+  // Glowing molten furnace crystals peeking out at the fissure poles
+  b.addCrystal(mx + 0.15, my, 0.04, 0.2, 0.3, 0, 0.032, 0.032, 0.028, SOLAR, 1.78);
+  b.addCrystal(mx - 0.04, my + 0.145, -0.04, 0.3, 0.2, 0, 0.028, 0.028, 0.026, EMBER, 1.76);
+
+  return b.build();
+}
+
 // ---- Registry & Public API -------------------------------------------------------------------
 
 interface SculptedWeaponEntry {
@@ -2394,6 +3270,19 @@ const REGISTRY: Record<string, SculptedWeaponEntry> = {
   // 2 Mythic Nightlord / Void-Rift Sovereign Relics (Kāla-Nāsa)
   nightlord_greatsword: { glow: { color: 0x7e5cff, strength: 1.0  }, build: buildNightlordGreatsword },
   night_tear_orb:       { glow: { color: 0x9858ff, strength: 1.0  }, build: buildNightTearOrb },
+  // 12 Wave N2 Sculpted Endgame, Final-Boss & Signature Weapons
+  cairn_edge:           { glow: { color: 0xffd966, strength: 1.0  }, build: buildCairnEdge },
+  cairn_bow:            { glow: { color: 0xffdc66, strength: 0.95 }, build: buildCairnBow },
+  cairn_staff:          { glow: { color: 0xffdb64, strength: 1.0  }, build: buildCairnStaff },
+  cairn_totem:          { glow: { color: 0xffdb64, strength: 0.95 }, build: buildCairnTotem },
+  starfall_blade:       { glow: { color: 0x52e8ff, strength: 0.95 }, build: buildStarfallBlade },
+  lunar_longbow:        { glow: { color: 0xd068ff, strength: 0.95 }, build: buildLunarLongbow },
+  prism_crossbow:       { glow: { color: 0xf678e8, strength: 0.95 }, build: buildPrismCrossbow },
+  prism_star_focus:     { glow: { color: 0xff7ae6, strength: 1.0  }, build: buildPrismStarFocus },
+  sovereign_lash:       { glow: { color: 0xff70d8, strength: 1.0  }, build: buildSovereignLash },
+  seam_breaker:         { glow: { color: 0xb864ff, strength: 0.95 }, build: buildSeamBreaker },
+  long_pike:            { glow: { color: 0x48c4ff, strength: 0.9  }, build: buildLongPike },
+  ember_flail:          { glow: { color: 0xff6e20, strength: 0.95 }, build: buildEmberFlail },
 };
 
 export const SCULPTED_WEAPON_KEYS: readonly string[] = Object.freeze(Object.keys(REGISTRY));

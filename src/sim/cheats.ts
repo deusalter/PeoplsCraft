@@ -4,6 +4,7 @@ import { B } from '../data/blocks';
 import { tx } from '../core/text';
 import { AWAKENING_MILESTONES } from '../data/awakening';
 import { ITEMS, MOD_BY_KEY, TIERS } from '../data/items';
+import { BOSS_TROPHIES } from '../data/trophies';
 import { ALL_BOSSES, MOBS } from '../data/mobs';
 import { TRIAL_MODS, TRIAL_TIERS, type TrialModKey, type TrialTierKey } from '../data/trials';
 import { Climate } from '../world/gen/climate';
@@ -129,6 +130,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
         skills: [['scroll_root_snare', 1], ['scroll_sand_step', 1], ['scroll_spore_nova', 1], ['scroll_prism_clone', 1], ['scroll_tempest_spear', 1], ['scroll_astral_well', 1], ['scroll_lunar_rift', 1], ['scroll_solar_aegis', 1], ['scroll_gale_vault', 1], ['scroll_shadow_swap', 1], ['scroll_prism_beam', 1], ['scroll_sky_breaker', 1], ['scroll_star_chorus', 1], ['scroll_eclipse_domain', 1]],
         masterplan: [['warband_horn', 1], ['prism_refractor', 1], ['sentry_totem_rod', 1], ['resonance_pylon', 8], ['solar_cairn_wings', 1]],
         flasks: [['flask_resonance', 20], ['flask_gale', 20], ['flask_aegis', 20], ['flask_crit', 20], ['flask_starlight', 20], ['flask_voidward', 20]],
+        trophies: BOSS_TROPHIES.map((t): [string, number] => [t.id, 1]),
       };
       const pick = packs[a[1]] ? a[1] : 'mobility';
       for (const [k, n] of packs[pick]) if (ITEMS.has(k)) p.inv.add({ k, n });
