@@ -547,3 +547,105 @@ test('maintains finite transforms under NaN/negative/huge dt and supports idempo
   assert.equal(view.group.visible, false);
   assert.equal(view.mountPivot.children.length, 0);
 });
+
+// ============================================================================
+// Test 7 — P2 16:9 62° Hand-Camera Framing: In-Frame Deflect & Bolder Focuses
+// ============================================================================
+interface ProjectedBounds {
+  minNdcX: number;
+  maxNdcX: number;
+  minNdcY: number;
+  maxNdcY: number;
+  nearZ: number;
+}
+
+function measureProjectedBounds(root: THREE.Object3D, camera: THREE.PerspectiveCamera): ProjectedBounds {
+  root.updateMatrixWorld(true);
+  camera.updateMatrixWorld(true);
+  camera.updateProjectionMatrix();
+
+  let minNdcX = Infinity;
+  let maxNdcX = -Infinity;
+  let minNdcY = Infinity;
+  let maxNdcY = -Infinity;
+  let nearZ = Infinity;
+
+  const v = new THREE.Vector3();
+  const ndc = new THREE.Vector3();
+
+  root.traverse((obj) => {
+    if (!obj.visible || !(obj instanceof THREE.Mesh)) return;
+    const pos = obj.geometry.attributes.position as THREE.BufferAttribute | undefined;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld);
+      const distZ = -v.z;
+      if (distZ < nearZ) nearZ = distZ;
+      ndc.copy(v).project(camera);
+      if (ndc.x < minNdcX) minNdcX = ndc.x;
+      if (ndc.x > maxNdcX) maxNdcX = ndc.x;
+      if (ndc.y < minNdcY) minNdcY = ndc.y;
+      if (ndc.y > maxNdcY) maxNdcY = ndc.y;
+    }
+  });
+
+  return { minNdcX, maxNdcX, minNdcY, maxNdcY, nearZ };
+}
+
+test('P2 framing: all 6 shields stay in [-0.98, -0.24] NDC X during deflect=0.75..1.0 and all 4 focuses stay bold, clear & nearZ >= 0.42m', () => {
+  const handCamera = new THREE.PerspectiveCamera(62, 16 / 9, 0.02, 10);
+  handCamera.position.set(0, 0, 0);
+  handCamera.lookAt(0, 0, -1);
+
+  const failures: string[] = [];
+
+  // 1. All 6 shields during rest, guard, and deflect = 0.75..1.0 (both guarded & unguarded deflect)
+  for (const key of SHIELD_KEYS) {
+    const view = new FirstPersonOffhandView();
+    const baseState = makeState({ heldId: 'steel_sword', armorTier: 2, relicId: key });
+    let t = stepFrames(view, baseState, 30, 0.016, 0);
+    const bRest = measureProjectedBounds(view.group, handCamera);
+    if (bRest.minNdcX < -0.98 || bRest.maxNdcX > -0.24 || bRest.nearZ < 0.42) {
+      failures.push(`${key}@rest: ndcX=[${bRest.minNdcX.toFixed(3)}, ${bRest.maxNdcX.toFixed(3)}] nearZ=${bRest.nearZ.toFixed(3)}`);
+    }
+
+    t = stepFrames(view, { ...baseState, guardK: 1, deflectK: 0 }, 30, 0.016, t);
+    const bGuard = measureProjectedBounds(view.group, handCamera);
+    if (bGuard.minNdcX < -0.98 || bGuard.maxNdcX > -0.24 || bGuard.nearZ < 0.42) {
+      failures.push(`${key}@guard=1: ndcX=[${bGuard.minNdcX.toFixed(3)}, ${bGuard.maxNdcX.toFixed(3)}] nearZ=${bGuard.nearZ.toFixed(3)}`);
+    }
+
+    for (const guardK of [1.0, 0.85, 0.5, 0.0]) {
+      for (const deflectK of [0.75, 0.88, 1.0]) {
+        t = stepFrames(view, { ...baseState, guardK, deflectK }, 24, 0.016, t);
+        const b = measureProjectedBounds(view.group, handCamera);
+        if (b.minNdcX < -0.98 || b.maxNdcX > -0.24 || b.nearZ < 0.42) {
+          failures.push(`${key}@g=${guardK},d=${deflectK}: ndcX=[${b.minNdcX.toFixed(3)}, ${b.maxNdcX.toFixed(3)}] nearZ=${b.nearZ.toFixed(3)}`);
+        }
+      }
+    }
+    view.dispose();
+  }
+
+  // 2. All 4 arcane focuses with +12% bolder scale: maxNdcX <= -0.24 & nearZ >= 0.42m across rest & channel
+  for (const key of FOCUS_KEYS) {
+    const view = new FirstPersonOffhandView();
+    const baseState = makeState({ heldId: 'oak_staff', armorTier: 5, relicId: key });
+    let t = stepFrames(view, baseState, 24, 0.016, 0);
+    assert.ok(
+      view.mountPivot.scale.x >= 0.33,
+      `${key}: bolder +12% arcane focus scale must be >= 0.33 (got ${view.mountPivot.scale.x.toFixed(3)})`,
+    );
+
+    for (const channelK of [0, 0.5, 1.0]) {
+      t = stepFrames(view, { ...baseState, channelK }, 24, 0.016, t);
+      const b = measureProjectedBounds(view.group, handCamera);
+      if (b.minNdcX < -0.98 || b.maxNdcX > -0.24 || b.nearZ < 0.42) {
+        failures.push(`${key}@ch=${channelK}: ndcX=[${b.minNdcX.toFixed(3)}, ${b.maxNdcX.toFixed(3)}] nearZ=${b.nearZ.toFixed(3)}`);
+      }
+    }
+    view.dispose();
+  }
+
+  assert.deepEqual(failures, [], `P2 framing violations:\n${failures.join('\n')}`);
+});

@@ -62,11 +62,11 @@ const ARCHETYPE_BY_KEY = new Map<OffhandKey, OffhandArchetypeSpec>(
 
 const BUCKLER_PROFILE: OffhandMountProfile = {
   scale: 0.35,
-  restPos: [-0.44, -0.29, -0.60],
+  restPos: [-0.41, -0.29, -0.62],
   restRot: [0.12, 0.88, -0.14],
-  guardPosDelta: [0.12, 0.11, 0.055],
+  guardPosDelta: [0.115, 0.11, 0.05],
   guardRotDelta: [-0.14, -0.34, 0.26],
-  deflectPosDelta: [-0.12, 0.045, 0.045],
+  deflectPosDelta: [-0.078, 0.045, -0.025],
   deflectRotDelta: [0.26, -0.46, 0.44],
   channelPosDelta: [0.025, 0.035, -0.035],
   channelRotDelta: [-0.08, -0.12, 0.06],
@@ -75,11 +75,11 @@ const BUCKLER_PROFILE: OffhandMountProfile = {
 
 const KITE_SHIELD_PROFILE: OffhandMountProfile = {
   scale: 0.31,
-  restPos: [-0.46, -0.31, -0.62],
+  restPos: [-0.42, -0.31, -0.64],
   restRot: [0.10, 0.92, -0.12],
-  guardPosDelta: [0.13, 0.12, 0.06],
+  guardPosDelta: [0.125, 0.12, 0.052],
   guardRotDelta: [-0.12, -0.36, 0.24],
-  deflectPosDelta: [-0.11, 0.04, 0.045],
+  deflectPosDelta: [-0.076, 0.04, -0.028],
   deflectRotDelta: [0.22, -0.42, 0.38],
   channelPosDelta: [0.025, 0.03, -0.03],
   channelRotDelta: [-0.06, -0.10, 0.05],
@@ -88,11 +88,11 @@ const KITE_SHIELD_PROFILE: OffhandMountProfile = {
 
 const BULWARK_PROFILE: OffhandMountProfile = {
   scale: 0.29,
-  restPos: [-0.47, -0.31, -0.63],
+  restPos: [-0.43, -0.31, -0.65],
   restRot: [0.10, 0.92, -0.11],
-  guardPosDelta: [0.13, 0.12, 0.055],
+  guardPosDelta: [0.13, 0.12, 0.05],
   guardRotDelta: [-0.12, -0.35, 0.23],
-  deflectPosDelta: [-0.108, 0.038, 0.044],
+  deflectPosDelta: [-0.076, 0.038, -0.028],
   deflectRotDelta: [0.21, -0.40, 0.36],
   channelPosDelta: [0.022, 0.03, -0.03],
   channelRotDelta: [-0.06, -0.10, 0.05],
@@ -101,11 +101,11 @@ const BULWARK_PROFILE: OffhandMountProfile = {
 
 const BASTION_PROFILE: OffhandMountProfile = {
   scale: 0.26,
-  restPos: [-0.49, -0.32, -0.65],
+  restPos: [-0.42, -0.32, -0.66],
   restRot: [0.09, 0.94, -0.10],
-  guardPosDelta: [0.135, 0.115, 0.055],
+  guardPosDelta: [0.12, 0.115, 0.05],
   guardRotDelta: [-0.11, -0.34, 0.22],
-  deflectPosDelta: [-0.105, 0.035, 0.042],
+  deflectPosDelta: [-0.072, 0.035, -0.028],
   deflectRotDelta: [0.20, -0.38, 0.34],
   channelPosDelta: [0.02, 0.03, -0.03],
   channelRotDelta: [-0.06, -0.10, 0.05],
@@ -114,11 +114,11 @@ const BASTION_PROFILE: OffhandMountProfile = {
 
 const ECLIPSE_WARD_PROFILE: OffhandMountProfile = {
   scale: 0.28,
-  restPos: [-0.48, -0.31, -0.64],
+  restPos: [-0.44, -0.31, -0.65],
   restRot: [0.09, 0.92, -0.10],
-  guardPosDelta: [0.135, 0.115, 0.055],
+  guardPosDelta: [0.135, 0.115, 0.05],
   guardRotDelta: [-0.11, -0.34, 0.22],
-  deflectPosDelta: [-0.108, 0.038, 0.042],
+  deflectPosDelta: [-0.076, 0.038, -0.028],
   deflectRotDelta: [0.20, -0.40, 0.36],
   channelPosDelta: [0.025, 0.035, -0.035],
   channelRotDelta: [-0.07, -0.11, 0.06],
@@ -133,7 +133,7 @@ const MOUNT_PROFILES: Readonly<Record<OffhandKey, OffhandMountProfile>> = {
   hollow_obsidian_bastion: BASTION_PROFILE,
   eclipse_rift_ward: ECLIPSE_WARD_PROFILE,
   ember_grimoire: {
-    scale: 0.30,
+    scale: 0.336,
     restPos: [-0.42, -0.27, -0.58],
     restRot: [-0.16, 0.46, 0.10],
     guardPosDelta: [0.085, 0.08, 0.04],
@@ -145,7 +145,7 @@ const MOUNT_PROFILES: Readonly<Record<OffhandKey, OffhandMountProfile>> = {
     breathAmp: 0.011,
   },
   frost_astrolabe: {
-    scale: 0.32,
+    scale: 0.358,
     restPos: [-0.42, -0.25, -0.58],
     restRot: [0.06, 0.38, -0.08],
     guardPosDelta: [0.085, 0.08, 0.04],
@@ -157,7 +157,7 @@ const MOUNT_PROFILES: Readonly<Record<OffhandKey, OffhandMountProfile>> = {
     breathAmp: 0.012,
   },
   storm_conduit_orb: {
-    scale: 0.31,
+    scale: 0.347,
     restPos: [-0.42, -0.25, -0.58],
     restRot: [0.08, 0.34, -0.06],
     guardPosDelta: [0.085, 0.08, 0.04],
@@ -169,7 +169,7 @@ const MOUNT_PROFILES: Readonly<Record<OffhandKey, OffhandMountProfile>> = {
     breathAmp: 0.012,
   },
   void_reliquary_lantern: {
-    scale: 0.31,
+    scale: 0.347,
     restPos: [-0.42, -0.24, -0.58],
     restRot: [0.05, 0.32, -0.06],
     guardPosDelta: [0.085, 0.075, 0.04],

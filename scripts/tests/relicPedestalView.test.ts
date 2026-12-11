@@ -668,3 +668,105 @@ test('ReliquaryGalleryView: Pooled Zero-Allocation Showcase, Proximity Reactivit
   assert.equal(gallery.activeCount(), 0, 'activeCount() stays 0 after post-dispose calls');
   assert.equal(scene.children.length, 0, 'scene.children stays empty after post-dispose calls');
 });
+
+// ============================================================================
+// Test 4 — P2 Polish Regression: Wing Breakout, Blood-Ruby Hue, Cryo Frame & Calm Plinth
+// ============================================================================
+
+function computeMaxLocalRadiusXY(root: THREE.Object3D, origin: THREE.Vector3): number {
+  root.updateMatrixWorld(true);
+  let maxR = 0;
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const pos = obj.geometry.attributes.position as THREE.BufferAttribute | undefined;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      _tmpVec.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).sub(origin);
+      const r = Math.hypot(_tmpVec.x, _tmpVec.y);
+      if (r > maxR) maxR = r;
+    }
+  });
+  return maxR;
+}
+
+test('Reliquary Pedestals P2 Polish: wing breakout past halo, blood-ruby chalice, dark cryo frame & calm plinth', () => {
+  // 1. relic_blood_chalice deeper blood-ruby hue (no pink-rose washout)
+  const bloodSpec = RELIQUARY_SPECS.find((s) => s.key === 'relic_blood_chalice');
+  assert.ok(bloodSpec, 'relic_blood_chalice spec must exist');
+  assert.ok(
+    bloodSpec.primaryHdr[0] >= 1.70 && bloodSpec.primaryHdr[0] <= RELIQUARY_MAX_HDR,
+    `relic_blood_chalice primaryHdr red must stay luminous & <= 1.80 (got ${bloodSpec.primaryHdr[0]})`,
+  );
+  assert.ok(
+    bloodSpec.primaryHdr[1] <= 0.16 && bloodSpec.primaryHdr[2] <= 0.25,
+    `relic_blood_chalice primaryHdr must stay deep blood-ruby, not pink-rose (got [${bloodSpec.primaryHdr.join(', ')}])`,
+  );
+  const rimR = (bloodSpec.plinthRimHex >> 16) & 255;
+  const rimG = (bloodSpec.plinthRimHex >> 8) & 255;
+  const rimB = bloodSpec.plinthRimHex & 255;
+  assert.ok(
+    rimR >= 0x70 && rimG <= 0x26 && rimB <= 0x40,
+    `relic_blood_chalice plinthRimHex must be deep blood-ruby (got 0x${bloodSpec.plinthRimHex.toString(16)})`,
+  );
+
+  // 2. trophy_tempest & trophy_void wing tips break proudly past outer astrolabe halo ring
+  for (const key of ['trophy_tempest', 'trophy_void'] as const) {
+    const group = buildReliquaryDisplay(key);
+    const rig = getRigData(group, key);
+    group.updateMatrixWorld(true);
+    const floaterOrigin = new THREE.Vector3();
+    rig.floater.getWorldPosition(floaterOrigin);
+
+    const haloR = computeMaxLocalRadiusXY(rig.haloOuter, floaterOrigin);
+    const coreR = computeMaxLocalRadiusXY(rig.core, floaterOrigin);
+    assert.ok(
+      coreR > haloR + 0.04,
+      `${key}: expanded wing tips (r=${coreR.toFixed(3)}) must break proudly past outer astrolabe halo (r=${haloR.toFixed(3)})`,
+    );
+    disposeReliquaryDisplay(group);
+  }
+
+  // 3. trophy_glacies darker twilight sapphire-slate metallic frame vs bright HDR crystal prongs
+  {
+    const group = buildReliquaryDisplay('trophy_glacies');
+    const rig = getRigData(group, 'trophy_glacies');
+    let shadedSum = 0;
+    let shadedCount = 0;
+    rig.haloOuter.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      const mat = obj.material as THREE.MeshBasicMaterial;
+      if (!mat.vertexColors) return;
+      const col = obj.geometry.attributes.color as THREE.BufferAttribute | undefined;
+      if (!col) return;
+      for (let i = 0; i < col.count; i++) {
+        shadedSum += (col.getX(i) + col.getY(i) + col.getZ(i)) / 3;
+        shadedCount++;
+      }
+    });
+    assert.ok(shadedCount > 0, 'trophy_glacies outer diadem must have shaded metallic frame vertices');
+    const avgFrameLuma = shadedSum / shadedCount;
+    assert.ok(
+      avgFrameLuma < 0.28,
+      `trophy_glacies metallic diadem frame must stay deep twilight sapphire-slate (avg linear luma=${avgFrameLuma.toFixed(3)})`,
+    );
+    disposeReliquaryDisplay(group);
+  }
+
+  // 4. Calmer plinth chamfer glow stays subordinate to floating emblem primaryMat
+  for (const key of RELIQUARY_KEYS) {
+    const group = buildReliquaryDisplay(key);
+    const rig = getRigData(group, key);
+    for (const prox of [0, 1]) {
+      updateReliquaryAnim(group, 1.0, prox);
+      assert.ok(
+        colorSum(rig.plinthGlowMat.color) < colorSum(rig.primaryMat.color),
+        `${key}@prox=${prox}: plinth glow must stay calmer than floating emblem primary HDR`,
+      );
+      assert.ok(
+        rig.plinthGlowMat.opacity < rig.primaryMat.opacity,
+        `${key}@prox=${prox}: plinth glow opacity must stay calmer than floating emblem`,
+      );
+    }
+    disposeReliquaryDisplay(group);
+  }
+});

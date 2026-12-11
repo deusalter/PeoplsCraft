@@ -77,7 +77,7 @@ export const RELIQUARY_SPECS: readonly ReliquarySpec[] = [
     category: 'trophy',
     primaryHdr: [1.72, 0.34, 1.06],
     secondaryHdr: [1.62, 1.34, 1.76],
-    plinthRimHex: 0xd65ca8,
+    plinthRimHex: 0xc06a9f,
   },
   {
     key: 'trophy_tempest',
@@ -86,7 +86,7 @@ export const RELIQUARY_SPECS: readonly ReliquarySpec[] = [
     category: 'trophy',
     primaryHdr: [0.38, 1.50, 1.78],
     secondaryHdr: [1.68, 1.34, 0.44],
-    plinthRimHex: 0x5ccdff,
+    plinthRimHex: 0x72bddf,
   },
   {
     key: 'trophy_ignis',
@@ -95,7 +95,7 @@ export const RELIQUARY_SPECS: readonly ReliquarySpec[] = [
     category: 'trophy',
     primaryHdr: [1.76, 1.04, 0.24],
     secondaryHdr: [1.74, 0.36, 0.20],
-    plinthRimHex: 0xf4a638,
+    plinthRimHex: 0xdca458,
   },
   {
     key: 'trophy_glacies',
@@ -104,7 +104,7 @@ export const RELIQUARY_SPECS: readonly ReliquarySpec[] = [
     category: 'trophy',
     primaryHdr: [0.50, 1.56, 1.78],
     secondaryHdr: [1.22, 1.62, 1.78],
-    plinthRimHex: 0x82e6ff,
+    plinthRimHex: 0x8ac9dc,
   },
   {
     key: 'trophy_void',
@@ -113,7 +113,7 @@ export const RELIQUARY_SPECS: readonly ReliquarySpec[] = [
     category: 'trophy',
     primaryHdr: [1.54, 0.36, 1.76],
     secondaryHdr: [1.74, 0.28, 0.88],
-    plinthRimHex: 0xc458ff,
+    plinthRimHex: 0xb36edc,
   },
   {
     key: 'relic_parry_aegis',
@@ -122,7 +122,7 @@ export const RELIQUARY_SPECS: readonly ReliquarySpec[] = [
     category: 'relic',
     primaryHdr: [1.74, 1.32, 0.38],
     secondaryHdr: [1.46, 1.62, 1.78],
-    plinthRimHex: 0xf2c65a,
+    plinthRimHex: 0xdac076,
   },
   {
     key: 'relic_sky_pinion',
@@ -131,16 +131,16 @@ export const RELIQUARY_SPECS: readonly ReliquarySpec[] = [
     category: 'relic',
     primaryHdr: [0.46, 1.54, 1.78],
     secondaryHdr: [1.72, 1.46, 0.58],
-    plinthRimHex: 0x72e2ff,
+    plinthRimHex: 0x82c9de,
   },
   {
     key: 'relic_blood_chalice',
     label: 'Crimson Ritual Chalice',
     subtitle: 'Awakening Relic • Blood',
     category: 'relic',
-    primaryHdr: [1.76, 0.26, 0.34],
+    primaryHdr: [1.76, 0.11, 0.21],
     secondaryHdr: [1.74, 1.16, 0.32],
-    plinthRimHex: 0xe64a56,
+    plinthRimHex: 0x8c1028,
   },
   {
     key: 'relic_astral_compass',
@@ -149,7 +149,7 @@ export const RELIQUARY_SPECS: readonly ReliquarySpec[] = [
     category: 'relic',
     primaryHdr: [1.74, 1.28, 0.34],
     secondaryHdr: [0.58, 1.38, 1.78],
-    plinthRimHex: 0xf6c954,
+    plinthRimHex: 0xdec274,
   },
 ];
 
@@ -520,19 +520,19 @@ function buildSanctuaryPlinth(ctx: ReliquaryBuildCtx): void {
     shadedMat,
   ));
 
-  // Burnished gold stepped trim collars (base plinth lip + upper capital bevel)
+  // Burnished antique-gold stepped trim collars (calmer plinth chamfer saturation so floating emblem leads)
   const lowerGoldTrim = trackGeo(buildReliquaryLoftGeo([
     { y: 0.125, rx: 0.545, rz: 0.545 },
     { y: 0.155, rx: 0.525, rz: 0.525 },
     { y: 0.175, rx: 0.480, rz: 0.480 },
-  ], 8, 0xc89436, 0xffe49a, { metallicSpec: 0.56 }));
+  ], 8, 0xb89248, 0xe8d7a8, { metallicSpec: 0.48 }));
   plinth.add(new THREE.Mesh(lowerGoldTrim, shadedMat));
 
   const upperGoldTrim = trackGeo(buildReliquaryLoftGeo([
     { y: 0.735, rx: 0.495, rz: 0.495 },
     { y: 0.778, rx: 0.542, rz: 0.542 },
     { y: 0.816, rx: 0.505, rz: 0.505 },
-  ], 8, 0xc89436, 0xffe49a, { metallicSpec: 0.58 }));
+  ], 8, 0xb28d48, 0xe4d3a4, { metallicSpec: 0.46 }));
   plinth.add(new THREE.Mesh(upperGoldTrim, shadedMat));
 
   // 4 sculpted gothic obsidian-gold corner buttress ribs bracing the plinth column (y = 0.08..0.74)
@@ -1063,7 +1063,7 @@ function dtBuildTempestWing(ctx: ReliquaryBuildCtx, side: -1 | 1): THREE.Group {
   covert.rotation.z = -side * 0.42;
   orient.add(covert);
 
-  // Layer 1: 4 fanned cambered primary storm-pinions (sapphire-ivory alternating contrast)
+  // Layer 1: 4 fanned cambered primary storm-pinions (+13.5% wing breakout past outer astrolabe halo)
   const primaries: readonly {
     len: number;
     w: number;
@@ -1075,10 +1075,10 @@ function dtBuildTempestWing(ctx: ReliquaryBuildCtx, side: -1 | 1): THREE.Group {
     baseHex: number;
     rimHex: number;
   }[] = [
-    { len: 0.335, w: 0.068, t: 0.015, sy: 0.065, sz: -0.036, ang: 0.52, yOff: 0.048, baseHex: 0x9ebcd8, rimHex: 0xeefbff },
-    { len: 0.295, w: 0.064, t: 0.014, sy: 0.048, sz: -0.042, ang: 0.24, yOff: 0.022, baseHex: 0x1a2d4e, rimHex: 0x6cd8ff },
-    { len: 0.248, w: 0.058, t: 0.013, sy: 0.032, sz: -0.040, ang: -0.04, yOff: -0.008, baseHex: 0x8eaec8, rimHex: 0xe6f8ff },
-    { len: 0.195, w: 0.050, t: 0.012, sy: 0.018, sz: -0.032, ang: -0.34, yOff: -0.036, baseHex: 0x182846, rimHex: 0x5ccdff },
+    { len: 0.380, w: 0.074, t: 0.015, sy: 0.074, sz: -0.038, ang: 0.52, yOff: 0.048, baseHex: 0x9ebcd8, rimHex: 0xeefbff },
+    { len: 0.335, w: 0.069, t: 0.014, sy: 0.055, sz: -0.044, ang: 0.24, yOff: 0.022, baseHex: 0x1a2d4e, rimHex: 0x6cd8ff },
+    { len: 0.282, w: 0.062, t: 0.013, sy: 0.036, sz: -0.042, ang: -0.04, yOff: -0.008, baseHex: 0x8eaec8, rimHex: 0xe6f8ff },
+    { len: 0.222, w: 0.054, t: 0.012, sy: 0.021, sz: -0.034, ang: -0.34, yOff: -0.036, baseHex: 0x182846, rimHex: 0x5ccdff },
   ];
 
   for (let i = 0; i < primaries.length; i++) {
@@ -1100,9 +1100,9 @@ function dtBuildTempestWing(ctx: ReliquaryBuildCtx, side: -1 | 1): THREE.Group {
 
   // Layer 2: 3 overlapping gilded-sapphire front covert pinions + 2 razor cyan glowing leading-edge pinions
   const coverts: readonly [number, number, number, number][] = [
-    [0.210, 0.048, 0.36, 0.032],
-    [0.172, 0.044, 0.08, 0.006],
-    [0.132, 0.038, -0.20, -0.020],
+    [0.238, 0.052, 0.36, 0.032],
+    [0.195, 0.047, 0.08, 0.006],
+    [0.150, 0.041, -0.20, -0.020],
   ];
   for (let i = 0; i < coverts.length; i++) {
     const [len, w, ang, yOff] = coverts[i];
@@ -1122,8 +1122,8 @@ function dtBuildTempestWing(ctx: ReliquaryBuildCtx, side: -1 | 1): THREE.Group {
   }
 
   const glowEdges: readonly [number, number, number, number, number][] = [
-    [0.345, 0.024, 0.072, 0.56, 0.056],
-    [0.268, 0.019, 0.044, 0.27, 0.024],
+    [0.392, 0.025, 0.082, 0.56, 0.056],
+    [0.305, 0.020, 0.050, 0.27, 0.024],
   ];
   for (let i = 0; i < glowEdges.length; i++) {
     const [len, w, sy, ang, yOff] = glowEdges[i];
@@ -1273,7 +1273,7 @@ function buildTrophyTempest(ctx: ReliquaryBuildCtx): void {
   const windGlowGeo = trackGeo(buildReliquaryHaloGeo(0.218, 0.232, 0.011, 24));
   haloInner.add(new THREE.Mesh(windRingGeo, shadedMat), new THREE.Mesh(windGlowGeo, primaryMat));
 
-  const vaneFinGeo = trackGeo(buildReliquaryPinionGeo(0.088, 0.028, 0.009, 0.024, 0.008, {
+  const vaneFinGeo = trackGeo(buildReliquaryPinionGeo(0.100, 0.030, 0.009, 0.026, 0.008, {
     baseHex: 0xc89638,
     rimHex: 0xffe8a0,
     metallicSpec: 0.60,
@@ -1535,26 +1535,26 @@ function buildTrophyGlacies(ctx: ReliquaryBuildCtx): void {
   ], 6, 0x7ce8ff, 0xe8fbff, { bakeColor: false }));
   frostCore.add(new THREE.Mesh(outerIceGeo, iceShellMat));
 
-  // 6 beveled glacial-silver vertical prism ribs framing the crystal edges
+  // 6 beveled twilight sapphire-slate vertical prism ribs framing the translucent crystal edges
   const prismRibGeo = trackGeo(buildReliquaryLoftGeo([
     { y: -0.325, rx: 0.008, rz: 0.012, zOff: 0.010 },
     { y: -0.165, rx: 0.014, rz: 0.022, zOff: 0.084 },
     { y: 0.015, rx: 0.018, rz: 0.028, zOff: 0.126, frontCrest: 0.012 },
     { y: 0.185, rx: 0.014, rz: 0.022, zOff: 0.082 },
     { y: 0.345, rx: 0.008, rz: 0.012, zOff: 0.010 },
-  ], 4, 0x86a8cc, 0xecfaff, { metallicSpec: 0.64 }));
+  ], 4, 0x284b7a, 0x7ab4e2, { metallicSpec: 0.54 }));
   for (let i = 0; i < 6; i++) {
     const rib = new THREE.Mesh(prismRibGeo, shadedMat);
     rib.rotation.y = (i / 6) * TAU;
     frostCore.add(rib);
   }
 
-  // Ornate beveled dark-sapphire & frost-silver equatorial collar bezel + 6 ice-cyan pips
+  // Ornate beveled deep twilight sapphire-slate equatorial collar bezel + 6 ice-cyan pips
   const eqCollarGeo = trackGeo(buildReliquaryLoftGeo([
     { y: -0.018, rx: 0.132, rz: 0.132 },
     { y: 0.015, rx: 0.152, rz: 0.152, sideFlare: 0.08 },
     { y: 0.048, rx: 0.130, rz: 0.130 },
-  ], 6, 0x162646, 0x9ceeff, { metallicSpec: 0.56 }));
+  ], 6, 0x1b3358, 0x6ba6d8, { metallicSpec: 0.52 }));
   frostCore.add(new THREE.Mesh(eqCollarGeo, shadedMat));
 
   const eqPipGeo = trackGeo(buildReliquaryStarGeo(4, 0.026, 0.011, 0.018));
@@ -1571,7 +1571,7 @@ function buildTrophyGlacies(ctx: ReliquaryBuildCtx): void {
     { y: 0.000, rx: 0.024, rz: 0.024 },
     { y: 0.075, rx: 0.028, rz: 0.028 },
     { y: 0.165, rx: 0.003, rz: 0.003 },
-  ], 5, 0x182b4e, 0x98eeff, { metallicSpec: 0.56 }));
+  ], 5, 0x1b3358, 0x76b4e4, { metallicSpec: 0.54 }));
   const shardGlowGeo = trackGeo(buildReliquaryLoftGeo([
     { y: 0.000, rx: 0.014, rz: 0.014 },
     { y: 0.065, rx: 0.018, rz: 0.018 },
@@ -1591,17 +1591,17 @@ function buildTrophyGlacies(ctx: ReliquaryBuildCtx): void {
     frostCore.add(shard);
   }
 
-  // Outer Halo: ornate curved frost-silver & sapphire sovereign diadem arch (r = 0.30..0.38)
-  // crowned with 5 tall tapered glacial crystal spires
+  // Outer Halo: deep twilight sapphire-slate sovereign diadem arch (r = 0.30..0.38)
+  // crowned with 5 bright jewel-separated glacial crystal spires
   const diademSapphireGeo = trackGeo(buildReliquaryHaloGeo(0.306, 0.362, 0.022, 28, {
     crestFreq: 6,
     crestAmp: 0.034,
-    shade: { baseHex: 0x152342, rimHex: 0x94ecff, metallicSpec: 0.52 },
+    shade: { baseHex: 0x1b3358, rimHex: 0x629cd0, metallicSpec: 0.48 },
   }));
   const diademSilverGeo = trackGeo(buildReliquaryHaloGeo(0.348, 0.378, 0.015, 28, {
     crestFreq: 6,
     crestAmp: 0.036,
-    shade: { baseHex: 0x9ab8d8, rimHex: 0xf2fcff, metallicSpec: 0.66 },
+    shade: { baseHex: 0x284b7a, rimHex: 0x86bee8, metallicSpec: 0.56 },
   }));
   const diademIceTrimGeo = trackGeo(buildReliquaryHaloGeo(0.296, 0.312, 0.014, 28));
   haloOuter.add(
@@ -1623,12 +1623,12 @@ function buildTrophyGlacies(ctx: ReliquaryBuildCtx): void {
     const holder = new THREE.Group();
     holder.rotation.z = sp.ang - Math.PI * 0.5;
 
-    // Tapered faceted sapphire-silver spire body
+    // Tapered faceted twilight sapphire-slate spire cradle collar
     const spireGeo = trackGeo(buildReliquaryLoftGeo([
       { y: 0.342, rx: sp.rBase, rz: sp.rBase * 0.85 },
       { y: 0.342 + sp.len * 0.38, rx: sp.rBase * 0.76, rz: sp.rBase * 0.68 },
       { y: 0.342 + sp.len, rx: 0.003, rz: 0.003 },
-    ], 6, 0x1c3158, 0xc2f6ff, { metallicSpec: 0.62 }));
+    ], 6, 0x1b3358, 0x74b0e0, { metallicSpec: 0.54 }));
     holder.add(new THREE.Mesh(spireGeo, shadedMat));
 
     // Glowing ice-cyan inner crystal tip core
@@ -1638,10 +1638,10 @@ function buildTrophyGlacies(ctx: ReliquaryBuildCtx): void {
     ], 4, 0x80ecff, 0xffffff, { bakeColor: false }));
     holder.add(new THREE.Mesh(tipGeo, i === 0 ? primaryMat : secondaryMat));
 
-    // Twin flanking curved frost-silver diadem cradle horns
+    // Twin flanking curved twilight sapphire-slate diadem cradle horns
     for (let s = -1; s <= 1; s += 2) {
       const horn = new THREE.Mesh(
-        dtHornGeo(ctx, sp.hornLen, sp.rBase * 0.42, s * 0.024, -0.006, 0.008, 5, 4, 0x9cbcd8, 0xf2fcff, 0.64),
+        dtHornGeo(ctx, sp.hornLen, sp.rBase * 0.42, s * 0.024, -0.006, 0.008, 5, 4, 0x284b7a, 0x84bce8, 0.56),
         shadedMat,
       );
       horn.position.set(s * sp.rBase * 0.65, 0.340, 0);
@@ -1650,8 +1650,8 @@ function buildTrophyGlacies(ctx: ReliquaryBuildCtx): void {
     haloOuter.add(holder);
   }
 
-  // 2 subtle lower frost-silver counter-spurs balancing the bottom of the diadem arch (y >= -0.405)
-  const lowerSpurGeo = dtHornGeo(ctx, 0.058, 0.014, 0.022, -0.006, 0.006, 5, 4, 0x98b6d6, 0xeefcff, 0.60);
+  // 2 subtle lower twilight sapphire-slate counter-spurs balancing the bottom of the diadem arch (y >= -0.405)
+  const lowerSpurGeo = dtHornGeo(ctx, 0.058, 0.014, 0.022, -0.006, 0.006, 5, 4, 0x284b7a, 0x7eb6e4, 0.54);
   for (let s = -1; s <= 1; s += 2) {
     const spurHolder = new THREE.Group();
     spurHolder.rotation.z = Math.PI + s * 0.45;
@@ -1664,15 +1664,15 @@ function buildTrophyGlacies(ctx: ReliquaryBuildCtx): void {
 
   // Inner Halo: counter-rotating 6-point snowflake starlight crystal ring (r = 0.20..0.25)
   const cryoInnerGeo = trackGeo(buildReliquaryHaloGeo(0.206, 0.246, 0.014, 18, {
-    shade: { baseHex: 0x1c2f52, rimHex: 0xa4f0ff, metallicSpec: 0.56 },
+    shade: { baseHex: 0x1b3358, rimHex: 0x6ea8dc, metallicSpec: 0.52 },
   }));
   const cryoGlowGeo = trackGeo(buildReliquaryHaloGeo(0.196, 0.210, 0.010, 18));
   haloInner.add(new THREE.Mesh(cryoInnerGeo, shadedMat), new THREE.Mesh(cryoGlowGeo, secondaryMat));
 
   const flakeFrameGeo = trackGeo(buildReliquaryStarGeo(6, 0.052, 0.021, 0.016, {
-    baseHex: 0x92b4d6,
-    rimHex: 0xf2fcff,
-    metallicSpec: 0.64,
+    baseHex: 0x284b7a,
+    rimHex: 0x84bce8,
+    metallicSpec: 0.56,
   }));
   const flakeGlowGeo = trackGeo(buildReliquaryStarGeo(6, 0.030, 0.012, 0.022));
   for (let i = 0; i < 6; i++) {
@@ -1711,7 +1711,7 @@ function dtBuildVoidWingSide(ctx: ReliquaryBuildCtx, side: -1 | 1): THREE.Group 
   plate.rotation.z = -side * 0.44;
   orient.add(plate);
 
-  // 4 dramatic multi-bladed dark-obsidian & gilded seraphic pinions
+  // 4 dramatic multi-bladed dark-obsidian & gilded seraphic pinions (+13.5% wing breakout past outer halo)
   const blades: readonly {
     len: number;
     w: number;
@@ -1723,10 +1723,10 @@ function dtBuildVoidWingSide(ctx: ReliquaryBuildCtx, side: -1 | 1): THREE.Group 
     baseHex: number;
     rimHex: number;
   }[] = [
-    { len: 0.332, w: 0.064, t: 0.014, sy: 0.072, sz: -0.036, ang: 0.58, yOff: 0.044, baseHex: 0x120a1e, rimHex: 0xc85eff },
-    { len: 0.282, w: 0.056, t: 0.013, sy: 0.048, sz: -0.042, ang: 0.28, yOff: 0.018, baseHex: 0xb8862e, rimHex: 0xffe498 },
-    { len: 0.226, w: 0.050, t: 0.012, sy: 0.028, sz: -0.038, ang: -0.02, yOff: -0.012, baseHex: 0x160d24, rimHex: 0xd664ff },
-    { len: 0.168, w: 0.042, t: 0.011, sy: 0.014, sz: -0.028, ang: -0.32, yOff: -0.040, baseHex: 0xaa7c2a, rimHex: 0xffdc88 },
+    { len: 0.378, w: 0.070, t: 0.014, sy: 0.082, sz: -0.038, ang: 0.58, yOff: 0.044, baseHex: 0x120a1e, rimHex: 0xc85eff },
+    { len: 0.320, w: 0.061, t: 0.013, sy: 0.055, sz: -0.044, ang: 0.28, yOff: 0.018, baseHex: 0xb8862e, rimHex: 0xffe498 },
+    { len: 0.256, w: 0.054, t: 0.012, sy: 0.032, sz: -0.040, ang: -0.02, yOff: -0.012, baseHex: 0x160d24, rimHex: 0xd664ff },
+    { len: 0.190, w: 0.046, t: 0.011, sy: 0.016, sz: -0.030, ang: -0.32, yOff: -0.040, baseHex: 0xaa7c2a, rimHex: 0xffdc88 },
   ];
 
   for (let i = 0; i < blades.length; i++) {
@@ -1748,8 +1748,8 @@ function dtBuildVoidWingSide(ctx: ReliquaryBuildCtx, side: -1 | 1): THREE.Group 
 
   // Razor violet-magenta & crimson-violet HDR rim-edge blades tracing the seraphic sweep
   const rimBlades: readonly [number, number, number, number, number, boolean][] = [
-    [0.344, 0.022, 0.078, 0.62, 0.052, true],
-    [0.266, 0.017, 0.046, 0.30, 0.020, false],
+    [0.392, 0.023, 0.089, 0.62, 0.052, true],
+    [0.302, 0.018, 0.052, 0.30, 0.020, false],
   ];
   for (let i = 0; i < rimBlades.length; i++) {
     const [len, w, sy, ang, yOff, isPrimary] = rimBlades[i];
@@ -1786,8 +1786,8 @@ function dtBuildVoidWingTop(ctx: ReliquaryBuildCtx): THREE.Group {
   clasp.position.set(0, 0.014, 0.014);
   topWing.add(clasp);
 
-  // Central ascendant sovereign obsidian blade (extends along +Y to local +0.315 => floater y = +0.48)
-  const centerBladeGeo = trackGeo(buildReliquaryPinionGeo(0.295, 0.066, 0.016, 0, -0.024, {
+  // Central ascendant sovereign obsidian blade (+13.6% crown crest breakout past outer halo)
+  const centerBladeGeo = trackGeo(buildReliquaryPinionGeo(0.335, 0.072, 0.016, 0, -0.026, {
     baseHex: 0x130b20,
     rimHex: 0xd062ff,
     metallicSpec: 0.56,
@@ -1796,7 +1796,7 @@ function dtBuildVoidWingTop(ctx: ReliquaryBuildCtx): THREE.Group {
   centerBlade.rotation.z = Math.PI * 0.5;
   topWing.add(centerBlade);
 
-  const centerEdgeGeo = trackGeo(buildReliquaryPinionGeo(0.308, 0.022, 0.009, 0, -0.014));
+  const centerEdgeGeo = trackGeo(buildReliquaryPinionGeo(0.350, 0.023, 0.009, 0, -0.015));
   const centerEdge = new THREE.Mesh(centerEdgeGeo, primaryMat);
   centerEdge.rotation.z = Math.PI * 0.5;
   centerEdge.position.z = 0.012;
@@ -1804,8 +1804,8 @@ function dtBuildVoidWingTop(ctx: ReliquaryBuildCtx): THREE.Group {
 
   // Twin pairs of flanking gilded & obsidian ascendant crown-feathers
   const flankSpecs: readonly [number, number, number, number, number, number][] = [
-    [0.240, 0.048, 0.28, 0xbf8c32, 0xffe498, 0.008],
-    [0.178, 0.040, 0.54, 0x180e28, 0xc85eff, -0.004],
+    [0.273, 0.052, 0.28, 0xbf8c32, 0xffe498, 0.008],
+    [0.202, 0.044, 0.54, 0x180e28, 0xc85eff, -0.004],
   ];
   for (let i = 0; i < flankSpecs.length; i++) {
     const [len, w, ang, baseHex, rimHex, zOff] = flankSpecs[i];
@@ -1829,7 +1829,7 @@ function dtBuildVoidWingTop(ctx: ReliquaryBuildCtx): THREE.Group {
   }
 
   // Twin crimson-violet HDR inner crown filaments
-  const filamentBase = buildReliquaryPinionGeo(0.225, 0.015, 0.007, 0.018, -0.010);
+  const filamentBase = buildReliquaryPinionGeo(0.256, 0.016, 0.007, 0.020, -0.011);
   const filRGeo = trackGeo(filamentBase);
   const filLGeo = trackGeo(dtMirrorGeoX(filamentBase));
   const filR = new THREE.Mesh(filRGeo, secondaryMat);
@@ -2506,7 +2506,7 @@ function buildRelicSkyPinion(ctx: ReliquaryBuildCtx): void {
 function buildRelicBloodChalice(ctx: ReliquaryBuildCtx): void {
   const { core, haloOuter, haloInner, shadedMat, primaryMat, secondaryMat, darkCoreMat, trackGeo, extras } = ctx;
 
-  // Ornate fluted obsidian-and-burnished-gold ritual chalice (y = -0.34..+0.12)
+  // Ornate fluted dark-garnet & blood-ruby ritual chalice (y = -0.34..+0.12)
   const chaliceBodyGeo = trackGeo(buildReliquaryLoftGeo([
     { y: -0.340, rx: 0.164, rz: 0.164, sideFlare: 0.06 },
     { y: -0.305, rx: 0.146, rz: 0.146, sideFlare: 0.05 },
@@ -2519,7 +2519,7 @@ function buildRelicBloodChalice(ctx: ReliquaryBuildCtx): void {
     { y: 0.058, rx: 0.214, rz: 0.214, sideFlare: 0.06 },
     { y: 0.108, rx: 0.232, rz: 0.232, sideFlare: 0.05 },
     { y: 0.120, rx: 0.208, rz: 0.208, sideFlare: 0.04 },
-  ], 12, 0x1a0d18, 0xf2b44c, { aoStrength: 0.28, metallicSpec: 0.52 }));
+  ], 12, 0x5c0a18, 0xb81834, { aoStrength: 0.34, metallicSpec: 0.46 }));
   core.add(new THREE.Mesh(chaliceBodyGeo, shadedMat));
 
   // Burnished gold collars: foot bezel, stem knop crown, calyx girdle, rolled cup rim
@@ -2563,20 +2563,20 @@ function buildRelicBloodChalice(ctx: ReliquaryBuildCtx): void {
     core.add(rib);
   }
 
-  // Twin curved crimson-gold dragon-horn handles (+X / -X) with lower counter-scroll spurs
+  // Twin curved blood-ruby & burnished-gold dragon-horn handles (+X / -X) with dark-garnet counter-scroll spurs
   const hornBase = srgbHexToLinear(0xc88a2e);
-  const hornRim = srgbHexToLinear(0xff5a66);
+  const hornRim = srgbHexToLinear(0xb81834);
   const upperHandleGeo = trackGeo(bakeReliquaryGeo(
     buildCurvedHornGeo(0.255, 0.032, 0.148, 0.025, 0.012, 9, 6, hornBase, hornRim),
     0xc88a2e,
-    0xff5a66,
-    { aoStrength: 0.20, metallicSpec: 0.62 },
+    0xb81834,
+    { aoStrength: 0.22, metallicSpec: 0.60 },
   ));
   const lowerScrollGeo = trackGeo(bakeReliquaryGeo(
-    buildCurvedHornGeo(0.145, 0.022, 0.088, -0.020, 0.008, 7, 6, hornBase, hornRim),
-    0xb87c26,
-    0xff6670,
-    { aoStrength: 0.22, metallicSpec: 0.58 },
+    buildCurvedHornGeo(0.145, 0.022, 0.088, -0.020, 0.008, 7, 6, srgbHexToLinear(0x5c0a18), srgbHexToLinear(0xb81834)),
+    0x5c0a18,
+    0xb81834,
+    { aoStrength: 0.26, metallicSpec: 0.54 },
   ));
   for (let side = -1; side <= 1; side += 2) {
     const handle = new THREE.Mesh(upperHandleGeo, shadedMat);
@@ -2602,7 +2602,7 @@ function buildRelicBloodChalice(ctx: ReliquaryBuildCtx): void {
   const poolGlowGeo = trackGeo(buildReliquaryLoftGeo([
     { y: 0.095, rx: 0.172, rz: 0.172 },
     { y: 0.104, rx: 0.142, rz: 0.142 },
-  ], 12, 0xee2434, 0xff8088, { bakeColor: false }));
+  ], 12, 0xb81834, 0x8c1028, { bakeColor: false }));
   core.add(new THREE.Mesh(poolGlowGeo, primaryMat));
 
   const rippleRingGeo = trackGeo(buildReliquaryHaloGeo(0.075, 0.138, 0.007, 16));
@@ -2611,7 +2611,7 @@ function buildRelicBloodChalice(ctx: ReliquaryBuildCtx): void {
   rippleRing.position.y = 0.108;
   core.add(rippleRing);
 
-  // Levitating sculpted dark-core crimson-ruby ember teardrop (extras.emberDrop at y = +0.26)
+  // Levitating sculpted dark-core blood-ruby ember teardrop (extras.emberDrop at y = +0.26)
   const emberDrop = new THREE.Group();
   emberDrop.name = 'emberDrop';
   emberDrop.position.set(0, 0.26, 0);
@@ -2635,7 +2635,7 @@ function buildRelicBloodChalice(ctx: ReliquaryBuildCtx): void {
     { y: 0.030, rx: 0.062, rz: 0.062 },
     { y: 0.090, rx: 0.028, rz: 0.028 },
     { y: 0.146, rx: 0.004, rz: 0.004 },
-  ], 8, 0xf22a38, 0xff9260, { bakeColor: false }));
+  ], 8, 0xb81834, 0x8c1028, { bakeColor: false }));
   emberDrop.add(new THREE.Mesh(dropShellGeo, primaryMat));
 
   const dropHaloGeo = trackGeo(buildReliquaryHaloGeo(0.102, 0.138, 0.011, 16, {
@@ -2666,8 +2666,8 @@ function buildRelicBloodChalice(ctx: ReliquaryBuildCtx): void {
   haloOuter.add(new THREE.Mesh(runeGoldBezelGeo, shadedMat));
 
   const runeToothGeo = trackGeo(rcBuildFacetedDiamondGeo(0.018, 0.036, 0.016, {
-    baseHex: 0xd49634,
-    rimHex: 0xff626c,
+    baseHex: 0x8c1028,
+    rimHex: 0xb81834,
     metallicSpec: 0.62,
   }));
   for (let i = 0; i < 6; i++) {
@@ -2687,9 +2687,9 @@ function buildRelicBloodChalice(ctx: ReliquaryBuildCtx): void {
   haloInner.add(new THREE.Mesh(filigreeRingGeo, secondaryMat));
 
   const dripStudGeo = trackGeo(rcBuildFacetedDiamondGeo(0.013, 0.028, 0.012, {
-    baseHex: 0xd49a38,
-    rimHex: 0xffea9a,
-    metallicSpec: 0.64,
+    baseHex: 0x5c0a18,
+    rimHex: 0xb81834,
+    metallicSpec: 0.60,
   }));
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU;
@@ -3027,18 +3027,19 @@ function animateReliquaryRig(rig: ReliquaryRigData, time: number, proximityK: nu
     s[2] * gain,
     RELIQUARY_MAX_HDR,
   );
-  const plinthGain = lerp(0.64, 1.02, prox) + Math.sin(t * 4.4 + 0.8) * (0.04 + prox * 0.03);
+  const plinthGain = lerp(0.56, 0.90, prox) + Math.sin(t * 4.4 + 0.8) * (0.035 + prox * 0.025);
+  const plinthLuma = (p[0] + p[1] + p[2]) / 3;
   setReliquaryHDR(
     rig.plinthGlowMat.color,
-    p[0] * plinthGain,
-    p[1] * plinthGain,
-    p[2] * plinthGain,
+    lerp(p[0], plinthLuma, 0.14) * plinthGain,
+    lerp(p[1], plinthLuma, 0.14) * plinthGain,
+    lerp(p[2], plinthLuma, 0.14) * plinthGain,
     RELIQUARY_MAX_HDR,
   );
 
   rig.primaryMat.opacity = clamp(0.76 + prox * 0.20, 0.72, 0.96);
   rig.secondaryMat.opacity = clamp(0.72 + prox * 0.20, 0.68, 0.94);
-  rig.plinthGlowMat.opacity = clamp(0.58 + prox * 0.34, 0.54, 0.94);
+  rig.plinthGlowMat.opacity = clamp(0.52 + prox * 0.30, 0.48, 0.84);
 }
 
 // ============================================================================
@@ -3110,16 +3111,17 @@ export function buildReliquaryDisplay(key: ReliquaryKey): THREE.Group {
   const plinthGlowMat = trackMat(new THREE.MeshBasicMaterial({
     toneMapped: false,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.72,
     blending: THREE.NormalBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
   }));
+  const initPlinthLuma = (spec.primaryHdr[0] + spec.primaryHdr[1] + spec.primaryHdr[2]) / 3;
   setReliquaryHDR(
     plinthGlowMat.color,
-    spec.primaryHdr[0] * 0.84,
-    spec.primaryHdr[1] * 0.84,
-    spec.primaryHdr[2] * 0.84,
+    lerp(spec.primaryHdr[0], initPlinthLuma, 0.14) * 0.74,
+    lerp(spec.primaryHdr[1], initPlinthLuma, 0.14) * 0.74,
+    lerp(spec.primaryHdr[2], initPlinthLuma, 0.14) * 0.74,
     1.76,
   );
 
