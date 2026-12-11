@@ -760,6 +760,18 @@ const UI_BOOKS = {
   'atl_s.hollow_gate': [], 'atl_s.hollow_sporemother': [], 'atl_s.hollow_brimstone': [],
   'atl_s.islands_sky_citadel': [], 'atl_s.islands_luminarch': [], 'atl_s.islands_astral_monolith': [],
   'atl_s.dom_moonsword': [], 'atl_s.dom_tempest': [], 'atl_s.dom_frost': [], 'atl_s.dom_solar': [], 'atl_s.dom_void': [],
+  twn_title: [], twn_tab: [],
+  'twn_g.all': [], 'twn_g.housed': [], 'twn_g.seeking': [],
+  'twn_st.housed': [], 'twn_st.ready': [], 'twn_st.locked': [],
+  'twn_cmf.0': [], 'twn_cmf.1': [], 'twn_cmf.2': [], 'twn_cmf.3': [],
+  'twn_bed.0': [], 'twn_bed.1': [], 'twn_bed.2': [], 'twn_bed.3': [],
+  'twn_spec.wayfinder': [], 'twn_spec.provisioner': [], 'twn_spec.smith': [], 'twn_spec.apothecary': [],
+  'twn_spec.tinker': [], 'twn_spec.runescribe': [], 'twn_spec.beastcaller': [], 'twn_spec.deserter': [],
+  twn_perk_h0: [], twn_perk_h: ['{buy}', '{sell}'], twn_perk_s: ['{n}'],
+  twn_next: ['{name}', '{h}', '{b}'], twn_max_rank: [],
+  twn_housed_of: ['{h}', '{t}'], twn_rank_head: ['{r}', '{name}'],
+  twn_stock_head: ['{open}', '{total}'], twn_price_lees: ['{n}'], twn_price_ash: ['{n}'],
+  twn_aura_on: ['{r}', '{c}'], twn_aura_off: [], twn_empty: [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

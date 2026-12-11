@@ -49,6 +49,46 @@ export const COMPASS_MARKS = {
     'KcccccK',
     '.KKKKK.',
   ], key: { K: 'root.0', c: 'tint' } }, 'mark.friend'),
+  /** Active boss bearing: crimson horned crown diamond with ember core. */
+  boss: pixmap({ rows: [
+    'KK...KK',
+    'KrKKKrK',
+    'KrryrrK',
+    'KrdydrK',
+    '.KrdrK.',
+    '..KdK..',
+    '...K...',
+  ], key: { K: 'root.0', r: 'blood.lt', d: 'blood', y: 'ember.lt' } }, 'mark.boss'),
+  /** Active world event bearing: violet 4-point astral star with ember core. */
+  event: pixmap({ rows: [
+    '...K...',
+    '..KvK..',
+    'KKvdvKK',
+    'KvdydvK',
+    'KKvdvKK',
+    '..KdK..',
+    '...K...',
+  ], key: { K: 'root.0', v: 'violet.lt', d: 'violet.dk', y: 'ember.lt' } }, 'mark.event'),
+  /** Linked waystone bearing: cyan/arm standing obelisk. */
+  waystone: pixmap({ rows: [
+    '...K...',
+    '..KaK..',
+    '.KacaK.',
+    '.KcccK.',
+    '.KacdK.',
+    '.KdddK.',
+    '.KKKKK.',
+  ], key: { K: 'root.0', c: 'cyan.lt', a: 'arm.lt', d: 'arm.dk' } }, 'mark.waystone'),
+  /** Sky spire / landmark bearing: emerald spire with ember crown. */
+  shrine: pixmap({ rows: [
+    '...K...',
+    '..KyK..',
+    '..KgK..',
+    '.KgygK.',
+    '.KgdgK.',
+    'KgdddgK',
+    'KKKKKKK',
+  ], key: { K: 'root.0', g: 'growth.lt', d: 'growth', y: 'ember.lt' } }, 'mark.shrine'),
 };
 
 export const PING = pixmap({ rows: [

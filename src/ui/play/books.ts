@@ -34,9 +34,11 @@ import {
   type RecipeCodexView,
   type StandingMode,
   type TownBoardView,
+  type TownRosterSpreadView,
   journalScreen,
 } from '../kit/screens/books/journal';
 import { ATLAS_LIST_VISIBLE } from '../kit/screens/books/atlas';
+import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
 import { RECIPE_LIST_VISIBLE } from '../kit/screens/books/recipes';
 import { type KnownEntry, type KnownSection, type KnownView, knownScreen } from '../kit/screens/books/codex';
@@ -50,6 +52,7 @@ import { loadoutStatsModel } from '../models/loadoutStats';
 import { RECIPE_CATEGORIES, type RecipeCategory, recipeCodexModel } from '../models/recipeCodex';
 import { skillDeckModel } from '../models/skillDeck';
 import { mainTree, skillsModel } from '../models/skills';
+import { type TownRosterGroup, townRosterModel } from '../models/townRoster';
 import { type TrophyFilter, trophyHallModel } from '../models/trophyHall';
 import { type AtlasRealmGroup, waystoneTravelModel } from '../models/waystoneTravel';
 import { TREE_ICON } from './skills';
@@ -779,6 +782,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     words: {
       title: tx('ui.books:atl_title'),
       standingTab: tx('ui.books:atl_tab_standing'),
+      townTab: tx('ui.books:twn_tab'),
       atlasTab: tx('ui.books:atl_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
@@ -800,6 +804,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onStandingMode: () => {
       kept.standingMode = 'standing';
+      bump();
+    },
+    onTownMode: () => {
+      kept.standingMode = 'town';
       bump();
     },
     onGroup: (grp) => {
@@ -855,11 +863,96 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
   };
 }
 
+function buildTownRosterView(g: PlayGame, bump: () => void): TownRosterSpreadView {
+  const m = townRosterModel({
+    flags: g.flags,
+    rpg: g.rpg,
+    coins: g.inv.coins,
+    activeGroup: kept.twnGroup,
+  });
+  const len = m.entries.length;
+  kept.twnRow = len > 0 ? Math.max(0, Math.min(len - 1, kept.twnRow)) : 0;
+  const maxScroll = Math.max(0, len - TOWN_LIST_VISIBLE);
+  kept.twnScroll = Math.max(0, Math.min(maxScroll, kept.twnScroll));
+
+  return {
+    activeGroup: m.activeGroup,
+    rows: m.entries.map((e) => ({
+      key: e.key,
+      name: e.name,
+      specialty: e.specialty,
+      housed: e.housed,
+      readyToArrive: e.statusKind === 'ready',
+      statusLabel: e.statusLabel,
+      standingShort: e.standingText,
+      standingText: e.standingText,
+      comfortLabel: e.comfortLabel,
+      bedTierLabel: e.bedTierLabel,
+      perkLine: e.perkLine,
+      arrivalHint: e.arrivalHint,
+      stockHead: tx('ui.books:twn_stock_head', { open: e.stockUnlocked, total: e.stockTotal }),
+      stock: e.stockPreview.map((s) => ({
+        itemKey: s.itemKey,
+        name: s.name,
+        priceLabel: tx(s.currency === 'ash_token' ? 'ui.books:twn_price_ash' : 'ui.books:twn_price_lees', { n: s.price }),
+        unlocked: s.unlocked,
+      })),
+    })),
+    rowIdx: kept.twnRow,
+    scroll: kept.twnScroll,
+    rankLine: tx('ui.books:twn_rank_head', { r: m.rank, name: m.rankName }),
+    housedLine: tx('ui.books:twn_housed_of', { h: m.housedCount, t: m.totalFolk }),
+    housedCount: m.housedCount,
+    prosperityFrac: m.prosperityFrac,
+    isMaxRank: m.nextRank === null,
+    nextRankLine: m.nextRank ? m.nextRank.requirementText : tx('ui.books:twn_max_rank'),
+    auraLine: m.auraSummary,
+    auraActive: m.auraActive,
+    words: {
+      title: tx('ui.books:twn_title'),
+      standingTab: tx('ui.books:atl_tab_standing'),
+      townTab: tx('ui.books:twn_tab'),
+      atlasTab: tx('ui.books:atl_tab'),
+      groupLabels: {
+        all: tx('ui.books:twn_g.all'),
+        housed: tx('ui.books:twn_g.housed'),
+        seeking: tx('ui.books:twn_g.seeking'),
+      },
+      emptyText: tx('ui.books:twn_empty'),
+    },
+    onStandingMode: () => {
+      kept.standingMode = 'standing';
+      bump();
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onGroup: (grp) => {
+      kept.twnGroup = grp;
+      kept.twnRow = 0;
+      kept.twnScroll = 0;
+      bump();
+    },
+    onRow: (i) => {
+      kept.twnRow = len > 0 ? Math.max(0, Math.min(len - 1, i)) : 0;
+      if (kept.twnRow < kept.twnScroll) kept.twnScroll = kept.twnRow;
+      else if (kept.twnRow >= kept.twnScroll + TOWN_LIST_VISIBLE) kept.twnScroll = kept.twnRow - TOWN_LIST_VISIBLE + 1;
+      bump();
+    },
+    onScroll: (d) => {
+      kept.twnScroll = Math.max(0, Math.min(maxScroll, kept.twnScroll + d));
+      bump();
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
   guideMode: 'tasks' as GuideMode,
   standingMode: 'standing' as StandingMode,
+  twnGroup: 'all' as TownRosterGroup, twnRow: 0, twnScroll: 0,
   atlGroup: 'all' as AtlasRealmGroup, atlRow: 0, atlScroll: 0,
   crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
@@ -897,6 +990,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const town = buildTownView(g);
   const recipes = buildRecipesView(g, bump);
   const bestiary = buildBestiaryView(g, bump);
+  const townRoster = buildTownRosterView(g, bump);
   const atlas = buildAtlasView(g, bump);
   const loadout = buildLoadoutView(g, bump);
 
@@ -992,6 +1086,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     asked, ask: kept.ask, peoples, people: kept.people,
     standingMode: kept.standingMode,
     onStandingMode: (mode) => { kept.standingMode = mode; bump(); },
+    townRoster,
     atlas,
     crew, member: kept.member,
     crewMode: kept.crewMode,

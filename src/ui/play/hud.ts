@@ -26,7 +26,7 @@ import { type Colour, GRADES } from '../kit/palette';
 import type { HitLook } from '../kit/parts/hud';
 import type { CompassMark, Member, ReadoutOpts } from '../kit/parts/plates';
 import { type CombatCalloutKind, type HudView, type StateFrame, type ToastView, type WorldEventHud, hudScreen } from '../kit/screens/play/hudview';
-import { hudModel } from '../models/hud';
+import { type DirectionalCompassPip, hudModel } from '../models/hud';
 import { statesModel } from '../models/states';
 import type { BossVictoryInput, TrialVictoryInput, VictoryCardInput } from '../models/victoryCard';
 import { type Floater, chatEntry, chatLines, floatTone, rosterMount, worldMarks } from './crew';
@@ -394,6 +394,7 @@ export class PlayHud {
   private hudModel(): ReturnType<typeof hudModel> {
     const g = this.g, p = g.player, now = performance.now(), held = g.inv.held(), boss = g.ents.boss();
     return hudModel({ rpg: g.rpg, buffs: g.stats.buffs, elders: g.ents.elder(), x: p.x, z: p.z, now, dim: g.dim, boss: boss ? boss.def.key : null,
+      bossPos: boss ? { x: boss.x, z: boss.z, dim: g.dim } : null,
       worldEvent: g.eventSkyView,
       weather: g.weatherView?.state ?? null,
       combatCallout: this.callout && this.callout.t > 0
@@ -439,7 +440,9 @@ export class PlayHud {
       inv.rev, inv.sel, half(st.hp, st.maxHp), half(st.hunger, 20), half(st.mana, st.maxMana), st.level, Math.floor((st.xp / st.xpNeeded()) * 18), Math.round(st.d.def ?? 0), inv.coins,
       Math.round(st.salveCd * 2), Math.round(g.recallT), b ? `${Math.round((b.hp / Math.max(1, b.maxHp)) * 180)}:${Math.round(this.bossWas * 180)}:${b.boss?.phase ?? 0}:${dv?.active ? dv.phase : 0}:${Math.round((b.boss?.rage ?? 0) * 10)}:${Math.round((rawBoss?.posture ?? this.bossPosture) * 60)}:${(rawBoss?.staggered ?? this.bossStaggerT > 0) ? 1 : 0}` : -1, eb ? `${eb.name}:${Math.round((eb.life / Math.max(1, eb.most)) * 180)}` : '', g.event.a ?? '', g.event.k, evSkySig, wxSig, cbSig, vcSig,
       Math.round(deg(p.yaw) * 84 / 69), Math.floor(g.clock * 24 * 60), this.toasts.map((t) => t.key + t.title).join('/'), this.feed.map((f) => f.n).join(','), this.banners[0]?.title ?? '',
-      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.total}:${g.awakening.next}` : '',
+      this.social.rosterRev, this.social.chatRev, g.rpg.rev.held, g.rpg.rev.asks, g.rpg.rev.ps, g.rpg.rev.elders, g.rpg.rev.stones, g.rpg.rev.pylons, g.rpg.rev.landmarks, g.rpg.rev.town,
+      (this.model?.compassPips ?? []).map((cp) => `${cp.kind}:${Math.round(cp.deg)}`).join(','),
+      g.quests.tracker().key, g.quests.tracker().have, g.awakening ? `${g.awakening.act}:${g.awakening.done}:${g.awakening.total}:${g.awakening.next}` : '',
       this.nameT > 0, this.savedT > 0, this.hitT > 0, this.crit, Math.ceil(this.blowT / 0.15), Math.ceil(this.gate.a * 3), this.gate.gold, this.sightText ?? '', this.prompt ?? '',
       this.targetSig(), st.dead, this.visible, !!this.host.window, JSON.stringify(this.host.windowRect()), this.chat.isOpen, this.roster.shown, this.marksSig, Math.floor(this.now), this.seen.size,
       [...st.buffs.entries()].map(([k, t]) => k + ':' + Math.ceil(t)).join(','),
@@ -461,7 +464,7 @@ export class PlayHud {
       hidden: !this.visible || !g.ready,
       covered: !!this.host.window, cover: this.host.windowRect(),
       fallen: st.dead,
-      compass: { heading: deg(-p.yaw), marks: this.compassMarks(m.askPips), night: this.night(), place: this.place(), winds: [0, 2, 4, 6].map((i) => WINDS[i]()) },
+      compass: { heading: deg(-p.yaw), marks: this.compassMarks(m.askPips, m.compassPips), night: this.night(), place: this.place(), winds: [0, 2, 4, 6].map((i) => WINDS[i]()) },
       bars: this.bars(m),
       worldEvent: this.worldEvent(m),
       weather: m.weather ? { kind: m.weather.kind, label: m.weather.label, shortLabel: m.weather.shortLabel, intensity: m.weather.intensity, severe: m.weather.severe } : null,
@@ -512,7 +515,7 @@ export class PlayHud {
     return view;
   }
 
-  private compassMarks(asks: { x: number; z: number }[]): CompassMark[] {
+  private compassMarks(asks: { x: number; z: number }[], pips: DirectionalCompassPip[] = []): CompassMark[] {
     const g = this.g, p = g.player, yaw = p.yaw, out: CompassMark[] = [];
     const at = (x: number, z: number): number => deg(-p.yaw) + deg(bearing(p.x, p.z, yaw, x, z));
     const far = (x: number, z: number) => Math.abs(x - p.x) >= 3 || Math.abs(z - p.z) >= 3;
@@ -530,6 +533,7 @@ export class PlayHud {
     }
     for (const q of so.pings) if (far(q.x, q.z)) out.push({ kind: 'ping', seat: (q.slot % 8) + 1, deg: at(q.x, q.z) });
     for (const q of asks) if (far(q.x, q.z)) out.push({ kind: 'ask', deg: at(q.x, q.z) });
+    for (const cp of pips) out.push({ kind: cp.kind, deg: cp.deg });
     return out;
   }
 
