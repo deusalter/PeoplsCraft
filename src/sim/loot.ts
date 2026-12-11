@@ -14,6 +14,7 @@ import { forcedDrop } from './old';
 import { dealGreat, grownXp } from './stones';
 import { recordBountyKill } from './townProgression';
 import { maybeTriggerTurningEruption } from './worldEvolution';
+import { onWorldEventKill } from './worldEvents';
 
 /** Stacks `mail` holds at most; what comes beyond them is lost. */
 export const MAIL_MAX = 36;
@@ -133,6 +134,7 @@ export function onMobKilled(realm: Realm, m: Mob): void {
   if (burned) sim.hub.emit('burnedKill', m, m.burnBy ? sim.players.get(m.burnBy) ?? null : null);
   sim.events.onKill(m, realm.dim);
   if (ids.length) recordBountyKill(sim, m.def.key, realm.dim);
+  onWorldEventKill(sim, m, realm.dim);
   if (m.elder) sim.elders.killedAt(m);
   if (d.boss) {
     // the day of every kill of one of the eight, which the fresh ask and growth read (5.2, 11.4)

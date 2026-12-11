@@ -30,6 +30,7 @@ import { turnLine } from './turn';
 import { altarUse, baitRefused } from './stones';
 import { pedestalBroken, pylonBroken, pylonPlaced, useBlink, usePedestal, usePylon, useSeamBeacon, useWhetstone } from './arena';
 import { useTrialAltar } from './trials';
+import { activeWorldEventBuffs, applyWorldEventHit } from './worldEvents';
 import { activeSetProc, evalAstralSiphon, evalBastionShock, evalGaleSurge, evalPackBlitz } from './setBonuses';
 import { gainResonance } from './ultimates';
 import { getSkillState, learnActiveSkill } from './activeSkills';
@@ -457,9 +458,14 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
   const step = sim.tick - p.comboTick <= 84 ? ((p.comboStep + 1) % 3) as 0 | 1 | 2 : 0;
   p.comboStep = step; p.comboTick = sim.tick;
   const finisher = step === 2 && !!wpn;
-  const crit = sim.rnd() < st.d.crit;
+  const wev = activeWorldEventBuffs(sim, p.dim);
+  const el = it ? elementOfWeapon(it.k) : null;
+  const isEmberOrAerial = el === 'ember' || !p.grounded || p.gliding;
+  const crit = sim.rnd() < st.d.crit + (wev?.critChanceBonus ?? 0);
   const def = it ? item(it.k) : null;
-  const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * (crit ? 2 : 1) * (finisher ? 1.25 : 1) * (0.92 + sim.rnd() * 0.16) * skillMult(p, m);
+  const critMul = crit ? 2 * (wev?.critDmgMult ?? 1) : 1;
+  const emberAirMul = isEmberOrAerial && wev ? wev.emberDmgMult : 1;
+  const dmg = (wpn?.dmg ?? 2) * st.dmgMult('melee') * critMul * emberAirMul * (finisher ? 1.25 : 1) * (0.92 + sim.rnd() * 0.16) * skillMult(p, m);
   const knock = (wpn?.knock ?? 3) * (finisher ? 1.35 : 1);
   meleeBlow(sim, p, m);
   const harm = weaponHarm(def), tool = def?.tool?.kind ?? null;
@@ -548,10 +554,10 @@ export function attack(sim: Sim, p: SimPlayer, mobId: number, dx: number, dz: nu
     }
   }
   sim.sink.emit({ p: p.slot }, ['h', crit]); sim.sink.emit({ p: p.slot }, ['k', crit ? 0.22 : 0.12]);
-  const el = it ? elementOfWeapon(it.k) : null;
   if (el && m.active) applyElementalMark(sim, p, m, el, dmg);
+  if (wev && m.active) applyWorldEventHit(sim, p, m, dmg, crit, isEmberOrAerial);
   gainConcerto(sim, p, finisher ? 22 : 14);
-  const resMul = 1 + awakeningBonusesOf(p).resRate;
+  const resMul = (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1);
   const rg = gainResonance(p.resCharge, (finisher ? 20 : 12) * resMul);
   p.resCharge = rg.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
@@ -574,9 +580,11 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   if (!wpn || style === 'melee' || st.dead) { sim.refused.fire++; return 0; }
   // checked before anything is paid: a shot the pool cannot hold would spend its arrow or arm on nothing
   if (style !== 'summon' && it?.k !== 'prism_refractor' && w.proj.full) return 4;
-  const crit = sim.rnd() < st.d.crit, others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
+  const wev = activeWorldEventBuffs(sim, p.dim);
+  const crit = sim.rnd() < st.d.crit + (wev?.critChanceBonus ?? 0), others = { dim: p.dim, x: b.x, y: b.y, z: b.z, r: 40, not: p.slot };
   const arch = archetypeOf(it?.k);
   const wpnEl = it ? elementOfWeapon(it.k) : null;
+  const wevShotMul = (crit ? (wev?.critDmgMult ?? 1) : 1) * ((wpnEl === 'ember' || !p.grounded || p.gliding) && wev ? wev.emberDmgMult : 1);
   const pArch = arch || wpnEl ? { bounces: arch?.bounces, bounceMul: arch?.bounceMul, bounceBoom: arch?.bounceBoom, retT: arch?.boomerang, homing: arch?.homing, split: arch?.split, yank: arch?.yank, vortex: arch?.vortex, chain: arch?.chain, el: wpnEl } : undefined;
   if (style === 'ranged') {
     let extra = 0, burn = 0;
@@ -591,7 +599,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
       if (!keepAmmo(sim, p)) { if (--a.n <= 0) inv.slots[slot] = null; inv.touch(); }
     }
     const kind = wpn.proj ?? 'arrow';
-    const baseDmg = (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1) * mod.dmg;
+    const baseDmg = (wpn.dmg + extra) * st.dmgMult('ranged') * (crit ? 2 : 1) * mod.dmg * wevShotMul;
     const speed = wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod.speed;
     const grav = arch?.boomerang || arch?.homing ? 0 : mod.grav;
     const fan = arch?.fan, count = fan ? fan.count : 1, dMul = fan ? fan.dmgMul : 1;
@@ -621,7 +629,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
       }
     }
     sim.sink.emit(others, ['s', 'bow', 1, arch?.boomerang ? 1.35 : 1, ox, oy, oz]);
-    const rg = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate));
+    const rg = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1));
     p.resCharge = rg.next;
     sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
     if (rg.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);
@@ -635,7 +643,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
   if (st.mana >= cost) st.mana -= cost;
   if (style === 'magic') {
     st.lastThrowT = 0;
-    const baseDmg = wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1) * mod!.dmg;
+    const baseDmg = wpn.dmg * st.dmgMult('magic') * (crit ? 2 : 1) * mod!.dmg * wevShotMul;
     const speed = wpn.projSpeed === undefined ? undefined : wpn.projSpeed * mod!.speed;
     const fan = arch?.fan, count = fan ? fan.count : 1, dMul = fan ? fan.dmgMul : 1;
     if (it?.k === 'prism_refractor') {
@@ -680,7 +688,7 @@ export function fire(sim: Sim, p: SimPlayer, ox: number, oy: number, oz: number,
     if (m) { m.minionDmg = wpn.dmg; m.owner = p.id; minionFormed(p, m, !mine.some((q) => q.fed)); sim.codex.formed(m); sim.sink.emit({ p: p.slot }, ['s', 'summon', 1, 1]); w.burst(BURST.puff, m.x, m.y + 0.3, m.z, 14, m.def.parts[0].c); }
   }
   p.swingSeq++;
-  const rgM = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate));
+  const rgM = gainResonance(p.resCharge, 10 * (1 + awakeningBonusesOf(p).resRate) * (wev?.resonanceGainMult ?? 1));
   p.resCharge = rgM.next;
   sim.sink.emit({ p: p.slot }, ['res', p.resCharge]);
   if (rgM.justReady) sim.sink.emit({ p: p.slot }, ['s', 'ult_ready', 0.9, 1]);

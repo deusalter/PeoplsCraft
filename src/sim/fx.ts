@@ -92,7 +92,9 @@ export type Fx =
   /** Wing Altitude-Scaled Meteor Dive-Slam shockwave: x, y, z, radius, dropHeight, colorHex. */
   | ['dm_dive', number, number, number, number, number, number]
   /** Crucible Trial / Boss Rush 3D gate & arena ring sync: state (0 end, 1 active, 2 wave burst, 3 clear burst), tierIdx (0..4), wave, totalWaves, x, y, z, radius, modMask, colorHex. */
-  | ['trl', number, number, number, number, number, number, number, number, number, number];
+  | ['trl', number, number, number, number, number, number, number, number, number, number]
+  /** Dynamic World Event 3D sky & atmosphere sync: eventId ('' ends), progress (0..1), anchor x, y, z, colorHex. */
+  | ['wev', string, number, number, number, number, number];
 
 /** Who an event is for. The host resolves it against its connections.
  *  `ps`, `pe`, `da`, `dn` and `dd` are not culled by the scope's reach: of the connections a scope names, the host tells

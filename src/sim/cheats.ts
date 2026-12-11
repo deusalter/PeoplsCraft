@@ -31,6 +31,8 @@ import { cycleActiveSkill, equipActiveSkill, getSkillState, learnAllActiveSkills
 import { awakeningBonusesOf, getAwakeningState, nextMilestoneFor, tickAwakening } from './awakening';
 import { harmTest } from './states';
 import { getPlayerTrialMods, startBossRush, startTrial, stopTrial, togglePlayerTrialMod } from './trials';
+import { isWorldEventId } from '../data/worldEvents';
+import { startWorldEvent, stopWorldEvent } from './worldEvents';
 import { eruptTurningSeamVeins, summonWarband } from './worldEvolution';
 import { MAX_TEMPER_LEVEL } from '../data/mastery';
 import { isTemperableWeapon, masteryBonusesOf } from './mastery';
@@ -94,9 +96,22 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
     case 'kill': for (const r of sim.realms) for (const m of r.mobs.list) if (m.active && m.def.hostile) r.mobs.hurt(m, 1e6, 0, 0, 0, false, r === realm ? p : null); return tx('cmd:cleared');
     case 'spawn': if (!MOBS.has(a[1])) return tx('cmd:unknown_creature', { key: a[1] }); return mobs.spawn(a[1], b.x + 3, b.y + 1, b.z) ? tx('cmd:spawned') : tx('cmd:failed');
     // an overworld event and an overworld boss fight never run together: their creatures are both marked event
-    case 'boss': { const d = findBoss(a[1]); if (p.dim === 0 && sim.events.active) sim.events.end(false); const m = mobs.spawn(d.key, b.x, b.y + 3, b.z + 8); if (m) m.boss!.altar = [b.x, b.y, b.z]; return d.name; }
+    case 'boss': { const d = findBoss(a[1]); if (p.dim === 0 && sim.events.active) sim.events.end(false); if (p.dim === 0 && sim.worldEvent) sim.worldEvent = stopWorldEvent(sim, sim.worldEvent, false, true); const m = mobs.spawn(d.key, b.x, b.y + 3, b.z + 8); if (m) m.boss!.altar = [b.x, b.y, b.z]; return d.name; }
     case 'flag': if (!a[1]) return 'flag <name>'; sim.addFlag(a[1]); return tx('cmd:flag');
     case 'event': if (a[1] !== 'raid' && a[1] !== 'moon' && a[1] !== 'ashen') return 'event raid|moon|ashen'; if (sim.realms[0].mobs.boss()) return 'not during a boss fight in the Overworld'; sim.events.start(a[1]); return tx('cmd:event');
+    case 'worldevent': {
+      const sub = a[1];
+      if (sub === 'off' || sub === 'stop' || sub === 'end') {
+        if (sim.worldEvent) sim.worldEvent = stopWorldEvent(sim, sim.worldEvent, false);
+        sim.sink.emit({ p: p.slot }, ['t', tx('toast:wev_stopped'), '#cfd9e8']);
+        return 'worldevent ' + 'off';
+      }
+      if (!isWorldEventId(sub)) return 'worldevent blood_eclipse|solar_flare|astral_convergence|off';
+      if (sim.events.active) sim.events.end(false);
+      if (sim.worldEvent) sim.worldEvent = stopWorldEvent(sim, sim.worldEvent, false, true);
+      sim.worldEvent = startWorldEvent(sim, sub, p.dim);
+      return 'worldevent ' + sub;
+    }
     case 'dim': travel(sim, p, (num(a[1], 0, sim.realms.length - 1, true) ?? 0) as 0 | 1 | 2); return tx('cmd:travelling');
     case 'gear': { const t = TIERS[num(a[1], 0, TIERS.length - 1, true) ?? 2]; for (const k of ['sword', 'pickaxe', 'axe', 'bow', 'staff', 'totem', 'melee_0', 'melee_1', 'melee_2']) if (ITEMS.has(`${t.key}_${k}`)) p.inv.add({ k: `${t.key}_${k}`, n: 1 }); p.inv.add({ k: 'arrow', n: 99 }); p.inv.add({ k: 'salve', n: 10 }); return tx('cmd:gear', { name: t.name }); }
     case 'kit': {

@@ -877,6 +877,22 @@ for (const [k, now] of [
   ['gale_born', 'Gale-Born'],
   ['no_mercy', 'No Mercy'],
 ]) add('trial.mod', k, { file: 'src/data/trials.ts', now, note: 'crucible trial combat modifier label, fills {mod} in toggle toasts' });
+// ---- dynamic world events ----
+add('banner', 'wev.blood_eclipse.start', { file: 'src/data/worldEvents.ts', now: 'Blood-Eclipse Surge', note: 'banner title when Blood-Eclipse Surge starts' });
+add('banner.sub', 'wev.blood_eclipse.start', { file: 'src/data/worldEvents.ts', now: 'The moon turns red and fierce packs close in', note: 'banner subtitle when Blood-Eclipse Surge starts' });
+add('banner', 'wev.blood_eclipse.end', { file: 'src/data/worldEvents.ts', now: 'The Blood-Eclipse Passes', note: 'banner title when Blood-Eclipse Surge ends' });
+add('banner.sub', 'wev.blood_eclipse.end', { file: 'src/data/worldEvents.ts', now: 'The crimson rim fades from the sky', note: 'banner subtitle when Blood-Eclipse Surge ends' });
+add('banner', 'wev.solar_flare.start', { file: 'src/data/worldEvents.ts', now: 'Solar-Flare Tempest', note: 'banner title when Solar-Flare Tempest starts' });
+add('banner.sub', 'wev.solar_flare.start', { file: 'src/data/worldEvents.ts', now: 'Blazing coronal arcs sweep overhead', note: 'banner subtitle when Solar-Flare Tempest starts' });
+add('banner', 'wev.solar_flare.end', { file: 'src/data/worldEvents.ts', now: 'The Solar Flare Calms', note: 'banner title when Solar-Flare Tempest ends' });
+add('banner.sub', 'wev.solar_flare.end', { file: 'src/data/worldEvents.ts', now: 'The sky cools and the embers settle', note: 'banner subtitle when Solar-Flare Tempest ends' });
+add('banner', 'wev.astral_convergence.start', { file: 'src/data/worldEvents.ts', now: 'Astral Rift Convergence', note: 'banner title when Astral Rift Convergence starts' });
+add('banner.sub', 'wev.astral_convergence.start', { file: 'src/data/worldEvents.ts', now: 'Fractured violet rifts open high overhead', note: 'banner subtitle when Astral Rift Convergence starts' });
+add('banner', 'wev.astral_convergence.end', { file: 'src/data/worldEvents.ts', now: 'The Astral Rifts Close', note: 'banner title when Astral Rift Convergence ends' });
+add('banner.sub', 'wev.astral_convergence.end', { file: 'src/data/worldEvents.ts', now: 'The orbiting monoliths drift apart', note: 'banner subtitle when Astral Rift Convergence ends' });
+add('toast', 'wev_leader', { file: 'src/sim/worldEvents.ts', now: 'A surge vanguard breaks into the field.', note: 'toast when a dynamic world event wave leader arrives' });
+add('toast', 'wev_complete', { file: 'src/sim/worldEvents.ts', now: 'Surge broken: +{coins} lees.', slots: ['{coins}'], note: 'toast when a dynamic world event is broken by kills' });
+add('toast', 'wev_stopped', { file: 'src/sim/cheats.ts', now: 'The sky event clears.', note: 'toast when a dynamic world event is stopped by command' });
 // ---- toasts ----
 L('toast', 'task_done', 'src/sim/quests.ts', 'Guide: ${q.title} ✔  (+${xp} xp)', { now: 'Guide: {title} ✔  (+{xp} xp)', note: 'the tick is not in the font' });
 L('toast', 'folk_leaves', NPC, '${d.name} has nowhere to stay and leaves.', { now: '{name} has nowhere to stay and leaves.' });
@@ -1227,6 +1243,7 @@ const NEVER_SHOWN_TEXT = [
   [ACT, "'summoning item'", 'fallback when no item has use summon<n>; every altar has a bait in src/data/items.ts, so eight.line:altar_waits always names one'],
   [CH, "'flag <name>'", 'a developer command\'s usage line'],
   [CH, "'event raid|moon|ashen'", 'a developer command\'s usage line'],
+  [CH, "'worldevent blood_eclipse|solar_flare|astral_convergence|off'", 'a developer command\'s usage line'],
   [MAIN, "new Error('the simulation runs on the server')", 'the rejection of the developer tools\' ask on a joined client: it reaches only a developer\'s console, never a player'],
   [G, 'draw    ${info.render.calls} calls', 'a line of the F3 overlay: part of the same developer readout'],
   [G, 'cpu     chunks ${this.prof.world', 'a line of the F3 overlay: part of the same developer readout'],
