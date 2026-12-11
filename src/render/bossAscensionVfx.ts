@@ -207,6 +207,8 @@ function buildAscensionLoftGeo(
     capTop?: boolean;
     capBottom?: boolean;
     aoStrength?: number;
+    rimPower?: number;
+    rimStrength?: number;
     metallicSpec?: number;
     bakeColor?: boolean;
   } = {},
@@ -225,6 +227,8 @@ function buildAscensionLoftGeo(
   }
   return bakeAscensionSculptedGeo(geo, baseHex, rimHex, {
     aoStrength: opts.aoStrength ?? 0.26,
+    rimPower: opts.rimPower,
+    rimStrength: opts.rimStrength,
     metallicSpec: opts.metallicSpec ?? 0.34,
   });
 }
@@ -240,7 +244,7 @@ function buildAscensionRingGeo(
   opts: {
     crestFreq?: number;
     crestAmp?: number;
-    shade?: { baseHex: number; rimHex: number; metallicSpec?: number };
+    shade?: { baseHex: number; rimHex: number; rimPower?: number; metallicSpec?: number };
   } = {},
 ): THREE.BufferGeometry {
   const midR = lerp(innerR, outerR, 0.48);
@@ -287,6 +291,7 @@ function buildAscensionRingGeo(
   if (opts.shade) {
     return bakeAscensionSculptedGeo(geo, opts.shade.baseHex, opts.shade.rimHex, {
       aoStrength: 0.22,
+      rimPower: opts.shade.rimPower,
       metallicSpec: opts.shade.metallicSpec ?? 0.40,
     });
   }
@@ -908,12 +913,12 @@ function buildPhaseAwakenSlot(ctx: AscensionBuildCtx): void {
       6,
       0x221b28,
       0xe8a43a,
-      { aoStrength: 0.28, metallicSpec: 0.48 },
+      { aoStrength: 0.28, rimPower: 2.3, metallicSpec: 0.48 },
     ),
   );
   const pillarPlinthGeo = ctx.trackGeo(
     buildAscensionRingGeo(0.22, 0.38, 0.09, 6, {
-      shade: { baseHex: 0x1b1522, rimHex: 0xe29a34, metallicSpec: 0.44 },
+      shade: { baseHex: 0x1b1522, rimHex: 0xe29a34, rimPower: 2.3, metallicSpec: 0.44 },
     }),
   );
   const pillarChannelGeo = ctx.trackGeo(
@@ -923,6 +928,21 @@ function buildPhaseAwakenSlot(ctx: AscensionBuildCtx): void {
         { y: 0.42, rx: 0.042, rz: 0.030, zOff: 0.225 },
         { y: 1.64, rx: 0.038, rz: 0.028, zOff: 0.225 },
         { y: 1.92, rx: 0.014, rz: 0.016, zOff: 0.22 },
+      ],
+      4,
+      0xffc642,
+      0xffe896,
+      { bakeColor: false },
+    ),
+  );
+  // Slim mirrored glowing rune groove on local -Z so outer pillar silhouettes read 360°
+  const pillarOuterChannelGeo = ctx.trackGeo(
+    buildAscensionLoftGeo(
+      [
+        { y: 0.24, rx: 0.014, rz: 0.016, zOff: -0.218 },
+        { y: 0.42, rx: 0.032, rz: 0.028, zOff: -0.224 },
+        { y: 1.64, rx: 0.028, rz: 0.026, zOff: -0.224 },
+        { y: 1.92, rx: 0.012, rz: 0.014, zOff: -0.218 },
       ],
       4,
       0xffc642,
@@ -959,11 +979,18 @@ function buildPhaseAwakenSlot(ctx: AscensionBuildCtx): void {
     pillar.add(new THREE.Mesh(pillarBodyGeo, ctx.shadedMat));
     pillar.add(new THREE.Mesh(pillarPlinthGeo, ctx.shadedMat));
     pillar.add(new THREE.Mesh(pillarChannelGeo, ctx.primaryMat));
+    pillar.add(new THREE.Mesh(pillarOuterChannelGeo, ctx.primaryMat));
 
     for (let n = 0; n < 3; n++) {
+      const notchY = 0.62 + n * 0.48;
       const notch = new THREE.Mesh(pillarNotchGeo, ctx.primaryMat);
-      notch.position.set(0, 0.62 + n * 0.48, 0.22);
+      notch.position.set(0, notchY, 0.22);
       pillar.add(notch);
+
+      const outerNotch = new THREE.Mesh(pillarNotchGeo, ctx.primaryMat);
+      outerNotch.position.set(0, notchY, -0.222);
+      outerNotch.scale.set(0.84, 1.0, 1.0);
+      pillar.add(outerNotch);
     }
 
     pillar.add(new THREE.Mesh(pillarFinialGeo, ctx.secondaryMat));
@@ -1422,7 +1449,9 @@ function buildBossShatterSlot(ctx: AscensionBuildCtx): void {
     const heightTier = lerp(0.48, 4.20, frac);
     const compressY = lerp(0.26, 1.34, frac);
     const tumbleSpeed = 1.65 + (i % 5) * 0.58;
-    const baseScale = lerp(0.80, 1.14, ((i * 5) % 11) / 10);
+    // Scale 7 hero fractured soul-shards by 1.4x so boss-defeat debris reads dramatically at arena distances
+    const isHeroShard = i === 2 || i === 5 || i === 8 || i === 10 || i === 13 || i === 16 || i === 19;
+    const baseScale = lerp(0.80, 1.14, ((i * 5) % 11) / 10) * (isHeroShard ? 1.4 : 1.0);
     const spinDir = (i & 1) === 0 ? 1 : -1;
 
     const data: AsSoulShardData = {
@@ -1563,9 +1592,10 @@ function animateBossShatter(slot: AscensionSlot, u: number, t: number): void {
         rawTumble = 0.36 + d.tumbleSpeed * (1 + dis * 1.35);
       }
 
-      // Clamp pivot height >= 0.25 and scale tilt smoothly by clearance so lowest vertex stays >= 0.15
+      // Clamp pivot height >= 0.25 and scale tilt smoothly by shard-scale clearance so lowest vertex stays >= 0.15
       const safeY = Math.max(0.25, curY);
-      const tumbleAllowance = smoothstep(0.44, 0.92, safeY);
+      const minClearY = 0.46 * sScale;
+      const tumbleAllowance = smoothstep(minClearY + 0.12, minClearY + 0.52, safeY);
       const maxLowTilt = 0.34;
       const rx = lerp(Math.sin(rawTumble + d.spiralPhase) * maxLowTilt, rawTumble, tumbleAllowance);
       const rz = lerp(
@@ -2492,21 +2522,21 @@ function buildMasteryBurstSlot(ctx: AscensionBuildCtx): void {
   ctx.root.add(doubleHelix);
   ctx.parts.doubleHelix = doubleHelix;
 
-  // Cyan-azure helix (phaseOffset = 0)
+  // Cyan-azure helix (phaseOffset = 0) — widened to rBottom 1.18 -> rTop 0.84 for unobstructed sunburst silhouette
   const cyanHelixGeo = ctx.trackGeo(
-    buildAscensionHelixGeo(1.06, 0.72, 0.06, 3.25, 2.25, 0.132, 0.052, 44, 0),
+    buildAscensionHelixGeo(1.18, 0.84, 0.06, 3.25, 2.25, 0.132, 0.052, 44, 0),
   );
   doubleHelix.add(new THREE.Mesh(cyanHelixGeo, ctx.primaryMat));
 
   // Burnished molten-gold counter-phased helix (phaseOffset = Math.PI)
   const goldHelixGeo = ctx.trackGeo(
-    buildAscensionHelixGeo(1.06, 0.72, 0.06, 3.25, 2.25, 0.128, 0.050, 44, Math.PI),
+    buildAscensionHelixGeo(1.18, 0.84, 0.06, 3.25, 2.25, 0.128, 0.050, 44, Math.PI),
   );
   doubleHelix.add(new THREE.Mesh(goldHelixGeo, ctx.secondaryMat));
 
   // Slim dark-core shadow helix ribbon for razor-sharp contrast
   const shadowHelixGeo = ctx.trackGeo(
-    buildAscensionHelixGeo(1.00, 0.67, 0.06, 3.20, 2.25, 0.084, 0.036, 40, Math.PI * 0.5),
+    buildAscensionHelixGeo(1.12, 0.79, 0.06, 3.20, 2.25, 0.084, 0.036, 40, Math.PI * 0.5),
   );
   doubleHelix.add(new THREE.Mesh(shadowHelixGeo, ctx.darkCoreMat));
 
