@@ -13,6 +13,7 @@ import { burnedKill, burnedRows } from './states';
 import { forcedDrop } from './old';
 import { dealGreat, grownXp } from './stones';
 import { maybeTriggerTurningEruption } from './worldEvolution';
+import { onWorldEventKill } from './worldEvents';
 
 /** Stacks `mail` holds at most; what comes beyond them is lost. */
 export const MAIL_MAX = 36;
@@ -131,6 +132,7 @@ export function onMobKilled(realm: Realm, m: Mob): void {
   if (burned && !d.boss && !d.elder) for (const id of ids) { const q = sim.players.get(id); if (q) sim.sink.emit({ p: q.slot }, ['t', tx('toast:burned_kill'), '#e0a060']); }
   if (burned) sim.hub.emit('burnedKill', m, m.burnBy ? sim.players.get(m.burnBy) ?? null : null);
   sim.events.onKill(m, realm.dim);
+  onWorldEventKill(sim, m, realm.dim);
   if (m.elder) sim.elders.killedAt(m);
   if (d.boss) {
     // the day of every kill of one of the eight, which the fresh ask and growth read (5.2, 11.4)

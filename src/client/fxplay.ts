@@ -63,6 +63,7 @@ export interface FxHost {
   onSentry?(id: number, x: number, y: number, z: number, color: number): void;
   onMeteorDive?(x: number, y: number, z: number, radius: number, dropHeight: number, color: number): void;
   onTrial?(state: number, tierIdx: number, wave: number, totalWaves: number, x: number, y: number, z: number, radius: number, modMask: number, colorHex: number): void;
+  onWorldEvent?(eventId: string, progress: number, x: number, y: number, z: number, colorHex: number): void;
 }
 
 /** The codes the entity store plays itself: projectiles, drops, creature removals, boss marks. */
@@ -161,6 +162,7 @@ export class FxPlay {
         break;
       }
       case 'trl': g.onTrial?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6], ev[7], ev[8], ev[9], ev[10]); break;
+      case 'wev': g.onWorldEvent?.(ev[1], ev[2], ev[3], ev[4], ev[5], ev[6]); break;
     }
   }
 

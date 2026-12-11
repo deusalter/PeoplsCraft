@@ -41,6 +41,7 @@ import { type SolarBossState, tickSolarBoss } from './solarBoss';
 import { type FrostBossState, tickFrostBoss } from './frostBoss';
 import { type PendingUlt, castUltimate, tickUltimates } from './ultimates';
 import { type StarfallState, maybeAutoStarfall, tickStarfall } from './starfall';
+import { type WorldEventState, maybeAutoWorldEvent, stopWorldEvent, tickWorldEvent } from './worldEvents';
 import { echoTick, playerEcho } from './echoes';
 import { bestMountIn } from '../data/mounts';
 import { AWAKENING_MILESTONES } from '../data/awakening';
@@ -157,6 +158,8 @@ export class Sim {
   ults: PendingUlt[] = [];
   /** Active nighttime Starfall Meteor Shower event, if running. */
   starfall: StarfallState | null = null;
+  /** Active Terraria-inspired Dynamic World Event (`blood_eclipse` | `solar_flare` | `astral_convergence`), if running. */
+  worldEvent: WorldEventState | null = null;
   /** Every player in memory by record id. Never two SimPlayers for one id. */
   readonly players = new Map<string, SimPlayer>();
   readonly shared: SharedState;
@@ -291,6 +294,7 @@ export class Sim {
     if (i >= 0) {
       // a world event does not outlive the last player in the Overworld
       if (realm.dim === 0 && realm.players.length === 1 && this.events.active) this.events.end(false);
+      if (realm.dim === 0 && realm.players.length === 1 && this.worldEvent) this.worldEvent = stopWorldEvent(this, this.worldEvent, false, true);
       mailDrops(this, realm, p.id);
       realm.players.splice(i, 1);
       if (!realm.players.length) suspendRealm(this, realm);
@@ -475,6 +479,8 @@ export class Sim {
     tickSentryTotems(this, dt);
     if (this.starfall) this.starfall = tickStarfall(this, this.starfall, dt);
     else if (this.tick % 60 === 48) this.starfall = maybeAutoStarfall(this, this.starfall);
+    if (this.worldEvent) this.worldEvent = tickWorldEvent(this, this.worldEvent, dt);
+    else if (this.tick % 60 === 52) this.worldEvent = maybeAutoWorldEvent(this, this.worldEvent);
     if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); echoTick(this, dt * 6); }
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();

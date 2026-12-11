@@ -15,6 +15,7 @@ import type { Realm } from './realm';
 import { darkRaids, drawSources } from './turn';
 import { duskPack } from './stones';
 import { marchMul } from './standing';
+import { stopWorldEvent } from './worldEvents';
 
 /** The goal of a raid or a march for one player. */
 const baseGoal = (kind: 'raid' | 'ashen', diff: number): number => (kind === 'raid' ? 10 + diff * 3 : 18 + diff * 6);
@@ -42,6 +43,7 @@ export class EventSim {
 
   start(kind: 'raid' | 'moon' | 'ashen'): void {
     const sim = this.sim, ev = sim.shared.events, diff = sim.difficulty(), mobs = sim.realms[0].mobs, to = { dim: 0 };
+    if (sim.worldEvent) sim.worldEvent = stopWorldEvent(sim, sim.worldEvent, false, true);
     ev.a = kind; ev.k = 0; this.spawnT = 3;
     this.n = Math.max(1, online(sim.realms[0].players).length);
     ev.n = this.n;
@@ -90,7 +92,7 @@ export class EventSim {
     const sim = this.sim, ev = sim.shared.events, realm = sim.realms[0], mobs = realm.mobs, rnd = sim.rnd, t = sim.shared.clock % 1, day = Math.floor(sim.shared.clock);
     if (!realm.players.some((p) => p.online)) { if (ev.a) this.end(false); this.lastPhase = t < 0.5 ? 0 : 1; return; }
     const phase = t < 0.5 ? 0 : 1;
-    if (this.lastPhase >= 0 && phase !== this.lastPhase && !mobs.boss()) {
+    if (this.lastPhase >= 0 && phase !== this.lastPhase && !mobs.boss() && !sim.worldEvent) {
       if (phase === 1) {
         // dusk
         if (ev.a === 'ashen') this.end(false);
