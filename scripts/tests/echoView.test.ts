@@ -1,6 +1,8 @@
 // Unit tests for Articulated 3D Floating Echo Companions (`EchoView`).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import * as THREE from 'three';
 import { EchoView, ECHO_KEYS, type EchoKey } from '../../src/render/echoView';
 
@@ -223,4 +225,171 @@ test('EchoView performs exponential spring-damped shoulder follow and 0.35s puls
   assert.equal(echo.group.visible, false, 'remains hidden after dispose');
   // Calling dispose twice is safe
   echo.dispose();
+});
+
+test('EchoView B4 craft audit: zero BoxGeometry, zero AdditiveBlending, strictly clamped HDR <= 1.8', (ctx) => {
+  const srcPath = path.resolve(process.cwd(), 'src/render/echoView.ts');
+  const source = fs.readFileSync(srcPath, 'utf8');
+  assert.equal(/BoxGeometry/.test(source), false, 'src/render/echoView.ts must not reference BoxGeometry');
+  assert.equal(/AdditiveBlending/.test(source), false, 'src/render/echoView.ts must not reference AdditiveBlending');
+
+  const scene = new THREE.Scene();
+  const echo = new EchoView(scene);
+  let peakHdrObserved = 0;
+  let uniqueMatCount = 0;
+
+  const checkAllMaterials = (label: string): void => {
+    const seen = new Set<THREE.Material>();
+    echo.group.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      assert.notEqual(obj.geometry.type, 'BoxGeometry', `${label}: mesh "${obj.name}" must not use BoxGeometry`);
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (seen.has(m)) continue;
+        seen.add(m);
+        assert.equal(
+          m.blending,
+          THREE.NormalBlending,
+          `${label}: material must use NormalBlending (got ${m.blending})`,
+        );
+        const col = (m as THREE.MeshBasicMaterial).color;
+        if (col) {
+          peakHdrObserved = Math.max(peakHdrObserved, col.r, col.g, col.b);
+          assert.ok(
+            col.r <= 1.85 && col.g <= 1.85 && col.b <= 1.85,
+            `${label}: HDR material color exceeds 1.85 (${col.r.toFixed(3)}, ${col.g.toFixed(3)}, ${col.b.toFixed(3)})`,
+          );
+          assert.ok(
+            col.r <= 1.8001 && col.g <= 1.8001 && col.b <= 1.8001,
+            `${label}: HDR material color exceeds strict 1.8 cap (${col.r.toFixed(3)}, ${col.g.toFixed(3)}, ${col.b.toFixed(3)})`,
+          );
+          assert.ok(
+            Number.isFinite(col.r) && Number.isFinite(col.g) && Number.isFinite(col.b),
+            `${label}: material color must be finite`,
+          );
+        }
+      }
+    });
+    uniqueMatCount = seen.size;
+    assert.ok(seen.size >= 15, `${label}: expected rich per-echo material palette (got ${seen.size})`);
+  };
+
+  // Audit constructor state before any update()
+  checkAllMaterials('constructor');
+
+  // Audit across idle, moving, and pulse() peak frames for all 5 echoes
+  let t = 0;
+  for (const key of ECHO_KEYS) {
+    // Idle frames
+    for (let i = 0; i < 4; i++) {
+      t += 0.05;
+      echo.update(0.05, t, key, 0, 5, 0, 0);
+    }
+    checkAllMaterials(`${key}:idle`);
+
+    // Moving / dash + yaw turn frames
+    for (let i = 0; i < 6; i++) {
+      t += 0.04;
+      echo.update(0.04, t, key, i * 1.8, 5 + i * 0.2, -i * 1.1, i * 0.35);
+    }
+    checkAllMaterials(`${key}:moving`);
+
+    // Pulse peak & follow-through frames
+    echo.pulse();
+    for (let i = 0; i < 10; i++) {
+      t += 0.035;
+      echo.update(0.035, t, key, 10 + i * 0.4, 6, -6, 1.8 + i * 0.12);
+      checkAllMaterials(`${key}:pulse[${i}]`);
+    }
+  }
+
+  ctx.diagnostic(`materials=${uniqueMatCount}, allNormalBlending=true, peakHDR=${peakHdrObserved.toFixed(3)}`);
+  echo.dispose();
+});
+
+test('EchoView B4 distinct sculpted silhouettes, rune rings, ribbons, and NaN-free animation across all 5 echoes', (ctx) => {
+  const scene = new THREE.Scene();
+  const echo = new EchoView(scene);
+
+  const countTrisAndMeshes = (root: THREE.Object3D): { tris: number; meshes: number } => {
+    let tris = 0;
+    let meshes = 0;
+    root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      meshes++;
+      const geo = obj.geometry;
+      if (geo.index) {
+        tris += geo.index.count / 3;
+      } else if (geo.attributes.position) {
+        tris += geo.attributes.position.count / 3;
+      }
+    });
+    return { tris: Math.round(tris), meshes };
+  };
+
+  const signatures = new Set<string>();
+  let t = 0;
+
+  // Expected bespoke rune-ring / ribbon nodes on each archetype
+  const expectedNodes: Record<EchoKey, readonly string[]> = {
+    wisp_lantern_echo: ['wispCore', 'wispRuneRing', 'wispTassel1', 'wispTassel2', 'wispCloakSeg1', 'wispCloakSeg2'],
+    spore_sprite_echo: ['wingL', 'wingR', 'sporeRuneRing', 'sporeVeilL1', 'sporeVeilL2', 'sporeVeilR1', 'sporeVeilR2'],
+    storm_owl_echo: ['wingL', 'wingR', 'stormCrown', 'owlStreamerL1', 'owlStreamerL2', 'owlStreamerR1', 'owlStreamerR2'],
+    prism_seraph_echo: ['prismCore', 'astrolabeRingA', 'astrolabeRingB', 'seraphWing0', 'seraphRibbonL1', 'seraphRibbonR2'],
+    cleft_moon_echo: ['moonHalfL', 'moonHalfR', 'moonAstrolabe', 'moonRibbonL1', 'moonRibbonR2', 'crescentSword0', 'crescentSword1'],
+  };
+
+  for (const key of ECHO_KEYS) {
+    const sub = echo.group.getObjectByName(key);
+    assert.ok(sub, `missing sub-group "${key}"`);
+
+    for (const nodeName of expectedNodes[key]) {
+      assert.ok(sub.getObjectByName(nodeName), `${key}: expected sculpted node "${nodeName}"`);
+    }
+
+    const { tris, meshes } = countTrisAndMeshes(sub);
+    assert.ok(tris >= 600, `${key}: expected rich sculpted triangle count >= 600 (got ${tris})`);
+    assert.ok(meshes >= 15, `${key}: expected detailed multi-part mesh assembly >= 15 (got ${meshes})`);
+
+    // Activate & run through idle -> dash -> yaw turn -> cast-surge pulse, verifying zero NaN
+    echo.update(0.05, (t += 0.05), key, 0, 10, 0, 0);
+    echo.update(0.05, (t += 0.05), key, 8, 10.5, -5, 0.9);
+    echo.pulse();
+    for (let i = 0; i < 8; i++) {
+      echo.update(0.05, (t += 0.05), key, 8 + i * 0.5, 10.5, -5 - i * 0.3, 0.9 + i * 0.2);
+    }
+
+    sub.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(sub);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    assert.ok(
+      size.x > 0.25 && size.y > 0.25 && size.z > 0.25,
+      `${key}: expected non-degenerate 3D silhouette extent (got ${size.x.toFixed(2)}x${size.y.toFixed(2)}x${size.z.toFixed(2)})`,
+    );
+
+    // Every transform and matrix element must stay finite (zero NaN/Infinity)
+    echo.group.traverse((obj) => {
+      assert.ok(
+        Number.isFinite(obj.position.x) && Number.isFinite(obj.position.y) && Number.isFinite(obj.position.z),
+        `${key}: non-finite position on "${obj.name}"`,
+      );
+      assert.ok(
+        Number.isFinite(obj.rotation.x) && Number.isFinite(obj.rotation.y) && Number.isFinite(obj.rotation.z),
+        `${key}: non-finite rotation on "${obj.name}"`,
+      );
+      assert.ok(
+        Number.isFinite(obj.scale.x) && Number.isFinite(obj.scale.y) && Number.isFinite(obj.scale.z),
+        `${key}: non-finite scale on "${obj.name}"`,
+      );
+    });
+
+    signatures.add(`${meshes}:${tris}:${size.x.toFixed(2)}:${size.y.toFixed(2)}`);
+    ctx.diagnostic(`${key}: tris=${tris}, meshes=${meshes}, bbox=${size.x.toFixed(2)}x${size.y.toFixed(2)}x${size.z.toFixed(2)}`);
+  }
+
+  assert.equal(signatures.size, ECHO_KEYS.length, 'all 5 echoes must have distinct sculpted silhouette signatures');
+
+  echo.dispose();
+  assert.equal(scene.children.includes(echo.group), false, 'clean dispose removes echo.group from scene');
 });
