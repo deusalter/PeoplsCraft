@@ -3439,7 +3439,7 @@ interface AbyssalDrawbridgeRig {
 const DRAWBRIDGE_HINGE_X = -1.62;
 const DRAWBRIDGE_HINGE_Y = 0.62;
 const DRAWBRIDGE_RING_U = 3.15;
-const DRAWBRIDGE_RING_LOCAL_Y = 0.12;
+const DRAWBRIDGE_RING_LOCAL_Y = 0.16;
 const CHAIN_PORT_X = -1.78;
 const CHAIN_PORT_Y = 3.05;
 const CHAIN_Z_OFFSET = 0.96;
@@ -3871,7 +3871,7 @@ function buildAbyssalDrawbridgeGeos(): AbyssalDrawbridgeGeos {
       buildRawFacetedRing(0.095, 0.026, 6, 12),
       TONE.chainIron,
       DRAWBRIDGE_RING_U,
-      DRAWBRIDGE_RING_LOCAL_Y + 0.04,
+      DRAWBRIDGE_RING_LOCAL_Y,
       zSign * CHAIN_Z_OFFSET,
       Math.PI * 0.5,
       0,
@@ -4147,11 +4147,11 @@ function animateAbyssalDrawbridgeRig(
   const chainLen = Math.max(0.25, Math.hypot(dx, dy));
   const chainAng = Math.atan2(dy, dx);
 
-  // Subtle axial chain tremor around local +X (endpoints remain locked to port & hoist ring)
+  // Subtle axial chain tremor around local +X (ZYX applies Rx twist before Rz aim so endpoints stay locked)
   const chainTwistAmp = lerp(0.04, 0.09, k);
-  rig.hoistChainPivotL.rotation.set(Math.sin(t * 2.3) * chainTwistAmp, 0, chainAng);
+  rig.hoistChainPivotL.rotation.set(Math.sin(t * 2.3) * chainTwistAmp, 0, chainAng, 'ZYX');
   rig.hoistChainPivotL.scale.set(chainLen, 1, 1);
-  rig.hoistChainPivotR.rotation.set(-Math.sin(t * 2.3 + 0.7) * chainTwistAmp, 0, chainAng);
+  rig.hoistChainPivotR.rotation.set(-Math.sin(t * 2.3 + 0.7) * chainTwistAmp, 0, chainAng, 'ZYX');
   rig.hoistChainPivotR.scale.set(chainLen, 1, 1);
 
   // Restrained dark-violet abyssal ward lanterns & gilded rune-band pulse
