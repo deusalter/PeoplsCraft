@@ -67,6 +67,7 @@ import type { ChronicleSpreadView } from '../kit/screens/books/chronicle';
 import type { RequiemSpreadView } from '../kit/screens/books/requiem';
 import type { SolsticeSpreadView } from '../kit/screens/books/solstice';
 import type { VesperSpreadView } from '../kit/screens/books/vesper';
+import type { AegisSpreadView } from '../kit/screens/books/aegis';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -329,6 +330,16 @@ import {
   setSlashFilter,
   setSpireFilter,
 } from '../models/spiresSlashesGuide';
+import {
+  aegisDomesModel,
+  getBraziersAegisRev,
+  getBraziersAegisState,
+  sanctuaryBraziersModel,
+  selectAegisDome,
+  selectSanctuaryBrazier,
+  setBrazierFilter,
+  setDomeFilter,
+} from '../models/braziersAegisGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1744,6 +1755,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       requiemTab: tx('ui.books:rq_tab'),
       solsticeTab: tx('ui.books:sl_tab'),
       vesperTab: tx('ui.books:vs_tab'),
+      aegisTab: tx('ui.books:ag_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1848,6 +1860,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onVesperMode: () => {
       kept.standingMode = 'vesper';
+      bump();
+    },
+    onAegisMode: () => {
+      kept.standingMode = 'aegis';
       bump();
     },
     onGroup: (grp) => {
@@ -4219,6 +4235,120 @@ function buildVesperView(g: PlayGame, bump: () => void): VesperSpreadView {
   };
 }
 
+function buildAegisView(g: PlayGame, bump: () => void): AegisSpreadView {
+  const st = getBraziersAegisState();
+  const filter = st.brazierFilter;
+  const bm = sanctuaryBraziersModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedBrazierId: st.selectedBrazierId,
+    onFilter: (f) => {
+      setBrazierFilter(f);
+      bump();
+    },
+    onSelectBrazier: (id) => {
+      selectSanctuaryBrazier(id);
+      bump();
+    },
+  });
+  const dm = aegisDomesModel({
+    flags: g.flags,
+    elementFilter: st.domeFilter,
+    selectedDomeId: st.selectedDomeId,
+    onElementFilter: (el) => {
+      setDomeFilter(el);
+      bump();
+    },
+    onSelectDome: (id) => {
+      selectAegisDome(id);
+      bump();
+    },
+  });
+
+  return {
+    brazierFilter: bm.filter,
+    braziers: bm.entries.map((br) => ({
+      id: br.id,
+      name: br.name,
+      terraceLabel: br.terraceLabel,
+      auraRadiusM: br.auraRadiusM,
+      auraText: br.auraText,
+      auraSummary: br.auraSummary,
+      kindled: br.kindled,
+      statusLabel: br.statusLabel,
+      selected: br.selected,
+      actionLabel: br.actionLabel,
+      accent: br.accent,
+    })),
+    brazierShortTally: bm.shortTally,
+    brazierTally: bm.tallyText,
+    selectedBrazierId: bm.selectedBrazierId,
+    domeFilter: dm.elementFilter,
+    domes: dm.entries.map((d) => ({
+      id: d.id,
+      element: d.element,
+      name: d.name,
+      radiusM: d.radiusM,
+      radiusText: d.radiusText,
+      domeTag: d.domeTag,
+      shellSummary: d.shellSummary,
+      effectSummary: d.effectSummary,
+      mastered: d.mastered,
+      selected: d.selected,
+      accent: d.accent,
+    })),
+    domeTally: dm.tallyText,
+    selectedDomeId: dm.selectedDomeId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      solsticeTab: tx('ui.books:sl_tab'),
+      vesperTab: tx('ui.books:vs_tab'),
+      aegisTab: tx('ui.books:ag_tab'),
+      leftTitle: tx('ui.books:ag_left_title'),
+      rightTitle: tx('ui.books:ag_right_title'),
+      brazierFilters: {
+        all: tx('ui.books:ag_bf_all'),
+        kindled: tx('ui.books:ag_bf_kindled'),
+        unlit: tx('ui.books:ag_bf_unlit'),
+      },
+      domeFilters: {
+        all: tx('ui.books:ag_ef_all'),
+        solar: tx('ui.books:ag_ef_solar'),
+        frost: tx('ui.books:ag_ef_frost'),
+        storm: tx('ui.books:ag_ef_storm'),
+        void: tx('ui.books:ag_ef_void'),
+      },
+      emptyBrazier: tx('ui.books:ag_br_empty'),
+      emptyDome: tx('ui.books:ag_dm_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onSolsticeMode: () => {
+      kept.standingMode = 'solstice';
+      bump();
+    },
+    onVesperMode: () => {
+      kept.standingMode = 'vesper';
+      bump();
+    },
+    onBrazierFilter: (f) => {
+      bm.onFilter(f);
+    },
+    onSelectBrazier: (id) => {
+      bm.onSelectBrazier(id);
+    },
+    onDomeFilter: (el) => {
+      dm.onElementFilter(el);
+    },
+    onSelectDome: (id) => {
+      dm.onSelectDome(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -4293,6 +4423,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const requiem = buildRequiemView(g, bump);
   const solstice = buildSolsticeView(g, bump);
   const vesper = buildVesperView(g, bump);
+  const aegis = buildAegisView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -4415,6 +4546,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     requiem,
     solstice,
     vesper,
+    aegis,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -4464,7 +4596,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
