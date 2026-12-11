@@ -172,6 +172,8 @@ export const WEAPON_ELEMENTS: Readonly<Record<string, ElementKind>> = {
   lunar_longbow: 'rift',
   sovereign_lash: 'rift',
   abyssal_twinblades: 'rift',
+  nightlord_greatsword: 'rift',
+  night_tear_orb: 'rift',
 
   // Frost — prism, crystal, hollow, astral, starfall, and lumen armaments
   hollow_scythe: 'frost',
@@ -371,11 +373,13 @@ const INTRO_STYLE_OVERRIDES: Readonly<Record<string, IntroStyle>> = {
   prism_star_focus: 'grimoire_vortex',
   nova_conduit: 'grimoire_vortex',
   halo_scepter: 'grimoire_vortex',
+  night_tear_orb: 'grimoire_vortex',
 
   ashen_katana: 'blade_plunge',
   veil_odachi: 'blade_plunge',
   thorn_fangs: 'blade_plunge',
   eclipse_fangs: 'blade_plunge',
+  nightlord_greatsword: 'blade_plunge',
 };
 
 /** Resolve the Intro Strike archetype for any weapon key, or `null` if the item is not a weapon. */

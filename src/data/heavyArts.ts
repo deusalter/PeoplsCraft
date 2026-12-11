@@ -383,6 +383,10 @@ export const HEAVY_ART_BY_ITEM: Readonly<Record<string, HeavyArtKind>> = {
   seraph_prismbow: 'arrow_rain',
   abyssal_twinblades: 'mirror_ambush',
   arbiter_greatsword: 'crescent_sunder',
+
+  // 2 Mythic Nightlord / Void-Rift Relics (Kāla-Nāsa)
+  nightlord_greatsword: 'crescent_sunder',
+  night_tear_orb: 'nova_collapse',
 };
 
 /** Resolve the Signature Heavy Attack definition for any item key, with clean style fallbacks. */

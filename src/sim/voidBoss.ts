@@ -498,6 +498,14 @@ function concludeVoidVictory(sim: Sim, st: VoidBossState): null {
   const ly = st.lastY + 1.2;
   const lz = st.lastZ;
 
+  // Guaranteed Mythic Kāla-Nāsa Sculpted Relics
+  if (ITEMS.has('nightlord_greatsword')) {
+    realm.drops.spawn(lx - 0.45, ly + 0.1, lz + 0.35, { k: 'nightlord_greatsword', n: 1 });
+  }
+  if (ITEMS.has('night_tear_orb')) {
+    realm.drops.spawn(lx + 0.45, ly + 0.1, lz + 0.35, { k: 'night_tear_orb', n: 1 });
+  }
+
   // Guaranteed Endgame Signature Weapon drop
   const primaryWpn = sim.rnd() < 0.5 ? 'abyssal_twinblades' : 'veil_odachi';
   const altWpn = primaryWpn === 'abyssal_twinblades' ? 'veil_odachi' : 'abyssal_twinblades';

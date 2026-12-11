@@ -5,6 +5,7 @@ import { tx } from '../core/text';
 import type { Inventory } from './inventory';
 import { oldSet } from './old';
 import { manaMul, skillStats } from './skills';
+import { masteryBonusesOf } from './mastery';
 
 export const STAT_NAMES = { str: 'Strength', agi: 'Agility', vit: 'Vitality', arc: 'Arm' } as const;
 export type Attr = keyof typeof STAT_NAMES;
@@ -90,6 +91,8 @@ export class PlayerStats {
     const h = inv.held();
     if (h) {
       if (h.m && item(h.k).weapon) add(MOD_BY_KEY.get(h.m)?.stats);
+      const mb = masteryBonusesOf(h);
+      if (mb.level > 0) { d.dmg += mb.damageMul; d.crit += mb.critBonus; }
       const gr = grappleOf(h.k); if (gr && (!bestGrapple || gr.tier > bestGrapple.tier)) bestGrapple = gr;
     }
     this.wing = bestWing; this.dash = bestDash; this.grapple = bestGrapple;

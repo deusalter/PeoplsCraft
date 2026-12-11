@@ -24,25 +24,25 @@ export class Inventory {
   add(it: Item): number {
     const d = item(it.k);
     let n = it.n;
-    if (d.stack > 1 && !it.m) {
+    if (d.stack > 1 && !it.m && !it.t) {
       for (let i = 0; i < INV_SIZE && n > 0; i++) {
         const s = this.slots[i];
-        if (s && s.k === it.k && !s.m && s.n < d.stack) { const take = Math.min(n, d.stack - s.n); s.n += take; n -= take; }
+        if (s && s.k === it.k && !s.m && !s.t && s.n < d.stack) { const take = Math.min(n, d.stack - s.n); s.n += take; n -= take; }
       }
     }
     for (let i = 0; i < INV_SIZE && n > 0; i++) {
-      if (!this.slots[i]) { const take = Math.min(n, d.stack); this.slots[i] = { k: it.k, n: take, m: it.m }; n -= take; }
+      if (!this.slots[i]) { const take = Math.min(n, d.stack); this.slots[i] = it.t ? { k: it.k, n: take, m: it.m, t: it.t } : { k: it.k, n: take, m: it.m }; n -= take; }
     }
     if (n !== it.n) this.rev++;
     return n;
   }
   /** How many of an item (or of an unmodified item given by key) the pack could still take. Plain loop, no allocation. */
   room(it: Item | string): number {
-    const k = typeof it === 'string' ? it : it.k, mod = typeof it !== 'string' && !!it.m, d = item(k);
+    const k = typeof it === 'string' ? it : it.k, mod = typeof it !== 'string' && !!(it.m || it.t), d = item(k);
     let n = 0;
     for (let i = 0; i < INV_SIZE; i++) {
       const s = this.slots[i];
-      if (!s) n += d.stack; else if (d.stack > 1 && !mod && s.k === k && !s.m) n += Math.max(0, d.stack - s.n);
+      if (!s) n += d.stack; else if (d.stack > 1 && !mod && s.k === k && !s.m && !s.t) n += Math.max(0, d.stack - s.n);
     }
     return n;
   }
@@ -78,13 +78,14 @@ export class Inventory {
   serialize(): unknown { return { s: this.slots, a: this.armor, c: this.acc, g: this.craft, cur: this.cursor, sel: this.sel, coins: this.coins }; }
   load(d: any): void {
     if (!d) return;
-    const fix = (a: any[], n: number): Slot[] => { const out: Slot[] = new Array(n).fill(null); (a || []).forEach((s, i) => { if (i < n && s && typeof s.k === 'string') { try { item(s.k); out[i] = { k: s.k, n: s.n | 0, m: s.m }; } catch { /* item no longer exists */ } } }); return out; };
+    const normT = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && (v | 0) > 0 ? Math.min(5, Math.max(1, v | 0)) : undefined);
+    const fix = (a: any[], n: number): Slot[] => { const out: Slot[] = new Array(n).fill(null); (a || []).forEach((s, i) => { if (i < n && s && typeof s.k === 'string') { try { item(s.k); const t = normT(s.t); out[i] = t ? { k: s.k, n: s.n | 0, m: s.m, t } : { k: s.k, n: s.n | 0, m: s.m }; } catch { /* item no longer exists */ } } }); return out; };
     this.slots = fix(d.s, INV_SIZE); this.armor = fix(d.a, 3); this.acc = fix(d.c, 5); this.craft = fix(d.g, 9);
     // a save taken with a window open still holds the grid and cursor: put them back in the pack, keeping
     // whatever does not fit where it was so the next window close drops it instead of deleting it
     for (let i = 0; i < 9; i++) { const s = this.craft[i]; if (s) { const left = this.add(s); this.craft[i] = left ? { ...s, n: left } : null; } }
     this.cursor = null;
-    if (d.cur && typeof d.cur.k === 'string' && ITEMS.has(d.cur.k)) { const c: Item = { k: d.cur.k, n: d.cur.n | 0, m: d.cur.m }, left = c.n > 0 ? this.add(c) : 0; if (left) this.cursor = { ...c, n: left }; }
+    if (d.cur && typeof d.cur.k === 'string' && ITEMS.has(d.cur.k)) { const t = normT(d.cur.t); const c: Item = t ? { k: d.cur.k, n: d.cur.n | 0, m: d.cur.m, t } : { k: d.cur.k, n: d.cur.n | 0, m: d.cur.m }, left = c.n > 0 ? this.add(c) : 0; if (left) this.cursor = { ...c, n: left }; }
     this.sel = d.sel | 0; this.coins = d.coins | 0; this.rev++;
   }
 }
@@ -176,7 +177,7 @@ export function fillGrid(inv: Inventory, r: Recipe, grid: Slot[], w: number): bo
   const take = (want: string): Item | null => {
     for (let i = 0; i < inv.slots.length; i++) {
       const s = inv.slots[i];
-      if (s && matches(want, s.k)) { s.n--; const out = { k: s.k, n: 1, m: s.m }; if (s.n === 0) inv.slots[i] = null; return out; }
+      if (s && matches(want, s.k)) { s.n--; const out: Item = s.t ? { k: s.k, n: 1, m: s.m, t: s.t } : { k: s.k, n: 1, m: s.m }; if (s.n === 0) inv.slots[i] = null; return out; }
     }
     return null;
   };

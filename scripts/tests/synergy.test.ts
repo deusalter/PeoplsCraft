@@ -208,6 +208,8 @@ test('data tables: 4 elements, 6 symmetric reactions, weapon/skill element mappi
     ['seraph_prismbow', 'storm'],
     ['abyssal_twinblades', 'rift'],
     ['arbiter_greatsword', 'ember'],
+    ['nightlord_greatsword', 'rift'],
+    ['night_tear_orb', 'rift'],
     ['wood_sword', null],
     ['iron_sword', null],
     ['apple', null],
@@ -239,6 +241,8 @@ test('data tables: 4 elements, 6 symmetric reactions, weapon/skill element mappi
   assert.equal(introStyleForWeapon('prism_raillance'), 'lance_pierce');
   assert.equal(introStyleForWeapon('spore_grimoire'), 'grimoire_vortex');
   assert.equal(introStyleForWeapon('astral_codex'), 'grimoire_vortex');
+  assert.equal(introStyleForWeapon('nightlord_greatsword'), 'blade_plunge');
+  assert.equal(introStyleForWeapon('night_tear_orb'), 'grimoire_vortex');
   assert.equal(introStyleForWeapon('apple'), null);
   assert.equal(introStyleForWeapon(''), null);
 });

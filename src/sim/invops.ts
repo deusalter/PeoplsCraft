@@ -137,8 +137,8 @@ const grid = (e: Env): Slot[] => (e.gridW === 2 ? e.inv.craft.slice(0, 4) : e.in
 function moveInto(src: Slot[], i: number, dst: Slot[], from: number, to: number): void {
   const s = src[i]!, d = item(s.k);
   let n = s.n;
-  if (d.stack > 1 && !s.m) for (let j = from; j < to && n > 0; j++) { const t = dst[j]; if (t && t !== s && t.k === s.k && !t.m && t.n < d.stack) { const mv = Math.min(n, d.stack - t.n); t.n += mv; n -= mv; } }
-  for (let j = from; j < to && n > 0; j++) if (!dst[j]) { const mv = Math.min(n, d.stack); dst[j] = { k: s.k, n: mv, m: s.m }; n -= mv; }
+  if (d.stack > 1 && !s.m && !s.t) for (let j = from; j < to && n > 0; j++) { const t = dst[j]; if (t && t !== s && t.k === s.k && !t.m && !t.t && t.n < d.stack) { const mv = Math.min(n, d.stack - t.n); t.n += mv; n -= mv; } }
+  for (let j = from; j < to && n > 0; j++) if (!dst[j]) { const mv = Math.min(n, d.stack); dst[j] = s.t ? { k: s.k, n: mv, m: s.m, t: s.t } : { k: s.k, n: mv, m: s.m }; n -= mv; }
   if (n === 0) src[i] = null; else s.n = n;
 }
 /** Merge partial stacks and order arr[from..to) by kind, rarity and name. */
@@ -146,7 +146,7 @@ function sortRange(arr: Slot[], from: number, to: number): void {
   const merged = new Map<string, number>(), loose: Item[] = [];
   for (let i = from; i < to; i++) {
     const s = arr[i]; if (!s) continue;
-    if (s.m || item(s.k).stack === 1) loose.push(s); else merged.set(s.k, (merged.get(s.k) ?? 0) + s.n);
+    if (s.m || s.t || item(s.k).stack === 1) loose.push(s); else merged.set(s.k, (merged.get(s.k) ?? 0) + s.n);
     arr[i] = null;
   }
   const list = loose;
@@ -171,8 +171,8 @@ function place(e: Env, v: Cell, one: boolean): boolean {
   if (!c || !accepts(v.kind, v.i, c, inv.acc, e.level)) return false;
   const s = v.arr[v.i], d = item(c.k), lone = single(v.kind);
   if (!s) {
-    if (one || (lone && c.n > 1)) { v.arr[v.i] = { k: c.k, n: 1, m: c.m }; c.n--; } else { v.arr[v.i] = c; inv.cursor = null; }
-  } else if (s.k === c.k && !s.m && !c.m && d.stack > 1 && !lone) {
+    if (one || (lone && c.n > 1)) { v.arr[v.i] = c.t ? { k: c.k, n: 1, m: c.m, t: c.t } : { k: c.k, n: 1, m: c.m }; c.n--; } else { v.arr[v.i] = c; inv.cursor = null; }
+  } else if (s.k === c.k && !s.m && !c.m && !s.t && !c.t && d.stack > 1 && !lone) {
     const mv = Math.min(one ? 1 : c.n, d.stack - s.n);
     if (mv <= 0) return false;
     s.n += mv; c.n -= mv;
@@ -210,7 +210,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       if (!cur) {
         const t = v.arr[v.i];
         if (!t) return no();
-        if (op.r && t.n > 1 && v.kind !== 'fout') { const half = Math.ceil(t.n / 2); inv.cursor = { k: t.k, n: half, m: t.m }; t.n -= half; }
+        if (op.r && t.n > 1 && v.kind !== 'fout') { const half = Math.ceil(t.n / 2); inv.cursor = t.t ? { k: t.k, n: half, m: t.m, t: t.t } : { k: t.k, n: half, m: t.m }; t.n -= half; }
         else { inv.cursor = t; v.arr[v.i] = null; }
         inv.touch();
         return yes();
@@ -228,13 +228,13 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       const c = inv.cursor;
       if (!c) return no();
       const d = item(c.k), before = c.n;
-      if (c.m || d.stack <= 1 || c.n >= d.stack) return no();
+      if (c.m || c.t || d.stack <= 1 || c.n >= d.stack) return no();
       for (let pass = 0; pass < 2; pass++) for (let a = 0; a < 2; a++) {
         const arr = a === 0 ? inv.slots : e.chest;
         if (!arr) continue;
         for (let i = 0; i < arr.length && c.n < d.stack; i++) {
           const t = arr[i];
-          if (!t || t.k !== c.k || t.m || (pass === 0 && t.n >= d.stack)) continue;
+          if (!t || t.k !== c.k || t.m || t.t || (pass === 0 && t.n >= d.stack)) continue;
           const mv = Math.min(t.n, d.stack - c.n); c.n += mv; t.n -= mv; if (t.n <= 0) arr[i] = null;
         }
       }
@@ -283,7 +283,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
         const d = item(r.out);
         if (!op.all) {
           const c = inv.cursor;
-          if (c && (c.k !== r.out || c.m || d.stack === 1 || c.n + r.n > d.stack)) break;
+          if (c && (c.k !== r.out || c.m || c.t || d.stack === 1 || c.n + r.n > d.stack)) break;
           const out = craft(e, r);
           if (c) c.n += out.n; else inv.cursor = out;
           made += out.n;
@@ -339,7 +339,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       const t = v.arr[v.i];
       if (!t) return no();
       const n = op.all ? t.n : 1;
-      ctx.drop({ k: t.k, n, m: t.m });
+      ctx.drop(t.t ? { k: t.k, n, m: t.m, t: t.t } : { k: t.k, n, m: t.m });
       t.n -= n; if (t.n <= 0) v.arr[v.i] = null;
       inv.touch();
       return yes();
@@ -355,7 +355,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       const h = inv.held();
       if (!h || !bool(op.all)) return no();
       const n = op.all ? h.n : 1;
-      ctx.drop({ k: h.k, n, m: h.m }); inv.consumeHeld(n);
+      ctx.drop(h.t ? { k: h.k, n, m: h.m, t: h.t } : { k: h.k, n, m: h.m }); inv.consumeHeld(n);
       return yes();
     }
     case 'sort': {
@@ -381,9 +381,9 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       let moved = false;
       for (let i = 9; i < 36; i++) {
         const t = inv.slots[i];
-        if (!t || t.m) continue;
+        if (!t || t.m || t.t) continue;
         let found = false;
-        for (let j = 0; j < c.length; j++) { const q = c[j]; if (q && q.k === t.k && !q.m) { found = true; break; } }
+        for (let j = 0; j < c.length; j++) { const q = c[j]; if (q && q.k === t.k && !q.m && !q.t) { found = true; break; } }
         if (found) { const n = t.n; moveInto(inv.slots, i, c, 0, c.length); if ((inv.slots[i]?.n ?? 0) !== n) moved = true; }
       }
       if (!moved) return no();
@@ -408,7 +408,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
       if (!sold || i < 0) return no('error');
       const x = sold[i];
       if (inv.coins < x.price) return no('error');
-      if (x.it.m ? !inv.slots.includes(null) : inv.room(x.it.k) < x.it.n) return no('error', FULL());
+      if ((x.it.m || x.it.t) ? !inv.slots.includes(null) : inv.room(x.it.k) < x.it.n) return no('error', FULL());
       inv.coins -= x.price; sold.splice(i, 1);
       const left = inv.add(x.it); if (left) ctx.drop({ ...x.it, n: left });
       inv.touch();
@@ -434,7 +434,7 @@ export function applyOp(s: OpState, op: InvOp, ctx: OpCtx): OpResult {
         const to = free >= 0 ? free : inv.sel, was = inv.slots[to];
         inv.slots[to] = at >= 0 ? inv.slots[at] : { k: key, n: item(key).stack };
         if (at >= 0) inv.slots[at] = was;
-        else if (was) { const left = inv.add(was); if (left) ctx.drop({ k: was.k, n: left, m: was.m }); }
+        else if (was) { const left = inv.add(was); if (left) ctx.drop(was.t ? { k: was.k, n: left, m: was.m, t: was.t } : { k: was.k, n: left, m: was.m }); }
         inv.sel = to;
       }
       inv.touch();

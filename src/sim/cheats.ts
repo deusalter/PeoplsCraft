@@ -32,6 +32,8 @@ import { awakeningBonusesOf, getAwakeningState, nextMilestoneFor, tickAwakening 
 import { harmTest } from './states';
 import { getPlayerTrialMods, startBossRush, startTrial, stopTrial, togglePlayerTrialMod } from './trials';
 import { eruptTurningSeamVeins, summonWarband } from './worldEvolution';
+import { MAX_TEMPER_LEVEL } from '../data/mastery';
+import { isTemperableWeapon, masteryBonusesOf } from './mastery';
 
 let climate: Climate | null = null, climateSeed = NaN;
 /** The most cells one `fill` sets. */
@@ -107,7 +109,7 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
         mounts: [['ash_hound_whistle', 1], ['cloud_strider_bridle', 1], ['astral_hoverboard', 1], ['starfall_blade', 1], ['comet_bow', 1], ['star_shard', 12], ['prism_arrow', 99]],
         echoes: [['wisp_lantern_echo', 1], ['spore_sprite_echo', 1], ['storm_owl_echo', 1], ['prism_seraph_echo', 1], ['cleft_moon_echo', 1], ['zipline_post', 8]],
         weapons: [['eclipse_cleaver', 1], ['tempest_halberd', 1], ['veil_odachi', 1], ['seam_reaper', 1], ['eclipse_fangs', 1], ['astral_codex', 1], ['prism_raillance', 1], ['solstice_lance', 1], ['ashen_katana', 1], ['hollow_scythe', 1], ['thorn_fangs', 1], ['spore_grimoire', 1]],
-        bossweapons: [['glacial_halberd', 1], ['crucible_maul', 1], ['vajra_stormspear', 1], ['seraph_prismbow', 1], ['abyssal_twinblades', 1], ['arbiter_greatsword', 1]],
+        bossweapons: [['glacial_halberd', 1], ['crucible_maul', 1], ['vajra_stormspear', 1], ['seraph_prismbow', 1], ['abyssal_twinblades', 1], ['arbiter_greatsword', 1], ['nightlord_greatsword', 1], ['night_tear_orb', 1]],
         armor: [['skydancer_0', 1], ['skydancer_1', 1], ['skydancer_2', 1], ['stormcaller_0', 1], ['stormcaller_1', 1], ['stormcaller_2', 1], ['duelist_0', 1], ['duelist_1', 1], ['duelist_2', 1], ['crucible_0', 1], ['crucible_1', 1], ['crucible_2', 1]],
         skills: [['scroll_root_snare', 1], ['scroll_sand_step', 1], ['scroll_spore_nova', 1], ['scroll_prism_clone', 1], ['scroll_tempest_spear', 1], ['scroll_astral_well', 1], ['scroll_lunar_rift', 1], ['scroll_solar_aegis', 1], ['scroll_gale_vault', 1], ['scroll_shadow_swap', 1], ['scroll_prism_beam', 1], ['scroll_sky_breaker', 1], ['scroll_star_chorus', 1], ['scroll_eclipse_domain', 1]],
         masterplan: [['warband_horn', 1], ['prism_refractor', 1], ['sentry_totem_rod', 1], ['resonance_pylon', 8], ['solar_cairn_wings', 1]],
@@ -195,6 +197,16 @@ export function cheat(sim: Sim, p: SimPlayer, cmd: string): string {
       }
       sim.voidBoss = triggerVoidCutscene(sim, p, sim.voidBoss);
       return 'void ' + (!!sim.voidBoss);
+    }
+    case 'temper': {
+      const h = p.inv.held();
+      if (!isTemperableWeapon(h)) return 'temper: hold a weapon';
+      const lvl = num(a[1], 0, MAX_TEMPER_LEVEL, true) ?? Math.min(MAX_TEMPER_LEVEL, (h!.t ?? 0) + 1);
+      h!.t = lvl > 0 ? lvl : undefined;
+      p.inv.touch();
+      p.stats.recompute(p.inv);
+      const mb = masteryBonusesOf(h);
+      return `temper ${h!.k} +${mb.level} (${mb.tierName})`;
     }
     case 'domain': {
       const off = a[1] === 'off' || a[1] === 'end' || a[1] === '0';

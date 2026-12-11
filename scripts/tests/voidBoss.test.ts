@@ -590,6 +590,14 @@ test('Defeating Kāla-Nāśa dissolves Astral Singularity (dm=0), hides vdb view
     }
 
     assert.ok(
+      activeDrops.some((d) => d.it.k === 'nightlord_greatsword'),
+      'dropped guaranteed mythic nightlord_greatsword relic',
+    );
+    assert.ok(
+      activeDrops.some((d) => d.it.k === 'night_tear_orb'),
+      'dropped guaranteed mythic night_tear_orb relic',
+    );
+    assert.ok(
       activeDrops.some((d) => d.it.k === 'abyssal_twinblades' || d.it.k === 'veil_odachi'),
       'dropped guaranteed endgame signature weapon',
     );

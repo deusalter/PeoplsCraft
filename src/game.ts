@@ -49,6 +49,7 @@ import { StarfallView } from './render/starfallView';
 import { UltView, type UltKind } from './render/ultView';
 import { SlashArcs } from './render/slashArc';
 import { PedestalView } from './render/pedestalView';
+import { StationView } from './render/stationView';
 import { bestMountIn } from './data/mounts';
 import { bestEchoIn } from './data/echoes';
 import { type ZiplinePost, type ZiplineRide, stepZiplineRide, ziplineBroken, ziplinePlaced } from './sim/zipline';
@@ -121,7 +122,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView;
   resCharge = 0; concerto = 0;
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
@@ -232,6 +233,7 @@ export class Game {
     this.beamView = new BeamView(this.gfx.scene);
     this.trialView = new TrialView(this.gfx.scene);
     this.pedestals = new PedestalView(this.models);
+    this.stationView = new StationView(this.gfx.scene);
     this.pool = cfg.pool;
     // seed and dimension come with the welcome; nothing is generated before it
     this.world = new World(this.pool, this.gfx.materials, 0, 0);
@@ -565,6 +567,7 @@ export class Game {
   dispose(): void {
     this.stop();
     this.trialView.dispose();
+    this.stationView.dispose();
     this.beamView.dispose();
     this.combatJuice.dispose();
     this.ambientFx.dispose();
@@ -1035,6 +1038,7 @@ export class Game {
       this.beamView.update(dt, this.time);
       this.trialView.update(dt, this.time, this.world, this.player.x, this.player.y, this.player.z, this.dim);
       this.pedestals.update(this.time);
+      this.stationView.update(vdt, this.time, this.world, p.x, p.y, p.z, this.dim);
     }
     const domainCine = this.domainShift.applyCamera(this.gfx.camera, { x: p.ex, y: p.ey, z: p.ez }, p.yaw, p.pitch, this.cfg.settings.gfx.fov);
     if (!domainCine) this.cutscene.update(dt, this.gfx.camera, this.time, this.cfg.settings.gfx.fov);

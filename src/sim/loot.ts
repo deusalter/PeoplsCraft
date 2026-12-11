@@ -21,8 +21,8 @@ export const MAIL_MAX = 36;
 export function toMail(p: SimPlayer, it: Item): void {
   let n = it.n;
   const st = item(it.k).stack;
-  if (!it.m) for (const s of p.mail) if (s.k === it.k && !s.m && s.n < st && n > 0) { const t = Math.min(n, st - s.n); s.n += t; n -= t; }
-  while (n > 0 && p.mail.length < MAIL_MAX) { const t = Math.min(n, st); p.mail.push(it.m ? { k: it.k, n: t, m: it.m } : { k: it.k, n: t }); n -= t; }
+  if (!it.m && !it.t) for (const s of p.mail) if (s.k === it.k && !s.m && !s.t && s.n < st && n > 0) { const t = Math.min(n, st - s.n); s.n += t; n -= t; }
+  while (n > 0 && p.mail.length < MAIL_MAX) { const t = Math.min(n, st); const copy: Item = { k: it.k, n: t }; if (it.m) copy.m = it.m; if (it.t) copy.t = it.t; p.mail.push(copy); n -= t; }
   p.unsaved = true;
 }
 /** A credit for an id that is not in memory: paid by `join` (3.3), saved with the world record that caused it. `sb`: bits
@@ -31,7 +31,7 @@ export function owe(s: SharedState, id: string, xp: number, coins: number, items
   const o = s.owed[id] ?? (s.owed[id] = { xp: 0, coins: 0, items: [] });
   o.xp += xp; o.coins += coins;
   if (sb) o.sb = (o.sb ?? 0) | sb;
-  for (const it of items) o.items.push(it.m ? { k: it.k, n: it.n, m: it.m } : { k: it.k, n: it.n });
+  for (const it of items) { const copy: Item = { k: it.k, n: it.n }; if (it.m) copy.m = it.m; if (it.t) copy.t = it.t; o.items.push(copy); }
 }
 /** Experience for a player in memory: with the level-up message when it is online, silently when it is not. */
 function payXp(sim: Sim, p: SimPlayer, n: number): void {

@@ -312,6 +312,9 @@ add('vajra_stormspear', 'Vajra Stormspear', { t: 'lance', a: 0x42e8ff, b: 0x1b24
 add('seraph_prismbow', 'Seraph Prismbow', { t: 'greatbow', a: 0xff62b6, b: 0x5ab8ff, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'ranged', dmg: 88, rate: 2.0, knock: 5, proj: 'prismray', ammo: false, projSpeed: 64 } });
 add('abyssal_twinblades', 'Abyssal Twinblades', { t: 'fangs', a: 0xf02e84, b: 0x1a1226, c: 0xff9ad0 }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 86, rate: 3.55, knock: 4.5, reach: 4.0 } });
 add('arbiter_greatsword', 'Arbiter Greatsword', { t: 'greatsword', a: 0xffd84a, b: 0x2b242c, c: 0xffffff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 132, rate: 1.95, knock: 10, reach: 4.8 } });
+// 2 mythic Nightlord / Void-Rift relics (Kāla-Nāsa)
+add('nightlord_greatsword', 'Night-Tear Greatsword', { t: 'greatsword', a: 0x7e5cff, b: 0x1b1d28, c: 0xb8dcff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'melee', dmg: 136, rate: 2.05, knock: 10.5, reach: 5.4 } });
+add('night_tear_orb', 'Night-Tear Orb', { t: 'focus', a: 0x9858ff, b: 0x161224, c: 0xd088ff }, { stack: 1, rarity: 6, tier: 10, weapon: { style: 'magic', dmg: 102, rate: 2.35, knock: 4, reach: 4.2, proj: 'moonblade', mana: 18, projSpeed: 38 } });
 // 36 discoverable weapon-independent Active Skill Scrolls
 add('scroll_root_snare', 'Root-Snare Scroll', { t: 'scroll', a: 0x52e078, b: 0x6a4a2a, c: 0xb8ff98 }, { stack: 1, rarity: 2, use: 'skill_scroll' });
 add('scroll_sand_step', 'Sand-Step Scroll', { t: 'scroll', a: 0xf2c056, b: 0x8a5f34, c: 0xfff0b0 }, { stack: 1, rarity: 3, use: 'skill_scroll' });
@@ -443,10 +446,10 @@ export const MODIFIERS: Modifier[] = [
 ];
 export const MOD_BY_KEY = new Map(MODIFIERS.map((m) => [m.key, m]));
 
-export interface Item { k: string; n: number; m?: string }
+export interface Item { k: string; n: number; m?: string; t?: number }
 /** 'a' or 'an' for a name, counting the marked vowels Ā Ī Ū as vowels. */
 export const article = (name: string): string => (/^[AEIOUĀĪŪ]/i.test(name) ? 'an' : 'a');
-export const itemName = (it: Item): string => (it.m ? MOD_BY_KEY.get(it.m)!.name + ' ' : '') + item(it.k).name;
+export const itemName = (it: Item): string => (it.m ? MOD_BY_KEY.get(it.m)!.name + ' ' : '') + item(it.k).name + (it.t && it.t > 0 ? ` +${it.t}` : '');
 export const itemRarity = (it: Item): number => Math.max(0, Math.min(6, item(it.k).rarity + (it.m ? MOD_BY_KEY.get(it.m)!.rar : 0)));
 /** Roll a modifier for an item that can carry one. `chance` is the odds of getting any at all. */
 export function rollModifier(key: string, rnd: () => number, chance: number): string | undefined {

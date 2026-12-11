@@ -37,7 +37,7 @@
    "voice": "note",
    "limit": 120,
    "assign": "items-a",
-   "entries": 234
+   "entries": 236
   },
   "mod.desc": {
    "about": "Tooltip line for a modifier on a piece: what it is a fact about (6.10)",
@@ -813,13 +813,13 @@
  "never_shown": [
   {
    "file": "src/game.ts",
-   "line": 1267,
+   "line": 1271,
    "text": "chunks  ${c.meshed} meshed",
    "why": "the F3 overlay (game.ts debugLines: chunks, draw, cpu, pos, world, ents, view, with facing words such as \"north (-z)\"): a developer readout of counts, timings and positions, not game text"
   },
   {
    "file": "src/game.ts",
-   "line": 1264,
+   "line": 1268,
    "text": "'north (-z)', 'west (-x)', 'south (+z)', 'east (+x)'",
    "why": "the facing words of the F3 overlay's pos line: part of the same developer readout"
   },
@@ -831,37 +831,37 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 77,
+   "line": 79,
    "text": "give <item> [count] [setting]",
    "why": "the usage line of a developer command, given only to someone typing commands where they are on; its words are argument names"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 83,
+   "line": 85,
    "text": "tp <x> <y> <z>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 385,
+   "line": 397,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 407,
+   "line": 419,
    "text": "spawnat <creature> <x> <y> <z> [yaw]",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 395,
+   "line": 407,
    "text": "hash cx0 cz0 cx1 cz1",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 392,
+   "line": 404,
    "text": "simhash ${fnv(simState(sim)).toString(16)} tick ${sim.tick}",
    "why": "a hash of the simulation's state, for comparing two runs: a developer readout"
   },
@@ -879,31 +879,31 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 400,
+   "line": 412,
    "text": "out.push(`${cx},${cz}:",
    "why": "the reply of the hash command, one hash of blocks for each chunk: a developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 86,
+   "line": 88,
    "text": "'fly ' + b.flying",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 87,
+   "line": 89,
    "text": "'creative ' + p.modes.creative",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 88,
+   "line": 90,
    "text": "'god ' + p.modes.god",
    "why": "a developer toggle answering with its own name and true or false"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 382,
+   "line": 394,
    "text": "'freeze ' + on",
    "why": "a developer toggle answering with its own name and true or false"
   },
@@ -915,13 +915,13 @@
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 96,
+   "line": 98,
    "text": "'flag <name>'",
    "why": "a developer command's usage line"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 97,
+   "line": 99,
    "text": "'event raid|moon|ashen'",
    "why": "a developer command's usage line"
   },
@@ -933,49 +933,49 @@
   },
   {
    "file": "src/game.ts",
-   "line": 1268,
+   "line": 1272,
    "text": "draw    ${info.render.calls} calls",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1269,
+   "line": 1273,
    "text": "cpu     chunks ${this.prof.world",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1270,
+   "line": 1274,
    "text": "pos     ${p.x.toFixed(2)}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1271,
+   "line": 1275,
    "text": "world   ${DIMS[this.dim].name}",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1272,
+   "line": 1276,
    "text": "ents    ${this.ents.mobCount} creatures",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/game.ts",
-   "line": 1273,
+   "line": 1277,
    "text": "view    ${w.renderDist} chunks",
    "why": "a line of the F3 overlay: part of the same developer readout"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 388,
+   "line": 400,
    "text": "fill x0 y0 z0 x1 y1 z1 <block>: at most ${FILL_MAX} blocks",
    "why": "a developer command's usage line, with the most it may fill"
   },
   {
    "file": "src/sim/cheats.ts",
-   "line": 397,
+   "line": 409,
    "text": "hash cx0 cz0 cx1 cz1: at most ${HASH_MAX} chunks",
    "why": "a developer command's usage line, with the most it may hash"
   },
@@ -999,7 +999,7 @@
   },
   {
    "file": "src/data/items.ts",
-   "line": 396,
+   "line": 399,
    "text": "'unknown item: '",
    "why": "thrown when code names an item key the table lacks: a fault of the build that the tests stop, never a state of play"
   },
@@ -1242,6 +1242,150 @@
    "line": 57,
    "text": "?? 'Elsewhere'",
    "why": "the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached"
+  },
+  {
+   "file": "src/sim/cheats.ts",
+   "line": 203,
+   "text": "'temper: hold a weapon'",
+   "why": "developer command usage reply for /temper"
+  },
+  {
+   "file": "src/sim/cheats.ts",
+   "line": 209,
+   "text": "`temper ${h!.k} +${mb.level} (${mb.tierName})`",
+   "why": "developer command readout for /temper"
+  },
+  {
+   "file": "src/sim/mastery.ts",
+   "line": 240,
+   "text": "'Untempered (+0)'",
+   "why": "internal/developer mastery summary helper strings, not directly rendered on HUD"
+  },
+  {
+   "file": "src/sim/mastery.ts",
+   "line": 244,
+   "text": "`${tier.label}: +${dmgPct}% Damage, +${resPct}% Resonance Gain, +${critPct}% Crit`",
+   "why": "internal/developer mastery summary helper strings, not directly rendered on HUD"
+  },
+  {
+   "file": "src/sim/mastery.ts",
+   "line": 248,
+   "text": "`${base} | Capstone: ${cap.name}`",
+   "why": "internal/developer mastery summary helper strings, not directly rendered on HUD"
+  },
+  {
+   "file": "src/sim/mastery.ts",
+   "line": 250,
+   "text": "`${base} | Awakened Capstone`",
+   "why": "internal/developer mastery summary helper strings, not directly rendered on HUD"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 53,
+   "text": "'Honed'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 54,
+   "text": "label: '+1 Honed'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 68,
+   "text": "'Tempered'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 69,
+   "text": "'+2 Tempered'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 84,
+   "text": "'Resonant'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 85,
+   "text": "'+3 Resonant'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 100,
+   "text": "'Ascended'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 101,
+   "text": "'+4 Ascended'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 116,
+   "text": "'Star-Forged'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 117,
+   "text": "label: '+5 Star-Forged'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 142,
+   "text": "'Sunder Edge'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 145,
+   "text": "'Critical and heavy melee strikes shred 25% armor and unleash a 35% crescent cleave shockwave.'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 150,
+   "text": "'Astral Echo'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 153,
+   "text": "'Spells weave a delayed Astral Echo bolt for 35% spell damage and refund 20% mana on critical hits.'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 158,
+   "text": "'Pierce Cascade'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 161,
+   "text": "'Projectiles pierce +1 extra target and fracture on critical hits into 2 star-splinters for 30% damage.'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 166,
+   "text": "'Twin Spirit'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
+  },
+  {
+   "file": "src/data/mastery.ts",
+   "line": 169,
+   "text": "'Grants +1 bonus minion slot and echoes summon strikes with a Twin Spirit lash (+25% summon haste).'",
+   "why": "internal tempering tier & capstone definitions in data table, not yet bound to a UI surface"
   }
  ],
  "entries": {
@@ -1907,7 +2051,7 @@
     "attr:agi"
    ],
    "file": "src/sim/stats.ts",
-   "line": 13,
+   "line": 14,
    "now": "",
    "voice": "label",
    "limit": 80,
@@ -1920,7 +2064,7 @@
     "attr:arc"
    ],
    "file": "src/sim/stats.ts",
-   "line": 15,
+   "line": 16,
    "now": "",
    "voice": "label",
    "limit": 80,
@@ -1933,7 +2077,7 @@
     "attr:str"
    ],
    "file": "src/sim/stats.ts",
-   "line": 12,
+   "line": 13,
    "now": "",
    "voice": "label",
    "limit": 80,
@@ -1946,7 +2090,7 @@
     "attr:vit"
    ],
    "file": "src/sim/stats.ts",
-   "line": 14,
+   "line": 15,
    "now": "",
    "voice": "label",
    "limit": 80,
@@ -7550,7 +7694,7 @@
    "key": "caps",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 380,
+   "line": 392,
    "now": "caps set",
    "voice": "label",
    "limit": 110,
@@ -7561,14 +7705,14 @@
    "key": "cleared",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 92,
+   "line": 94,
    "now": "cleared",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:92",
-    "src/sim/cheats.ts:381"
+    "src/sim/cheats.ts:94",
+    "src/sim/cheats.ts:393"
    ]
   },
   "cmd:event": {
@@ -7576,7 +7720,7 @@
    "key": "event",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 97,
+   "line": 99,
    "now": "event started",
    "voice": "label",
    "limit": 110,
@@ -7587,14 +7731,14 @@
    "key": "failed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 93,
+   "line": 95,
    "now": "failed",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:93",
-    "src/sim/cheats.ts:410"
+    "src/sim/cheats.ts:95",
+    "src/sim/cheats.ts:422"
    ]
   },
   "cmd:filled": {
@@ -7602,7 +7746,7 @@
    "key": "filled",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 390,
+   "line": 402,
    "now": "filled",
    "voice": "label",
    "limit": 110,
@@ -7613,7 +7757,7 @@
    "key": "flag",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 96,
+   "line": 98,
    "now": "flag set",
    "voice": "label",
    "limit": 110,
@@ -7624,7 +7768,7 @@
    "key": "full",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 80,
    "now": "inventory full",
    "voice": "label",
    "limit": 110,
@@ -7635,7 +7779,7 @@
    "key": "gave",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 78,
+   "line": 80,
    "now": "gave {n} {key}",
    "voice": "label",
    "limit": 110,
@@ -7650,7 +7794,7 @@
    "key": "gear",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 99,
+   "line": 101,
    "now": "{name} kit",
    "voice": "label",
    "limit": 110,
@@ -7660,8 +7804,8 @@
    ],
    "note": "the answer of gear; {name} is the name of the hardness from names.json",
    "at": [
-    "src/sim/cheats.ts:99",
-    "src/sim/cheats.ts:123"
+    "src/sim/cheats.ts:101",
+    "src/sim/cheats.ts:125"
    ]
   },
   "cmd:healed": {
@@ -7669,7 +7813,7 @@
    "key": "healed",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 89,
+   "line": 91,
    "now": "healed",
    "voice": "label",
    "limit": 110,
@@ -7680,7 +7824,7 @@
    "key": "help",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 416,
+   "line": 428,
    "now": "commands: give time tp fly creative god heal level kill spawn boss flag event dim gear locate",
    "voice": "label",
    "limit": 110,
@@ -7691,7 +7835,7 @@
    "key": "level",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 90,
+   "line": 92,
    "now": "level set",
    "voice": "label",
    "limit": 110,
@@ -7702,7 +7846,7 @@
    "key": "located",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 376,
+   "line": 388,
    "now": "{key} at {x} {y} {z}",
    "voice": "label",
    "limit": 110,
@@ -7720,7 +7864,7 @@
    "key": "none_found",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 376,
+   "line": 388,
    "now": "none found",
    "voice": "label",
    "limit": 110,
@@ -7743,14 +7887,14 @@
    "key": "spawned",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 93,
+   "line": 95,
    "now": "spawned",
    "voice": "label",
    "limit": 110,
    "assign": "system",
    "at": [
-    "src/sim/cheats.ts:93",
-    "src/sim/cheats.ts:410"
+    "src/sim/cheats.ts:95",
+    "src/sim/cheats.ts:422"
    ]
   },
   "cmd:teleported": {
@@ -7758,7 +7902,7 @@
    "key": "teleported",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 84,
+   "line": 86,
    "now": "teleported",
    "voice": "label",
    "limit": 110,
@@ -7769,7 +7913,7 @@
    "key": "time",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 80,
+   "line": 82,
    "now": "time set",
    "voice": "label",
    "limit": 110,
@@ -7780,7 +7924,7 @@
    "key": "travelling",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 98,
+   "line": 100,
    "now": "travelling",
    "voice": "label",
    "limit": 110,
@@ -7791,7 +7935,7 @@
    "key": "unknown_creature",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 93,
+   "line": 95,
    "now": "unknown creature {key}",
    "voice": "label",
    "limit": 110,
@@ -7800,8 +7944,8 @@
     "{key}"
    ],
    "at": [
-    "src/sim/cheats.ts:93",
-    "src/sim/cheats.ts:405"
+    "src/sim/cheats.ts:95",
+    "src/sim/cheats.ts:417"
    ]
   },
   "cmd:unknown_item": {
@@ -7809,7 +7953,7 @@
    "key": "unknown_item",
    "needs": [],
    "file": "src/sim/cheats.ts",
-   "line": 73,
+   "line": 75,
    "now": "unknown item {key}",
    "voice": "label",
    "limit": 110,
@@ -12296,13 +12440,13 @@
    "key": "closed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 427,
+   "line": 429,
    "now": "The connection was closed.",
    "voice": "label",
    "limit": 100,
    "assign": "system",
    "at": [
-    "src/game.ts:427",
+    "src/game.ts:429",
     "src/ui/play/menus.ts:307"
    ]
   },
@@ -12452,7 +12596,7 @@
    "key": "no_save",
    "needs": [],
    "file": "src/game.ts",
-   "line": 502,
+   "line": 504,
    "now": "Saving is unavailable",
    "voice": "label",
    "limit": 100,
@@ -12638,7 +12782,7 @@
    "key": "save_failed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 541,
+   "line": 543,
    "now": "Save failed. Your progress may not be kept.",
    "voice": "label",
    "limit": 100,
@@ -12796,7 +12940,7 @@
    "key": "at",
    "needs": [],
    "file": "src/game.ts",
-   "line": 536,
+   "line": 538,
    "now": "  ·  at {x}, {y}, {z}",
    "voice": "label",
    "limit": 60,
@@ -12836,7 +12980,7 @@
    "key": "cause.fall",
    "needs": [],
    "file": "src/game.ts",
-   "line": 535,
+   "line": 537,
    "now": "The ground was farther than it looked",
    "voice": "sight",
    "limit": 60,
@@ -12847,7 +12991,7 @@
    "key": "cause.hunger",
    "needs": [],
    "file": "src/game.ts",
-   "line": 535,
+   "line": 537,
    "now": "Starved",
    "voice": "sight",
    "limit": 60,
@@ -12858,7 +13002,7 @@
    "key": "cause.lava",
    "needs": [],
    "file": "src/game.ts",
-   "line": 535,
+   "line": 537,
    "now": "Lava does not negotiate",
    "voice": "sight",
    "limit": 60,
@@ -12869,7 +13013,7 @@
    "key": "cause.none",
    "needs": [],
    "file": "src/game.ts",
-   "line": 533,
+   "line": 535,
    "now": "You did not get back up",
    "voice": "sight",
    "limit": 60,
@@ -12881,7 +13025,7 @@
    "key": "cause.shot",
    "needs": [],
    "file": "src/game.ts",
-   "line": 535,
+   "line": 537,
    "now": "Slain by a projectile",
    "voice": "sight",
    "limit": 60,
@@ -12893,7 +13037,7 @@
    "key": "cause.slain",
    "needs": [],
    "file": "src/game.ts",
-   "line": 535,
+   "line": 537,
    "now": "Slain by {name}",
    "voice": "sight",
    "limit": 60,
@@ -12907,7 +13051,7 @@
    "key": "cause.void",
    "needs": [],
    "file": "src/game.ts",
-   "line": 535,
+   "line": 537,
    "now": "There was nothing under you",
    "voice": "sight",
    "limit": 60,
@@ -18039,7 +18183,7 @@
     "item:crucible_0"
    ],
    "file": "src/data/items.ts",
-   "line": 362,
+   "line": 365,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18052,7 +18196,7 @@
     "item:crucible_1"
    ],
    "file": "src/data/items.ts",
-   "line": 363,
+   "line": 366,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18065,7 +18209,7 @@
     "item:crucible_2"
    ],
    "file": "src/data/items.ts",
-   "line": 364,
+   "line": 367,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18091,7 +18235,7 @@
     "item:cutter_saw"
    ],
    "file": "src/data/items.ts",
-   "line": 366,
+   "line": 369,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18105,7 +18249,7 @@
     "item:duelist_0"
    ],
    "file": "src/data/items.ts",
-   "line": 359,
+   "line": 362,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18118,7 +18262,7 @@
     "item:duelist_1"
    ],
    "file": "src/data/items.ts",
-   "line": 360,
+   "line": 363,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18131,7 +18275,7 @@
     "item:duelist_2"
    ],
    "file": "src/data/items.ts",
-   "line": 361,
+   "line": 364,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18501,7 +18645,7 @@
     "item:hide_0"
    ],
    "file": "src/data/items.ts",
-   "line": 376,
+   "line": 379,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18514,7 +18658,7 @@
     "item:hide_1"
    ],
    "file": "src/data/items.ts",
-   "line": 376,
+   "line": 379,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18527,7 +18671,7 @@
     "item:hide_2"
    ],
    "file": "src/data/items.ts",
-   "line": 376,
+   "line": 379,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -18553,7 +18697,7 @@
     "item:hunter_harness"
    ],
    "file": "src/data/items.ts",
-   "line": 369,
+   "line": 372,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -18832,7 +18976,7 @@
     "item:long_pike"
    ],
    "file": "src/data/items.ts",
-   "line": 370,
+   "line": 373,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -19112,6 +19256,32 @@
    ],
    "file": "src/data/items.ts",
    "line": 273,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-a"
+  },
+  "gear.desc:night_tear_orb": {
+   "surface": "gear.desc",
+   "key": "night_tear_orb",
+   "needs": [
+    "item:night_tear_orb"
+   ],
+   "file": "src/data/items.ts",
+   "line": 317,
+   "now": "",
+   "voice": "note",
+   "limit": 120,
+   "assign": "items-a"
+  },
+  "gear.desc:nightlord_greatsword": {
+   "surface": "gear.desc",
+   "key": "nightlord_greatsword",
+   "needs": [
+    "item:nightlord_greatsword"
+   ],
+   "file": "src/data/items.ts",
+   "line": 316,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19825,7 +19995,7 @@
     "item:skydancer_0"
    ],
    "file": "src/data/items.ts",
-   "line": 353,
+   "line": 356,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19838,7 +20008,7 @@
     "item:skydancer_1"
    ],
    "file": "src/data/items.ts",
-   "line": 354,
+   "line": 357,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -19851,7 +20021,7 @@
     "item:skydancer_2"
    ],
    "file": "src/data/items.ts",
-   "line": 355,
+   "line": 358,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20011,7 +20181,7 @@
     "item:stone_staff"
    ],
    "file": "src/data/items.ts",
-   "line": 371,
+   "line": 374,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -20038,7 +20208,7 @@
     "item:stormcaller_0"
    ],
    "file": "src/data/items.ts",
-   "line": 356,
+   "line": 359,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20051,7 +20221,7 @@
     "item:stormcaller_1"
    ],
    "file": "src/data/items.ts",
-   "line": 357,
+   "line": 360,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -20064,7 +20234,7 @@
     "item:stormcaller_2"
    ],
    "file": "src/data/items.ts",
-   "line": 358,
+   "line": 361,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -21583,7 +21753,7 @@
     "item:flier_net"
    ],
    "file": "src/data/items.ts",
-   "line": 372,
+   "line": 375,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -21843,7 +22013,7 @@
     "item:lees_jar"
    ],
    "file": "src/data/items.ts",
-   "line": 373,
+   "line": 376,
    "now": "",
    "voice": "label",
    "limit": 60,
@@ -22286,7 +22456,7 @@
     "item:scroll_abyssal_crown"
    ],
    "file": "src/data/items.ts",
-   "line": 351,
+   "line": 354,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22299,7 +22469,7 @@
     "item:scroll_astral_well"
    ],
    "file": "src/data/items.ts",
-   "line": 321,
+   "line": 324,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22312,7 +22482,7 @@
     "item:scroll_aurora_shroud"
    ],
    "file": "src/data/items.ts",
-   "line": 341,
+   "line": 344,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22325,7 +22495,7 @@
     "item:scroll_bog_miasma"
    ],
    "file": "src/data/items.ts",
-   "line": 331,
+   "line": 334,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22338,7 +22508,7 @@
     "item:scroll_briar_whip"
    ],
    "file": "src/data/items.ts",
-   "line": 327,
+   "line": 330,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22351,7 +22521,7 @@
     "item:scroll_comet_barrage"
    ],
    "file": "src/data/items.ts",
-   "line": 350,
+   "line": 353,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22364,7 +22534,7 @@
     "item:scroll_crimson_blossom"
    ],
    "file": "src/data/items.ts",
-   "line": 345,
+   "line": 348,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22377,7 +22547,7 @@
     "item:scroll_eclipse_domain"
    ],
    "file": "src/data/items.ts",
-   "line": 339,
+   "line": 342,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22390,7 +22560,7 @@
     "item:scroll_ember_brand"
    ],
    "file": "src/data/items.ts",
-   "line": 326,
+   "line": 329,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22403,7 +22573,7 @@
     "item:scroll_frost_ring"
    ],
    "file": "src/data/items.ts",
-   "line": 328,
+   "line": 331,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22416,7 +22586,7 @@
     "item:scroll_gale_vault"
    ],
    "file": "src/data/items.ts",
-   "line": 324,
+   "line": 327,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22429,7 +22599,7 @@
     "item:scroll_glacial_lance"
    ],
    "file": "src/data/items.ts",
-   "line": 340,
+   "line": 343,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22442,7 +22612,7 @@
     "item:scroll_gloom_chains"
    ],
    "file": "src/data/items.ts",
-   "line": 334,
+   "line": 337,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22455,7 +22625,7 @@
     "item:scroll_gravity_well"
    ],
    "file": "src/data/items.ts",
-   "line": 344,
+   "line": 347,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22468,7 +22638,7 @@
     "item:scroll_iron_meteor"
    ],
    "file": "src/data/items.ts",
-   "line": 332,
+   "line": 335,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22481,7 +22651,7 @@
     "item:scroll_jade_tempest"
    ],
    "file": "src/data/items.ts",
-   "line": 346,
+   "line": 349,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22494,7 +22664,7 @@
     "item:scroll_lunar_rift"
    ],
    "file": "src/data/items.ts",
-   "line": 322,
+   "line": 325,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22507,7 +22677,7 @@
     "item:scroll_mirror_aegis"
    ],
    "file": "src/data/items.ts",
-   "line": 347,
+   "line": 350,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22520,7 +22690,7 @@
     "item:scroll_moth_swarm"
    ],
    "file": "src/data/items.ts",
-   "line": 335,
+   "line": 338,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22533,7 +22703,7 @@
     "item:scroll_prism_beam"
    ],
    "file": "src/data/items.ts",
-   "line": 336,
+   "line": 339,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22546,7 +22716,7 @@
     "item:scroll_prism_clone"
    ],
    "file": "src/data/items.ts",
-   "line": 319,
+   "line": 322,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22559,7 +22729,7 @@
     "item:scroll_quicksand_sink"
    ],
    "file": "src/data/items.ts",
-   "line": 329,
+   "line": 332,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22572,7 +22742,7 @@
     "item:scroll_root_snare"
    ],
    "file": "src/data/items.ts",
-   "line": 316,
+   "line": 319,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22585,7 +22755,7 @@
     "item:scroll_sand_step"
    ],
    "file": "src/data/items.ts",
-   "line": 317,
+   "line": 320,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22598,7 +22768,7 @@
     "item:scroll_shadow_swap"
    ],
    "file": "src/data/items.ts",
-   "line": 333,
+   "line": 336,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22611,7 +22781,7 @@
     "item:scroll_sky_breaker"
    ],
    "file": "src/data/items.ts",
-   "line": 337,
+   "line": 340,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22624,7 +22794,7 @@
     "item:scroll_solar_aegis"
    ],
    "file": "src/data/items.ts",
-   "line": 323,
+   "line": 326,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22637,7 +22807,7 @@
     "item:scroll_solar_pillar"
    ],
    "file": "src/data/items.ts",
-   "line": 348,
+   "line": 351,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22650,7 +22820,7 @@
     "item:scroll_spore_nova"
    ],
    "file": "src/data/items.ts",
-   "line": 318,
+   "line": 321,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22663,7 +22833,7 @@
     "item:scroll_star_chorus"
    ],
    "file": "src/data/items.ts",
-   "line": 338,
+   "line": 341,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22676,7 +22846,7 @@
     "item:scroll_stone_bulwark"
    ],
    "file": "src/data/items.ts",
-   "line": 325,
+   "line": 328,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22689,7 +22859,7 @@
     "item:scroll_tempest_spear"
    ],
    "file": "src/data/items.ts",
-   "line": 320,
+   "line": 323,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22702,7 +22872,7 @@
     "item:scroll_thunder_step"
    ],
    "file": "src/data/items.ts",
-   "line": 343,
+   "line": 346,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22715,7 +22885,7 @@
     "item:scroll_tidal_surge"
    ],
    "file": "src/data/items.ts",
-   "line": 330,
+   "line": 333,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22728,7 +22898,7 @@
     "item:scroll_void_rift_cut"
    ],
    "file": "src/data/items.ts",
-   "line": 349,
+   "line": 352,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -22741,7 +22911,7 @@
     "item:scroll_volcanic_spire"
    ],
    "file": "src/data/items.ts",
-   "line": 342,
+   "line": 345,
    "now": "",
    "voice": "note",
    "limit": 120,
@@ -25197,7 +25367,7 @@
     "mod:arcane"
    ],
    "file": "src/data/items.ts",
-   "line": 437,
+   "line": 440,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25210,7 +25380,7 @@
     "mod:blessed"
    ],
    "file": "src/data/items.ts",
-   "line": 433,
+   "line": 436,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25223,7 +25393,7 @@
     "mod:brittle"
    ],
    "file": "src/data/items.ts",
-   "line": 441,
+   "line": 444,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25236,7 +25406,7 @@
     "mod:dull"
    ],
    "file": "src/data/items.ts",
-   "line": 432,
+   "line": 435,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25249,7 +25419,7 @@
     "mod:fleet"
    ],
    "file": "src/data/items.ts",
-   "line": 438,
+   "line": 441,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25262,7 +25432,7 @@
     "mod:heavy"
    ],
    "file": "src/data/items.ts",
-   "line": 431,
+   "line": 434,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25275,7 +25445,7 @@
     "mod:keen"
    ],
    "file": "src/data/items.ts",
-   "line": 428,
+   "line": 431,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25288,7 +25458,7 @@
     "mod:lucky"
    ],
    "file": "src/data/items.ts",
-   "line": 439,
+   "line": 442,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25301,7 +25471,7 @@
     "mod:menacing"
    ],
    "file": "src/data/items.ts",
-   "line": 440,
+   "line": 443,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25314,7 +25484,7 @@
     "mod:radiant"
    ],
    "file": "src/data/items.ts",
-   "line": 442,
+   "line": 445,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25327,7 +25497,7 @@
     "mod:savage"
    ],
    "file": "src/data/items.ts",
-   "line": 429,
+   "line": 432,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25340,7 +25510,7 @@
     "mod:stalwart"
    ],
    "file": "src/data/items.ts",
-   "line": 435,
+   "line": 438,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25353,7 +25523,7 @@
     "mod:swift"
    ],
    "file": "src/data/items.ts",
-   "line": 430,
+   "line": 433,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25366,7 +25536,7 @@
     "mod:vital"
    ],
    "file": "src/data/items.ts",
-   "line": 436,
+   "line": 439,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25379,7 +25549,7 @@
     "mod:warding"
    ],
    "file": "src/data/items.ts",
-   "line": 434,
+   "line": 437,
    "now": "",
    "voice": "note",
    "limit": 90,
@@ -25470,7 +25640,7 @@
    "key": "bed",
    "needs": [],
    "file": "src/game.ts",
-   "line": 894,
+   "line": 897,
    "now": "Right-click: rest / set spawn",
    "voice": "label",
    "limit": 48,
@@ -25481,7 +25651,7 @@
    "key": "berries",
    "needs": [],
    "file": "src/game.ts",
-   "line": 894,
+   "line": 897,
    "now": "Right-click: pick berries",
    "voice": "label",
    "limit": 48,
@@ -25492,7 +25662,7 @@
    "key": "needs_bait",
    "needs": [],
    "file": "src/game.ts",
-   "line": 115,
+   "line": 116,
    "now": "Needs {a} {item}",
    "voice": "label",
    "limit": 48,
@@ -25507,7 +25677,7 @@
    "key": "needs_pick",
    "needs": [],
    "file": "src/game.ts",
-   "line": 895,
+   "line": 898,
    "now": "Needs {a} {tier} pick or better",
    "voice": "label",
    "limit": 48,
@@ -25524,7 +25694,7 @@
     "boss:7"
    ],
    "file": "src/game.ts",
-   "line": 893,
+   "line": 896,
    "now": "Answers only at night",
    "voice": "label",
    "limit": 48,
@@ -25535,7 +25705,7 @@
    "key": "offer",
    "needs": [],
    "file": "src/game.ts",
-   "line": 115,
+   "line": 116,
    "now": "Right-click: offer the {item}",
    "voice": "label",
    "limit": 48,
@@ -25549,7 +25719,7 @@
    "key": "open",
    "needs": [],
    "file": "src/game.ts",
-   "line": 894,
+   "line": 897,
    "now": "Right-click: open",
    "voice": "label",
    "limit": 48,
@@ -25571,7 +25741,7 @@
    "key": "room",
    "needs": [],
    "file": "src/game.ts",
-   "line": 894,
+   "line": 897,
    "now": "Right-click: check this room",
    "voice": "label",
    "limit": 48,
@@ -25582,13 +25752,13 @@
    "key": "take_control",
    "needs": [],
    "file": "src/game.ts",
-   "line": 897,
+   "line": 900,
    "now": "Click to take control",
    "voice": "label",
    "limit": 48,
    "assign": "system",
    "at": [
-    "src/game.ts:897",
+    "src/game.ts:900",
     "src/ui/play/hud.ts:392",
     "src/ui/play/hud.ts:480"
    ]
@@ -25600,7 +25770,7 @@
     "mob:n_walker"
    ],
    "file": "src/game.ts",
-   "line": 884,
+   "line": 887,
    "now": "Right-click: speak to {name}",
    "voice": "label",
    "limit": 48,
@@ -25615,7 +25785,7 @@
    "key": "trade",
    "needs": [],
    "file": "src/game.ts",
-   "line": 884,
+   "line": 887,
    "now": "Right-click: trade with {name}",
    "voice": "label",
    "limit": 48,
@@ -26023,14 +26193,14 @@
    "key": "raising",
    "needs": [],
    "file": "src/game.ts",
-   "line": 158,
+   "line": 159,
    "now": "Raising the land",
    "voice": "sight",
    "limit": 60,
    "assign": "system",
    "at": [
-    "src/game.ts:158",
-    "src/game.ts:473"
+    "src/game.ts:159",
+    "src/game.ts:475"
    ]
   },
   "realm:returning": {
@@ -28379,7 +28549,7 @@
     "buff:awakened"
    ],
    "file": "src/sim/stats.ts",
-   "line": 25,
+   "line": 26,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -28393,7 +28563,7 @@
     "buff:dawn"
    ],
    "file": "src/sim/stats.ts",
-   "line": 21,
+   "line": 22,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -28407,7 +28577,7 @@
     "buff:fed"
    ],
    "file": "src/sim/stats.ts",
-   "line": 20,
+   "line": 21,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -28421,7 +28591,7 @@
     "buff:hearth"
    ],
    "file": "src/sim/stats.ts",
-   "line": 22,
+   "line": 23,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -28435,7 +28605,7 @@
     "buff:honed"
    ],
    "file": "src/sim/stats.ts",
-   "line": 24,
+   "line": 25,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -28449,7 +28619,7 @@
     "buff:ironbark"
    ],
    "file": "src/sim/stats.ts",
-   "line": 18,
+   "line": 19,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -28463,7 +28633,7 @@
     "buff:resonance"
    ],
    "file": "src/sim/stats.ts",
-   "line": 23,
+   "line": 24,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -28477,7 +28647,7 @@
     "buff:swift"
    ],
    "file": "src/sim/stats.ts",
-   "line": 19,
+   "line": 20,
    "now": "",
    "voice": "note",
    "limit": 70,
@@ -31080,7 +31250,7 @@
    "key": "set.crucible",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 411,
+   "line": 414,
    "now": "Heavy hits or blows taken erupt a healing molten nova",
    "voice": "label",
    "limit": 70,
@@ -31091,7 +31261,7 @@
    "key": "set.duelist",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 410,
+   "line": 413,
    "now": "Dash or parry unleashes a crimson slash wave + resonance",
    "voice": "label",
    "limit": 70,
@@ -31102,7 +31272,7 @@
    "key": "set.hide",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 407,
+   "line": 410,
    "now": "+1 defense, +4% speed",
    "voice": "label",
    "limit": 70,
@@ -31113,7 +31283,7 @@
    "key": "set.magic",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 419,
+   "line": 422,
    "now": "+{pct}% crystal-work damage, +{n} mana",
    "voice": "label",
    "limit": 70,
@@ -31128,7 +31298,7 @@
    "key": "set.melee",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 417,
+   "line": 420,
    "now": "+{pct}% melee damage, +{n} defense",
    "voice": "label",
    "limit": 70,
@@ -31143,7 +31313,7 @@
    "key": "set.ranged",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 418,
+   "line": 421,
    "now": "+{pct}% ranged damage, +{crit}% critical chance",
    "voice": "label",
    "limit": 70,
@@ -31158,7 +31328,7 @@
    "key": "set.skydancer",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 408,
+   "line": 411,
    "now": "+28% airborne power (+38% gliding), kills refill wings",
    "voice": "label",
    "limit": 70,
@@ -31169,7 +31339,7 @@
    "key": "set.stormcaller",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 409,
+   "line": 412,
    "now": "Hovering storm halo arcs lightning at nearby feeders",
    "voice": "label",
    "limit": 70,
@@ -31180,7 +31350,7 @@
    "key": "set.summon",
    "needs": [],
    "file": "src/data/items.ts",
-   "line": 420,
+   "line": 423,
    "now": "+{pct}% totem damage, +{n} minion(s)",
    "voice": "label",
    "limit": 70,
@@ -32177,7 +32347,7 @@
    "key": "restarted",
    "needs": [],
    "file": "src/game.ts",
-   "line": 448,
+   "line": 450,
    "now": "Server restarted",
    "voice": "label",
    "limit": 90,
@@ -32490,7 +32660,7 @@
    "assign": "system",
    "note": "toast when an active crucible trial is stopped",
    "at": [
-    "src/sim/cheats.ts:306",
+    "src/sim/cheats.ts:318",
     "src/data/trials.ts:75"
    ]
   },
@@ -35119,7 +35289,7 @@
    "key": "small",
    "needs": [],
    "file": "src/game.ts",
-   "line": 251,
+   "line": 253,
    "now": "",
    "voice": "label",
    "limit": 48,

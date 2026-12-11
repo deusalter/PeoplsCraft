@@ -5,6 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import * as THREE from 'three';
+import { heavyArtForItem } from '../../src/data/heavyArts';
+import { ITEMS } from '../../src/data/items';
+import { elementOfWeapon, introStyleForWeapon } from '../../src/data/synergy';
 import { BossVfx } from '../../src/render/bossVfx';
 import { CutsceneDirector, type CutsceneHost } from '../../src/render/cutscene';
 import { ItemModels } from '../../src/render/itemModel';
@@ -165,6 +168,32 @@ test('new Nightlord weapon sculptors use ZERO BoxGeometry, addBox, or addRotated
     .replace(/\/\/[^\n]*/g, '');
   assert.equal(/BoxGeometry|addBox\s*\(|addRotatedBox\s*\(/.test(nightlordSlice), false,
     'buildNightlordGreatsword and buildNightTearOrb must use zero BoxGeometry / addBox / addRotatedBox calls');
+});
+
+test('Nightlord mythic relics are wired into ITEMS, heavyArts, and synergy with Rarity 6 endgame stats', () => {
+  const gs = ITEMS.get('nightlord_greatsword');
+  const orb = ITEMS.get('night_tear_orb');
+  assert.ok(gs && gs.weapon, 'nightlord_greatsword must be registered as a playable weapon in ITEMS');
+  assert.ok(orb && orb.weapon, 'night_tear_orb must be registered as a playable weapon in ITEMS');
+
+  assert.equal(gs.rarity, 6);
+  assert.equal(gs.tier, 10);
+  assert.equal(gs.weapon.style, 'melee');
+  assert.ok(gs.weapon.dmg >= 130 && (gs.weapon.reach ?? 0) >= 5.0);
+  assert.ok(gs.desc && gs.desc.length > 0 && gs.desc.length <= 120);
+
+  assert.equal(orb.rarity, 6);
+  assert.equal(orb.tier, 10);
+  assert.equal(orb.weapon.style, 'magic');
+  assert.ok(orb.weapon.dmg >= 95 && orb.weapon.proj === 'moonblade');
+  assert.ok(orb.desc && orb.desc.length > 0 && orb.desc.length <= 120);
+
+  assert.equal(heavyArtForItem('nightlord_greatsword', 'melee').kind, 'crescent_sunder');
+  assert.equal(heavyArtForItem('night_tear_orb', 'magic').kind, 'nova_collapse');
+  assert.equal(elementOfWeapon('nightlord_greatsword'), 'rift');
+  assert.equal(elementOfWeapon('night_tear_orb'), 'rift');
+  assert.equal(introStyleForWeapon('nightlord_greatsword'), 'blade_plunge');
+  assert.equal(introStyleForWeapon('night_tear_orb'), 'grimoire_vortex');
 });
 
 interface RecordedHost {

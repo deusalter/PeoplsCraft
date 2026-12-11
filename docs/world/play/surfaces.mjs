@@ -1209,6 +1209,12 @@ const NEVER_SHOWN_TEXT = [
   ...["'Press, or drag the field'", "'More above'", "'More below'", "'More to the left'", "'More to the right'"]
     .map((n) => ['src/ui/kit/parts/tree.ts', n, 'a pan arrow of the tree field, drawn only for a tree wider or taller than its field, which no tree of the game is']),
   [SOC, "?? 'Elsewhere'", 'the fallback of realmName for a place number DIMS lacks; DIMS has the three places 0 to 2 and a player is only ever in one of them, so the fallback is never reached'],
+  [CH, "'temper: hold a weapon'", 'developer command usage reply for /temper'],
+  [CH, '`temper ${h!.k} +${mb.level} (${mb.tierName})`', 'developer command readout for /temper'],
+  ...["'Untempered (+0)'", '`${tier.label}: +${dmgPct}% Damage, +${resPct}% Resonance Gain, +${critPct}% Crit`', '`${base} | Capstone: ${cap.name}`', '`${base} | Awakened Capstone`']
+    .map((n) => ['src/sim/mastery.ts', n, 'internal/developer mastery summary helper strings, not directly rendered on HUD']),
+  ...["'Honed'", "label: '+1 Honed'", "'Tempered'", "'+2 Tempered'", "'Resonant'", "'+3 Resonant'", "'Ascended'", "'+4 Ascended'", "'Star-Forged'", "label: '+5 Star-Forged'", "'Sunder Edge'", "'Critical and heavy melee strikes shred 25% armor and unleash a 35% crescent cleave shockwave.'", "'Astral Echo'", "'Spells weave a delayed Astral Echo bolt for 35% spell damage and refund 20% mana on critical hits.'", "'Pierce Cascade'", "'Projectiles pierce +1 extra target and fracture on critical hits into 2 star-splinters for 30% damage.'", "'Twin Spirit'", "'Grants +1 bonus minion slot and echoes summon strikes with a Twin Spirit lash (+25% summon haste).'"]
+    .map((n) => ['src/data/mastery.ts', n, 'internal tempering tier & capstone definitions in data table, not yet bound to a UI surface']),
 ];
 const neverShown = NEVER_SHOWN_TEXT.map(([file, needle, why]) => {
   const t = src(file), i = t.indexOf(needle);

@@ -128,11 +128,17 @@ export const bossKind = (kind: string): number => Math.max(0, (BOSS_KINDS as rea
 
 // ---- wire forms -------------------------------------------------------------------------------
 
-/** A slot: 0 when empty, else the item key, the count and, when there is one, the modifier key. */
-export type SlotWire = 0 | [k: string, n: number] | [k: string, n: number, m: string];
-export const slotWire = (s: Slot): SlotWire => (!s ? 0 : s.m ? [s.k, s.n, s.m] : [s.k, s.n]);
-export const wireSlot = (w: SlotWire): Slot => (!w ? null : w.length > 2 ? { k: w[0], n: w[1], m: w[2] } : { k: w[0], n: w[1] });
-export const itemWire = (it: Item): [string, number] | [string, number, string] => (it.m ? [it.k, it.n, it.m] : [it.k, it.n]);
+/** A slot: 0 when empty, else the item key, the count, optional modifier key, and optional temper level (1..5). */
+export type SlotWire = 0 | [k: string, n: number] | [k: string, n: number, m: string] | [k: string, n: number, m: string, t: number];
+export const slotWire = (s: Slot): SlotWire => (!s ? 0 : s.t ? [s.k, s.n, s.m ?? '', s.t] : s.m ? [s.k, s.n, s.m] : [s.k, s.n]);
+export const wireSlot = (w: SlotWire): Slot => {
+  if (!w) return null;
+  const out: Item = w.length > 2 && w[2] ? { k: w[0], n: w[1], m: w[2] } : { k: w[0], n: w[1] };
+  if (w.length > 3 && typeof w[3] === 'number' && w[3] > 0) out.t = Math.min(5, Math.max(1, w[3] | 0));
+  return out;
+};
+export const itemWire = (it: Item): [string, number] | [string, number, string] | [string, number, string, number] =>
+  (it.t ? [it.k, it.n, it.m ?? '', it.t] : it.m ? [it.k, it.n, it.m] : [it.k, it.n]);
 
 /** Everything an inventory op can change that is the player's own: pack (36), armour (3), trinkets (5), crafting
  *  grid (9), cursor, selection, coins, the op random seed, attributes as [str, agi, vit, arc] and unspent points. */
