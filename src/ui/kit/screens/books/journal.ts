@@ -165,6 +165,16 @@ import {
   horizonPages,
   horizonRightFocusId,
 } from './horizon';
+import {
+  BLADE_WAVE_KEYS,
+  SKY_DOCK_FILTER_KEYS,
+  SKY_DOCK_KEYS,
+  WAVE_FILTER_KEYS,
+  type VanguardSpreadView,
+  vanguardFocusId,
+  vanguardPages,
+  vanguardRightFocusId,
+} from './vanguard';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -227,6 +237,16 @@ export {
   horizonRightFocusId,
 } from './horizon';
 export type { HorizonSpreadView } from './horizon';
+export {
+  BLADE_WAVE_KEYS,
+  SKY_DOCK_FILTER_KEYS,
+  SKY_DOCK_KEYS,
+  WAVE_FILTER_KEYS,
+  vanguardFocusId,
+  vanguardPages,
+  vanguardRightFocusId,
+} from './vanguard';
+export type { VanguardSpreadView } from './vanguard';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -238,7 +258,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -377,6 +397,7 @@ export interface JournalView {
   readonly atelier?: AtelierSpreadView;
   readonly armory?: ArmorySpreadView;
   readonly horizon?: HorizonSpreadView;
+  readonly vanguard?: VanguardSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -887,6 +908,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'atelier' && v.atelier) return atelierPages(v.atelier);
   if (v.standingMode === 'armory' && v.armory) return armoryPages(v.armory);
   if (v.standingMode === 'horizon' && v.horizon) return horizonPages(v.horizon);
+  if (v.standingMode === 'vanguard' && v.vanguard) return vanguardPages(v.vanguard);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1067,6 +1089,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inAtelier = sec === 'standing' && v.standingMode === 'atelier' && !!v.atelier;
   const inArmory = sec === 'standing' && v.standingMode === 'armory' && !!v.armory;
   const inHorizon = sec === 'standing' && v.standingMode === 'horizon' && !!v.horizon;
+  const inVanguard = sec === 'standing' && v.standingMode === 'vanguard' && !!v.vanguard;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1089,6 +1112,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inAtelier ? Math.max(v.atelier!.tethers.length, v.atelier!.workshops.length)
     : inArmory ? Math.max(v.armory!.forms.length, v.armory!.trophies.length)
     : inHorizon ? Math.max(v.horizon!.novas.length, v.horizon!.beacons.length)
+    : inVanguard ? Math.max(v.vanguard!.waves.length, v.vanguard!.docks.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1114,6 +1138,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inAtelier ? (v.atelier!.selectedTetherId ? v.atelier!.tethers.findIndex((th) => th.id === v.atelier!.selectedTetherId) : -1)
     : inArmory ? (v.armory!.pinnedFormId ? v.armory!.forms.findIndex((fm) => fm.id === v.armory!.pinnedFormId) : -1)
     : inHorizon ? (v.horizon!.selectedNovaId ? v.horizon!.novas.findIndex((nv) => nv.id === v.horizon!.selectedNovaId) : -1)
+    : inVanguard ? (v.vanguard!.selectedWaveId ? v.vanguard!.waves.findIndex((wv) => wv.id === v.vanguard!.selectedWaveId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1137,12 +1162,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -1628,6 +1653,75 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inVanguard && e.key >= '1' && e.key <= '4') {
+          const dk = v.vanguard!.docks[Number(e.key) - 1];
+          if (dk) {
+            ui.cue('page');
+            v.vanguard!.onSelectDock(dk.id);
+            ui.focusOn(`vg.dk.${dk.id}`, true);
+          }
+          return true;
+        }
+        if (inVanguard && e.key === 'Enter') {
+          const curFocus = ui.focused();
+          if (curFocus === 'vg.tab.atlas') {
+            ui.cue('page');
+            v.vanguard!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'vg.tab.armory') {
+            ui.cue('page');
+            v.vanguard!.onArmoryMode();
+            return true;
+          }
+          if (curFocus === 'vg.tab.horizon') {
+            ui.cue('page');
+            v.vanguard!.onHorizonMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('vg.df.')) {
+            const df = curFocus.slice('vg.df.'.length) as (typeof SKY_DOCK_FILTER_KEYS)[number];
+            if (SKY_DOCK_FILTER_KEYS.includes(df)) {
+              ui.cue('page');
+              v.vanguard!.onDockFilter(df);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('vg.wf.')) {
+            const wf = curFocus.slice('vg.wf.'.length) as (typeof WAVE_FILTER_KEYS)[number];
+            if (WAVE_FILTER_KEYS.includes(wf)) {
+              ui.cue('page');
+              v.vanguard!.onWaveFilter(wf);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('vg.dk.')) {
+            const dkId = curFocus.slice('vg.dk.'.length) as (typeof SKY_DOCK_KEYS)[number];
+            if (SKY_DOCK_KEYS.includes(dkId)) {
+              ui.cue('page');
+              v.vanguard!.onSelectDock(dkId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('vg.wv.')) {
+            const wvId = curFocus.slice('vg.wv.'.length) as (typeof BLADE_WAVE_KEYS)[number];
+            if (BLADE_WAVE_KEYS.includes(wvId)) {
+              ui.cue('page');
+              v.vanguard!.onSelectWave(wvId);
+              return true;
+            }
+          }
+          if (v.vanguard!.selectedWaveId) {
+            ui.cue('page');
+            v.vanguard!.onSelectWave(v.vanguard!.selectedWaveId);
+            return true;
+          }
+          if (v.vanguard!.selectedDockId) {
+            ui.cue('page');
+            v.vanguard!.onSelectDock(v.vanguard!.selectedDockId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -1803,6 +1897,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.horizon!.onNovaFilter(next);
           ui.focusOn(`hz.nf.${next}`, true);
+          return true;
+        }
+        if (inVanguard && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('vg.df.') || curFocus.startsWith('vg.dk.'))) {
+            const idx = Math.max(0, SKY_DOCK_FILTER_KEYS.indexOf(v.vanguard!.dockFilter));
+            const next = SKY_DOCK_FILTER_KEYS[(idx + dir + SKY_DOCK_FILTER_KEYS.length) % SKY_DOCK_FILTER_KEYS.length];
+            ui.cue('page');
+            v.vanguard!.onDockFilter(next);
+            ui.focusOn(`vg.df.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, WAVE_FILTER_KEYS.indexOf(v.vanguard!.waveFilter));
+          const next = WAVE_FILTER_KEYS[(idx + dir + WAVE_FILTER_KEYS.length) % WAVE_FILTER_KEYS.length];
+          ui.cue('page');
+          v.vanguard!.onWaveFilter(next);
+          ui.focusOn(`vg.wf.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -2010,6 +2122,39 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(horizonRightFocusId(v.horizon!), true);
+              }
+            }
+          } else if (inVanguard) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('vg.dk.') || curFocus.startsWith('vg.df.'))) {
+              const dkList = v.vanguard!.docks;
+              if (dkList.length) {
+                const curIdx = v.vanguard!.selectedDockId
+                  ? dkList.findIndex((dk) => dk.id === v.vanguard!.selectedDockId)
+                  : -1;
+                const nextIdx = Math.min(dkList.length - 1, Math.max(0, curIdx + d));
+                const dk = dkList[nextIdx];
+                if (dk) {
+                  v.vanguard!.onSelectDock(dk.id);
+                  ui.focusOn(`vg.dk.${dk.id}`, true);
+                }
+              } else {
+                ui.focusOn(vanguardFocusId(v.vanguard!), true);
+              }
+            } else {
+              const wvList = v.vanguard!.waves;
+              if (wvList.length) {
+                const curIdx = v.vanguard!.selectedWaveId
+                  ? wvList.findIndex((wv) => wv.id === v.vanguard!.selectedWaveId)
+                  : -1;
+                const nextIdx = Math.min(wvList.length - 1, Math.max(0, curIdx + d));
+                const wv = wvList[nextIdx];
+                if (wv) {
+                  v.vanguard!.onSelectWave(wv.id);
+                  ui.focusOn(`vg.wv.${wv.id}`, true);
+                }
+              } else {
+                ui.focusOn(vanguardRightFocusId(v.vanguard!), true);
               }
             }
           } else if (inLoadout) {
