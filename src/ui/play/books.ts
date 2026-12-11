@@ -24,6 +24,7 @@ import {
   type AtlasSpreadView,
   type BestiaryView,
   type BountyRowView,
+  type BuildPresetsSpreadView,
   type CrewMode,
   type CrewPageView,
   type EncounterGuideView,
@@ -54,6 +55,18 @@ import { NONE_YET, carryLine } from '../models/asks';
 import { ICONS as CODEX_ICONS } from '../kit/sample/codex-icons';
 import { awakeningModel } from '../models/awakening';
 import { type BestiaryFilter, bossBestiaryModel } from '../models/bossBestiary';
+import {
+  type BuildArchetypeId,
+  buildPresetsModel,
+  clearBuildPresetSlot,
+  combatTelemetryModel,
+  equipBuildPresetSlot,
+  getBuildPresetsRev,
+  getBuildPresetsState,
+  getCombatTelemetryState,
+  resetCombatTelemetryState,
+  saveBuildPresetSlot,
+} from '../models/buildPresets';
 import { codexModel } from '../models/codex';
 import { type EncounterCategory, encounterGuideModel } from '../models/encounterGuide';
 import { journalModel } from '../models/journal';
@@ -853,6 +866,7 @@ function buildLoadoutView(g: PlayGame, bump: () => void): LoadoutSpreadView {
       title: tx('ui.books:bld_title'),
       crewTab: tx('ui.books:bld_tab_crew'),
       buildTab: tx('ui.books:bld_tab'),
+      presetsTab: tx('ui.books:bp_tab'),
       milestonesTab: tx('ui.books:ms_tab'),
       noWeapon: tx('ui.books:bld_no_wpn'),
       noArmor: tx('ui.books:bld_no_arm'),
@@ -876,8 +890,120 @@ function buildLoadoutView(g: PlayGame, bump: () => void): LoadoutSpreadView {
       kept.crewMode = 'crew';
       bump();
     },
+    onPresetsMode: () => {
+      kept.crewMode = 'presets';
+      bump();
+    },
     onMilestonesMode: () => {
       kept.crewMode = 'milestones';
+      bump();
+    },
+  };
+}
+
+function buildPresetsSpreadView(g: PlayGame, bump: () => void): BuildPresetsSpreadView {
+  const bpState = getBuildPresetsState();
+  const telState = getCombatTelemetryState();
+  let liveSnap: ReturnType<typeof buildPresetsModel>['liveSnapshot'] | null = null;
+  const pm = buildPresetsModel({
+    inv: g.inv,
+    stats: g.stats,
+    slots: bpState.slots,
+    activeSlotId: bpState.activeSlotId,
+    onSaveSlot: (id) => {
+      if (liveSnap) saveBuildPresetSlot(id, liveSnap);
+      kept.bpSlot = id;
+      bump();
+    },
+    onEquipSlot: (id) => {
+      equipBuildPresetSlot(id);
+      kept.bpSlot = id;
+      bump();
+    },
+    onClearSlot: (id) => {
+      clearBuildPresetSlot(id);
+      bump();
+    },
+  });
+  liveSnap = pm.liveSnapshot;
+  const tm = combatTelemetryModel(telState);
+  const masteryText = tm.activeMastery
+    ? tx('ui.books:bp_mastery', { name: tm.activeMastery })
+    : tx('ui.books:bp_mastery', { name: tx('ui.books:bp_no_mastery') });
+
+  return {
+    slots: pm.slots.map((s) => ({
+      id: s.id,
+      name: s.name,
+      roleTag: s.roleTag,
+      accent: s.accent,
+      saved: s.saved,
+      active: s.active,
+      gearPower: s.gearPower,
+      gearPowerText: s.saved ? tx('ui.books:bp_gp', { n: s.gearPower }) : '--',
+      synergyBadge: s.synergyBadge,
+      summaryLine: s.summaryLine,
+      detailLine: s.detailLine,
+    })),
+    selectedSlotId: kept.bpSlot,
+    telemetry: {
+      dpsText: tm.hasData ? fmtNum1(tm.rollingDps) : '--',
+      peakHitText: tm.hasData ? String(Math.round(tm.peakHit)) : '--',
+      parryLine: tx('ui.books:bp_parries', { n: tm.parries }),
+      staggerLine: tx('ui.books:bp_staggers', { n: tm.staggerBreaks }),
+      masteryLine: masteryText,
+      hasData: tm.hasData,
+      shares: tm.shares.map((sh) => ({
+        channel: sh.channel,
+        label: sh.label,
+        shortLabel: sh.shortLabel,
+        damage: sh.damage,
+        pct: sh.pct,
+        accent: sh.accent,
+      })),
+    },
+    words: {
+      crewTab: tx('ui.books:bld_tab_crew'),
+      buildTab: tx('ui.books:bld_tab'),
+      presetsTab: tx('ui.books:bp_tab'),
+      milestonesTab: tx('ui.books:ms_tab'),
+      telemetryTitle: tx('ui.books:bp_telemetry_title'),
+      saveBtn: tx('ui.books:bp_save'),
+      equipBtn: tx('ui.books:bp_equip'),
+      activeBtn: tx('ui.books:bp_active'),
+      clearBtn: tx('ui.books:bp_clear'),
+      resetBtn: tx('ui.books:bp_reset'),
+      dpsLabel: tx('ui.books:bp_dps_label'),
+      peakHitLabel: tx('ui.books:bp_peak_label'),
+      sharesHead: tx('ui.books:bp_shares_head'),
+    },
+    onCrewMode: () => {
+      kept.crewMode = 'crew';
+      bump();
+    },
+    onBuildMode: () => {
+      kept.crewMode = 'build';
+      bump();
+    },
+    onMilestonesMode: () => {
+      kept.crewMode = 'milestones';
+      bump();
+    },
+    onSelectSlot: (id) => {
+      kept.bpSlot = id;
+      bump();
+    },
+    onSaveSlot: (id) => {
+      pm.onSaveSlot(id);
+    },
+    onEquipSlot: (id) => {
+      pm.onEquipSlot(id);
+    },
+    onClearSlot: (id) => {
+      pm.onClearSlot(id);
+    },
+    onResetTelemetry: () => {
+      resetCombatTelemetryState();
       bump();
     },
   };
@@ -1452,6 +1578,7 @@ const kept = {
   atlGroup: 'all' as AtlasRealmGroup, atlRow: 0, atlScroll: 0,
   jkRealm: 'sanctuary' as JukeboxRealm, jkRow: 0, jkScroll: 0,
   crewMode: 'crew' as CrewMode, bldRelic: 0, bldTrial: 0,
+  bpSlot: 'vanguard' as BuildArchetypeId,
   msGroup: 'all' as MilestoneGroup, msRow: 0, msScroll: 0,
   loreCat: 'sites' as LoreCategory, loreRow: 0, loreScroll: 0,
   rcpCat: 'weapons' as RecipeCategory, rcpOnlyReady: false, rcpRow: 0, rcpScroll: 0, rcpIng: -1,
@@ -1495,6 +1622,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const atlas = buildAtlasView(g, bump);
   const jukebox = buildJukeboxPhotoView(g, bump);
   const loadout = buildLoadoutView(g, bump);
+  const buildPresets = buildPresetsSpreadView(g, bump);
   const milestones = buildMilestonesView(g, bump);
   const lore = buildLoreCodexView(g, bump);
 
@@ -1598,6 +1726,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
     loadout,
+    buildPresets,
     milestones,
     lore,
     words: {
@@ -1641,7 +1770,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
