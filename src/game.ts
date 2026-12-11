@@ -40,6 +40,7 @@ import { FrostView } from './render/frostView';
 import { VoidView } from './render/voidView';
 import { CombatJuice } from './render/combatJuice';
 import { CombatVfxPool, type CombatHitStyle } from './render/combatVfx';
+import { CastAuraView, type CastAuraElement } from './render/castAuraView';
 import { AmbientFxView } from './render/ambientFx';
 import { MountView } from './render/mountView';
 import { EchoView } from './render/echoView';
@@ -139,7 +140,7 @@ export class Game {
   readonly player = new Player(); readonly interact: Interact; readonly debug: DebugOverlay; climate: Climate;
   readonly session: Session; readonly invc: InvClient; readonly blocks: BlockClient; readonly combat: Combat; readonly fx: FxPlay;
   readonly particles = new Particles(); readonly boxes = new BoxBatch(); readonly slash = new SlashView(); readonly grappleView = new GrappleView(); readonly afterimages = new AfterimageView(); readonly beacons = new BeaconView(); readonly haloView = new HaloView(); readonly npcEmotes = new NpcEmoteView(); readonly deathFx = new DeathFxView(); readonly audio = new GameAudio();
-  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly combatVfx: CombatVfxPool; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly altarView: AltarView; readonly lootBeams: LootBeamView; readonly chestView: ChestView; readonly floraView: FloraView; readonly landmarkPropsView: LandmarkPropsView; readonly trophyGallery: BossTrophyGallery; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView; readonly weatherView: WeatherView;
+  readonly domainShift: DomainShift; readonly moonswordView: MoonswordView; readonly tempestView: TempestView; readonly solarView: SolarView; readonly frostView: FrostView; readonly voidView: VoidView; readonly combatJuice: CombatJuice; readonly combatVfx: CombatVfxPool; readonly castAuraView: CastAuraView; readonly temperAura: TemperAuraView; readonly offhandView: OffhandView; readonly ambientFx: AmbientFxView; readonly ultView: UltView; readonly mountView: MountView; readonly echoView: EchoView; readonly ziplineView: ZiplineView; readonly starfallView: StarfallView; readonly slashArcs: SlashArcs; readonly pedestals: PedestalView; readonly stationView: StationView; readonly altarView: AltarView; readonly lootBeams: LootBeamView; readonly chestView: ChestView; readonly floraView: FloraView; readonly landmarkPropsView: LandmarkPropsView; readonly trophyGallery: BossTrophyGallery; readonly artView: ArtVfxView; readonly beamView: BeamView; readonly trialView: TrialView; readonly eventSkyView: EventSkyView; readonly portalView: PortalView; readonly skyShrineView: SkyShrineView; readonly monolithView: MonolithView; readonly weatherView: WeatherView;
   private openChestAt: [number, number, number] | null = null;
   private trophySyncT = 0; private trophyInvRev = -1; private trophyFlagsN = -1;
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
@@ -189,6 +190,8 @@ export class Game {
   private v = new THREE.Vector3();
   private vfxPos = new THREE.Vector3();
   private vfxDir = new THREE.Vector3();
+  private castAuraPos = new THREE.Vector3();
+  private castChargeT = 0;
   private lastHitPos = new THREE.Vector3();
   private lastHitAt = -1e9;
   private lastSlamPos = new THREE.Vector3();
@@ -253,6 +256,7 @@ export class Game {
     this.voidView = new VoidView(this.gfx.scene);
     this.combatJuice = new CombatJuice(this.gfx.scene);
     this.combatVfx = new CombatVfxPool(this.gfx.scene);
+    this.castAuraView = new CastAuraView(this.gfx.scene);
     this.temperAura = new TemperAuraView();
     this.offhandView = new OffhandView();
     this.ambientFx = new AmbientFxView(this.gfx.scene);
@@ -348,7 +352,10 @@ export class Game {
       onVoid: (mobId, phase, atkState, x, y, z, yaw, hp, maxHp) => { this.vdbPhase = mobId > 0 ? phase : 1; this.voidView.sync(mobId > 0, mobId, phase, atkState, x, y, z, yaw, hp, maxHp); },
       onUlt: (kind, x, y, z, dx, dz, color, slot) => {
         const k = Math.max(0, Math.min(3, kind)) as UltKind;
-        this.ultView.trigger(k, x, y, z, dx, dz, color, slot === undefined ? true : slot === this.slot);
+        const isLocal = slot === undefined ? true : slot === this.slot;
+        this.ultView.trigger(k, x, y, z, dx, dz, color, isLocal);
+        if (isLocal) this.castChargeT = 0;
+        this.castAuraView.triggerRelease(this.castAuraPos.set(x, y, z), this.resolveUltCastElement(k, isLocal));
       },
       onRes: (charge) => { this.resCharge = charge; },
       onStarfall: (kind, x, y, z, big) => { this.starfallView.onEvent(kind, x, y, z, big); },
@@ -363,15 +370,20 @@ export class Game {
       },
       onHeavyArt: (kind, x, y, z, dx, dy, dz, color, scale) => {
         this.artView.spawnHeavy(kind, x, y, z, dx, dy, dz, color, scale);
+        this.castChargeT = 0;
+        this.castAuraView.triggerRelease(this.castAuraPos.set(x, y, z), this.resolveHeavyCastElement(kind));
       },
       onActiveSkill: (skillKey, x, y, z, dx, dy, dz, color) => {
         this.artView.spawnSkill(skillKey, x, y, z, dx, dy, dz, color);
+        this.castChargeT = 0;
+        this.castAuraView.triggerRelease(this.castAuraPos.set(x, y, z), this.castElementOfKey(skillKey, elementOfSkill(skillKey)));
       },
       onSkillSync: (equipped, count, cd) => {
         this.activeSkill = equipped; this.activeSkillCount = count; this.activeSkillCd = cd;
       },
       onReaction: (kind, x, y, z, color) => {
         this.artView.spawnReaction(kind, x, y, z, color);
+        this.castAuraView.triggerRelease(this.castAuraPos.set(x, y, z), this.resolveReactionCastElement(kind));
         this.combatJuice.spawnCritBurst(x, y + 0.6, z, color);
         this.combatJuice.triggerHitStop(34);
         this.combatJuice.triggerCamPunch(0.32, 0, -0.35, -1.8);
@@ -566,7 +578,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -575,7 +587,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.floraView.clear(); this.landmarkPropsView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.castAuraView.clear(); this.castChargeT = 0; this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; }
@@ -685,6 +697,7 @@ export class Game {
     this.offhandView.dispose();
     this.combatJuice.dispose();
     this.combatVfx.dispose();
+    this.castAuraView.dispose();
     this.ambientFx.dispose();
     this.voidView.dispose();
     this.frostView.dispose();
@@ -796,6 +809,75 @@ export class Game {
     const heldDef = heldKey ? item(heldKey) : null;
     if (heldDef?.weapon?.proj === 'lightning') return 'lightning';
     return 'melee';
+  }
+  private castElementOfKey(key: string, el: string | null): CastAuraElement {
+    if (key.startsWith('spore_') || key.startsWith('thorn_') || key.startsWith('woodland_') || key.startsWith('vine_')
+      || key.startsWith('briar_') || key.startsWith('root_') || key.startsWith('bog_') || key.startsWith('bloom_')
+      || key.startsWith('jade_') || key === 'pack_execute') return 'verdant';
+    if (key.startsWith('aether_') || key.startsWith('astral_') || key.startsWith('starfall_') || key.startsWith('halo_')
+      || key === 'constellation' || key === 'star_chorus' || key === 'mirror_aegis' || key === 'arcane_pulse') return 'aether';
+    if (el === 'ember') return 'solar';
+    if (el === 'frost') return 'frost';
+    if (el === 'rift') return 'void';
+    if (el === 'storm') return 'lightning';
+    if (key.startsWith('ember_') || key.startsWith('solar_') || key.startsWith('cinder_') || key.startsWith('meteor_')
+      || key.startsWith('nova_') || key.startsWith('tectonic_') || key.startsWith('shrapnel_')) return 'solar';
+    if (key.startsWith('dim_') || key.startsWith('abyssal_') || key.startsWith('mirror_') || key.startsWith('crescent_')) return 'void';
+    if (key.startsWith('prism_') || key.startsWith('soul_') || key.startsWith('comet_')) return 'frost';
+    if (key.startsWith('tailwind_') || key.startsWith('arrow_')) return 'lightning';
+    return 'aether';
+  }
+  private resolveWeaponCastElement(heldKey: string): CastAuraElement {
+    const el = elementOfWeapon(heldKey);
+    const mapped = this.castElementOfKey(heldKey, el);
+    if (mapped !== 'aether' || el) return mapped;
+    const wpn = heldKey ? item(heldKey).weapon : undefined;
+    if (wpn?.proj === 'lightning') return 'lightning';
+    if (wpn?.style === 'summon') return 'verdant';
+    return 'aether';
+  }
+  private resolveHeavyCastElement(kind: string): CastAuraElement {
+    if (kind === 'guard_lunge' || kind === 'pierce_shot' || kind === 'arcane_pulse') {
+      return this.resolveWeaponCastElement(this.inv.held()?.k ?? '');
+    }
+    return this.castElementOfKey(kind, null);
+  }
+  private resolveUltCastElement(kind: UltKind, isLocal: boolean): CastAuraElement {
+    if (isLocal) {
+      const heldKey = this.inv.held()?.k ?? '';
+      const wEl = this.resolveWeaponCastElement(heldKey);
+      if (wEl !== 'aether' || elementOfWeapon(heldKey)) return wEl;
+    }
+    if (kind === 1) return 'solar';
+    if (kind === 2) return 'void';
+    if (kind === 3) return 'verdant';
+    return 'aether';
+  }
+  private resolveReactionCastElement(kind: string): CastAuraElement {
+    if (kind === 'eclipse_detonation' || kind === 'crystal_collapse') return 'void';
+    if (kind === 'gravity_arc' || kind === 'superconduct') return 'lightning';
+    if (kind === 'overload_nova') return 'solar';
+    if (kind === 'thermal_shatter') return 'frost';
+    return 'aether';
+  }
+  private updateCastAuraCharge(vdt: number): void {
+    if (this.castAuraView.releasing) { this.castChargeT = 0; return; }
+    const p = this.player, inp = this.input;
+    const heldKey = this.inv.held()?.k ?? '';
+    const wpn = heldKey ? item(heldKey).weapon : undefined;
+    const active = this.ready && inp.locked && !this.stats.dead && !this.win.open && !this.menu.open && !!wpn
+      && (inp.buttons[2] || ((wpn.style === 'ranged' || wpn.style === 'magic' || wpn.style === 'summon') && inp.buttons[0]));
+    if (active) {
+      this.castChargeT = Math.min(1, this.castChargeT + vdt * 2.2);
+      if (this.castChargeT > 0.05) {
+        this.castAuraPos.set(p.ex, p.ey - p.eye, p.ez);
+        this.castAuraView.setCharge(this.castAuraPos, this.castChargeT, this.resolveWeaponCastElement(heldKey));
+      }
+    } else if (this.castChargeT > 0) {
+      this.castChargeT = 0;
+      this.castAuraPos.set(p.ex, p.ey - p.eye, p.ez);
+      this.castAuraView.setCharge(this.castAuraPos, 0, this.resolveWeaponCastElement(heldKey));
+    }
   }
   private resolveSlamColor(colorHex: number): number {
     if (colorHex > 0) return colorHex;
@@ -1203,6 +1285,8 @@ export class Game {
       this.voidView.update(vdt, this.time, vdbMob ? { x: vdbMob.x, y: vdbMob.y, z: vdbMob.z, yaw: vdbMob.yaw } : null);
       this.combatJuice.update(dt);
       this.combatVfx.update(vdt);
+      this.updateCastAuraCharge(vdt);
+      this.castAuraView.update(vdt, this.time);
       const activeDomId = (this.domainShift.phase === 'cutscene' || this.domainShift.phase === 'active') ? this.domainShift.domainId : 0;
       this.ambientFx.update(vdt, this.time, p.ex, p.ey, p.ez, this.dim, this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), isNight(this.clock), activeDomId, this.flags.has(BROKEN_FLAG));
       this.ultView.update(dt, this.time);
