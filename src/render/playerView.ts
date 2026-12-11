@@ -2852,9 +2852,16 @@ export class PlayerRender {
           const bank = clamp(sculpt._yawVel * 0.28, -1, 1);
           const isAirborne = P.glide > 0 || P.fly > 0 || !(f & PF_GROUND) || Math.abs(vy) > 0.6 || v.fallV > 0.8;
 
+          const isSteepDive =
+            (P.glide > 0 && (vy < -6.5 || v.fallV > 8.0 || (pitch < -0.65 && vy < -2.5))) ||
+            (!(f & PF_GROUND) && !P.glide && !P.fly && (v.fallV > 7.5 || vy < -8.5));
+
           let targetFlare: number;
           if (v.wingFlare >= 0) {
             targetFlare = clamp(v.wingFlare, 0, 1);
+          } else if (isSteepDive) {
+            // Steep dive-slam plunges fold & sweep wings sleekly aft rather than flaring open
+            targetFlare = 0.0;
           } else if (P.glide || P.fly) {
             targetFlare = 1.0;
           } else if (!(f & PF_GROUND) || isAirborne) {
@@ -2892,15 +2899,16 @@ export class PlayerRender {
             hurtFlash: flash,
           });
 
-          // Smooth grounded wing fold vs airborne flare modulation
+          // Smooth grounded wing fold vs airborne flare modulation (with extra aft tuck during dive-slam)
           const flareK = clamp(sculpt._wingFlareBlend, 0, 1);
           const foldK = 1 - flareK;
-          sculpt.wingRig.shoulderL.rotation.y += 0.42 * foldK - 0.22 * flareK;
-          sculpt.wingRig.shoulderR.rotation.y += -0.42 * foldK + 0.22 * flareK;
+          const diveTuck = mode === 'dive' ? 0.22 : 0;
+          sculpt.wingRig.shoulderL.rotation.y += 0.42 * foldK - 0.22 * flareK + diveTuck;
+          sculpt.wingRig.shoulderR.rotation.y += -0.42 * foldK + 0.22 * flareK - diveTuck;
           sculpt.wingRig.shoulderL.rotation.z += -0.22 * foldK + 0.18 * flareK;
           sculpt.wingRig.shoulderR.rotation.z += 0.22 * foldK - 0.18 * flareK;
-          sculpt.wingRig.elbowL.rotation.y += 0.34 * foldK;
-          sculpt.wingRig.elbowR.rotation.y -= 0.34 * foldK;
+          sculpt.wingRig.elbowL.rotation.y += 0.34 * foldK + diveTuck * 0.8;
+          sculpt.wingRig.elbowR.rotation.y -= 0.34 * foldK + diveTuck * 0.8;
 
           sculpt.wingAnchor.userData.wingFlare = sculpt._wingFlareBlend;
         }
