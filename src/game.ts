@@ -191,6 +191,9 @@ export class Game {
   private lastHitAt = -1e9;
   private lastSlamPos = new THREE.Vector3();
   private lastSlamAt = -1e9;
+  private wasInUpdraft = false; private updraftSfxCd = 0;
+  private lastLightningCount = 0; private lastLightningFlash = 0; private thunderSfxCd = 0;
+  private lastLegendDropAt = -1e9;
   private hudOn = true;
   private npcPromptT = 0; private npcPrompt: string | null = null; private npcMob: MobView | null = null;
   /** Date.now() of the last successful save (0 = not yet). */
@@ -314,6 +317,8 @@ export class Game {
       gfx: this.gfx,
       onHit: (crit) => this.onHit(crit),
       onParry: (x, y, z) => {
+        this.audio.play('parry_clash', 0.9, 1.0, [x, y, z]);
+        this.hud.combatCallout('parry');
         this.combatJuice.spawnParryClash(x, y, z, 0xffd252);
         this.combatJuice.triggerHitStop(48);
         this.combatJuice.triggerCamPunch(0.45, 0, 0.28, -3.0);
@@ -368,6 +373,7 @@ export class Game {
         this.combatJuice.spawnCritBurst(x, y + 0.6, z, color);
         this.combatJuice.triggerHitStop(34);
         this.combatJuice.triggerCamPunch(0.32, 0, -0.35, -1.8);
+        this.hud.combatCallout('resonance');
         const p = this.player;
         this.combatVfx.spawnHitImpact(this.vfxPos.set(x, y + 0.6, z), this.vfxDir.set(x - p.x, 0.25, z - p.z), this.inferHitStyle(false, kind));
       },
@@ -403,6 +409,26 @@ export class Game {
     s.on('fx', (m) => {
       if (s.stale) return;
       for (const ev of m.l) {
+        if (ev[0] === 'da') {
+          if (this.ready && this.time - this.lastLegendDropAt >= 1.0) {
+            const rar = ITEMS.get(ev[2])?.rarity ?? 0;
+            if (rar >= 4) {
+              this.lastLegendDropAt = this.time;
+              this.audio.play('legendary_drop', rar >= 5 ? 0.92 : 0.72, rar >= 6 ? 1.08 : rar === 5 ? 1.0 : 0.92, [ev[5], ev[6], ev[7]]);
+            }
+          }
+          continue;
+        }
+        if (ev[0] === 'u') {
+          if (this.time - this.lastLegendDropAt >= 1.0) {
+            const rar = ITEMS.get(ev[1])?.rarity ?? 0;
+            if (rar >= 5) {
+              this.lastLegendDropAt = this.time;
+              this.audio.play('legendary_drop', 0.88, rar >= 6 ? 1.08 : 1.0);
+            }
+          }
+          continue;
+        }
         if (ev[0] !== 'p') continue;
         if (ev[1] === BURST.mobHit) {
           this.lastHitPos.set(ev[2], ev[3], ev[4]);
@@ -538,7 +564,7 @@ export class Game {
     p.teleport(m.pos[0], m.pos[1], m.pos[2]); p.yaw = m.pos[3]; p.pitch = m.pos[4];
     this.tpId = m.tp; this.readySent = -1; this.ready = false; this.joined = true;
     this.portalT = 0; this.portalArmed = false; this.portalA = 0; this.portalGold = false; this.hud.setPortal(0, false);
-    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+    this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
     this.seenDims.clear(); this.seenDims.add(m.dim); this.pendingRealmCine = 0;
     this.showLoading(tx('realm:raising'));
   }
@@ -547,7 +573,7 @@ export class Game {
     const p = this.player, cfg = this.cfg;
     this.tpId = m.id;
     if (m.dim !== this.dim) {
-      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
+      this.win.close(); p.frozen = true; this.cutscene.stop(); this.slash.clear(); this.beamView.clear(); this.trialView.clear(); this.eventSkyView.clear(); this.portalView.clear(); this.altarView.clear(); this.lootBeams.clear(); this.chestView.clear(); this.openChestAt = null; this.skyShrineView.clear(); this.monolithView.clear(); this.weatherView.clear(); this.deathFx.clear(); this.combatVfx.clear(); this.lastHitAt = -1e9; this.lastSlamAt = -1e9; this.wasInUpdraft = false; this.updraftSfxCd = 0; this.lastLightningCount = 0; this.lastLightningFlash = 0; this.thunderSfxCd = 0; this.lastLegendDropAt = -1e9; this.gfx.bossVfx.clear(); this.gfx.setBossAtmo(null, 0);
       this.dim = m.dim;
       this.pedestals.setDim(m.dim);
       this.trophyGallery.setDim(m.dim); if (m.dim === 0) { this.trophySyncT = 0; this.trophyInvRev = -1; }
@@ -586,6 +612,11 @@ export class Game {
   }
   private onHurt(m: S2COf<'hurt'>): void {
     const p = this.player, st = this.stats;
+    if (m.dodged) {
+      this.audio.play('perfect_dodge', 0.9, 1.08);
+      this.hud.combatCallout('dodge');
+      return;
+    }
     if (m.cause === 'fall') { this.hud.flashHurt(); this.audio.play('hurt'); p.shake(0.4); return; }
     if (m.cause === 'lava') { this.hud.flashHurt(); this.audio.play('fizz'); return; }
     if (m.cause === 'burning') { this.hud.flashHurt(); return; }
@@ -773,12 +804,23 @@ export class Game {
     if (this.moonswordView.active) return 0xdd55cc;
     return this.ents.boss()?.def.parts[0]?.c ?? 0xff8438;
   }
-  private spawnGroundSlamVfx(x: number, y: number, z: number, radius: number, colorHex: number): void {
+  private spawnGroundSlamVfx(x: number, y: number, z: number, radius: number, colorHex: number, playSfx = true): void {
     const dx = x - this.lastSlamPos.x, dy = y - this.lastSlamPos.y, dz = z - this.lastSlamPos.z;
     if (this.time - this.lastSlamAt < 0.12 && dx * dx + dy * dy + dz * dz < 4.0) return;
     this.lastSlamPos.set(x, y, z);
     this.lastSlamAt = this.time;
+    if (playSfx) this.audio.play('ground_slam', 0.9, 0.96, [x, y, z]);
     this.combatVfx.spawnGroundSlam(this.vfxPos.set(x, y, z), radius > 0 ? radius : 4.0, this.resolveSlamColor(colorHex));
+  }
+  private hasNearbyHostile(radius: number): boolean {
+    const p = this.player, r2 = radius * radius, mobs = this.ents.mobs;
+    for (let i = 0; i < mobs.length; i++) {
+      const m = mobs[i];
+      if (!m.active || !m.def.hostile) continue;
+      const dx = m.x - p.x, dy = m.y - p.y, dz = m.z - p.z;
+      if (dx * dx + dy * dy + dz * dz <= r2) return true;
+    }
+    return false;
   }
   /** Boss awakening cutscene (FxHost callback). */
   onBossSummon(mobIdx: number, x: number, y: number, z: number): void {
@@ -799,8 +841,10 @@ export class Game {
   /** Boss phase transition shockwave ring (FxHost callback). */
   onBossPhase(mobIdx: number, x: number, y: number, z: number): void {
     const col = MOB_LIST[mobIdx]?.parts[0]?.c ?? 0xffe27a;
+    this.audio.play('boss_phase_shift', 0.92, 1.0);
+    this.hud.combatCallout('stagger');
     this.slash.spawnRing(x, y + 1.4, z, col, 0xffffff, 1.0, 14, 0.65);
-    this.spawnGroundSlamVfx(x, y, z, 6.5, col);
+    this.spawnGroundSlamVfx(x, y, z, 6.5, col, false);
     this.player.shake(0.32);
   }
   /** One tick of mining: the swing, the dig sound, three chips off the face. */
@@ -902,7 +946,8 @@ export class Game {
       }
     } else this.wakeT = 0;
     if (p.dashed && p.dash) {
-      this.audio.play('dash', 0.8, 0.95 + p.dash.tier * 0.12);
+      this.audio.play('perfect_dodge', 0.85, 0.95 + p.dash.tier * 0.12);
+      if (!p.onGround || this.hasNearbyHostile(10)) this.hud.combatCallout('dodge');
       p.shake(0.14);
       this.afterimages.spawn(p.x, p.y, p.z, p.yaw, p.dash.color, !!p.wing, -p.dashDx * 1.2, 0.2, -p.dashDz * 1.2, 0.3);
       this.combatVfx.spawnDodgeVortex(
@@ -939,6 +984,12 @@ export class Game {
           Math.cos(ang) * (rad * 2.2), 1.4 + Math.random() * 2.4, Math.sin(ang) * (rad * 2.2), 0.55, 0.16, p.wing.color, 0.9, 6);
       }
     }
+    if (this.updraftSfxCd > 0) this.updraftSfxCd = Math.max(0, this.updraftSfxCd - dt);
+    if (p.inUpdraft && !this.wasInUpdraft && this.updraftSfxCd <= 0) {
+      this.audio.play('updraft_rush', 0.82, 1.0);
+      this.updraftSfxCd = 1.5;
+    }
+    this.wasInUpdraft = p.inUpdraft;
     if (p.launched) {
       this.audio.play('wing_flap', 0.85, 1.45);
       p.shake(0.12);
@@ -1176,6 +1227,15 @@ export class Game {
       this.skyShrineView.update(dt, this.time, this.seed, this.player.x, this.player.y, this.player.z, this.dim, this.gen);
       this.monolithView.update(dt, this.time, this.seed, this.player.x, this.player.y, this.player.z, this.dim, this.gen);
       this.weatherView.update(dt, this.time, this.seed, this.clock, p.ex, p.ey, p.ez, this.dim, this.world.biomeAt(Math.floor(p.x), Math.floor(p.z)), this.syncWeatherAnchors(), p.y);
+      if (this.thunderSfxCd > 0) this.thunderSfxCd = Math.max(0, this.thunderSfxCd - dt);
+      const boltCount = this.weatherView.activeLightningCount;
+      const boltFlash = this.weatherView.lightningFlash;
+      if (this.thunderSfxCd <= 0 && (boltCount > this.lastLightningCount || (boltFlash > 0.12 && this.lastLightningFlash <= 0.05))) {
+        this.audio.play('thunder_crack', 0.82, 0.92 + Math.random() * 0.16);
+        this.thunderSfxCd = 0.8;
+      }
+      this.lastLightningCount = boltCount;
+      this.lastLightningFlash = boltFlash;
       this.eventSkyView.update(dt, this.time, { x: p.ex, y: p.ey, z: p.ez }, this.dim);
       this.pedestals.update(this.time);
       this.stationView.update(vdt, this.time, this.world, p.x, p.y, p.z, this.dim);

@@ -5,6 +5,7 @@ import { BLOCKS, TEXTURE_NAMES } from '../data/blocks';
 import { item } from '../data/items';
 import type { Atlas } from './atlas';
 import { slabHeight, type Icons } from './icons';
+import { buildHandPropMesh, buildSculptedHandProp, handPropGlow, hasSculptedHandProp } from './handProps';
 import { buildSculptedWeapon, hasSculptedWeapon, weaponGlow } from './weaponModels';
 
 const TINT = [0xffffff, 0x86c653, 0x6fb445, 0x3a84dc];
@@ -90,16 +91,19 @@ export class ItemModels {
   /** True if the item renders as a full cube (affects how it is held and scaled). */
   isCube(key: string): boolean { const d = item(key); return d.block !== undefined && slabHeight(d.block) > 0; }
 
-  /** True if the item uses a multi-part 3D sculpted weapon model. */
-  isSculpted(key: string): boolean { return hasSculptedWeapon(key); }
+  /** True if the item uses a multi-part 3D sculpted weapon or hand-prop model. */
+  isSculpted(key: string): boolean { return hasSculptedWeapon(key) || hasSculptedHandProp(key); }
 
-  /** Accent glow color & strength for a sculpted 3D weapon, or null for standard items. */
-  glowColor(key: string): { color: number; strength: number } | null { return weaponGlow(key); }
+  /** Accent glow color & strength for a sculpted 3D weapon or hand prop, or null for standard items. */
+  glowColor(key: string): { color: number; strength: number } | null { return weaponGlow(key) ?? handPropGlow(key); }
+
+  /** Build an animated multi-mesh 3D hand-prop group when not already a sculpted weapon, or null. */
+  createHandProp(key: string): THREE.Group | null { return hasSculptedWeapon(key) ? null : buildHandPropMesh(key); }
 
   get(key: string): THREE.BufferGeometry {
     let g = this.cache.get(key);
     if (g) return g;
-    const sculpted = buildSculptedWeapon(key);
+    const sculpted = buildSculptedWeapon(key) ?? buildSculptedHandProp(key);
     if (sculpted) {
       this.cache.set(key, sculpted);
       return sculpted;
