@@ -293,7 +293,7 @@ test('PlayerRender integrates sculpted WingRig cleanly, hides legacy box wings, 
     renderer.render(batch, [v], 1, time, makeInfo, dummyWorld, null, 1);
     const rig = renderer.group.children.find((c) => c.name === 'player_rig') as THREE.Group;
     assert.ok(rig, 'player_rig created');
-    const wingAnchor = rig.children.find((c) => c.name === 'wing_anchor') as THREE.Group;
+    const wingAnchor = rig.getObjectByName('wing_anchor') as THREE.Group;
     assert.ok(wingAnchor, 'wing_anchor mounted on player_rig');
     const hiddenWingBoxes = scales.filter((sc) => sc <= 1e-3).length;
     return { rig, wingAnchor, hiddenWingBoxes };
