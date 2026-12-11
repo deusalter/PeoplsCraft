@@ -12,6 +12,7 @@ import { BOSS_KINDS, EXTRAPOLATE, GHOST_SECONDS, INTERP_LOCAL, INTERP_MAX, INTER
   PF_SLEEP, PF_SNEAK, PF_SWING_MASK, PF_SWING_SHIFT, PF_TP, PF_WATER, type PlayerInfo, SNAP_EVERY, SNAP_KEEP } from '../net/protocol';
 import { decodeSnapshot, type SnapBoss, type Snapshot } from '../net/snapshot';
 import type { BoxBatch } from '../render/batches';
+import type { DeathFxApi } from '../render/deathFx';
 import { DropRender, DropView } from '../render/dropView';
 import type { ItemModels } from '../render/itemModel';
 import { type BossView, type MobHost, MobRender, MobView } from '../render/mobView';
@@ -93,6 +94,7 @@ const beamRay = newRayHit();
 
 export interface EntityHost extends MobHost {
   dim: number;
+  deathFx?: DeathFxApi;
   gfx: MobHost['gfx'] & {
     bossVfx?: BossVfxApi;
     pulseEffect?(flash: number, chroma?: number): void;
@@ -656,7 +658,10 @@ export class EntityStore implements Bodies, Ghosts {
       const d = tr.dying;
       if (d && rt >= d.at) {
         // the creature as it is drawn at the moment it died
-        if (d.how === 1) this.mobRender.corpse(tr.v);
+        if (d.how === 1) {
+          this.mobRender.corpse(tr.v);
+          this.g.deathFx?.spawnFromMob(tr.v, this.g.dim);
+        }
         tr.v.active = false; net.mobs.delete(id);
       }
     }
@@ -905,6 +910,7 @@ export class EntityStore implements Bodies, Ghosts {
   private clearNet(): void {
     const net = this.net;
     this.marks.length = 0; this.beamRingT = 0; this.diveBoltT = 0; this.lanceRingT = 0; this.mobRender.clearCorpses();
+    this.g.deathFx?.clear?.();
     for (const v of this.mobs) v.active = false;
     for (const v of this.players) v.active = false;
     for (const v of this.projs) v.active = false;

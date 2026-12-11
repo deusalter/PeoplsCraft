@@ -883,8 +883,11 @@ const scaleParts = (base: Part[], k: number, f?: (p: Part) => Part): Part[] => b
     s: [q.s[0] * k, q.s[1] * k, q.s[2] * k],
     p: [q.p[0] * k, q.p[1] * k, q.p[2] * k],
     o: q.o ? [q.o[0] * k, q.o[1] * k, q.o[2] * k] : undefined,
+    e: q.e !== undefined ? Math.min(0.95, q.e) : undefined,
   };
-  return f ? f(g) : g;
+  const out = f ? f(g) : g;
+  if (out.e !== undefined && out.e > 0.95) out.e = 0.95;
+  return out;
 });
 
 /** Ensure a key anchor part on the cloned elder copy has a name so bespoke elder parts ride cleanly on its joint. */
@@ -901,6 +904,7 @@ const findHead = (ps: Part[]) =>
 const findBody = (ps: Part[]) =>
   anchor(ps, (q) => q.n === 'body' || q.n === 'chest' || q.n === 'torso', 'e_body')
   ?? anchor(ps, (q) => q.a === 'body', 'e_body')
+  ?? anchor(ps, (q) => q.a === 'breath' && !q.par, 'e_body')
   ?? anchor(ps, (q) => !q.a && !q.par, 'e_body');
 
 /** Compute world-space Y center of a part across any `par` chain (works for both flat and hierarchical base rigs). */
@@ -957,27 +961,60 @@ function mirrorArmWeapon(ps: Part[], isWeapon: (q: Part) => boolean): Part[] {
 
 /** Build an older animal's (elder's) bespoke model from its base creature's parts and scale `k`. */
 export function buildElderModel(key: string, base: Part[], k: number): Part[] {
-  // 1. Mahatam (elder_shade): deepened midnight-void palette, towering shadow-horn mantle behind head, elongated shadow tendrils, FACELESS
+  // 1. Mahatam (elder_shade): sweeping twin crescent void-horn crown, jagged shadow-mantle, orbiting amethyst-silver eclipse sigil ring, FACELESS
   if (key === 'elder_shade') {
     const ps = scaleParts(base, k, (q) => ({ ...q, c: mixCol(dark(q.c, 0.5), 0x100c22, 0.35), t: q.t ?? PAT.streaks }));
     const hd = findHead(ps), bd = findBody(ps);
     const extra: Part[] = [];
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Jagged shadow-mantle collar & dorsal spine behind shoulders
+      // Jagged layered shadow-mantle collar & dorsal spine crest behind shoulders
       extra.push(
-        B(sx * 1.38, sy * 0.28, sz * 1.1, cx, cy + sy * 0.42, cz - sz * 0.22, 0x161028, { t: PAT.streaks, par: bd.name }),
-        B(sx * 0.30, sy * 0.70, sz * 0.35, cx, cy + sy * 0.62, cz - sz * 0.60, 0x1c1434, { r: [-0.25, 0, 0], t: PAT.streaks, par: bd.name }),
+        B(sx * 1.48, sy * 0.28, sz * 1.16, cx, cy + sy * 0.42, cz - sz * 0.22, 0x161028, { r: [0.08, 0, 0], t: PAT.streaks, par: bd.name }),
+        B(sx * 1.12, sy * 0.18, sz * 0.85, cx, cy + sy * 0.56, cz - sz * 0.34, 0x261a44, { r: [-0.14, 0, 0], t: PAT.plate, par: bd.name }),
+        B(sx * 0.30, sy * 0.78, sz * 0.34, cx, cy + sy * 0.66, cz - sz * 0.62, 0x1c1434, { r: [-0.26, 0, 0], t: PAT.streaks, par: bd.name }),
       );
-      // Towering curved void-horn mantle sweeping upward & outward behind the head (strictly behind z < 0)
+      // Towering curved void-horn shoulder mantle sweeping upward & outward behind the head (strictly behind z < 0)
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.16 * k, 0.65 * k, 0.16 * k, cx + s * sx * 0.56, cy + sy * 0.55, cz - sz * 0.52, 0x1a1230, { r: [-0.28, 0, -s * 0.32], t: PAT.streaks, par: bd.name }),
-          B(0.12 * k, 0.58 * k, 0.12 * k, cx + s * sx * 0.78, cy + sy * 0.98, cz - sz * 0.72, 0x261a44, { r: [-0.15, 0, -s * 0.12], t: PAT.streaks, par: bd.name }),
-          B(0.08 * k, 0.38 * k, 0.08 * k, cx + s * sx * 0.84, cy + sy * 1.36, cz - sz * 0.76, 0x482c78, { r: [0.12, 0, s * 0.18], e: 0.35, t: PAT.crystal, par: bd.name }),
-          B(0.11 * k, 0.42 * k, 0.11 * k, cx + s * sx * 0.38, cy + sy * 0.82, cz - sz * 0.64, 0x22183c, { r: [-0.35, 0, -s * 0.22], par: bd.name }),
+          B(0.28 * k, 0.16 * k, 0.34 * k, cx + s * sx * 0.72, cy + sy * 0.44, cz - sz * 0.08, 0x1a1230, { r: [0.08, 0, -s * 0.28], t: PAT.plate, par: bd.name }),
+          B(0.16 * k, 0.68 * k, 0.16 * k, cx + s * sx * 0.60, cy + sy * 0.58, cz - sz * 0.54, 0x1a1230, { r: [-0.28, 0, -s * 0.36], t: PAT.streaks, par: bd.name }),
+          B(0.12 * k, 0.60 * k, 0.12 * k, cx + s * sx * 0.84, cy + sy * 1.02, cz - sz * 0.74, 0x2a1c4c, { r: [-0.14, 0, -s * 0.10], t: PAT.streaks, par: bd.name }),
+          B(0.085 * k, 0.42 * k, 0.085 * k, cx + s * sx * 0.86, cy + sy * 1.42, cz - sz * 0.78, 0x9c6cf0, { r: [0.14, 0, s * 0.24], e: 0.78, t: PAT.crystal, par: bd.name }),
+          B(0.11 * k, 0.44 * k, 0.11 * k, cx + s * sx * 0.38, cy + sy * 0.84, cz - sz * 0.66, 0x22183c, { r: [-0.36, 0, -s * 0.22], par: bd.name }),
         );
       }
+      // Orbiting amethyst-silver eclipse sigil ring floating behind shoulders (a: 'orbitZ')
+      const ringY = cy + sy * 0.78, ringZ = cz - sz * 0.96, ringR = 0.68 * k;
+      extra.push(
+        ...ring(8, (rc, rs, i) => B(0.075 * k, 0.26 * k, 0.05 * k, cx, ringY, ringZ, i % 2 ? 0xa674f8 : 0xdce4ff, {
+          o: [rc * ringR, rs * ringR, 0],
+          r: [0, 0, (i / 8) * 6.2832],
+          e: i % 2 ? 0.82 : 0.88,
+          t: i % 2 ? PAT.runes : PAT.crystal,
+          a: 'orbitZ',
+          par: bd.name,
+        })),
+        ...ring(4, (rc, rs, i) => B(0.095 * k, 0.095 * k, 0.095 * k, cx, ringY, ringZ, i % 2 ? 0xe8e4ff : 0xb87cff, {
+          o: [rc * (ringR * 1.14), rs * (ringR * 1.14), 0],
+          r: [0.45, 0.785, (i / 4) * 6.2832],
+          e: 0.92,
+          t: PAT.crystal,
+          a: 'orbitZ',
+          par: bd.name,
+        })),
+        // Orbiting silver-amethyst void motes circling upper silhouette (a: 'orbitY')
+        ...ring(6, (_rc, _rs, i) => B(0.08 * k, 0.14 * k, 0.08 * k, cx, cy + sy * 0.82, cz, i % 2 ? 0xc292ff : 0xe4e8ff, {
+          o: [0.76 * k, (i % 2 ? 0.12 : -0.08) * k, 0],
+          r: [0.3, 0.785, 0.2],
+          e: 0.86,
+          t: PAT.crystal,
+          a: 'orbitY',
+          ap: i * 1.0472,
+          k: 0.7,
+          par: bd.name,
+        })),
+      );
       // Ragged elongated drifting shadow tendrils hanging from shoulders, ribs, and back hem (clamped above floor)
       const byW = worldY(ps, bd.part);
       for (let i = 0; i < 6; i++) {
@@ -991,41 +1028,73 @@ export function buildElderModel(key: string, base: Part[], k: number): Part[] {
     }
     if (hd) {
       const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
-      // Rear void-crest horns strictly behind cranium (never front of head!)
+      // Sculpted twin crescent void-horn crown strictly atop/behind cranium (never front of head!)
+      extra.push(
+        B(sx * 1.24, sy * 0.16, sz * 0.78, cx, cy + sy * 0.54, cz - sz * 0.20, 0x2a1d4a, { r: [-0.14, 0, 0], t: PAT.runes, par: hd.name }),
+        B(0.08 * k, 0.36 * k, 0.10 * k, cx, cy + sy * 0.84, cz - sz * 0.26, 0xb886ff, { r: [-0.26, 0.785, 0], e: 0.85, t: PAT.crystal, par: hd.name }),
+      );
       for (const s of [-1, 1]) {
-        extra.push(B(0.09 * k, 0.34 * k, 0.10 * k, cx + s * sx * 0.42, cy + sy * 0.48, cz - sz * 0.45, 0x22183a, { r: [-0.45, 0, -s * 0.35], par: hd.name }));
+        extra.push(
+          B(0.095 * k, 0.36 * k, 0.10 * k, cx + s * sx * 0.52, cy + sy * 0.58, cz - sz * 0.24, 0x22183a, { r: [-0.36, 0, -s * 0.48], t: PAT.streaks, par: hd.name }),
+          B(0.075 * k, 0.34 * k, 0.085 * k, cx + s * sx * 0.76, cy + sy * 0.96, cz - sz * 0.36, 0x3a2666, { r: [-0.20, 0, -s * 0.12], t: PAT.plate, par: hd.name }),
+          B(0.055 * k, 0.26 * k, 0.065 * k, cx + s * sx * 0.58, cy + sy * 1.28, cz - sz * 0.38, 0xd4d0ff, { r: [0.06, 0, s * 0.54], e: 0.88, t: PAT.crystal, par: hd.name }),
+        );
       }
     }
     return [...ps, ...extra];
   }
 
-  // 2. Mahakaddam (elder_lurker): ancient peat-moss palette, gnarled sunken driftwood spikes, glowing bog-pearls on shoulders/back, hanging kelp vines, FACELESS
+  // 2. Mahakaddam (elder_lurker): ancient gnarled bog-antler driftwood crown, glowing bog-pearl shoulder reliquaries, orbiting emerald marsh-wisp motes, FACELESS
   if (key === 'elder_lurker') {
     const ps = scaleParts(base, k, (q) => ({ ...q, c: mixCol(dark(q.c, 0.62), 0x263218, 0.42), t: q.t ?? PAT.blotches }));
     const bd = findBody(ps), hd = findHead(ps);
     const extra: Part[] = [];
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Broad ancient peat-moss hump across back and shoulders
+      // Broad ancient peat-moss dorsal hump & sculpted driftwood shoulder reliquaries
       extra.push(
-        B(sx * 1.18, sy * 0.36, sz * 1.15, cx, cy + sy * 0.40, cz - sz * 0.18, 0x2a381c, { t: PAT.blotches, par: bd.name }),
-        B(sx * 0.85, sy * 0.26, sz * 0.72, cx, cy + sy * 0.58, cz - sz * 0.34, 0x364a22, { t: PAT.blotches, par: bd.name }),
+        B(sx * 1.22, sy * 0.36, sz * 1.18, cx, cy + sy * 0.40, cz - sz * 0.18, 0x2a381c, { t: PAT.blotches, par: bd.name }),
+        B(sx * 0.88, sy * 0.28, sz * 0.76, cx, cy + sy * 0.60, cz - sz * 0.34, 0x364a22, { r: [-0.08, 0, 0], t: PAT.blotches, par: bd.name }),
       );
-      // Gnarled sunken driftwood spikes erupting from shoulders and hunched upper back
+      // Gnarled sunken driftwood spires & carved reliquary cages erupting from shoulders and back
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.14 * k, 0.52 * k, 0.14 * k, cx + s * sx * 0.56, cy + sy * 0.52, cz - sz * 0.10, 0x4a3624, { r: [-0.22, 0, -s * 0.48], t: PAT.streaks, par: bd.name }),
-          B(0.10 * k, 0.38 * k, 0.10 * k, cx + s * sx * 0.38, cy + sy * 0.62, cz - sz * 0.45, 0x5c442e, { r: [-0.45, 0, -s * 0.25], t: PAT.streaks, par: bd.name }),
+          B(0.14 * k, 0.58 * k, 0.14 * k, cx + s * sx * 0.58, cy + sy * 0.54, cz - sz * 0.10, 0x4a3624, { r: [-0.22, 0, -s * 0.50], t: PAT.streaks, par: bd.name }),
+          B(0.095 * k, 0.34 * k, 0.095 * k, cx + s * sx * 0.76, cy + sy * 0.92, cz - sz * 0.18, 0x5c442e, { r: [-0.14, 0, -s * 0.20], t: PAT.streaks, par: bd.name }),
+          B(0.10 * k, 0.40 * k, 0.10 * k, cx + s * sx * 0.38, cy + sy * 0.64, cz - sz * 0.46, 0x5c442e, { r: [-0.46, 0, -s * 0.26], t: PAT.streaks, par: bd.name }),
+          // Reliquary wooden rib-bars cradling the shoulder bog-pearl
+          B(0.24 * k, 0.08 * k, 0.24 * k, cx + s * sx * 0.48, cy + sy * 0.40, cz + sz * 0.04, 0x3c2a1a, { r: [0, 0.785, -s * 0.18], t: PAT.streaks, par: bd.name }),
         );
       }
-      extra.push(B(0.13 * k, 0.48 * k, 0.13 * k, cx, cy + sy * 0.66, cz - sz * 0.52, 0x423020, { r: [-0.52, 0, 0.08], t: PAT.streaks, par: bd.name }));
-      // Glowing bog-pearls embedded in mossy peat sockets along broad shoulders and back
-      for (const [px, py, pz] of [[-0.44, 0.46, 0.05], [0.44, 0.46, 0.05], [-0.24, 0.56, -0.42], [0.24, 0.56, -0.42], [0, 0.34, -0.58]]) {
+      extra.push(B(0.13 * k, 0.52 * k, 0.13 * k, cx, cy + sy * 0.68, cz - sz * 0.54, 0x423020, { r: [-0.52, 0, 0.08], t: PAT.streaks, par: bd.name }));
+      // Glowing emerald bog-pearls embedded in mossy peat reliquary sockets along shoulders and back
+      for (const [px, py, pz] of [[-0.48, 0.52, 0.05], [0.48, 0.52, 0.05], [-0.26, 0.58, -0.44], [0.26, 0.58, -0.44], [0, 0.36, -0.60]]) {
         extra.push(
-          B(0.15 * k, 0.15 * k, 0.15 * k, cx + px * sx, cy + py * sy, cz + pz * sz, 0x243018, { par: bd.name }),
-          B(0.11 * k, 0.11 * k, 0.11 * k, cx + px * sx, cy + (py + 0.05) * sy, cz + (pz + (pz < 0 ? -0.06 : 0.06)) * sz, 0x8ef8b0, { e: 0.85, t: PAT.crystal, a: 'pulse', ap: px * 4, par: bd.name }),
+          B(0.16 * k, 0.16 * k, 0.16 * k, cx + px * sx, cy + py * sy, cz + pz * sz, 0x243018, { r: [0, 0.785, 0], par: bd.name }),
+          B(0.125 * k, 0.125 * k, 0.125 * k, cx + px * sx, cy + (py + 0.06) * sy, cz + (pz + (pz < 0 ? -0.06 : 0.06)) * sz, 0x76f8a8, { r: [0.4, 0.785, 0], e: 0.88, t: PAT.crystal, a: 'pulse', ap: px * 4, par: bd.name }),
         );
       }
+      // Orbiting emerald marsh-wisp motes & drifting golden-green mire spores around the ancient hulk
+      extra.push(
+        ...ring(6, (_rc, _rs, i) => B(0.105 * k, 0.105 * k, 0.105 * k, cx, cy + sy * 0.92, cz, i % 2 ? 0x6cf8a4 : 0xdcf878, {
+          o: [0.84 * k, (i % 2 ? 0.16 : -0.10) * k, 0],
+          r: [0.55, 0.785, 0.25],
+          e: 0.90,
+          t: PAT.crystal,
+          a: 'orbitY',
+          ap: i * 1.0472,
+          k: 0.65,
+          par: bd.name,
+        })),
+        ...ring(4, (rc, rs, i) => B(0.075 * k, 0.075 * k, 0.075 * k, cx + rc * 0.68 * k, cy + sy * 0.62 + (i % 2 ? 0.14 : -0.08) * k, cz + rs * 0.68 * k, 0x98ffba, {
+          r: [0.4, 0.785, 0],
+          e: 0.82,
+          t: PAT.crystal,
+          a: 'drift',
+          ap: i * 1.5708,
+          par: bd.name,
+        })),
+      );
       // Hanging swamp kelp vines (tendril, clamped above floor)
       const byW = worldY(ps, bd.part);
       for (let i = 0; i < 6; i++) {
@@ -1037,161 +1106,323 @@ export function buildElderModel(key: string, base: Part[], k: number): Part[] {
       }
     }
     if (hd) {
-      // Sunken peat-moss cap atop head (strictly on top/rear, never front!)
+      // Ancient gnarled bog-antler driftwood crown arching strictly atop/behind mossy head (never front!)
       const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
-      extra.push(B(sx * 1.12, sy * 0.24, sz * 1.05, cx, cy + sy * 0.52, cz - sz * 0.08, 0x364a22, { t: PAT.blotches, par: hd.name }));
+      extra.push(
+        B(sx * 1.18, sy * 0.24, sz * 1.04, cx, cy + sy * 0.54, cz - sz * 0.08, 0x364a22, { r: [-0.08, 0, 0], t: PAT.blotches, par: hd.name }),
+        B(sx * 0.86, sy * 0.14, sz * 0.68, cx, cy + sy * 0.68, cz - sz * 0.18, 0x4c3622, { r: [-0.14, 0, 0], t: PAT.streaks, par: hd.name }),
+      );
+      for (const s of [-1, 1]) {
+        extra.push(
+          B(0.095 * k, 0.36 * k, 0.095 * k, cx + s * sx * 0.46, cy + sy * 0.72, cz - sz * 0.14, 0x4c3622, { r: [-0.26, 0, -s * 0.52], t: PAT.streaks, par: hd.name }),
+          B(0.078 * k, 0.40 * k, 0.078 * k, cx + s * sx * 0.82, cy + sy * 1.10, cz - sz * 0.28, 0x5e462c, { r: [-0.16, 0, -s * 0.18], t: PAT.streaks, par: hd.name }),
+          B(0.06 * k, 0.26 * k, 0.06 * k, cx + s * sx * 0.56, cy + sy * 1.18, cz - sz * 0.22, 0x6a5034, { r: [-0.10, 0, s * 0.36], t: PAT.streaks, par: hd.name }),
+          B(0.085 * k, 0.085 * k, 0.085 * k, cx + s * sx * 0.90, cy + sy * 1.44, cz - sz * 0.32, 0x7cf8aa, { r: [0.4, 0.785, 0], e: 0.88, t: PAT.crystal, a: 'pulse', ap: s * 1.2, par: hd.name }),
+        );
+      }
     }
     return [...ps, ...extra];
   }
 
-  // 3. Store Silahādak (elder_gnawer): weathered wardstone armor plates (0x9a9690, PAT.plate), jagged crystal-veined dorsal ridge spikes, reinforced mandibles
+  // 3. Store Silahādak (elder_gnawer): carved wardstone fortress-crown, terraced gold-veined carapace crest, serrated mandibles, orbiting golden-runic wardstone tablets
   if (key === 'elder_gnawer') {
     const ps = scaleParts(base, k, (q) => (q.c === 0x7a6e62 || (q.t === PAT.plate && !q.e) ? { ...q, c: WARD_PLATE, t: PAT.plate } : q));
     const bd = findBody(ps), hd = findHead(ps);
     const extra: Part[] = [];
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Heavy dressed-stone flank shields & reinforced wardstone carapace trim
+      // Heavy dressed-stone flank bulwark shields & masonry carapace trim
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.12 * k, sy * 0.72, sz * 0.78, cx + s * (sx * 0.52), cy + sy * 0.08, cz, WARD_PLATE, { r: [0, 0, -s * 0.18], t: PAT.plate, par: bd.name }),
-          B(0.08 * k, sy * 0.45, sz * 0.52, cx + s * (sx * 0.58), cy + sy * 0.14, cz + sz * 0.05, 0x84807a, { r: [0, 0, -s * 0.22], t: PAT.masonry, par: bd.name }),
+          B(0.13 * k, sy * 0.86, sz * 0.80, cx + s * (sx * 0.54), cy + sy * 0.16, cz, WARD_PLATE, { r: [0, 0, -s * 0.22], t: PAT.plate, par: bd.name }),
+          B(0.09 * k, sy * 0.56, sz * 0.56, cx + s * (sx * 0.62), cy + sy * 0.24, cz + sz * 0.04, 0x84807a, { r: [0, 0, -s * 0.26], t: PAT.masonry, par: bd.name }),
+          B(0.07 * k, sy * 0.26, sz * 0.62, cx + s * (sx * 0.42), cy + sy * 1.05, cz + sz * 0.02, 0xd8a84a, { r: [0, 0, -s * 0.32], e: 0.55, t: PAT.runes, par: bd.name }),
         );
       }
-      // Ancient jagged crystal-veined dorsal ridge spikes marching along the spine
+      // Terraced gold-veined dorsal fortress carapace crest & serrated wardstone ridge spikes (clear of base carapace top)
       for (let i = 0; i < 5; i++) {
-        const dz = (0.38 - i * 0.19) * sz;
-        const h = (0.24 + (i === 1 || i === 2 ? 0.10 : 0)) * k;
+        const dz = (0.36 - i * 0.18) * sz;
+        const h = (0.28 + (i === 1 || i === 2 ? 0.12 : 0)) * k;
+        const baseY = cy + 0.36 * k - (i >= 3 ? (i - 2) * 0.05 * k : 0);
         extra.push(
-          B(0.14 * k, h, 0.16 * k, cx, cy + sy * 0.62 + h * 0.35, cz + dz, WARD_PLATE, { r: [-0.28, 0, 0], t: PAT.veins, par: bd.name }),
-          B(0.07 * k, h * 0.78, 0.07 * k, cx, cy + sy * 0.66 + h * 0.45, cz + dz - 0.02 * k, 0xd8a84a, { r: [-0.28, 0, 0], e: 0.45, t: PAT.crystal, par: bd.name }),
+          B(0.17 * k, h, 0.18 * k, cx, baseY + h * 0.35, cz + dz, WARD_PLATE, { r: [-0.26, 0, 0], t: PAT.veins, par: bd.name }),
+          B(0.08 * k, h * 0.86, 0.08 * k, cx, baseY + h * 0.48, cz + dz - 0.02 * k, 0xf2c45a, { r: [-0.26, 0.785, 0], e: 0.78, t: PAT.crystal, par: bd.name }),
         );
       }
+      // Orbiting golden-runic wardstone tablets hovering majestically over its armored back (a: 'halo' + counter 'orbitY')
+      const haloY = cy + 0.72 * k;
+      extra.push(
+        ...ring(6, (_rc, _rs, i) => [
+          B(0.14 * k, 0.20 * k, 0.05 * k, cx, haloY, cz, WARD_PLATE, {
+            o: [0.64 * k, (i % 2 ? 0.06 : -0.05) * k, 0],
+            r: [0.16, 1.5708, 0.12],
+            t: PAT.runes,
+            a: 'halo',
+            ap: i * 1.0472,
+            k: 0.75,
+            par: bd.name,
+          }),
+          B(0.075 * k, 0.13 * k, 0.06 * k, cx, haloY, cz, 0xf4c856, {
+            o: [0.64 * k, (i % 2 ? 0.06 : -0.05) * k, 0],
+            r: [0.16, 1.5708, 0.12],
+            e: 0.88,
+            t: PAT.runes,
+            a: 'halo',
+            ap: i * 1.0472,
+            k: 0.75,
+            par: bd.name,
+          }),
+        ]).flat(),
+        ...ring(4, (_rc, _rs, i) => B(0.07 * k, 0.07 * k, 0.07 * k, cx, haloY + 0.10 * k, cz, 0xffe288, {
+          o: [0.46 * k, 0, 0],
+          r: [0.6, 0.785, 0],
+          e: 0.90,
+          t: PAT.crystal,
+          a: 'orbitY',
+          ap: i * 1.5708,
+          k: -0.65,
+          par: bd.name,
+        })),
+      );
     }
     if (hd) {
       const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
-      // Reinforced wardstone brow crest & heavy serrated pincer mandibles
-      extra.push(B(sx * 1.12, sy * 0.28, sz * 0.88, cx, cy + sy * 0.48, cz + sz * 0.05, WARD_PLATE, { r: [0.15, 0, 0], t: PAT.plate, par: hd.name }));
+      // Carved wardstone fortress-crown (crenelated merlon horns + gilded runestone keystone)
+      extra.push(
+        B(sx * 1.18, sy * 0.34, sz * 0.92, cx, cy + sy * 0.58, cz + sz * 0.02, WARD_PLATE, { r: [0.14, 0, 0], t: PAT.masonry, par: hd.name }),
+        B(0.14 * k, 0.24 * k, 0.12 * k, cx, cy + sy * 1.06, cz + sz * 0.10, WARD_PLATE, { r: [0.22, 0, 0], t: PAT.plate, par: hd.name }),
+        B(0.075 * k, 0.16 * k, 0.08 * k, cx, cy + sy * 1.12, cz + sz * 0.16, 0xf4c856, { r: [0.22, 0.785, 0], e: 0.85, t: PAT.runes, par: hd.name }),
+      );
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.11 * k, 0.11 * k, 0.34 * k, cx + s * sx * 0.46, cy - sy * 0.24, cz + sz * 0.48, WARD_PLATE, { o: [-s * 0.04 * k, 0, 0.16 * k], r: [0.08, -s * 0.28, 0], t: PAT.plate, a: s < 0 ? 'mandA' : 'mandB', par: hd.name }),
-          B(0.07 * k, 0.08 * k, 0.18 * k, cx + s * sx * 0.36, cy - sy * 0.22, cz + sz * 0.76, 0xbcb6ac, { o: [-s * 0.05 * k, 0, 0.08 * k], r: [0.08, -s * 0.58, 0], t: PAT.plate, a: s < 0 ? 'mandA' : 'mandB', par: hd.name }),
+          // Angled fortress crown horn-merlons
+          B(0.11 * k, 0.26 * k, 0.12 * k, cx + s * sx * 0.44, cy + sy * 0.98, cz - sz * 0.06, WARD_PLATE, { r: [-0.18, 0, -s * 0.34], t: PAT.masonry, par: hd.name }),
+          B(0.065 * k, 0.16 * k, 0.07 * k, cx + s * sx * 0.56, cy + sy * 1.24, cz - sz * 0.12, 0xe8bc52, { r: [-0.24, 0.785, -s * 0.42], e: 0.78, t: PAT.crystal, par: hd.name }),
+          // Heavy reinforced serrated outer wardstone pincer mandibles
+          B(0.11 * k, 0.11 * k, 0.36 * k, cx + s * sx * 0.50, cy - sy * 0.18, cz + sz * 0.48, WARD_PLATE, { o: [-s * 0.04 * k, 0, 0.16 * k], r: [0.06, -s * 0.26, 0], t: PAT.plate, a: s < 0 ? 'mandA' : 'mandB', par: hd.name }),
+          B(0.075 * k, 0.085 * k, 0.20 * k, cx + s * sx * 0.38, cy - sy * 0.16, cz + sz * 0.78, 0xc8c0b4, { o: [-s * 0.05 * k, 0, 0.08 * k], r: [0.06, -s * 0.58, 0], t: PAT.plate, a: s < 0 ? 'mandA' : 'mandB', par: hd.name }),
         );
       }
     }
     return [...ps, ...extra];
   }
 
-  // 4. Vault Asikavak (elder_knight): mirrors armA crystal-fungal greatsword onto armB (dual-wielding!), towering royal purple fungal crown, glowing spore-sac pauldrons, FACELESS
+  // 4. Vault Asikavak (elder_knight): towering multi-tiered royal bioluminescent fungal mitre-crown with crystalline spires, dual-wielded crystal-fungal greatswords, spore-sac pauldrons, orbiting cyan-violet spore halo ring, FACELESS
   if (key === 'elder_knight') {
     const ps = scaleParts(base, k);
     const guardCol = dark(0x8af0d8, 0.5);
-    const mirroredSword = mirrorArmWeapon(ps, (q) => q.c === 0x8af0d8 || q.c === guardCol || (q.o !== undefined && q.o[2] > 0.15 * k) || q.p[2] > 0.15 * k);
+    const mirroredSword = mirrorArmWeapon(ps, (q) =>
+      q.c === 0x8af0d8
+      || q.c === guardCol
+      || (q.o !== undefined && (q.o[2] > 0.15 * k || (Math.abs(q.o[1] + 0.68 * k) < 0.02 * k && q.c !== 0xa8b4c8)))
+      || q.p[2] > 0.15 * k);
     const hd = findHead(ps), bd = findBody(ps);
     const extra: Part[] = [...mirroredSword];
-    // Luminous crystal edge sheen on both greatsword blades
+    // Luminous crystal edge sheen on both greatsword blades (disciplined e <= 0.92)
     for (const q of [...ps, ...mirroredSword]) {
       if (q.c === 0x8af0d8) {
         q.t = PAT.crystal;
-        q.e = Math.max(q.e ?? 0, 0.55);
+        q.e = Math.min(0.92, Math.max(q.e ?? 0, 0.62));
       }
     }
     if (hd) {
       const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
-      // Towering layered royal purple fungal crown strictly atop cranium (never front of head!)
+      // Towering multi-tiered royal bioluminescent fungal mitre-crown strictly atop cranium (never front of head!)
       extra.push(
-        B(sx * 1.65, sy * 0.24, sz * 1.65, cx, cy + sy * 0.62, cz - sz * 0.04, 0x5c2e8c, { t: PAT.blotches, e: 0.25, par: hd.name }),
-        B(sx * 1.45, sy * 0.10, sz * 1.45, cx, cy + sy * 0.49, cz - sz * 0.04, 0x6ef0d2, { e: 0.8, par: hd.name }),
-        B(sx * 1.28, sy * 0.26, sz * 1.28, cx, cy + sy * 0.88, cz - sz * 0.05, 0x7a42b4, { t: PAT.blotches, e: 0.35, par: hd.name }),
-        B(sx * 0.82, sy * 0.26, sz * 0.82, cx, cy + sy * 1.14, cz - sz * 0.06, 0x9458d0, { t: PAT.blotches, e: 0.4, par: hd.name }),
-        B(sx * 0.40, sy * 0.28, sz * 0.40, cx, cy + sy * 1.38, cz - sz * 0.06, 0x68f4d4, { e: 0.85, t: PAT.crystal, par: hd.name }),
+        B(sx * 1.72, sy * 0.24, sz * 1.72, cx, cy + sy * 0.64, cz - sz * 0.04, 0x5c2e8c, { r: [-0.04, 0, 0], t: PAT.blotches, e: 0.25, par: hd.name }),
+        B(sx * 1.52, sy * 0.10, sz * 1.52, cx, cy + sy * 0.51, cz - sz * 0.04, 0x6ef0d2, { e: 0.82, par: hd.name }),
+        B(sx * 1.36, sy * 0.26, sz * 1.36, cx, cy + sy * 0.90, cz - sz * 0.06, 0x7a42b4, { r: [-0.04, 0.785, 0], t: PAT.blotches, e: 0.35, par: hd.name }),
+        B(sx * 0.92, sy * 0.28, sz * 0.92, cx, cy + sy * 1.18, cz - sz * 0.07, 0x9458d0, { r: [-0.05, 0, 0], t: PAT.blotches, e: 0.42, par: hd.name }),
+        B(sx * 0.44, sy * 0.40, sz * 0.44, cx, cy + sy * 1.52, cz - sz * 0.08, 0x68f4d4, { r: [-0.06, 0.785, 0], e: 0.90, t: PAT.crystal, par: hd.name }),
       );
+      // Crystalline royal mitre spires fanning cleanly atop the fungal crown
       for (const s of [-1, 1]) {
-        extra.push(B(0.11 * k, 0.24 * k, 0.11 * k, cx + s * sx * 0.62, cy + sy * 0.84, cz - sz * 0.18, 0x68f4d4, { r: [-0.15, 0, -s * 0.35], e: 0.8, t: PAT.crystal, par: hd.name }));
+        extra.push(
+          B(0.11 * k, 0.34 * k, 0.11 * k, cx + s * sx * 0.68, cy + sy * 0.92, cz - sz * 0.14, 0x68f4d4, { r: [-0.14, 0.785, -s * 0.40], e: 0.86, t: PAT.crystal, par: hd.name }),
+          B(0.085 * k, 0.28 * k, 0.085 * k, cx + s * sx * 0.44, cy + sy * 1.30, cz - sz * 0.22, 0xd8a8ff, { r: [-0.22, 0.785, -s * 0.24], e: 0.84, t: PAT.crystal, par: hd.name }),
+        );
       }
+      extra.push(B(0.10 * k, 0.30 * k, 0.10 * k, cx, cy + sy * 1.24, cz - sz * 0.56, 0x68f4d4, { r: [-0.42, 0.785, 0], e: 0.85, t: PAT.crystal, par: hd.name }));
     }
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Regal spore-sac pauldrons & dorsal fungal mantle
+      // Regal spore-sac pauldrons & tiered dorsal fungal mantle
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.32 * k, 0.22 * k, 0.34 * k, cx + s * sx * 0.66, cy + sy * 0.44, cz, 0x663698, { r: [0, 0, -s * 0.22], t: PAT.blotches, par: bd.name }),
-          B(0.14 * k, 0.14 * k, 0.14 * k, cx + s * sx * 0.72, cy + sy * 0.56, cz + 0.06 * k, 0x68f4d4, { e: 0.9, t: PAT.crystal, a: 'pulse', ap: s * 1.5, par: bd.name }),
-          B(0.11 * k, 0.11 * k, 0.11 * k, cx + s * sx * 0.64, cy + sy * 0.54, cz - 0.10 * k, 0x8af8e0, { e: 0.85, a: 'pulse', ap: s * 2.5, par: bd.name }),
+          B(0.36 * k, 0.22 * k, 0.36 * k, cx + s * sx * 0.68, cy + sy * 0.44, cz, 0x663698, { r: [0, 0, -s * 0.26], t: PAT.blotches, par: bd.name }),
+          B(0.24 * k, 0.14 * k, 0.26 * k, cx + s * sx * 0.74, cy + sy * 0.58, cz - 0.04 * k, 0x864cc4, { r: [-0.10, 0, -s * 0.34], t: PAT.blotches, par: bd.name }),
+          B(0.145 * k, 0.145 * k, 0.145 * k, cx + s * sx * 0.74, cy + sy * 0.62, cz + 0.06 * k, 0x68f4d4, { r: [0.3, 0.785, 0], e: 0.90, t: PAT.crystal, a: 'pulse', ap: s * 1.5, par: bd.name }),
+          B(0.11 * k, 0.11 * k, 0.11 * k, cx + s * sx * 0.66, cy + sy * 0.56, cz - 0.12 * k, 0xdcaeff, { r: [0.3, 0.785, 0], e: 0.85, a: 'pulse', ap: s * 2.5, par: bd.name }),
         );
       }
-      extra.push(B(sx * 0.72, sy * 0.30, sz * 0.42, cx, cy + sy * 0.32, cz - sz * 0.62, 0x5c2e8c, { t: PAT.blotches, par: bd.name }));
+      extra.push(
+        B(sx * 0.82, sy * 0.30, sz * 0.44, cx, cy + sy * 0.34, cz - sz * 0.66, 0x5c2e8c, { r: [-0.18, 0, 0], t: PAT.blotches, par: bd.name }),
+        B(sx * 0.60, sy * 0.20, sz * 0.34, cx, cy + sy * 0.56, cz - sz * 0.74, 0x7c46b8, { r: [-0.26, 0, 0], t: PAT.blotches, par: bd.name }),
+      );
+      // Orbiting cyan-violet spore halo ring crowning the knight + counter-orbiting shoulder spore wisps
+      const haloY = hd ? worldY(ps, hd.part) + hd.s[1] * 0.82 : cy + sy * 1.45;
+      extra.push(
+        ...ring(8, (_rc, _rs, i) => B(0.11 * k, 0.18 * k, 0.11 * k, 0, haloY, 0, i % 2 ? 0x68f4d4 : 0xc688ff, {
+          o: [0.74 * k, (i % 2 ? 0.08 : -0.06) * k, 0],
+          r: [0.25, 0.785, 0.2],
+          e: 0.88,
+          t: PAT.crystal,
+          a: 'halo',
+          ap: i * 0.7854,
+          k: 0.8,
+        })),
+        ...ring(4, (_rc, _rs, i) => B(0.085 * k, 0.085 * k, 0.085 * k, cx, cy + sy * 0.55, cz, i % 2 ? 0x8efae0 : 0xe4b8ff, {
+          o: [0.76 * k, 0, 0],
+          r: [0.55, 0.785, 0],
+          e: 0.86,
+          t: PAT.crystal,
+          a: 'orbitY',
+          ap: i * 1.5708,
+          k: -0.7,
+          par: bd.name,
+        })),
+      );
     }
     return [...ps, ...extra];
   }
 
-  // 5. Mahavak (elder_stalker): ancient frost-white alpha dire-wolf, jagged glowing glacial ice-crystal mane & back spikes (PAT.crystal, e: 0.7), scarred frost snout
+  // 5. Mahavak (elder_stalker): regal alpha glacial-antler ice crown, crystalline mane & serrated dorsal ice-ridge, orbiting frost-shard aura crystals
   if (key === 'elder_stalker') {
-    const ps = scaleParts(base, k, (q) => (q.e ? q : { ...q, c: mixCol(q.c, 0xe8f4ff, 0.28), t: q.t ?? PAT.streaks }));
+    const ps = scaleParts(base, k, (q) => (q.e ? q : { ...q, c: mixCol(q.c, 0xc4def4, 0.24), t: q.t ?? PAT.streaks }));
     const bd = findBody(ps), hd = findHead(ps);
     const extra: Part[] = [];
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Frosted alpha shoulder ruff + jagged glowing glacial ice-crystal mane
-      extra.push(B(sx * 1.24, sy * 1.08, sz * 0.38, cx, cy + sy * 0.08, cz + sz * 0.30, 0xe2f0fa, { t: PAT.streaks, par: bd.name }));
-      for (const s of [-1, 1]) {
-        extra.push(
-          B(0.10 * k, 0.36 * k, 0.12 * k, cx + s * sx * 0.54, cy + sy * 0.48, cz + sz * 0.34, 0x8ee2ff, { r: [-0.35, 0, -s * 0.55], e: 0.7, t: PAT.crystal, par: bd.name }),
-          B(0.09 * k, 0.32 * k, 0.10 * k, cx + s * sx * 0.58, cy + sy * 0.22, cz + sz * 0.22, 0xbef2ff, { r: [-0.45, 0, -s * 0.85], e: 0.7, t: PAT.crystal, par: bd.name }),
-          B(0.08 * k, 0.28 * k, 0.09 * k, cx + s * sx * 0.34, cy + sy * 0.58, cz + sz * 0.20, 0x76d6ff, { r: [-0.38, 0, -s * 0.26], e: 0.7, t: PAT.crystal, par: bd.name }),
-        );
-      }
-      // Serrated glowing glacial back spikes marching down the spine
-      for (let i = 0; i < 5; i++) {
-        const h = (0.34 - i * 0.04) * k;
-        const dz = (0.28 - i * 0.18) * sz;
-        extra.push(B(0.085 * k, h, 0.12 * k, cx, cy + sy * 0.52 + h * 0.35, cz + dz, i % 2 ? 0xbef2ff : 0x7ed8ff, { r: [-0.42, 0, 0], e: 0.7, t: PAT.crystal, par: bd.name }));
-      }
-    }
-    if (hd) {
-      const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
-      // Scarred frost snout, glacial alpha fangs, and fierce ice-brow crests
+      // Frosted alpha shoulder ruff + dramatic radial alpine-sapphire crystalline ice mane (crisp silhouette contrast in daylight)
       extra.push(
-        B(sx * 0.64, sy * 0.38, sz * 0.42, cx, cy - sy * 0.16, cz + sz * 0.64, 0xd0e4f4, { t: PAT.streaks, par: hd.name }),
-        B(sx * 0.44, 0.045 * k, 0.05 * k, cx + sx * 0.06, cy + sy * 0.02, cz + sz * 0.68, 0x5c7088, { r: [0, 0, 0.38], par: hd.name }),
+        B(sx * 1.28, sy * 1.10, sz * 0.42, cx, cy + sy * 0.08, cz + sz * 0.34, 0xbfd6ea, { r: [0.10, 0, 0], t: PAT.streaks, par: bd.name }),
       );
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.05 * k, 0.14 * k, 0.05 * k, cx + s * sx * 0.22, cy - sy * 0.36, cz + sz * 0.74, 0xeefaff, { r: [0.15, 0, 0], e: 0.6, t: PAT.crystal, par: hd.name }),
-          B(0.11 * k, 0.05 * k, 0.08 * k, cx + s * sx * 0.26, cy + sy * 0.30, cz + sz * 0.46, 0x7ce0ff, { r: [0, 0, s * 0.22], e: 0.7, t: PAT.crystal, par: hd.name }),
+          B(0.11 * k, 0.42 * k, 0.12 * k, cx + s * sx * 0.56, cy + sy * 0.52, cz + sz * 0.34, 0x328ad8, { r: [-0.36, 0.785, -s * 0.56], e: 0.42, t: PAT.crystal, par: bd.name }),
+          B(0.095 * k, 0.36 * k, 0.10 * k, cx + s * sx * 0.62, cy + sy * 0.22, cz + sz * 0.22, 0x4fb8f2, { r: [-0.46, 0.785, -s * 0.86], e: 0.44, t: PAT.crystal, par: bd.name }),
+          B(0.085 * k, 0.32 * k, 0.095 * k, cx + s * sx * 0.36, cy + sy * 0.64, cz + sz * 0.18, 0x246eb8, { r: [-0.38, 0.785, -s * 0.28], e: 0.40, t: PAT.crystal, par: bd.name }),
+          B(0.08 * k, 0.28 * k, 0.09 * k, cx + s * sx * 0.48, cy + sy * 0.38, cz - sz * 0.28, 0x3ea2e6, { r: [-0.48, 0.785, -s * 0.62], e: 0.38, t: PAT.crystal, par: bd.name }),
+        );
+      }
+      // Serrated glacial sapphire back spikes marching down the spine
+      for (let i = 0; i < 5; i++) {
+        const h = (0.40 - i * 0.045) * k;
+        const dz = (0.36 - i * 0.22) * sz;
+        extra.push(B(0.095 * k, h, 0.12 * k, cx, cy + sy * 0.54 + h * 0.35, cz + dz, i % 2 ? 0x52bef6 : 0x2a7ac8, { r: [-0.44, 0.785, 0], e: 0.46, t: PAT.crystal, par: bd.name }));
+      }
+      // Orbiting frost-shard aura crystals circling its frosty alpha mane & shoulders
+      extra.push(
+        ...ring(6, (_rc, _rs, i) => B(0.085 * k, 0.22 * k, 0.085 * k, cx, cy + sy * 0.62, cz + sz * 0.12, i % 2 ? 0x389ee8 : 0x76d6ff, {
+          o: [0.68 * k, (i % 2 ? 0.10 : -0.06) * k, 0],
+          r: [0.32, 0.785, 0.18],
+          e: 0.56,
+          t: PAT.crystal,
+          a: 'orbitY',
+          ap: i * 1.0472,
+          k: 0.8,
+          par: bd.name,
+        })),
+        ...ring(4, (_rc, _rs, i) => B(0.09 * k, 0.09 * k, 0.04 * k, cx, cy + sy * 0.88, cz + sz * 0.14, 0x58c4f8, {
+          o: [0.54 * k, 0, 0],
+          r: [0.22, 0.785, 0.785],
+          e: 0.52,
+          t: PAT.runes,
+          a: 'halo',
+          ap: i * 1.5708,
+          k: -0.6,
+          par: bd.name,
+        })),
+      );
+    }
+    if (hd) {
+      const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
+      // Scarred frost snout, glacial alpha fangs, fierce ice-brow diadem, and sweeping regal glacial-antler ice crown
+      extra.push(
+        B(sx * 0.64, sy * 0.38, sz * 0.42, cx, cy - sy * 0.16, cz + sz * 0.64, 0xb8d0e4, { t: PAT.streaks, par: hd.name }),
+        B(sx * 0.44, 0.045 * k, 0.05 * k, cx + sx * 0.06, cy + sy * 0.02, cz + sz * 0.68, 0x465a74, { r: [0, 0, 0.38], par: hd.name }),
+        // Central faceted glacial brow-spire diadem
+        B(0.085 * k, 0.22 * k, 0.085 * k, cx, cy + sy * 0.64, cz + sz * 0.24, 0x3ea8ee, { r: [-0.28, 0.785, 0], e: 0.54, t: PAT.crystal, par: hd.name }),
+      );
+      for (const s of [-1, 1]) {
+        extra.push(
+          B(0.05 * k, 0.14 * k, 0.05 * k, cx + s * sx * 0.22, cy - sy * 0.36, cz + sz * 0.74, 0xd8eefc, { r: [0.15, 0, 0], e: 0.42, t: PAT.crystal, par: hd.name }),
+          B(0.11 * k, 0.05 * k, 0.08 * k, cx + s * sx * 0.26, cy + sy * 0.32, cz + sz * 0.46, 0x2c86d6, { r: [0, 0, s * 0.22], e: 0.48, t: PAT.crystal, par: hd.name }),
+          // Sweeping 3-segment alpha glacial-antler ice crown arching up & back from the brow
+          B(0.075 * k, 0.30 * k, 0.08 * k, cx + s * sx * 0.36, cy + sy * 0.66, cz + sz * 0.04, 0x2a7cc8, { r: [-0.46, 0.785, -s * 0.42], e: 0.44, t: PAT.crystal, par: hd.name }),
+          B(0.062 * k, 0.34 * k, 0.068 * k, cx + s * sx * 0.66, cy + sy * 1.12, cz - sz * 0.32, 0x4cb8f4, { r: [-0.58, 0.785, -s * 0.22], e: 0.52, t: PAT.crystal, par: hd.name }),
+          B(0.048 * k, 0.22 * k, 0.052 * k, cx + s * sx * 0.48, cy + sy * 1.24, cz - sz * 0.12, 0x76d6ff, { r: [-0.22, 0.785, s * 0.24], e: 0.58, t: PAT.crystal, par: hd.name }),
         );
       }
     }
     return [...ps, ...extra];
   }
 
-  // 6. Mahakantak (elder_thorn): towering bramble-lord with crown of 3 crimson rose buds, mossy bark shoulder crests, thorny vine tendrils, FACELESS
+  // 6. Mahakantak (elder_thorn): grand thorn-antler diadem framing 3 crimson rose-bud crown blooms, mossy bark pauldrons, orbiting golden-emerald pollen/thorn-petal aura ring, FACELESS
   if (key === 'elder_thorn') {
     const ps = scaleParts(base, k, (q) => (q.c === 0xe2452f ? q : { ...q, c: mixCol(q.c, 0x2c4e1e, 0.22), t: q.t ?? PAT.streaks }));
     const hd = findHead(ps), bd = findBody(ps);
     const extra: Part[] = [];
     if (hd) {
       const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
+      // Woven bramble-wood circlet base atop cranium (strictly on top, never front of head!)
+      extra.push(B(sx * 1.24, sy * 0.18, sz * 1.12, cx, cy + sy * 0.54, cz - sz * 0.06, 0x4c321c, { r: [-0.06, 0, 0], t: PAT.streaks, par: hd.name }));
       // Majestic crown of 3 sculpted crimson rose buds atop the head
-      for (const [rx, ry, tilt] of [[-0.56, 0.60, 0.30], [0, 0.76, 0], [0.56, 0.60, -0.30]]) {
-        const bx = cx + rx * sx, by = cy + ry * sy, bz = cz - sz * 0.04;
+      for (const [rx, ry, tilt] of [[-0.56, 0.64, 0.30], [0, 0.82, 0], [0.56, 0.64, -0.30]]) {
+        const bx = cx + rx * sx, by = cy + ry * sy, bz = cz - sz * 0.06;
         extra.push(
           B(0.16 * k, 0.14 * k, 0.16 * k, bx, by - 0.08 * k, bz, 0x326422, { r: [0, 0, tilt], t: PAT.blotches, par: hd.name }),
           B(0.20 * k, 0.22 * k, 0.20 * k, bx, by + 0.06 * k, bz, 0xc62824, { r: [0, 0.4, tilt], t: PAT.plumes, par: hd.name }),
-          B(0.12 * k, 0.18 * k, 0.12 * k, bx, by + 0.16 * k, bz, 0xf24a38, { r: [0, 0.78, tilt], e: 0.3, t: PAT.plumes, par: hd.name }),
+          B(0.12 * k, 0.18 * k, 0.12 * k, bx, by + 0.16 * k, bz, 0xf24a38, { r: [0, 0.78, tilt], e: 0.48, t: PAT.plumes, par: hd.name }),
+        );
+      }
+      // Grand thorn-antler diadem sweeping outward & upward framing the 3 crimson rose buds
+      for (const s of [-1, 1]) {
+        extra.push(
+          B(0.068 * k, 0.28 * k, 0.068 * k, cx + s * sx * 0.68, cy + sy * 0.76, cz - sz * 0.14, 0x4e321c, { r: [-0.24, 0, -s * 0.58], t: PAT.streaks, par: hd.name }),
+          B(0.056 * k, 0.30 * k, 0.056 * k, cx + s * sx * 1.04, cy + sy * 1.18, cz - sz * 0.24, 0x624024, { r: [-0.14, 0, -s * 0.18], t: PAT.streaks, par: hd.name }),
+          B(0.044 * k, 0.18 * k, 0.044 * k, cx + s * sx * 0.84, cy + sy * 1.24, cz - sz * 0.20, 0x764c2a, { r: [-0.10, 0, s * 0.38], par: hd.name }),
+          B(0.068 * k, 0.068 * k, 0.068 * k, cx + s * sx * 1.08, cy + sy * 1.54, cz - sz * 0.26, 0xffe06e, { r: [0.4, 0.785, 0], e: 0.86, t: PAT.crystal, a: 'pulse', ap: s * 1.4, par: hd.name }),
         );
       }
     }
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Hulking gnarled mossy bark shoulder crests with protruding bramble thorns
+      // Hulking gnarled mossy bark shoulder crests with protruding bramble thorns & dorsal bramble mantle
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.24 * k, 0.22 * k, 0.28 * k, cx + s * sx * 0.62, cy + sy * 0.42, cz, 0x563a22, { r: [0, 0, -s * 0.22], t: PAT.streaks, par: bd.name }),
-          B(0.26 * k, 0.08 * k, 0.30 * k, cx + s * sx * 0.64, cy + sy * 0.54, cz, 0x44822e, { r: [0, 0, -s * 0.22], t: PAT.blotches, par: bd.name }),
-          B(0.06 * k, 0.22 * k, 0.06 * k, cx + s * sx * 0.76, cy + sy * 0.62, cz - 0.04 * k, 0x7e4c2a, { r: [-0.2, 0, -s * 0.52], par: bd.name }),
+          B(0.26 * k, 0.22 * k, 0.28 * k, cx + s * sx * 0.64, cy + sy * 0.42, cz, 0x563a22, { r: [0, 0, -s * 0.24], t: PAT.streaks, par: bd.name }),
+          B(0.28 * k, 0.08 * k, 0.30 * k, cx + s * sx * 0.66, cy + sy * 0.54, cz, 0x44822e, { r: [0, 0, -s * 0.24], t: PAT.blotches, par: bd.name }),
+          B(0.065 * k, 0.26 * k, 0.065 * k, cx + s * sx * 0.80, cy + sy * 0.68, cz - 0.04 * k, 0x7e4c2a, { r: [-0.22, 0, -s * 0.52], par: bd.name }),
+          B(0.05 * k, 0.18 * k, 0.05 * k, cx + s * sx * 0.66, cy + sy * 0.72, cz - 0.14 * k, 0x4e301c, { r: [-0.38, 0, -s * 0.28], par: bd.name }),
         );
       }
+      extra.push(
+        B(sx * 0.76, sy * 0.32, sz * 0.42, cx, cy + sy * 0.36, cz - sz * 0.62, 0x3b6624, { r: [-0.22, 0, 0], t: PAT.blotches, par: bd.name }),
+      );
+      // Orbiting golden-emerald pollen & crimson thorn-petal aura ring around crown + torso forest wisps
+      const haloY = hd ? worldY(ps, hd.part) + hd.s[1] * 0.86 : cy + sy * 1.45;
+      extra.push(
+        ...ring(6, (_rc, _rs, i) => B(0.075 * k, 0.095 * k, 0.045 * k, 0, haloY, 0, i % 3 === 0 ? 0xf45a46 : (i % 2 ? 0xf8e06c : 0x78f48c), {
+          o: [0.58 * k, (i % 2 ? 0.07 : -0.05) * k, 0],
+          r: [0.35, 0.785, 0.45],
+          e: 0.86,
+          t: i % 3 === 0 ? PAT.plumes : PAT.crystal,
+          a: 'halo',
+          ap: i * 1.0472,
+          k: 0.7,
+        })),
+        ...ring(4, (_rc, _rs, i) => B(0.065 * k, 0.065 * k, 0.065 * k, cx, cy + sy * 0.52, cz, i % 2 ? 0x86f898 : 0xffe478, {
+          o: [0.54 * k, 0, 0],
+          r: [0.5, 0.785, 0],
+          e: 0.84,
+          t: PAT.crystal,
+          a: 'orbitY',
+          ap: i * 1.5708,
+          k: -0.75,
+          par: bd.name,
+        })),
+      );
       // Thorny vine tendrils cascading from shoulders, back, and waist (clamped above floor)
       const byW = worldY(ps, bd.part);
       for (let i = 0; i < 6; i++) {
@@ -1205,121 +1436,235 @@ export function buildElderModel(key: string, base: Part[], k: number): Part[] {
     return [...ps, ...extra];
   }
 
-  // 7. Mahajat (elder_bat): huge nocturnal alpha bat with crimson-veined ragged wing crests, jagged dorsal spikes, fierce glowing golden eyes
+  // 7. Mahajat (elder_bat): sweeping horned sovereign ear-crest & blood-moon diadem spike, crimson-veined ragged wing crests, orbiting crimson-gold lunar blood-motes
   if (key === 'elder_bat') {
-    const ps = scaleParts(base, k, (q) => (q.e ? { ...q, c: 0xffd84a, e: 1 } : { ...q, c: dark(q.c, 0.72), t: q.t ?? PAT.streaks }));
-    const bd = findBody(ps);
+    const ps = scaleParts(base, k, (q) => (q.e ? { ...q, c: 0xffd84a, e: 0.95 } : { ...q, c: dark(q.c, 0.72), t: q.t ?? PAT.streaks }));
+    const bd = findBody(ps), hd = findHead(ps);
     const wA = anchor(ps, (q) => q.a === 'wingA2', 'e_wA') ?? anchor(ps, (q) => q.a === 'wingA', 'e_wA');
     const wB = anchor(ps, (q) => q.a === 'wingB2', 'e_wB') ?? anchor(ps, (q) => q.a === 'wingB', 'e_wB');
     const extra: Part[] = [];
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Jagged dorsal spine spikes + fierce tufted alpha bat ears + scowling brows over glowing golden eyes
+      // Jagged crimson-veined dorsal spine spikes along torso
       for (let i = 0; i < 4; i++) {
-        const h = (0.14 - i * 0.02) * k;
-        extra.push(B(0.055 * k, h, 0.09 * k, cx, cy + sy * 0.56 + h * 0.3, cz + (0.28 - i * 0.22) * sz, i % 2 ? 0x281e2c : 0x9c2234, { r: [-0.38, 0, 0], e: i % 2 ? 0 : 0.35, par: bd.name }));
+        const h = (0.16 - i * 0.022) * k;
+        extra.push(B(0.055 * k, h, 0.095 * k, cx, cy + sy * 0.56 + h * 0.32, cz + (0.28 - i * 0.22) * sz, i % 2 ? 0x281e2c : 0xb82238, { r: [-0.40, 0, 0], e: i % 2 ? 0 : 0.45, par: bd.name }));
       }
+      // Orbiting crimson-gold lunar blood-motes circling torso + vertical lunar eclipse sparks behind back
+      extra.push(
+        ...ring(6, (_rc, _rs, i) => B(0.068 * k, 0.068 * k, 0.068 * k, cx, cy + sy * 0.20, cz, i % 2 ? 0xe82c48 : 0xffd258, {
+          o: [0.46 * k, (i % 2 ? 0.06 : -0.05) * k, 0],
+          r: [0.6, 0.785, 0],
+          e: 0.90,
+          t: PAT.crystal,
+          a: 'orbitY',
+          ap: i * 1.0472,
+          k: 0.85,
+          par: bd.name,
+        })),
+        ...ring(4, (rc, rs, i) => B(0.05 * k, 0.11 * k, 0.045 * k, cx, cy + sy * 0.36, cz - sz * 0.72, i % 2 ? 0xff465c : 0xffe078, {
+          o: [rc * 0.34 * k, rs * 0.34 * k, 0],
+          r: [0, 0, (i / 4) * 6.2832],
+          e: 0.86,
+          t: PAT.crystal,
+          a: 'orbitZ',
+          k: -0.65,
+          par: bd.name,
+        })),
+      );
+    }
+    if (hd) {
+      const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
+      // Central crimson-gold blood-moon diadem spike + sweeping horned sovereign ear-crests + fierce brows/eyes
+      extra.push(
+        B(0.055 * k, 0.20 * k, 0.055 * k, cx, cy + sy * 0.88, cz + sz * 0.26, 0xe82c48, { r: [-0.22, 0.785, 0], e: 0.86, t: PAT.crystal, par: hd.name }),
+        B(0.038 * k, 0.12 * k, 0.038 * k, cx, cy + sy * 1.18, cz + sz * 0.20, 0xffdc64, { r: [-0.22, 0.785, 0], e: 0.92, t: PAT.crystal, par: hd.name }),
+      );
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.07 * k, 0.22 * k, 0.06 * k, cx + s * sx * 0.36, cy + sy * 0.52, cz + sz * 0.24, 0x2a1e30, { r: [-0.2, 0, -s * 0.38], par: bd.name }),
-          B(0.04 * k, 0.14 * k, 0.04 * k, cx + s * sx * 0.36, cy + sy * 0.50, cz + sz * 0.27, 0x862034, { r: [-0.2, 0, -s * 0.38], par: bd.name }),
-          B(0.10 * k, 0.04 * k, 0.05 * k, cx + s * sx * 0.22, cy + sy * 0.28, cz + sz * 0.54, 0x1c1420, { r: [0, 0, s * 0.28], par: bd.name }),
-          B(0.065 * k, 0.065 * k, 0.03 * k, cx + s * sx * 0.22, cy + sy * 0.16, cz + sz * 0.52, 0xffd84a, { e: 1, par: bd.name }),
+          // Sweeping sovereign brow-horns arching up & back from temples
+          B(0.055 * k, 0.18 * k, 0.055 * k, cx + s * sx * 0.44, cy + sy * 0.62, cz + sz * 0.16, 0x261a2c, { r: [-0.36, 0, -s * 0.56], t: PAT.streaks, par: hd.name }),
+          B(0.042 * k, 0.16 * k, 0.042 * k, cx + s * sx * 0.72, cy + sy * 1.02, cz - sz * 0.12, 0xb8243a, { r: [-0.20, 0, -s * 0.22], e: 0.55, t: PAT.crystal, par: hd.name }),
+          // Tall crimson-lined sovereign ear-crests
+          B(0.072 * k, 0.24 * k, 0.055 * k, cx + s * sx * 0.42, cy + sy * 0.84, cz - sz * 0.08, 0x2a1e30, { r: [-0.18, 0, -s * 0.36], par: hd.name }),
+          B(0.042 * k, 0.16 * k, 0.036 * k, cx + s * sx * 0.42, cy + sy * 0.82, cz - sz * 0.04, 0xa82038, { r: [-0.18, 0, -s * 0.36], e: 0.38, par: hd.name }),
+          // Scowling brow ridge & fierce golden alpha eyes
+          B(0.095 * k, 0.036 * k, 0.048 * k, cx + s * sx * 0.28, cy + sy * 0.32, cz + sz * 0.54, 0x1c1420, { r: [0, 0, s * 0.28], par: hd.name }),
+          B(0.058 * k, 0.058 * k, 0.03 * k, cx + s * sx * 0.28, cy + sy * 0.16, cz + sz * 0.53, 0xffd84a, { e: 0.95, par: hd.name }),
         );
       }
     }
-    // Crimson-veined ragged wing crests & curved wing-thumb talons on both wings
+    // Crimson-veined ragged wing crests & curved wing-thumb talons on both wings (using true chord ~0.22*k)
+    const chord = 0.22 * k;
     for (const [w, s] of [[wA, -1], [wB, 1]] as const) {
       if (!w) continue;
-      const [wx, wy, wz] = w.c, [wsx, , wsz] = w.s;
-      const tipX = wx + s * wsx * 0.52;
+      const [wx, wy, wz] = w.c, wsx = w.s[0];
+      const tipX = wx + s * wsx * 0.48;
       extra.push(
-        B(wsx * 0.92, 0.035 * k, 0.055 * k, wx, wy + 0.02 * k, wz + wsz * 0.36, 0xb82438, { e: 0.45, t: PAT.veins, par: w.name }),
-        B(wsx * 0.72, 0.03 * k, 0.045 * k, wx + s * wsx * 0.10, wy + 0.015 * k, wz - wsz * 0.08, 0x9c2032, { r: [0, s * 0.24, 0], e: 0.4, par: w.name }),
-        B(wsx * 0.34, 0.03 * k, wsz * 0.48, tipX + s * wsx * 0.14, wy, wz - wsz * 0.18, 0x3e1e2c, { r: [0, s * 0.22, 0], t: PAT.streaks, par: w.name }),
-        B(wsx * 0.26, 0.03 * k, wsz * 0.42, wx + s * wsx * 0.12, wy, wz - wsz * 0.62, 0x361a28, { t: PAT.streaks, par: w.name }),
-        B(0.05 * k, 0.05 * k, 0.16 * k, wx + s * wsx * 0.38, wy + 0.03 * k, wz + wsz * 0.52, 0xd8ccb8, { r: [-0.25, -s * 0.2, 0], par: w.name }),
+        B(wsx * 0.94, 0.032 * k, 0.045 * k, wx, wy + 0.018 * k, wz + chord * 0.14, 0xc8263e, { e: 0.62, t: PAT.veins, par: w.name }),
+        B(wsx * 0.78, 0.028 * k, 0.038 * k, wx + s * wsx * 0.08, wy + 0.014 * k, wz - chord * 0.36, 0xa61e34, { r: [0, s * 0.26, 0], e: 0.52, par: w.name }),
+        B(wsx * 0.38, 0.026 * k, chord * 0.68, tipX + s * wsx * 0.14, wy, wz - chord * 0.44, 0x3e1e2c, { r: [0, s * 0.24, 0], t: PAT.streaks, par: w.name }),
+        B(wsx * 0.30, 0.026 * k, chord * 0.56, wx + s * wsx * 0.10, wy, wz - chord * 0.84, 0x361a28, { r: [0, s * 0.14, 0], t: PAT.streaks, par: w.name }),
+        B(0.045 * k, 0.045 * k, 0.15 * k, wx + s * wsx * 0.36, wy + 0.03 * k, wz + chord * 0.38, 0xd8ccb8, { r: [-0.25, -s * 0.22, 0], par: w.name }),
       );
     }
     return [...ps, ...extra];
   }
 
-  // 8. Rim Vihanga (elder_ray): enormous tempest sky-manta with golden lightning-charged wingtip arcs (e: 0.9) and double trailing storm streamers
+  // 8. Rim Vihanga (elder_ray): sculpted tempest-horn crest fin crowning sky-manta brow, golden lightning-charged wingtip arcs, twin storm streamers, orbiting storm-gold lightning halo rings
   if (key === 'elder_ray') {
     const ps = scaleParts(base, k, (q) => (q.e ? q : { ...q, c: mixCol(q.c, 0x263478, 0.22), t: q.t ?? PAT.plumes }));
     const bd = findBody(ps);
-    const wA = anchor(ps, (q) => q.a === 'wingA2', 'e_wA') ?? anchor(ps, (q) => q.a === 'wingA', 'e_wA');
-    const wB = anchor(ps, (q) => q.a === 'wingB2', 'e_wB') ?? anchor(ps, (q) => q.a === 'wingB', 'e_wB');
+    const w2A = anchor(ps, (q) => q.a === 'wingA2', 'e_w2A');
+    const w2B = anchor(ps, (q) => q.a === 'wingB2', 'e_w2B');
+    const w3A = anchor(ps, (q) => q.a === 'wingA3', 'e_w3A') ?? w2A;
+    const w3B = anchor(ps, (q) => q.a === 'wingB3', 'e_w3B') ?? w2B;
     const extra: Part[] = [];
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Tempest dorsal fin crest & charged storm spine
+      // Sculpted tempest-horn crest fin crowning the sky-manta brow + charged golden dorsal lightning keel
       extra.push(
-        B(0.08 * k, 0.24 * k, sz * 0.82, cx, cy + sy * 0.58, cz - sz * 0.05, 0x3a52a8, { t: PAT.plumes, par: bd.name }),
-        B(0.05 * k, 0.10 * k, sz * 0.92, cx, cy + sy * 0.72, cz - sz * 0.05, 0xffe878, { e: 0.9, t: PAT.crystal, par: bd.name }),
+        B(0.085 * k, 0.32 * k, sz * 0.84, cx, cy + sy * 0.66, cz - sz * 0.04, 0x344ca6, { r: [-0.14, 0, 0], t: PAT.plumes, par: bd.name }),
+        B(0.055 * k, 0.14 * k, sz * 0.94, cx, cy + sy * 0.94, cz - sz * 0.02, 0xffe878, { r: [-0.14, 0, 0], e: 0.90, t: PAT.crystal, par: bd.name }),
+        // Sweeping royal brow crest spire
+        B(0.075 * k, 0.34 * k, 0.22 * k, cx, cy + sy * 0.82, cz + sz * 0.44, 0x2a3d8c, { r: [-0.38, 0, 0], t: PAT.scales, par: bd.name }),
+        B(0.05 * k, 0.26 * k, 0.14 * k, cx, cy + sy * 1.12, cz + sz * 0.40, 0xfff094, { r: [-0.38, 0.785, 0], e: 0.92, t: PAT.crystal, par: bd.name }),
+      );
+      // Sweeping twin tempest crown horns arching up & back from the brow
+      for (const s of [-1, 1]) {
+        extra.push(
+          B(0.07 * k, 0.26 * k, 0.12 * k, cx + s * sx * 0.38, cy + sy * 0.66, cz + sz * 0.40, 0x3a56b8, { r: [-0.42, 0, -s * 0.46], t: PAT.scales, par: bd.name }),
+          B(0.052 * k, 0.24 * k, 0.08 * k, cx + s * sx * 0.62, cy + sy * 1.06, cz + sz * 0.24, 0xffe878, { r: [-0.52, 0.785, -s * 0.22], e: 0.90, t: PAT.crystal, par: bd.name }),
+        );
+      }
+      // Orbiting storm-gold lightning halo rings & storm-motes crowning the sky-manta
+      const haloY = cy + sy * 1.32;
+      extra.push(
+        ...ring(6, (_rc, _rs, i) => B(0.18 * k, 0.045 * k, 0.065 * k, cx, haloY, cz + sz * 0.06, i % 2 ? 0xffe878 : 0x9ec8ff, {
+          o: [0.56 * k, (i % 2 ? 0.04 : -0.04) * k, 0],
+          r: [0.18, 0.52, 0.12],
+          e: 0.90,
+          t: i % 2 ? PAT.crystal : PAT.runes,
+          a: 'halo',
+          ap: i * 1.0472,
+          k: 0.85,
+          par: bd.name,
+        })),
+        ...ring(6, (_rc, _rs, i) => B(0.08 * k, 0.08 * k, 0.08 * k, cx, cy + sy * 0.72, cz, i % 2 ? 0xfff29a : 0x8cc0ff, {
+          o: [0.82 * k, (i % 2 ? 0.12 : -0.08) * k, 0],
+          r: [0.5, 0.785, 0.25],
+          e: 0.92,
+          t: PAT.crystal,
+          a: 'orbitY',
+          ap: i * 1.0472,
+          k: -0.75,
+          par: bd.name,
+        })),
       );
       // Double trailing luminous storm streamers (tail -> tail2)
       for (const s of [-1, 1]) {
         const tn = s < 0 ? 'ray_sA' : 'ray_sB';
         extra.push(
-          B(0.065 * k, 0.04 * k, 0.85 * k, cx + s * sx * 0.36, cy, cz - sz * 0.52, 0x8ab2ff, { o: [0, 0, -0.42 * k], e: 0.75, a: 'tail', ap: s * 0.7, n: tn, par: bd.name }),
-          B(0.045 * k, 0.03 * k, 0.78 * k, 0, 0, -0.85 * k, 0xffe880, { o: [0, 0, -0.39 * k], e: 0.9, a: 'tail2', ap: s * 0.7, par: tn }),
+          B(0.065 * k, 0.04 * k, 0.88 * k, cx + s * sx * 0.38, cy, cz - sz * 0.52, 0x8ab2ff, { o: [0, 0, -0.44 * k], e: 0.78, a: 'tail', ap: s * 0.7, n: tn, par: bd.name }),
+          B(0.045 * k, 0.03 * k, 0.82 * k, 0, 0, -0.88 * k, 0xffe880, { o: [0, 0, -0.41 * k], e: 0.90, a: 'tail2', ap: s * 0.7, par: tn }),
         );
       }
     }
-    // Golden lightning-charged wingtip arcs (e: 0.9) & storm-vein ribs on both wings
-    for (const [w, s] of [[wA, -1], [wB, 1]] as const) {
+    // Storm-vein ribs along mid-wings (w2)
+    for (const [w, s] of [[w2A, -1], [w2B, 1]] as const) {
       if (!w) continue;
       const [wx, wy, wz] = w.c, [wsx, , wsz] = w.s;
-      const tipX = wx + s * wsx * 0.52;
       extra.push(
-        B(wsx * 0.88, 0.035 * k, 0.06 * k, wx, wy + 0.025 * k, wz + wsz * 0.34, 0xaec8ff, { e: 0.65, par: w.name }),
-        B(wsx * 0.38, 0.04 * k, 0.07 * k, tipX + s * wsx * 0.14, wy + 0.02 * k, wz + wsz * 0.22, 0xffe878, { r: [0, s * 0.35, -s * 0.15], e: 0.9, t: PAT.crystal, par: w.name }),
-        B(wsx * 0.34, 0.04 * k, 0.06 * k, tipX + s * wsx * 0.34, wy + 0.05 * k, wz - wsz * 0.04, 0xfff6c0, { r: [0, -s * 0.38, s * 0.18], e: 0.9, t: PAT.crystal, a: 'pulse', ap: s, par: w.name }),
-        B(wsx * 0.28, 0.035 * k, 0.06 * k, tipX + s * wsx * 0.16, wy - 0.01 * k, wz - wsz * 0.32, 0xffe066, { r: [0, s * 0.45, 0], e: 0.9, t: PAT.crystal, par: w.name }),
+        B(wsx * 0.90, 0.035 * k, 0.06 * k, wx, wy + 0.03 * k, wz + wsz * 0.32, 0xaec8ff, { e: 0.72, par: w.name }),
+        B(wsx * 0.68, 0.03 * k, 0.055 * k, wx + s * wsx * 0.08, wy + 0.025 * k, wz - wsz * 0.14, 0xffe878, { r: [0, s * 0.22, 0], e: 0.82, t: PAT.crystal, par: w.name }),
+      );
+    }
+    // Golden lightning-charged wingtip arcs (e: 0.92) & crackling pulse nodes on outer wingtips (w3)
+    for (const [w, s] of [[w3A, -1], [w3B, 1]] as const) {
+      if (!w) continue;
+      const [wx, wy, wz] = w.c, [wsx, , wsz] = w.s;
+      const tipX = wx + s * wsx * 0.48;
+      extra.push(
+        B(wsx * 0.48, 0.042 * k, 0.072 * k, tipX + s * wsx * 0.14, wy + 0.02 * k, wz + wsz * 0.24, 0xffe878, { r: [0, s * 0.35, -s * 0.16], e: 0.90, t: PAT.crystal, par: w.name }),
+        B(wsx * 0.42, 0.045 * k, 0.065 * k, tipX + s * wsx * 0.36, wy + 0.05 * k, wz - wsz * 0.04, 0xfff6c0, { r: [0, -s * 0.38, s * 0.18], e: 0.92, t: PAT.crystal, a: 'pulse', ap: s, par: w.name }),
+        B(wsx * 0.34, 0.038 * k, 0.062 * k, tipX + s * wsx * 0.18, wy - 0.01 * k, wz - wsz * 0.32, 0xffe066, { r: [0, s * 0.45, 0], e: 0.90, t: PAT.crystal, par: w.name }),
       );
     }
     return [...ps, ...extra];
   }
 
-  // 9. Spire Sakal (elder_shard): towering prismatic spire-golem with orbiting crown of amethyst/prism shards (a: 'halo', PAT.crystal, e: 0.8) & glowing crystalline dorsal spires, FACELESS
+  // 9. Spire Sakal (elder_shard): multi-tiered faceted crystalline crown-spire, dramatic asymmetric dorsal prism-wings, dual counter-orbiting amethyst/prismatic shard halos, FACELESS
   if (key === 'elder_shard') {
-    const ps = scaleParts(base, k, (q) => ({ ...q, t: q.t ?? PAT.crystal, e: Math.max(q.e ?? 0, 0.32) }));
+    // Deep obsidian-amethyst faceted body core so the gleaming prism crown & halos pop without pastel bloom washout
+    const ps = scaleParts(base, k, (q) => ({
+      ...q,
+      c: mixCol(dark(q.c, 0.56), 0x2e164a, 0.44),
+      t: q.t ?? PAT.crystal,
+      e: Math.min(0.24, Math.max(0.14, (q.e ?? 0) * 0.32)),
+    }));
     const bd = findBody(ps), hd = findHead(ps);
     const extra: Part[] = [];
-    const haloY = hd ? worldY(ps, hd.part) + hd.s[1] * 0.35 : 1.55 * k;
-    // Orbiting crown of 6 floating amethyst & prism crystal shards (a: 'halo', PAT.crystal, e: 0.8)
-    const shardCols = [0xc468f2, 0xf498f0, 0xf6f0ff, 0xa858e6, 0xf8b4ff, 0xdc94ff];
-    for (let i = 0; i < 6; i++) {
+    const haloY = hd ? worldY(ps, hd.part) + hd.s[1] * 0.45 : 1.60 * k;
+    // Outer orbiting crown halo of 8 tall floating jewel-amethyst & prism-cyan crystal shards (a: 'halo')
+    const shardCols = [0x9a3ae2, 0xd456e8, 0x6232b8, 0x3cb8ee, 0x8832d4, 0xc652ea, 0xa84ae4, 0x4cc4f4];
+    for (let i = 0; i < 8; i++) {
       extra.push(
-        B(0.14 * k, (0.42 + (i % 2) * 0.14) * k, 0.14 * k, 0, haloY, 0, shardCols[i], {
-          o: [0.76 * k, (i % 2 ? 0.10 : -0.06) * k, 0],
+        B(0.14 * k, (0.44 + (i % 2) * 0.16) * k, 0.14 * k, 0, haloY, 0, shardCols[i], {
+          o: [0.80 * k, (i % 2 ? 0.10 : -0.06) * k, 0],
           r: [0.22, 0.785, 0.18],
-          e: 0.8,
+          e: 0.60,
           t: PAT.crystal,
           a: 'halo',
+          ap: i * 0.7854,
+        }),
+      );
+    }
+    // Inner counter-orbiting halo of 6 faceted prismatic diamond shards circling upper shoulders (a: 'orbitY', k: -0.75)
+    const innerY = bd ? worldY(ps, bd.part) + bd.s[1] * 0.45 : 1.25 * k;
+    for (let i = 0; i < 6; i++) {
+      extra.push(
+        B(0.12 * k, 0.24 * k, 0.12 * k, 0, innerY, 0, i % 2 ? 0x42c0f2 : 0xc656ea, {
+          o: [0.92 * k, (i % 2 ? 0.12 : -0.10) * k, 0],
+          r: [0.42, 0.785, 0.32],
+          e: 0.64,
+          t: PAT.crystal,
+          a: 'orbitY',
           ap: i * 1.0472,
+          k: -0.75,
         }),
       );
     }
     if (bd) {
       const [cx, cy, cz] = bd.c, [sx, sy, sz] = bd.s;
-      // Glowing crystalline dorsal spires erupting from upper back & shoulders
+      // Dramatic asymmetric dorsal prism-wings fanning high and wide behind the shoulders + faceted crystal pauldrons
       extra.push(
-        B(0.20 * k, 0.92 * k, 0.20 * k, cx, cy + sy * 0.56, cz - sz * 0.62, 0xd888f8, { r: [-0.28, 0.785, 0], e: 0.8, t: PAT.crystal, par: bd.name }),
+        B(0.22 * k, 1.04 * k, 0.22 * k, cx, cy + sy * 0.62, cz - sz * 0.66, 0x8632d4, { r: [-0.28, 0.785, 0], e: 0.56, t: PAT.crystal, par: bd.name }),
+        // Asymmetric upper prism-wing spire accent on left (-x) & swept lower crystal blade on right (+x)
+        B(0.16 * k, 0.96 * k, 0.14 * k, cx - sx * 0.76, cy + sy * 0.76, cz - sz * 0.54, 0x3eb6ec, { r: [-0.22, 0.785, 0.46], e: 0.62, t: PAT.crystal, par: bd.name }),
+        B(0.15 * k, 0.84 * k, 0.14 * k, cx + sx * 0.88, cy + sy * 0.56, cz - sz * 0.52, 0xc44ee6, { r: [-0.26, 0.785, -0.68], e: 0.58, t: PAT.crystal, par: bd.name }),
       );
       for (const s of [-1, 1]) {
         extra.push(
-          B(0.18 * k, 0.78 * k, 0.18 * k, cx + s * sx * 0.44, cy + sy * 0.52, cz - sz * 0.48, 0xf6b8ff, { r: [-0.22, 0.785, -s * 0.34], e: 0.78, t: PAT.crystal, par: bd.name }),
-          B(0.14 * k, 0.56 * k, 0.14 * k, cx + s * sx * 0.68, cy + sy * 0.34, cz - sz * 0.20, 0x9e58dc, { r: [-0.15, 0.785, -s * 0.58], e: 0.75, t: PAT.crystal, par: bd.name }),
-          B(0.16 * k, 0.28 * k, 0.18 * k, cx + s * sx * 0.54, cy + sy * 0.40, cz + sz * 0.08, 0xe8d8ff, { r: [0, 0, -s * 0.24], e: 0.55, t: PAT.crystal, par: bd.name }),
+          B(0.18 * k, (s < 0 ? 0.86 : 0.78) * k, 0.18 * k, cx + s * sx * 0.44, cy + sy * 0.54, cz - sz * 0.50, 0x9e3ee0, { r: [-0.22, 0.785, -s * 0.34], e: 0.54, t: PAT.crystal, par: bd.name }),
+          B(0.14 * k, (s < 0 ? 0.60 : 0.72) * k, 0.14 * k, cx + s * sx * 0.72, cy + sy * 0.34, cz - sz * 0.24, 0x5c269c, { r: [-0.15, 0.785, -s * 0.62], e: 0.48, t: PAT.crystal, par: bd.name }),
+          B(0.11 * k, 0.46 * k, 0.11 * k, cx + s * sx * 0.96, cy + sy * 0.14, cz - sz * 0.36, 0x38aee6, { r: [-0.18, 0.785, -s * 0.92], e: 0.58, t: PAT.crystal, par: bd.name }),
+          B(0.17 * k, 0.30 * k, 0.18 * k, cx + s * sx * 0.56, cy + sy * 0.40, cz + sz * 0.08, 0x522882, { r: [0, 0.35, -s * 0.24], e: 0.36, t: PAT.crystal, par: bd.name }),
         );
       }
     }
     if (hd) {
-      // Faceted crystalline crown peak atop head (strictly on top, never front!)
+      // Multi-tiered faceted crystalline crown-spire strictly atop/rear cranium (never front of head!)
       const [cx, cy, cz] = hd.c, [sx, sy, sz] = hd.s;
-      extra.push(B(sx * 0.52, sy * 0.62, sz * 0.52, cx, cy + sy * 0.72, cz - sz * 0.06, 0xf6c8ff, { r: [0, 0.785, 0], e: 0.8, t: PAT.crystal, par: hd.name }));
+      extra.push(
+        B(sx * 1.10, sy * 0.18, sz * 1.10, cx, cy + sy * 0.56, cz - sz * 0.06, 0x56248e, { r: [0, 0.785, 0], e: 0.42, t: PAT.crystal, par: hd.name }),
+        B(sx * 0.62, sy * 0.58, sz * 0.62, cx, cy + sy * 0.84, cz - sz * 0.06, 0xb448e6, { r: [0, 0.785, 0], e: 0.58, t: PAT.crystal, par: hd.name }),
+        B(sx * 0.34, sy * 0.54, sz * 0.34, cx, cy + sy * 1.28, cz - sz * 0.08, 0x48c2f4, { r: [-0.08, 0.39, 0], e: 0.68, t: PAT.crystal, par: hd.name }),
+      );
+      for (const s of [-1, 1]) {
+        extra.push(
+          B(0.11 * k, 0.36 * k, 0.11 * k, cx + s * sx * 0.52, cy + sy * 0.84, cz - sz * 0.12, 0x983ae2, { r: [-0.18, 0.785, -s * 0.42], e: 0.58, t: PAT.crystal, par: hd.name }),
+        );
+      }
     }
     return [...ps, ...extra];
   }
