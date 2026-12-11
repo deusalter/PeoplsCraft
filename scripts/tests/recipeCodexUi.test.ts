@@ -375,10 +375,10 @@ test('recipeCodexModel and recipeIngredientsOf count pack mats, match #log/#plan
   const inv = new Inventory();
   inv.add({ k: 'oak_log', n: 2 });
   inv.add({ k: 'oak_planks', n: 4 });
-  // skydancer_0: storm_plume x1, aether_bar x5, feather x6
+  // skydancer_0: storm_plume x1, aether_bar x4, feather x4
   inv.add({ k: 'storm_plume', n: 1 });
-  inv.add({ k: 'aether_bar', n: 5 });
-  inv.add({ k: 'feather', n: 6 });
+  inv.add({ k: 'aether_bar', n: 4 });
+  inv.add({ k: 'feather', n: 4 });
   // flask_resonance: greater_tonic x1, moth_dust x2, lumenite x1, mana_crystal x2
   inv.add({ k: 'greater_tonic', n: 1 });
   inv.add({ k: 'moth_dust', n: 2 });
