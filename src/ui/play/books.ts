@@ -71,6 +71,7 @@ import type { AegisSpreadView } from '../kit/screens/books/aegis';
 import type { BeaconSpreadView } from '../kit/screens/books/beacon';
 import type { EclipseSpreadView } from '../kit/screens/books/eclipse';
 import type { HalcyonSpreadView } from '../kit/screens/books/halcyon';
+import type { SolariumSpreadView } from '../kit/screens/books/solarium';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -373,6 +374,16 @@ import {
   setTreeFilter,
   setVortexFilter,
 } from '../models/treesVortexesGuide';
+import {
+  cometFallsModel,
+  getCairnsCometsRev,
+  getCairnsCometsState,
+  realmCairnsModel,
+  selectCometFall,
+  selectRealmCairn,
+  setCairnFilter,
+  setCometFilter,
+} from '../models/cairnsCometsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1792,6 +1803,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       beaconTab: tx('ui.books:bc_tab'),
       eclipseTab: tx('ui.books:ec_tab'),
       halcyonTab: tx('ui.books:hl_tab'),
+      solariumTab: tx('ui.books:sr_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1912,6 +1924,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onHalcyonMode: () => {
       kept.standingMode = 'halcyon';
+      bump();
+    },
+    onSolariumMode: () => {
+      kept.standingMode = 'solarium';
       bump();
     },
     onGroup: (grp) => {
@@ -4739,6 +4755,120 @@ function buildHalcyonView(g: PlayGame, bump: () => void): HalcyonSpreadView {
   };
 }
 
+function buildSolariumView(g: PlayGame, bump: () => void): SolariumSpreadView {
+  const st = getCairnsCometsState();
+  const filter = st.cairnFilter;
+  const cm = realmCairnsModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedCairnId: st.selectedCairnId,
+    onFilter: (f) => {
+      setCairnFilter(f);
+      bump();
+    },
+    onSelectCairn: (id) => {
+      selectRealmCairn(id);
+      bump();
+    },
+  });
+  const fm = cometFallsModel({
+    flags: g.flags,
+    elementFilter: st.cometFilter,
+    selectedCometId: st.selectedCometId,
+    onElementFilter: (el) => {
+      setCometFilter(el);
+      bump();
+    },
+    onSelectComet: (id) => {
+      selectCometFall(id);
+      bump();
+    },
+  });
+
+  return {
+    cairnFilter: cm.filter,
+    cairns: cm.entries.map((cr) => ({
+      id: cr.id,
+      name: cr.name,
+      ridgeLabel: cr.ridgeLabel,
+      auraRadiusM: cr.auraRadiusM,
+      auraText: cr.auraText,
+      auraSummary: cr.auraSummary,
+      awakened: cr.awakened,
+      statusLabel: cr.statusLabel,
+      selected: cr.selected,
+      actionLabel: cr.actionLabel,
+      accent: cr.accent,
+    })),
+    cairnShortTally: cm.shortTally,
+    cairnTally: cm.tallyText,
+    selectedCairnId: cm.selectedCairnId,
+    cometFilter: fm.elementFilter,
+    comets: fm.entries.map((cf) => ({
+      id: cf.id,
+      element: cf.element,
+      name: cf.name,
+      radiusM: cf.radiusM,
+      radiusText: cf.radiusText,
+      dropTag: cf.dropTag,
+      impactSummary: cf.impactSummary,
+      effectSummary: cf.effectSummary,
+      mastered: cf.mastered,
+      selected: cf.selected,
+      accent: cf.accent,
+    })),
+    cometTally: fm.tallyText,
+    selectedCometId: fm.selectedCometId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      eclipseTab: tx('ui.books:ec_tab'),
+      halcyonTab: tx('ui.books:hl_tab'),
+      solariumTab: tx('ui.books:sr_tab'),
+      leftTitle: tx('ui.books:sr_left_title'),
+      rightTitle: tx('ui.books:sr_right_title'),
+      cairnFilters: {
+        all: tx('ui.books:sr_cf_all'),
+        awakened: tx('ui.books:sr_cf_awakened'),
+        quiet: tx('ui.books:sr_cf_quiet'),
+      },
+      cometFilters: {
+        all: tx('ui.books:sr_ef_all'),
+        solar: tx('ui.books:sr_ef_solar'),
+        frost: tx('ui.books:sr_ef_frost'),
+        storm: tx('ui.books:sr_ef_storm'),
+        void: tx('ui.books:sr_ef_void'),
+      },
+      emptyCairn: tx('ui.books:sr_cr_empty'),
+      emptyComet: tx('ui.books:sr_cm_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onEclipseMode: () => {
+      kept.standingMode = 'eclipse';
+      bump();
+    },
+    onHalcyonMode: () => {
+      kept.standingMode = 'halcyon';
+      bump();
+    },
+    onCairnFilter: (f) => {
+      cm.onFilter(f);
+    },
+    onSelectCairn: (id) => {
+      cm.onSelectCairn(id);
+    },
+    onCometFilter: (el) => {
+      fm.onElementFilter(el);
+    },
+    onSelectComet: (id) => {
+      fm.onSelectComet(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -4817,6 +4947,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const beacon = buildBeaconView(g, bump);
   const eclipse = buildEclipseView(g, bump);
   const halcyon = buildHalcyonView(g, bump);
+  const solarium = buildSolariumView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -4943,6 +5074,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     beacon,
     eclipse,
     halcyon,
+    solarium,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -4992,7 +5124,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
