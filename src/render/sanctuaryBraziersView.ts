@@ -1389,9 +1389,10 @@ function buildUvSpiralIncenseRibbon(
   baseHalfWidth: number,
   tipHalfWidth: number,
   twistTurns = 0.75,
+  twistPhase = 0,
 ): THREE.BufferGeometry {
   const nPts = points.length;
-  const cols = 3; // 4 vertices across width for soft organic wave curl
+  const cols = 4; // 5 vertices across width for soft organic wave curl
   const pos: number[] = [];
   const uvs: number[] = [];
   const idx: number[] = [];
@@ -1399,15 +1400,17 @@ function buildUvSpiralIncenseRibbon(
   for (let i = 0; i < nPts; i++) {
     const v = nPts > 1 ? i / (nPts - 1) : 0;
     const p = points[i];
-    const hw = lerp(baseHalfWidth, tipHalfWidth, smoothstep(0.0, 0.75, v)) * (0.45 + 0.55 * Math.sin(Math.pow(v, 0.8) * Math.PI));
-    const twistA = v * TAU * twistTurns;
+    const swell = lerp(baseHalfWidth, tipHalfWidth, smoothstep(0.0, 0.48, v));
+    const tipTaper = 1.0 - smoothstep(0.45, 1.0, v);
+    const hw = Math.max(0.015, lerp(0.015, swell, Math.pow(tipTaper, 0.85)));
+    const twistA = twistPhase + v * TAU * twistTurns;
     const cT = Math.cos(twistA);
     const sT = Math.sin(twistA);
 
     for (let c = 0; c <= cols; c++) {
       const u = c / cols;
       const s = u * 2 - 1;
-      const cup = 0.025 * (1 - s * s);
+      const cup = 0.018 * (1 - s * s) * (0.25 + 0.75 * tipTaper);
       pos.push(
         p[0] + cT * (s * hw) - sT * cup,
         p[1],
@@ -1435,37 +1438,56 @@ function buildUvSpiralIncenseRibbon(
 }
 
 /**
- * UV-mapped open sculpted shell around Y axis with seamless wrapped UVs
- * (`u` 0..1 around circumference, `v` 0..1 bottom to top). Pure `position + normal + uv`.
+ * UV-mapped low-hugging curved cryo-mist wisp ribbon curling gently inward around a basin
+ * (`u` 0..1 along arc length, `v` 0..1 bottom to top, tapering softly at both ends).
+ * Pure `position + normal + uv` (WebGL2 safe).
  */
-function buildUvRevolveShell(
-  rings: readonly { y: number; r: number; twist?: number }[],
-  sides = 20,
-): THREE.BufferGeometry {
-  const nRings = rings.length;
-  const cols = sides + 1;
+function buildUvCurvedMistRibbon(opts: {
+  startAngle: number;
+  arcSpan: number;
+  baseY: number;
+  maxHeight: number;
+  baseRadius: number;
+  inwardCurl: number;
+  phase: number;
+  arcSegs?: number;
+  vertSegs?: number;
+}): THREE.BufferGeometry {
+  const arcSegs = opts.arcSegs ?? 22;
+  const vertSegs = opts.vertSegs ?? 4;
+  const cols = vertSegs + 1;
   const pos: number[] = [];
   const uvs: number[] = [];
   const idx: number[] = [];
 
-  for (let r = 0; r < nRings; r++) {
-    const ring = rings[r];
-    const v = nRings > 1 ? r / (nRings - 1) : 0;
-    const tw = ring.twist ?? 0;
-    for (let s = 0; s <= sides; s++) {
-      const u = s / sides;
-      const a = u * TAU + tw;
-      pos.push(Math.sin(a) * ring.r, ring.y, Math.cos(a) * ring.r);
+  for (let i = 0; i <= arcSegs; i++) {
+    const u = i / arcSegs;
+    const a = opts.startAngle + u * opts.arcSpan;
+    const arcEnv = Math.sin(u * Math.PI);
+    const localH = opts.maxHeight * (0.34 + 0.66 * Math.pow(arcEnv, 0.85));
+    const baseWaveY = Math.sin(u * Math.PI * 2.0 + opts.phase) * 0.032 * arcEnv;
+    const baseWaveR = Math.sin(u * Math.PI * 1.5 + opts.phase) * 0.045 * arcEnv;
+
+    for (let j = 0; j <= vertSegs; j++) {
+      const v = j / vertSegs;
+      const swirlA = a + v * 0.16;
+      const r =
+        opts.baseRadius +
+        baseWaveR -
+        v * opts.inwardCurl +
+        Math.sin(u * Math.PI * 2.5 + v * 2.1 + opts.phase) * 0.022 * arcEnv;
+      const y = opts.baseY + baseWaveY + v * localH;
+      pos.push(Math.sin(swirlA) * r, y, Math.cos(swirlA) * r);
       uvs.push(u, v);
     }
   }
 
-  for (let r = 0; r < nRings - 1; r++) {
-    const rowA = r * cols;
-    const rowB = (r + 1) * cols;
-    for (let s = 0; s < sides; s++) {
-      idx.push(rowA + s, rowA + s + 1, rowB + s);
-      idx.push(rowA + s + 1, rowB + s + 1, rowB + s);
+  for (let i = 0; i < arcSegs; i++) {
+    const rowA = i * cols;
+    const rowB = (i + 1) * cols;
+    for (let j = 0; j < vertSegs; j++) {
+      idx.push(rowA + j, rowA + j + 1, rowB + j);
+      idx.push(rowA + j + 1, rowB + j + 1, rowB + j);
     }
   }
 
@@ -1587,7 +1609,7 @@ void main() {
 }
 `;
 
-// 3. Glacial Cairn Brazier: Ultra-Sheer Cold Mist Collar (`alpha <= 0.22`, `<= 1.74` HDR)
+// 3. Glacial Cairn Brazier: Ultra-Sheer Wispy Low-Hugging Cold Mist Ribbons (`alpha <= 0.22`, `<= 1.74` HDR)
 const GLACIAL_MIST_COLLAR_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uPhase;
@@ -1600,26 +1622,30 @@ varying vec3 vViewNormal;
 
 void main() {
   float k = clamp(uKindled, 0.0, 1.0);
-  float u = vUv.x;
+  float kindledMask = smoothstep(0.05, 0.85, k);
+  if (kindledMask < 0.005) discard;
+
+  float u = clamp(vUv.x, 0.0, 1.0);
   float v = clamp(vUv.y, 0.0, 1.0);
   float t = uTime * (0.65 + 0.95 * k) + uPhase;
 
-  float vertEnv = smoothstep(0.0, 0.26, v) * pow(1.0 - smoothstep(0.48, 1.0, v), 1.4);
-  float ang = u * 6.2831853;
-  float wispA = sin(ang * 3.0 - t * 1.1 + v * 3.4) * 0.5 + 0.5;
-  float wispB = sin(ang * 2.0 + t * 0.72 - v * 2.6) * 0.5 + 0.5;
-  float mist = pow(wispA * 0.62 + wispB * 0.38, 1.4);
-  float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 2.5);
+  float edgeFeather = smoothstep(0.0, 0.28, u) * (1.0 - smoothstep(0.72, 1.0, u));
+  float vertEnv = smoothstep(0.0, 0.28, v) * pow(1.0 - smoothstep(0.32, 0.96, v), 1.65);
 
-  float density = vertEnv * (0.35 + 0.65 * mist) * (0.28 + 0.72 * k);
-  if (density < 0.014) discard;
+  float wispA = sin(u * 8.4 - t * 1.15 + v * 3.2) * 0.5 + 0.5;
+  float wispB = sin(u * 13.6 + t * 0.78 - v * 4.4) * 0.5 + 0.5;
+  float mist = pow(wispA * 0.62 + wispB * 0.38, 1.35);
+  float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 2.2);
 
-  vec3 col = mix(uDeepSapphire, uCyanMist, clamp(mist * 0.64 + fresnel * 0.36, 0.0, 1.0));
-  col += uFrostRim * pow(fresnel, 2.0) * (0.18 + 0.34 * k);
+  float density = vertEnv * edgeFeather * (0.30 + 0.70 * mist) * kindledMask;
+  if (density < 0.012) discard;
+
+  vec3 col = mix(uDeepSapphire, uCyanMist, clamp(mist * 0.66 + fresnel * 0.34, 0.0, 1.0));
+  col += uFrostRim * pow(fresnel, 2.0) * mist * (0.16 + 0.32 * k);
   col = min(col, vec3(1.8));
 
-  float alpha = clamp(vertEnv * (0.02 + 0.16 * fresnel + 0.06 * mist) * (0.34 + 0.66 * k), 0.0, 0.22);
-  if (alpha < 0.01) discard;
+  float alpha = clamp(vertEnv * edgeFeather * (0.04 + 0.16 * mist + 0.08 * fresnel * mist) * kindledMask, 0.0, 0.22);
+  if (alpha < 0.008) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1641,7 +1667,7 @@ void main() {
   float v = clamp(vUv.y, 0.0, 1.0);
   float t = uTime * (2.1 + 3.4 * k) + uPhase;
 
-  float endEnv = smoothstep(0.0, 0.08, v) * (1.0 - smoothstep(0.92, 1.0, v));
+  float endEnv = smoothstep(0.0, 0.035, v) * (1.0 - smoothstep(0.965, 1.0, v));
   float pulseA = sin(v * 10.5 - t * 4.4) * 0.5 + 0.5;
   float pulseB = sin(v * 17.0 + t * 5.8 + u * 6.2831853) * 0.5 + 0.5;
   float surge = 0.45 + 0.55 * pow(pulseA * 0.68 + pulseB * 0.32, 1.35);
@@ -1681,24 +1707,25 @@ void main() {
   float v = clamp(vUv.y, 0.0, 1.0);
   float t = uTime * (0.72 + 1.05 * k) + uPhase;
 
-  // Soft wispy cross-ribbon feather + graceful rising smoke dissolve at top
-  float edgeFeather = smoothstep(0.0, 0.28, u) * (1.0 - smoothstep(0.72, 1.0, u));
-  float vertEnv = smoothstep(0.0, 0.18, v) * pow(1.0 - smoothstep(0.46, 1.0, v), 1.35);
+  // Soft wispy cross-ribbon feather + graceful rising smoke dissolve at top (strictly edge-gated)
+  float edgeFeather = smoothstep(0.0, 0.34, u) * (1.0 - smoothstep(0.66, 1.0, u));
+  float vertEnv = smoothstep(0.0, 0.16, v) * pow(1.0 - smoothstep(0.24, 0.96, v), 1.75);
 
   float curlA = sin(v * 6.8 - t * 1.45 + u * 3.14159) * 0.5 + 0.5;
   float curlB = sin(v * 11.2 - t * 2.1 - u * 4.5) * 0.5 + 0.5;
   float wisp = pow(curlA * 0.62 + curlB * 0.38, 1.3);
   float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 2.1);
 
-  float density = vertEnv * (0.35 + 0.65 * edgeFeather) * (0.38 + 0.62 * wisp) * (0.28 + 0.72 * k);
-  if (density < 0.014) discard;
+  float kindledGain = 0.08 + 0.92 * k;
+  float density = vertEnv * edgeFeather * (0.28 + 0.72 * wisp) * kindledGain;
+  if (density < 0.012) discard;
 
-  vec3 col = mix(uVelvetCore, uPaleViolet, clamp(wisp * 0.62 + fresnel * 0.38, 0.0, 1.0));
-  col += uEclipseGold * pow(fresnel, 2.2) * wisp * (0.18 + 0.36 * k);
+  vec3 col = mix(uVelvetCore, uPaleViolet, clamp(wisp * 0.64 + fresnel * 0.36, 0.0, 1.0));
+  col += uEclipseGold * pow(fresnel, 2.2) * wisp * (0.16 + 0.36 * k);
   col = min(col, vec3(1.8));
 
-  float alpha = clamp(vertEnv * (0.025 + 0.14 * edgeFeather * wisp + 0.09 * fresnel) * (0.32 + 0.68 * k), 0.0, 0.22);
-  if (alpha < 0.01) discard;
+  float alpha = clamp(vertEnv * edgeFeather * (0.03 + 0.14 * wisp + 0.07 * fresnel * wisp) * kindledGain, 0.0, 0.22);
+  if (alpha < 0.008) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -2873,17 +2900,26 @@ function buildGlacialCairnGeos(): GlacialCairnGeos {
     );
   }
 
-  // Delicate ultra-sheer cold mist collar flaring softly around the hearth rim (y = 1.88..2.32m)
-  const coldMistCollar = buildUvRevolveShell(
-    [
-      { y: 1.88, r: 0.91, twist: 0.0 },
-      { y: 1.98, r: 1.06, twist: 0.12 },
-      { y: 2.1, r: 1.16, twist: 0.26 },
-      { y: 2.22, r: 1.12, twist: 0.4 },
-      { y: 2.32, r: 1.02, twist: 0.54 },
-    ],
-    22,
-  );
+  // 4 staggered wispy low-hugging curved cryo-mist ribbons curling softly inside/above the basin rim (R = 0.72..0.96m, y = 1.88..2.38m)
+  const mistRibbonSpecs: readonly {
+    startAngle: number;
+    arcSpan: number;
+    baseY: number;
+    maxHeight: number;
+    baseRadius: number;
+    inwardCurl: number;
+    phase: number;
+  }[] = [
+    { startAngle: 0.12, arcSpan: 1.85, baseY: 1.9, maxHeight: 0.42, baseRadius: 0.87, inwardCurl: 0.13, phase: 0.4 },
+    { startAngle: 1.72, arcSpan: 1.98, baseY: 1.94, maxHeight: 0.38, baseRadius: 0.85, inwardCurl: 0.12, phase: 1.9 },
+    { startAngle: 3.28, arcSpan: 1.82, baseY: 1.89, maxHeight: 0.44, baseRadius: 0.88, inwardCurl: 0.14, phase: 3.4 },
+    { startAngle: 4.86, arcSpan: 1.94, baseY: 1.93, maxHeight: 0.4, baseRadius: 0.84, inwardCurl: 0.11, phase: 4.9 },
+  ];
+  const mistRibbons: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < mistRibbonSpecs.length; i++) {
+    mistRibbons.push(buildUvCurvedMistRibbon(mistRibbonSpecs[i]));
+  }
+  const coldMistCollar = mergeUvEffectGeos(mistRibbons);
 
   return {
     cairnSolid: mergeSculptedGeos(solidParts, true, true),
@@ -3409,16 +3445,16 @@ function buildTempestArcGeos(): TempestArcGeos {
     );
   }
 
-  // --- C. Levitating Brass-and-Cobalt Tesla Hearth Core (centered at (0, 2.48, 0), R = 0.34m -> >= 50cm clear!) ---
-  // Outer coiled copper-and-brass gyro-ring (outer radius = 0.34m)
+  // --- C. Levitating Brass-and-Cobalt Tesla Hearth Core (centered at (0, 2.48, 0), >= 30mm gyro clearances!) ---
+  // Outer coiled copper-and-brass gyro-ring (radius span [0.298, 0.368]m -> >= 30mm clear of inner gyro!)
   placeTonePart(
     outerGyroParts,
-    buildRawFacetedRing(0.308, 0.03, 8, 24, 1.0),
+    buildRawFacetedRing(0.326, 0.028, 8, 24, 1.0),
     TONE.antiqueBrass,
   );
   placeTonePart(
     outerGyroParts,
-    buildRawFacetedRing(0.308, 0.018, 6, 24, 1.0),
+    buildRawFacetedRing(0.326, 0.018, 6, 24, 1.0),
     TONE.rivetedCopper,
     0,
     0,
@@ -3431,18 +3467,18 @@ function buildTempestArcGeos(): TempestArcGeos {
     const a = (i / 4) * TAU;
     placeTonePart(
       outerGyroParts,
-      buildRawFacetedGem(0.036, 0.042, 0.042, 6),
+      buildRawFacetedGem(0.034, 0.04, 0.04, 6),
       TONE.rivetedCopper,
-      Math.cos(a) * 0.312,
+      Math.cos(a) * 0.334,
       0,
-      Math.sin(a) * 0.312,
+      Math.sin(a) * 0.334,
     );
   }
 
-  // Inner brass stabilizer meridian gyro-ring (outer radius = 0.255m)
+  // Inner brass stabilizer meridian gyro-ring (radius span [0.228, 0.268]m -> >= 42mm clear of heart!)
   placeTonePart(
     innerGyroParts,
-    buildRawFacetedRing(0.232, 0.022, 6, 20, 1.0),
+    buildRawFacetedRing(0.248, 0.02, 6, 20, 1.0),
     TONE.antiqueBrass,
     0,
     0,
@@ -3453,7 +3489,7 @@ function buildTempestArcGeos(): TempestArcGeos {
   );
   placeTonePart(
     innerGyroParts,
-    buildRawFacetedRing(0.232, 0.02, 6, 20, 1.0),
+    buildRawFacetedRing(0.248, 0.018, 6, 20, 1.0),
     TONE.dragonBronze,
     0,
     0,
@@ -3463,25 +3499,25 @@ function buildTempestArcGeos(): TempestArcGeos {
     0,
   );
 
-  // Faceted cobalt-cyan storm heart crystal (R = 0.18m, <= 1.76 HDR)
+  // Faceted cobalt-cyan storm heart crystal (max radius = 0.186m, <= 1.76 HDR)
   placeLuminousPart(
     heartGlowParts,
-    buildRawFacetedGem(0.175, 0.195, 0.195, 10),
+    buildRawFacetedGem(0.16, 0.176, 0.176, 10),
     [0.64, 0.9, 0.9],
     [0.16, 0.54, 0.9],
   );
   placeLuminousPart(
     heartGlowParts,
-    buildRawFacetedRing(0.195, 0.016, 6, 16),
+    buildRawFacetedRing(0.172, 0.014, 6, 16),
     [0.86, 0.82, 0.42],
     [0.34, 0.72, 0.9],
   );
 
-  // --- D. High-Tessellation (segs = 28 >= 24) Organic Curved Lightning Filaments (ZERO clipping, ZERO zigzags!) ---
-  const segs = 28;
+  // --- D. High-Tessellation (segs = 32 >= 28) Organic Curved Lightning Filaments (ZERO clipping, ZERO zigzags!) ---
+  const segs = 32;
   const coreY = 2.48;
 
-  // 4 Claw-Tip-to-Core smooth organic curved plasma filaments (strictly inside claw tips: R = 0.77m -> 0.31m)
+  // 4 Claw-Tip-to-Core smooth organic curved plasma filaments (anchored cleanly inside copper corona-spheres)
   for (let i = 0; i < 4; i++) {
     const a = clawBaseAngle + i * clawStep;
     const sA = Math.sin(a);
@@ -3489,46 +3525,78 @@ function buildTempestArcGeos(): TempestArcGeos {
     const tx = cA;
     const tz = -sA;
 
-    const p0x = sA * (clawTipRadius - 0.07);
-    const p0y = clawTipY - 0.03;
-    const p0z = cA * (clawTipRadius - 0.07);
+    const p0x = sA * (clawTipRadius - 0.02);
+    const p0y = clawTipY - 0.01;
+    const p0z = cA * (clawTipRadius - 0.02);
 
-    const p1x = sA * 0.31;
+    const p1x = sA * 0.34;
     const p1y = coreY + 0.06;
-    const p1z = cA * 0.31;
+    const p1z = cA * 0.34;
 
     const pts: [number, number, number][] = [];
     const bowSign = i % 2 === 0 ? 1 : -1;
+    const armPhase = i * 1.45 + 0.3;
     for (let s = 0; s <= segs; s++) {
       const t = s / segs;
-      const arcLift = Math.sin(t * Math.PI) * 0.11;
-      const smoothSway = Math.sin(t * Math.PI * 2.0) * 0.038 * bowSign + Math.sin(t * Math.PI) * 0.045 * bowSign;
+      const env = Math.sin(t * Math.PI);
+      const arcLift = env * (0.095 + 0.025 * Math.sin(t * Math.PI * 2.0 + armPhase));
+      const smoothSway =
+        env *
+        (0.048 * bowSign +
+          0.036 * Math.sin(t * Math.PI * 2.0 + armPhase) * bowSign +
+          0.016 * Math.sin(t * Math.PI * 3.0 - armPhase));
       pts.push([
         lerp(p0x, p1x, t) + tx * smoothSway,
         lerp(p0y, p1y, t) + arcLift,
         lerp(p0z, p1z, t) + tz * smoothSway,
       ]);
     }
-    filamentParts.push(buildUvCurvedFilamentTube(pts, 0.022, 6, true));
+    filamentParts.push(buildUvCurvedFilamentTube(pts, 0.0165, 6, true));
   }
 
-  // 4 High-Arching Claw-to-Claw Crown Filaments (safe monotonic angles `aNext = clawBaseAngle + (i + 1) * clawStep`, NEVER % 4!)
+  // 4 Organic Asymmetric Claw-to-Claw Crown Plasma Arcs anchored directly into copper corona-sphere centers (y = 3.08m, R = 0.84m)
+  const crownArcSpecs: readonly {
+    peakLift: number;
+    radialPull: number;
+    skew: number;
+    harm2AmpY: number;
+    harm3AmpY: number;
+    harm2AmpR: number;
+    harm3AmpR: number;
+    phase: number;
+  }[] = [
+    { peakLift: 0.44, radialPull: 0.14, skew: 0.22, harm2AmpY: 0.068, harm3AmpY: 0.03, harm2AmpR: 0.082, harm3AmpR: 0.032, phase: 0.35 },
+    { peakLift: 0.33, radialPull: 0.05, skew: -0.26, harm2AmpY: -0.058, harm3AmpY: 0.034, harm2AmpR: -0.072, harm3AmpR: 0.028, phase: 1.85 },
+    { peakLift: 0.51, radialPull: 0.18, skew: 0.19, harm2AmpY: 0.062, harm3AmpY: -0.032, harm2AmpR: 0.088, harm3AmpR: -0.028, phase: 3.1 },
+    { peakLift: 0.38, radialPull: 0.09, skew: -0.18, harm2AmpY: -0.052, harm3AmpY: -0.028, harm2AmpR: -0.066, harm3AmpR: 0.034, phase: 4.55 },
+  ];
   for (let i = 0; i < 4; i++) {
     const a0 = clawBaseAngle + i * clawStep;
     const a1 = clawBaseAngle + (i + 1) * clawStep;
+    const spec = crownArcSpecs[i];
     const pts: [number, number, number][] = [];
     for (let s = 0; s <= segs; s++) {
       const t = s / segs;
-      const ang = lerp(a0, a1, t);
-      const lift = Math.sin(t * Math.PI);
-      const r = lerp(clawTipRadius, 0.74, lift) + Math.sin(t * Math.PI * 2.0) * 0.024;
-      const y = clawTipY + 0.06 + lift * 0.44 + Math.sin(t * Math.PI * 2.0) * 0.022;
+      const env = Math.sin(t * Math.PI);
+      const u = t + spec.skew * t * (1 - t);
+      const lift = Math.sin(u * Math.PI);
+      const bendY =
+        env *
+        (spec.harm2AmpY * Math.sin(t * Math.PI * 2.0 + spec.phase) +
+          spec.harm3AmpY * Math.sin(t * Math.PI * 3.0 - spec.phase * 0.7));
+      const bendR =
+        env *
+        (spec.harm2AmpR * Math.sin(t * Math.PI * 2.0 - spec.phase * 0.6) +
+          spec.harm3AmpR * Math.cos(t * Math.PI * 3.0 + spec.phase));
+      const ang = lerp(a0, a1, t) + env * 0.065 * Math.sin(t * Math.PI * 2.0 + spec.phase);
+      const r = clawTipRadius - spec.radialPull * lift + bendR;
+      const y = clawTipY + lift * spec.peakLift + bendY;
       pts.push([Math.sin(ang) * r, y, Math.cos(ang) * r]);
     }
-    filamentParts.push(buildUvCurvedFilamentTube(pts, 0.019, 6, true));
+    filamentParts.push(buildUvCurvedFilamentTube(pts, 0.0135, 6, true));
   }
 
-  // 1 Central curved vertical induction filament from brass emitter dish up to Tesla core underside (y = 1.82..2.22m)
+  // 1 Central curved vertical induction filament from brass emitter dish up to Tesla core underside (y = 1.78..2.18m)
   const dishPts: [number, number, number][] = [];
   for (let s = 0; s <= segs; s++) {
     const t = s / segs;
@@ -3536,19 +3604,19 @@ function buildTempestArcGeos(): TempestArcGeos {
     const spiral = t * TAU * 0.75;
     dishPts.push([
       Math.cos(spiral) * 0.045 * env,
-      lerp(1.82, 2.22, t),
+      lerp(1.78, 2.18, t),
       Math.sin(spiral) * 0.045 * env,
     ]);
   }
-  filamentParts.push(buildUvCurvedFilamentTube(dishPts, 0.02, 6, true));
+  filamentParts.push(buildUvCurvedFilamentTube(dishPts, 0.016, 6, true));
 
-  // --- E. 8 Swirling Cobalt-Gold Gale Sparks (local to galeSparksPivot at y = 2.48m, clear of claws!) ---
+  // --- E. 8 Swirling Cobalt-Gold Gale Sparks (local to galeSparksPivot at y = 2.48m, >= 10cm clear of claws!) ---
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU;
-    // Alternate between upper crown orbit (y = +0.78..+1.06m, R = 0.54..0.68m) and wide outer orbit (R = 1.32m)
+    // Alternate between upper crown orbit (y = +0.90..+1.06m, R = 0.56..0.60m) and wide outer orbit (R = 1.44m)
     const upper = i % 2 === 0;
-    const rad = upper ? 0.58 + (i % 4) * 0.04 : 1.31;
-    const dy = upper ? 0.84 + (i % 3) * 0.09 : Math.sin(i * 1.4) * 0.34;
+    const rad = upper ? 0.56 + (i % 4) * 0.02 : 1.44;
+    const dy = upper ? 0.9 + (i % 3) * 0.08 : Math.sin(i * 1.4) * 0.34;
     placeLuminousPart(
       sparkParts,
       buildRawFacetedGem(0.032, 0.068, 0.056, 6),
@@ -4142,6 +4210,47 @@ function buildNightlordCenserGeos(): NightlordCenserGeos {
     [0.88, 0.54, 0.9],
     [0.44, 0.14, 0.8],
   );
+  // 10 dark faceted obsidian ash/charcoal chunks seated on the glowing pale-violet coal dome (matching Solar Hearth ember contrast)
+  for (let i = 0; i < 10; i++) {
+    const inner = i < 4;
+    const a = inner ? (i / 4) * TAU + 0.42 : ((i - 4) / 6) * TAU + 0.18;
+    const rad = inner ? 0.17 + (i % 2) * 0.05 : 0.34 + (i % 3) * 0.065;
+    const yChunk = inner ? 2.135 - rad * 0.08 : 2.09 - (rad - 0.32) * 0.28;
+    placeTonePart(
+      solidParts,
+      buildRawFacetedGem(
+        inner ? 0.068 + (i % 2) * 0.014 : 0.082 + (i % 2) * 0.018,
+        inner ? 0.052 : 0.06,
+        0.04,
+        7,
+      ),
+      i % 2 === 0 ? TONE.obsidianPitch : TONE.censerAshBed,
+      Math.sin(a) * rad,
+      yChunk,
+      Math.cos(a) * rad,
+      0.24 * (i % 3),
+      a,
+      0.19,
+    );
+  }
+  // 6 glowing pale-violet ember nuggets nestled between the obsidian charcoal chunks
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + 0.52;
+    const rad = 0.24 + (i % 2) * 0.13;
+    const yEmber = 2.11 - (rad - 0.22) * 0.22;
+    placeLuminousPart(
+      ventParts,
+      buildRawFacetedGem(0.05 + (i % 2) * 0.012, 0.044, 0.03, 6),
+      [0.9, 0.6, 0.9],
+      [0.48, 0.16, 0.84],
+      Math.sin(a) * rad,
+      yEmber,
+      Math.cos(a) * rad,
+      0.26 * (i % 2),
+      a,
+      0.2,
+    );
+  }
 
   // --- D. 4 Anchored Eclipsed Golden Crescent Rim Ornaments (0, 90, 180, 270 deg — ZERO floating tips!) ---
   for (let i = 0; i < 4; i++) {
@@ -4246,35 +4355,46 @@ function buildNightlordCenserGeos(): NightlordCenserGeos {
     );
   }
 
-  // --- E. 5 High-Tessellation (segs = 26) S-Spiraling Velvet-Violet Incense Plumes (y = 2.10..3.58m) ---
-  const plumeSegs = 26;
+  // --- E. 5 Outer + 2 Central High-Tessellation (segs = 28) Wispy S-Spiraling Velvet-Violet Incense Tendrils (y = 2.10..3.64m) ---
+  const plumeSegs = 28;
   for (let i = 0; i < 5; i++) {
     const baseAng = (i / 5) * TAU + 0.3;
-    const startR = 0.09 + (i % 2) * 0.08;
-    const endR = 0.34 + (i % 3) * 0.11;
-    const topY = 3.38 + (i % 3) * 0.1;
+    const startR = 0.07 + (i % 2) * 0.07;
+    const endR = 0.24 + (i % 3) * 0.075;
+    const topY = 3.26 + (i % 3) * 0.15;
     const pts: [number, number, number][] = [];
     for (let s = 0; s <= plumeSegs; s++) {
       const t = s / plumeSegs;
-      const swirl = baseAng + t * 2.55 + Math.sin(t * Math.PI * 2.0 + i) * 0.32;
-      const rad = lerp(startR, endR, smoothstep(0.0, 0.85, t)) + Math.sin(t * Math.PI * 1.5 + i) * 0.06;
+      const swirl = baseAng + t * (2.35 + (i % 2) * 0.35) + Math.sin(t * Math.PI * 2.0 + i) * 0.34;
+      const rad = lerp(startR, endR, smoothstep(0.0, 0.82, t)) + Math.sin(t * Math.PI * 1.6 + i) * 0.055;
       pts.push([Math.sin(swirl) * rad, lerp(2.1, topY, t), Math.cos(swirl) * rad]);
     }
-    plumeParts.push(buildUvSpiralIncenseRibbon(pts, 0.14, 0.3, 0.85));
+    plumeParts.push(
+      buildUvSpiralIncenseRibbon(
+        pts,
+        0.095 + (i % 2) * 0.01,
+        0.135 + (i % 3) * 0.01,
+        0.82 + (i % 2) * 0.16,
+        i * 1.15,
+      ),
+    );
   }
-  // Subtle narrow undulating inner curling incense wisp heart (NOT a wide cylinder!)
-  plumeParts.push(
-    buildUvRevolveShell(
-      [
-        { y: 2.12, r: 0.24, twist: 0.0 },
-        { y: 2.42, r: 0.29, twist: 0.28 },
-        { y: 2.78, r: 0.25, twist: 0.58 },
-        { y: 3.16, r: 0.34, twist: 0.88 },
-        { y: 3.52, r: 0.28, twist: 1.18 },
-      ],
-      16,
-    ),
-  );
+  // 2 narrower spiraling central incense wisps rising out of the coal dome core (zero rigid revolve shell!)
+  for (let i = 0; i < 2; i++) {
+    const baseAng = i * Math.PI + 0.7;
+    const startR = 0.025 + i * 0.02;
+    const endR = 0.13 + i * 0.04;
+    const topY = 3.5 + i * 0.13;
+    const dir = i === 0 ? 1 : -1;
+    const pts: [number, number, number][] = [];
+    for (let s = 0; s <= plumeSegs; s++) {
+      const t = s / plumeSegs;
+      const swirl = baseAng + dir * t * 2.85 + Math.sin(t * Math.PI * 2.2 + i * 1.7) * 0.28;
+      const rad = lerp(startR, endR, smoothstep(0.0, 0.78, t)) + Math.sin(t * Math.PI * 2.0 + i) * 0.035;
+      pts.push([Math.sin(swirl) * rad, lerp(2.12, topY, t), Math.cos(swirl) * rad]);
+    }
+    plumeParts.push(buildUvSpiralIncenseRibbon(pts, 0.085, 0.125, dir * 0.92, i * 1.6));
+  }
 
   // --- F. 8 Slow-Orbiting Obsidian-and-Gold Ash Motes (local to ashMotesPivot at y = 2.68m) ---
   for (let i = 0; i < 8; i++) {

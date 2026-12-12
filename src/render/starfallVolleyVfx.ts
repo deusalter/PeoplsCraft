@@ -201,18 +201,20 @@ export interface StarfallSlotSite {
 /**
  * Deterministic 7-impact staggered salvo constellation:
  * Site 0 strikes near-front-right (leaving (0, 0, 0) clear for a hero silhouette!),
- * while Sites 1..6 ring the impact zone at dramatic asymmetric radii (1.65..2.85m)
- * and converging/swept plunge angles so mid-salvo frames show both impaled craters
- * AND streaking mid-air lances/comets simultaneously!
+ * while Sites 1..6 ring the impact zone at balanced asymmetric radii (<= 2.32m,
+ * every pairwise separation >= 1.70m -> strictly 0 crater-pair or perimeter overlaps!)
+ * with converging-origin plunge tilts (sign(tiltZ) === sign(x), sign(tiltX) === -sign(z))
+ * so all 7 projectiles launch cleanly from INSIDE the overhead sky-sigil aperture and
+ * radiate downward into the 7 grounded craters!
  */
 const STARFALL_SITES: readonly StarfallSlotSite[] = [
-  { x: 0.78, z: 0.62, tiltX: 0.14, tiltZ: -0.18, stagger: 0.00, lengthScale: 1.12, azimuth: 0.67 },
-  { x: -1.68, z: 1.05, tiltX: 0.22, tiltZ: 0.20, stagger: 0.12, lengthScale: 1.00, azimuth: 2.58 },
-  { x: 1.92, z: -0.92, tiltX: -0.18, tiltZ: -0.24, stagger: 0.24, lengthScale: 1.04, azimuth: -0.45 },
-  { x: -0.62, z: -2.05, tiltX: -0.24, tiltZ: 0.12, stagger: 0.36, lengthScale: 0.96, azimuth: -1.86 },
-  { x: 2.28, z: 1.48, tiltX: 0.19, tiltZ: -0.22, stagger: 0.48, lengthScale: 0.94, azimuth: 0.58 },
-  { x: -2.35, z: -0.82, tiltX: -0.15, tiltZ: 0.26, stagger: 0.60, lengthScale: 1.02, azimuth: -2.81 },
-  { x: 0.18, z: 2.38, tiltX: 0.25, tiltZ: -0.08, stagger: 0.72, lengthScale: 0.98, azimuth: 1.49 },
+  { x: 0.52, z: 0.48, tiltX: -0.12, tiltZ: 0.14, stagger: 0.00, lengthScale: 1.12, azimuth: 0.75 },
+  { x: -1.68, z: 1.38, tiltX: -0.14, tiltZ: -0.17, stagger: 0.12, lengthScale: 1.00, azimuth: 2.45 },
+  { x: 1.78, z: -1.26, tiltX: 0.13, tiltZ: 0.18, stagger: 0.24, lengthScale: 1.04, azimuth: -0.62 },
+  { x: -0.48, z: -2.14, tiltX: 0.20, tiltZ: -0.05, stagger: 0.36, lengthScale: 0.96, azimuth: -1.79 },
+  { x: 2.20, z: 0.74, tiltX: -0.08, tiltZ: 0.21, stagger: 0.48, lengthScale: 0.94, azimuth: 0.32 },
+  { x: -2.14, z: -0.82, tiltX: 0.09, tiltZ: -0.21, stagger: 0.60, lengthScale: 1.02, azimuth: -2.78 },
+  { x: 0.24, z: 2.30, tiltX: -0.21, tiltZ: 0.04, stagger: 0.72, lengthScale: 0.98, azimuth: 1.47 },
 ];
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -1494,19 +1496,19 @@ function buildSolarLanceRainSlot(ctx: StarfallVolleyBuildCtx): void {
 
   // --- 4. 7 Glowing Sun-Crater Impact Rings + Outer Salvo Perimeter Ring ---
   const craterScorchGeo = trackGeo(
-    buildVolleyRingGeo(0.32, 0.88, 0.014, 24, {
+    buildVolleyRingGeo(0.22, 0.56, 0.014, 24, {
       yBase: SG_CRATER_SCORCH_Y,
       crestLift: 0.008,
       scallopFreq: 8,
-      scallopAmp: 0.045,
+      scallopAmp: 0.030,
     }),
   );
   const craterBronzeGeo = trackGeo(
-    buildVolleyRingGeo(0.42, 0.78, 0.024, 24, {
+    buildVolleyRingGeo(0.28, 0.51, 0.024, 24, {
       yBase: SG_CRATER_BEZEL_Y,
       crestLift: 0.022,
       scallopFreq: 8,
-      scallopAmp: 0.032,
+      scallopAmp: 0.022,
       shade: {
         baseHex: 0x7c4f14,
         rimHex: 0xdca030,
@@ -1516,15 +1518,15 @@ function buildSolarLanceRainSlot(ctx: StarfallVolleyBuildCtx): void {
     }),
   );
   const craterShockGeo = trackGeo(
-    buildVolleyRingGeo(0.48, 0.66, 0.016, 24, {
+    buildVolleyRingGeo(0.32, 0.44, 0.016, 24, {
       yBase: SG_CRATER_GLOW_Y,
       crestLift: 0.014,
       scallopFreq: 8,
-      scallopAmp: 0.024,
+      scallopAmp: 0.016,
     }),
   );
   const craterPulseGeo = trackGeo(
-    buildVolleyRingGeo(0.72, 0.82, 0.010, 24, {
+    buildVolleyRingGeo(0.48, 0.55, 0.010, 24, {
       yBase: SG_CRATER_ACCENT_Y,
       crestLift: 0.006,
     }),
@@ -1565,7 +1567,7 @@ function buildSolarLanceRainSlot(ctx: StarfallVolleyBuildCtx): void {
   ctx.parts.sg_perimeter_ring = perimGroup;
 
   const perimDarkGeo = trackGeo(
-    buildVolleyRingGeo(2.84, 3.16, 0.014, 48, {
+    buildVolleyRingGeo(3.34, 3.66, 0.014, 48, {
       yBase: SG_CRATER_SCORCH_Y,
       crestLift: 0.008,
     }),
@@ -1575,7 +1577,7 @@ function buildSolarLanceRainSlot(ctx: StarfallVolleyBuildCtx): void {
   perimGroup.add(perimDarkMesh);
 
   const perimBronzeGeo = trackGeo(
-    buildVolleyRingGeo(2.88, 3.10, 0.022, 48, {
+    buildVolleyRingGeo(3.38, 3.60, 0.022, 48, {
       yBase: SG_CRATER_BEZEL_Y,
       crestLift: 0.018,
       scallopFreq: 16,
@@ -1593,7 +1595,7 @@ function buildSolarLanceRainSlot(ctx: StarfallVolleyBuildCtx): void {
   perimGroup.add(perimBronzeMesh);
 
   const perimGoldGeo = trackGeo(
-    buildVolleyRingGeo(2.94, 3.04, 0.016, 48, {
+    buildVolleyRingGeo(3.44, 3.54, 0.016, 48, {
       yBase: SG_CRATER_GLOW_Y,
       crestLift: 0.012,
     }),
@@ -1603,7 +1605,7 @@ function buildSolarLanceRainSlot(ctx: StarfallVolleyBuildCtx): void {
   perimGroup.add(perimGoldMesh);
 
   const perimEmberGeo = trackGeo(
-    buildVolleyRingGeo(2.74, 2.81, 0.012, 48, {
+    buildVolleyRingGeo(3.24, 3.31, 0.012, 48, {
       yBase: SG_CRATER_ACCENT_Y,
       crestLift: 0.008,
       scallopFreq: 12,
@@ -2091,13 +2093,13 @@ function buildGlacialIcicleHailSlot(ctx: StarfallVolleyBuildCtx): void {
 
   // --- 4. 7 Frost-Star Ground Cracks + Hexagonal Salvo Perimeter Ring ---
   const frostIndigoGeo = trackGeo(
-    buildVolleyRingGeo(0.30, 0.86, 0.014, 6, {
+    buildVolleyRingGeo(0.21, 0.57, 0.014, 6, {
       yBase: SG_CRATER_SCORCH_Y,
       crestLift: 0.008,
     }),
   );
   const frostSapphireGeo = trackGeo(
-    buildVolleyRingGeo(0.40, 0.76, 0.024, 6, {
+    buildVolleyRingGeo(0.27, 0.51, 0.024, 6, {
       yBase: SG_CRATER_BEZEL_Y,
       crestLift: 0.020,
       shade: {
@@ -2109,7 +2111,7 @@ function buildGlacialIcicleHailSlot(ctx: StarfallVolleyBuildCtx): void {
     }),
   );
   const frostCyanGeo = trackGeo(
-    buildVolleyRingGeo(0.46, 0.62, 0.016, 6, {
+    buildVolleyRingGeo(0.31, 0.43, 0.016, 6, {
       yBase: SG_CRATER_GLOW_Y,
       crestLift: 0.012,
     }),
@@ -2117,7 +2119,7 @@ function buildGlacialIcicleHailSlot(ctx: StarfallVolleyBuildCtx): void {
   // Symmetric blade laid flat horizontally (rotation.x = PI/2): vertical half-extent = 0.005m
   // Placed at y = 0.042, 0.046, 0.050 -> lowest vertex = 0.037m (>= 0.028m, zero z-fighting!)
   const frostCrackGeo = trackGeo(
-    buildVolleyFinGeo(1.78, 0.056, 0.005, 8, {
+    buildVolleyFinGeo(1.18, 0.044, 0.005, 8, {
       symmetric: true,
     }),
   );
@@ -2161,7 +2163,7 @@ function buildGlacialIcicleHailSlot(ctx: StarfallVolleyBuildCtx): void {
   ctx.parts.gl_perimeter_hex = perimHex;
 
   const perimIndigoGeo = trackGeo(
-    buildVolleyRingGeo(2.72, 3.04, 0.014, 6, {
+    buildVolleyRingGeo(3.76, 4.08, 0.014, 6, {
       yBase: SG_CRATER_SCORCH_Y,
       crestLift: 0.008,
     }),
@@ -2171,7 +2173,7 @@ function buildGlacialIcicleHailSlot(ctx: StarfallVolleyBuildCtx): void {
   perimHex.add(perimIndigoMesh);
 
   const perimSapphireGeo = trackGeo(
-    buildVolleyRingGeo(2.76, 2.98, 0.022, 6, {
+    buildVolleyRingGeo(3.80, 4.02, 0.022, 6, {
       yBase: SG_CRATER_BEZEL_Y,
       crestLift: 0.018,
       shade: {
@@ -2187,7 +2189,7 @@ function buildGlacialIcicleHailSlot(ctx: StarfallVolleyBuildCtx): void {
   perimHex.add(perimSapphireMesh);
 
   const perimCyanGeo = trackGeo(
-    buildVolleyRingGeo(2.82, 2.92, 0.016, 6, {
+    buildVolleyRingGeo(3.86, 3.96, 0.016, 6, {
       yBase: SG_CRATER_GLOW_Y,
       crestLift: 0.012,
     }),
@@ -2197,7 +2199,7 @@ function buildGlacialIcicleHailSlot(ctx: StarfallVolleyBuildCtx): void {
   perimHex.add(perimCyanMesh);
 
   const perimInnerFrostGeo = trackGeo(
-    buildVolleyRingGeo(2.60, 2.68, 0.012, 6, {
+    buildVolleyRingGeo(3.65, 3.73, 0.012, 6, {
       yBase: SG_CRATER_ACCENT_Y,
       crestLift: 0.006,
     }),
@@ -2937,19 +2939,19 @@ function buildTempestBoltBarrageSlot(ctx: StarfallVolleyBuildCtx): void {
 
   // 4. 7 Wind-Shock Impact Halos + Outer Gale Perimeter Ring (yBase >= 0.022, scale.y === 1.0)
   const craterTroughGeo = ctx.trackGeo(
-    buildVolleyRingGeo(0.08, 0.56, 0.014, 24, {
+    buildVolleyRingGeo(0.08, 0.34, 0.014, 24, {
       yBase: 0.022,
       crestLift: 0.008,
       scallopFreq: 6,
-      scallopAmp: 0.034,
+      scallopAmp: 0.020,
     }),
   );
   const craterLipGeo = ctx.trackGeo(
-    buildVolleyRingGeo(0.46, 0.80, 0.024, 24, {
+    buildVolleyRingGeo(0.28, 0.48, 0.024, 24, {
       yBase: 0.027,
       crestLift: 0.020,
       scallopFreq: 6,
-      scallopAmp: 0.054,
+      scallopAmp: 0.030,
       shade: {
         baseHex: 0x7c5a26,
         rimHex: 0x42aaf0,
@@ -2959,15 +2961,15 @@ function buildTempestBoltBarrageSlot(ctx: StarfallVolleyBuildCtx): void {
     }),
   );
   const craterCobaltGeo = ctx.trackGeo(
-    buildVolleyRingGeo(0.74, 0.96, 0.016, 28, {
+    buildVolleyRingGeo(0.44, 0.56, 0.016, 28, {
       yBase: 0.032,
       crestLift: 0.014,
       scallopFreq: 8,
-      scallopAmp: 0.030,
+      scallopAmp: 0.018,
     }),
   );
   const craterGoldGeo = ctx.trackGeo(
-    buildVolleyRingGeo(0.20, 0.36, 0.012, 20, {
+    buildVolleyRingGeo(0.14, 0.25, 0.012, 20, {
       yBase: 0.048,
       crestLift: 0.008,
     }),
@@ -3006,7 +3008,7 @@ function buildTempestBoltBarrageSlot(ctx: StarfallVolleyBuildCtx): void {
   ctx.parts.tn_perimeter_ring = perimGroup;
 
   const perimDarkGeo = ctx.trackGeo(
-    buildVolleyRingGeo(2.92, 3.28, 0.016, 48, {
+    buildVolleyRingGeo(3.26, 3.60, 0.016, 48, {
       yBase: 0.022,
       crestLift: 0.006,
     }),
@@ -3016,7 +3018,7 @@ function buildTempestBoltBarrageSlot(ctx: StarfallVolleyBuildCtx): void {
   perimGroup.add(perimDarkMesh);
 
   const perimBronzeGeo = ctx.trackGeo(
-    buildVolleyRingGeo(2.98, 3.22, 0.024, 48, {
+    buildVolleyRingGeo(3.32, 3.54, 0.024, 48, {
       yBase: 0.027,
       crestLift: 0.018,
       scallopFreq: 12,
@@ -3034,7 +3036,7 @@ function buildTempestBoltBarrageSlot(ctx: StarfallVolleyBuildCtx): void {
   perimGroup.add(perimBronzeMesh);
 
   const perimCobaltGeo = ctx.trackGeo(
-    buildVolleyRingGeo(3.20, 3.32, 0.014, 48, {
+    buildVolleyRingGeo(3.52, 3.64, 0.014, 48, {
       yBase: 0.032,
       crestLift: 0.010,
     }),
@@ -3519,19 +3521,19 @@ function buildNightlordCometVerdictSlot(ctx: StarfallVolleyBuildCtx): void {
 
   // 3. 7 Obsidian Shock-Craters + Outer Eclipse Perimeter Ring (yBase >= 0.022, scale.y === 1.0)
   const craterBedGeo = ctx.trackGeo(
-    buildVolleyRingGeo(0.08, 0.58, 0.014, 24, {
+    buildVolleyRingGeo(0.08, 0.34, 0.014, 24, {
       yBase: 0.022,
       crestLift: 0.008,
       scallopFreq: 6,
-      scallopAmp: 0.032,
+      scallopAmp: 0.020,
     }),
   );
   const craterRimGeo = ctx.trackGeo(
-    buildVolleyRingGeo(0.48, 0.84, 0.026, 24, {
+    buildVolleyRingGeo(0.28, 0.49, 0.026, 24, {
       yBase: 0.027,
       crestLift: 0.022,
       scallopFreq: 6,
-      scallopAmp: 0.064,
+      scallopAmp: 0.034,
       shade: {
         baseHex: 0x161222,
         rimHex: 0xd89828,
@@ -3541,15 +3543,15 @@ function buildNightlordCometVerdictSlot(ctx: StarfallVolleyBuildCtx): void {
     }),
   );
   const craterVioletGeo = ctx.trackGeo(
-    buildVolleyRingGeo(0.78, 1.00, 0.016, 28, {
+    buildVolleyRingGeo(0.45, 0.56, 0.016, 28, {
       yBase: 0.032,
       crestLift: 0.014,
       scallopFreq: 8,
-      scallopAmp: 0.034,
+      scallopAmp: 0.018,
     }),
   );
   const craterGoldGeo = ctx.trackGeo(
-    buildVolleyRingGeo(0.24, 0.38, 0.012, 20, {
+    buildVolleyRingGeo(0.15, 0.25, 0.012, 20, {
       yBase: 0.048,
       crestLift: 0.008,
     }),
@@ -3588,7 +3590,7 @@ function buildNightlordCometVerdictSlot(ctx: StarfallVolleyBuildCtx): void {
   ctx.parts.nl_perimeter_ring = perimGroup;
 
   const perimDarkGeo = ctx.trackGeo(
-    buildVolleyRingGeo(3.00, 3.38, 0.016, 48, {
+    buildVolleyRingGeo(3.30, 3.68, 0.016, 48, {
       yBase: 0.022,
       crestLift: 0.006,
     }),
@@ -3598,7 +3600,7 @@ function buildNightlordCometVerdictSlot(ctx: StarfallVolleyBuildCtx): void {
   perimGroup.add(perimDarkMesh);
 
   const perimObsGeo = ctx.trackGeo(
-    buildVolleyRingGeo(3.06, 3.32, 0.026, 48, {
+    buildVolleyRingGeo(3.36, 3.62, 0.026, 48, {
       yBase: 0.027,
       crestLift: 0.020,
       scallopFreq: 12,
@@ -3616,7 +3618,7 @@ function buildNightlordCometVerdictSlot(ctx: StarfallVolleyBuildCtx): void {
   perimGroup.add(perimObsMesh);
 
   const perimVioletGeo = ctx.trackGeo(
-    buildVolleyRingGeo(3.30, 3.42, 0.014, 48, {
+    buildVolleyRingGeo(3.60, 3.72, 0.014, 48, {
       yBase: 0.032,
       crestLift: 0.010,
     }),
@@ -3626,7 +3628,7 @@ function buildNightlordCometVerdictSlot(ctx: StarfallVolleyBuildCtx): void {
   perimGroup.add(perimVioletMesh);
 
   const perimGoldGeo = ctx.trackGeo(
-    buildVolleyRingGeo(2.94, 3.04, 0.014, 48, {
+    buildVolleyRingGeo(3.24, 3.34, 0.014, 48, {
       yBase: 0.036,
       crestLift: 0.008,
     }),
