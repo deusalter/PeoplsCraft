@@ -74,6 +74,7 @@ import type { HalcyonSpreadView } from '../kit/screens/books/halcyon';
 import type { SolariumSpreadView } from '../kit/screens/books/solarium';
 import type { MeridianSpreadView } from '../kit/screens/books/meridian';
 import type { AstrolabeSpreadView } from '../kit/screens/books/astrolabe';
+import type { PrismariumSpreadView } from '../kit/screens/books/prismarium';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -406,6 +407,16 @@ import {
   setOrreryFilter,
   sovereignHalosModel,
 } from '../models/orreriesHalosGuide';
+import {
+  getBeaconsBeamsRev,
+  getBeaconsBeamsState,
+  prismaticBeamsModel,
+  sanctuaryBeaconsModel,
+  selectPrismaticBeam,
+  selectSanctuaryBeacon,
+  setBeaconFilter,
+  setBeamElementFilter,
+} from '../models/beaconsBeamsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1828,6 +1839,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       solariumTab: tx('ui.books:sr_tab'),
       meridianTab: tx('ui.books:md_tab'),
       astrolabeTab: tx('ui.books:as_tab'),
+      prismariumTab: tx('ui.books:pm_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1960,6 +1972,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onAstrolabeMode: () => {
       kept.standingMode = 'astrolabe';
+      bump();
+    },
+    onPrismariumMode: () => {
+      kept.standingMode = 'prismarium';
       bump();
     },
     onGroup: (grp) => {
@@ -5129,6 +5145,120 @@ function buildAstrolabeView(g: PlayGame, bump: () => void): AstrolabeSpreadView 
   };
 }
 
+function buildPrismariumView(g: PlayGame, bump: () => void): PrismariumSpreadView {
+  const st = getBeaconsBeamsState();
+  const filter = st.beaconFilter;
+  const bm = sanctuaryBeaconsModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedBeaconId: st.selectedBeaconId,
+    onFilter: (f) => {
+      setBeaconFilter(f);
+      bump();
+    },
+    onSelectBeacon: (id) => {
+      selectSanctuaryBeacon(id);
+      bump();
+    },
+  });
+  const pm = prismaticBeamsModel({
+    flags: g.flags,
+    elementFilter: st.beamElementFilter,
+    selectedBeamId: st.selectedBeamId,
+    onElementFilter: (el) => {
+      setBeamElementFilter(el);
+      bump();
+    },
+    onSelectBeam: (id) => {
+      selectPrismaticBeam(id);
+      bump();
+    },
+  });
+
+  return {
+    beaconFilter: bm.filter,
+    beacons: bm.entries.map((bc) => ({
+      id: bc.id,
+      name: bc.name,
+      siteLabel: bc.siteLabel,
+      auraRadiusM: bc.auraRadiusM,
+      auraText: bc.auraText,
+      auraSummary: bc.auraSummary,
+      lit: bc.lit,
+      statusLabel: bc.statusLabel,
+      selected: bc.selected,
+      actionLabel: bc.actionLabel,
+      accent: bc.accent,
+    })),
+    beaconShortTally: bm.shortTally,
+    beaconTally: bm.tallyText,
+    selectedBeaconId: bm.selectedBeaconId,
+    beamFilter: pm.elementFilter,
+    beams: pm.entries.map((b) => ({
+      id: b.id,
+      element: b.element,
+      name: b.name,
+      rangeM: b.rangeM,
+      rangeText: b.rangeText,
+      beamTag: b.beamTag,
+      castSummary: b.castSummary,
+      effectSummary: b.effectSummary,
+      mastered: b.mastered,
+      selected: b.selected,
+      accent: b.accent,
+    })),
+    beamTally: pm.tallyText,
+    selectedBeamId: pm.selectedBeamId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      meridianTab: tx('ui.books:md_tab'),
+      astrolabeTab: tx('ui.books:as_tab'),
+      prismariumTab: tx('ui.books:pm_tab'),
+      leftTitle: tx('ui.books:pm_left_title'),
+      rightTitle: tx('ui.books:pm_right_title'),
+      beaconFilters: {
+        all: tx('ui.books:pm_bf_all'),
+        lit: tx('ui.books:pm_bf_lit'),
+        unlit: tx('ui.books:pm_bf_unlit'),
+      },
+      beamFilters: {
+        all: tx('ui.books:pm_ef_all'),
+        solar: tx('ui.books:pm_ef_solar'),
+        frost: tx('ui.books:pm_ef_frost'),
+        storm: tx('ui.books:pm_ef_storm'),
+        void: tx('ui.books:pm_ef_void'),
+      },
+      emptyBeacon: tx('ui.books:pm_bc_empty'),
+      emptyBeam: tx('ui.books:pm_bm_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onMeridianMode: () => {
+      kept.standingMode = 'meridian';
+      bump();
+    },
+    onAstrolabeMode: () => {
+      kept.standingMode = 'astrolabe';
+      bump();
+    },
+    onBeaconFilter: (f) => {
+      bm.onFilter(f);
+    },
+    onSelectBeacon: (id) => {
+      bm.onSelectBeacon(id);
+    },
+    onBeamFilter: (el) => {
+      pm.onElementFilter(el);
+    },
+    onSelectBeam: (id) => {
+      pm.onSelectBeam(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -5210,6 +5340,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const solarium = buildSolariumView(g, bump);
   const meridian = buildMeridianView(g, bump);
   const astrolabe = buildAstrolabeView(g, bump);
+  const prismarium = buildPrismariumView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -5339,6 +5470,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     solarium,
     meridian,
     astrolabe,
+    prismarium,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -5388,7 +5520,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${getSundialsSealsRev()}|${getOrreriesHalosRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${getSundialsSealsRev()}|${getOrreriesHalosRev()}|${getBeaconsBeamsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

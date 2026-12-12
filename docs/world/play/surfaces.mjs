@@ -1279,6 +1279,19 @@ const UI_BOOKS = {
   'as_hl_t.solar_corona_halo': [], 'as_hl_t.glacial_borealis_halo': [], 'as_hl_t.tempest_cyclone_halo': [], 'as_hl_t.nightlord_umbral_halo': [],
   'as_hl_c.solar_corona_halo': [], 'as_hl_c.glacial_borealis_halo': [], 'as_hl_c.tempest_cyclone_halo': [], 'as_hl_c.nightlord_umbral_halo': [],
   'as_hl_e.solar_corona_halo': [], 'as_hl_e.glacial_borealis_halo': [], 'as_hl_e.tempest_cyclone_halo': [], 'as_hl_e.nightlord_umbral_halo': [],
+  pm_tab: [], pm_left_title: [], pm_right_title: [],
+  pm_bf_all: [], pm_bf_lit: [], pm_bf_unlit: [],
+  pm_bc_short: ['{n}'], pm_bc_tally: ['{n}'],
+  pm_bc_lit: [], pm_bc_unlit: [], pm_bc_sel: [], pm_bc_pick: [], pm_bc_rad: ['{m}'], pm_bc_empty: [],
+  'pm_bc_n.solar_helios_beacon': [], 'pm_bc_n.glacial_prism_beacon': [], 'pm_bc_n.tempest_spire_beacon': [], 'pm_bc_n.nightlord_umbral_beacon': [],
+  'pm_bc_s.solar_helios_beacon': [], 'pm_bc_s.glacial_prism_beacon': [], 'pm_bc_s.tempest_spire_beacon': [], 'pm_bc_s.nightlord_umbral_beacon': [],
+  'pm_bc_a.solar_helios_beacon': [], 'pm_bc_a.glacial_prism_beacon': [], 'pm_bc_a.tempest_spire_beacon': [], 'pm_bc_a.nightlord_umbral_beacon': [],
+  pm_ef_all: [], pm_ef_solar: [], pm_ef_frost: [], pm_ef_storm: [], pm_ef_void: [],
+  pm_bm_tally: ['{n}'], pm_bm_rng: ['{m}'], pm_bm_empty: [],
+  'pm_bm_n.solar_radiant_ray': [], 'pm_bm_n.glacial_refracted_ray': [], 'pm_bm_n.tempest_rail_arc': [], 'pm_bm_n.nightlord_void_lance': [],
+  'pm_bm_t.solar_radiant_ray': [], 'pm_bm_t.glacial_refracted_ray': [], 'pm_bm_t.tempest_rail_arc': [], 'pm_bm_t.nightlord_void_lance': [],
+  'pm_bm_c.solar_radiant_ray': [], 'pm_bm_c.glacial_refracted_ray': [], 'pm_bm_c.tempest_rail_arc': [], 'pm_bm_c.nightlord_void_lance': [],
+  'pm_bm_e.solar_radiant_ray': [], 'pm_bm_e.glacial_refracted_ray': [], 'pm_bm_e.tempest_rail_arc': [], 'pm_bm_e.nightlord_void_lance': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

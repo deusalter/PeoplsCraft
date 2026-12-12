@@ -335,6 +335,17 @@ import {
   astrolabePages,
   astrolabeRightFocusId,
 } from './astrolabe';
+import {
+  BEACON_FILTER_KEYS,
+  BEAM_FILTER_KEYS,
+  PRISMATIC_BEAM_KEYS,
+  SANCTUARY_BEACON_KEYS,
+  type PrismariumSpreadView,
+  prismariumFocusId,
+  prismariumPages,
+  prismariumRightFocusId,
+  prismariumSpread,
+} from './prismarium';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -567,6 +578,17 @@ export {
   astrolabeRightFocusId,
 } from './astrolabe';
 export type { AstrolabeSpreadView } from './astrolabe';
+export {
+  BEACON_FILTER_KEYS,
+  BEAM_FILTER_KEYS,
+  PRISMATIC_BEAM_KEYS,
+  SANCTUARY_BEACON_KEYS,
+  prismariumFocusId,
+  prismariumPages,
+  prismariumRightFocusId,
+  prismariumSpread,
+} from './prismarium';
+export type { PrismariumSpreadView } from './prismarium';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -578,7 +600,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice' | 'vesper' | 'aegis' | 'beacon' | 'eclipse' | 'halcyon' | 'solarium' | 'meridian' | 'astrolabe';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice' | 'vesper' | 'aegis' | 'beacon' | 'eclipse' | 'halcyon' | 'solarium' | 'meridian' | 'astrolabe' | 'prismarium';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -734,6 +756,7 @@ export interface JournalView {
   readonly solarium?: SolariumSpreadView;
   readonly meridian?: MeridianSpreadView;
   readonly astrolabe?: AstrolabeSpreadView;
+  readonly prismarium?: PrismariumSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -1261,6 +1284,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'solarium' && v.solarium) return solariumPages(v.solarium);
   if (v.standingMode === 'meridian' && v.meridian) return meridianPages(v.meridian);
   if (v.standingMode === 'astrolabe' && v.astrolabe) return astrolabePages(v.astrolabe);
+  if (v.standingMode === 'prismarium' && v.prismarium) return prismariumSpread(v.prismarium);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1458,6 +1482,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inSolarium = sec === 'standing' && v.standingMode === 'solarium' && !!v.solarium;
   const inMeridian = sec === 'standing' && v.standingMode === 'meridian' && !!v.meridian;
   const inAstrolabe = sec === 'standing' && v.standingMode === 'astrolabe' && !!v.astrolabe;
+  const inPrismarium = sec === 'standing' && v.standingMode === 'prismarium' && !!v.prismarium;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1497,6 +1522,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inSolarium ? Math.max(v.solarium!.comets.length, v.solarium!.cairns.length)
     : inMeridian ? Math.max(v.meridian!.seals.length, v.meridian!.sundials.length)
     : inAstrolabe ? Math.max(v.astrolabe!.halos.length, v.astrolabe!.orreries.length)
+    : inPrismarium ? Math.max(v.prismarium!.beams.length, v.prismarium!.beacons.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1539,6 +1565,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inSolarium ? (v.solarium!.selectedCometId ? v.solarium!.comets.findIndex((cm) => cm.id === v.solarium!.selectedCometId) : -1)
     : inMeridian ? (v.meridian!.selectedSealId ? v.meridian!.seals.findIndex((sl) => sl.id === v.meridian!.selectedSealId) : -1)
     : inAstrolabe ? (v.astrolabe!.selectedHaloId ? v.astrolabe!.halos.findIndex((hl) => hl.id === v.astrolabe!.selectedHaloId) : -1)
+    : inPrismarium ? (v.prismarium!.selectedBeamId ? v.prismarium!.beams.findIndex((bm) => bm.id === v.prismarium!.selectedBeamId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1562,12 +1589,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium || inMeridian || inAstrolabe ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium || inMeridian || inAstrolabe || inPrismarium ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium || inMeridian || inAstrolabe ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium || inMeridian || inAstrolabe || inPrismarium ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -3296,6 +3323,89 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inPrismarium && e.key === 'Tab') {
+          const curFocus = ui.focused();
+          const onLeft =
+            !curFocus ||
+            curFocus === 'jr.prismarium.atlas' ||
+            curFocus === 'jr.prismarium.meridian' ||
+            curFocus === 'jr.prismarium.astrolabe' ||
+            curFocus === 'jr.prismarium.prismarium' ||
+            curFocus.startsWith('jr.prismarium.bf.') ||
+            curFocus.startsWith('jr.prismarium.bc.');
+          ui.cue('page');
+          ui.focusOn(onLeft ? prismariumRightFocusId(v.prismarium!) : prismariumFocusId(v.prismarium!), true);
+          return true;
+        }
+        if (inPrismarium && e.key >= '1' && e.key <= '4') {
+          const bc = v.prismarium!.beacons[Number(e.key) - 1];
+          if (bc) {
+            ui.cue('page');
+            v.prismarium!.onSelectBeacon(bc.id);
+            ui.focusOn(`jr.prismarium.bc.${bc.id}`, true);
+          }
+          return true;
+        }
+        if (inPrismarium && (e.key === 'Enter' || e.key === ' ')) {
+          const curFocus = ui.focused();
+          if (curFocus === 'jr.prismarium.atlas') {
+            ui.cue('page');
+            v.prismarium!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'jr.prismarium.meridian') {
+            ui.cue('page');
+            v.prismarium!.onMeridianMode();
+            return true;
+          }
+          if (curFocus === 'jr.prismarium.astrolabe') {
+            ui.cue('page');
+            v.prismarium!.onAstrolabeMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('jr.prismarium.bf.')) {
+            const bf = curFocus.slice('jr.prismarium.bf.'.length) as (typeof BEACON_FILTER_KEYS)[number];
+            if (BEACON_FILTER_KEYS.includes(bf)) {
+              ui.cue('page');
+              v.prismarium!.onBeaconFilter(bf);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('jr.prismarium.ef.')) {
+            const ef = curFocus.slice('jr.prismarium.ef.'.length) as (typeof BEAM_FILTER_KEYS)[number];
+            if (BEAM_FILTER_KEYS.includes(ef)) {
+              ui.cue('page');
+              v.prismarium!.onBeamFilter(ef);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('jr.prismarium.bc.')) {
+            const bcId = curFocus.slice('jr.prismarium.bc.'.length) as (typeof SANCTUARY_BEACON_KEYS)[number];
+            if (SANCTUARY_BEACON_KEYS.includes(bcId)) {
+              ui.cue('page');
+              v.prismarium!.onSelectBeacon(bcId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('jr.prismarium.bm.')) {
+            const bmId = curFocus.slice('jr.prismarium.bm.'.length) as (typeof PRISMATIC_BEAM_KEYS)[number];
+            if (PRISMATIC_BEAM_KEYS.includes(bmId)) {
+              ui.cue('page');
+              v.prismarium!.onSelectBeam(bmId);
+              return true;
+            }
+          }
+          if (v.prismarium!.selectedBeamId) {
+            ui.cue('page');
+            v.prismarium!.onSelectBeam(v.prismarium!.selectedBeamId);
+            return true;
+          }
+          if (v.prismarium!.selectedBeaconId) {
+            ui.cue('page');
+            v.prismarium!.onSelectBeacon(v.prismarium!.selectedBeaconId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -3777,6 +3887,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.astrolabe!.onHaloFilter(next);
           ui.focusOn(`as.ef.${next}`, true);
+          return true;
+        }
+        if (inPrismarium && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('jr.prismarium.bf.') || curFocus.startsWith('jr.prismarium.bc.'))) {
+            const idx = Math.max(0, BEACON_FILTER_KEYS.indexOf(v.prismarium!.beaconFilter));
+            const next = BEACON_FILTER_KEYS[(idx + dir + BEACON_FILTER_KEYS.length) % BEACON_FILTER_KEYS.length];
+            ui.cue('page');
+            v.prismarium!.onBeaconFilter(next);
+            ui.focusOn(`jr.prismarium.bf.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, BEAM_FILTER_KEYS.indexOf(v.prismarium!.beamFilter));
+          const next = BEAM_FILTER_KEYS[(idx + dir + BEAM_FILTER_KEYS.length) % BEAM_FILTER_KEYS.length];
+          ui.cue('page');
+          v.prismarium!.onBeamFilter(next);
+          ui.focusOn(`jr.prismarium.ef.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -4605,6 +4733,45 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(astrolabeRightFocusId(v.astrolabe!), true);
+              }
+            }
+          } else if (inPrismarium) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('jr.prismarium.bc.') || curFocus.startsWith('jr.prismarium.bf.'))) {
+              const bcList = v.prismarium!.beacons;
+              if (bcList.length) {
+                const curIdx = v.prismarium!.selectedBeaconId
+                  ? bcList.findIndex((bc) => bc.id === v.prismarium!.selectedBeaconId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : bcList.length - 1)
+                    : (curIdx + d + bcList.length) % bcList.length;
+                const bc = bcList[nextIdx];
+                if (bc) {
+                  v.prismarium!.onSelectBeacon(bc.id);
+                  ui.focusOn(`jr.prismarium.bc.${bc.id}`, true);
+                }
+              } else {
+                ui.focusOn(prismariumFocusId(v.prismarium!), true);
+              }
+            } else {
+              const bmList = v.prismarium!.beams;
+              if (bmList.length) {
+                const curIdx = v.prismarium!.selectedBeamId
+                  ? bmList.findIndex((bm) => bm.id === v.prismarium!.selectedBeamId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : bmList.length - 1)
+                    : (curIdx + d + bmList.length) % bmList.length;
+                const bm = bmList[nextIdx];
+                if (bm) {
+                  v.prismarium!.onSelectBeam(bm.id);
+                  ui.focusOn(`jr.prismarium.bm.${bm.id}`, true);
+                }
+              } else {
+                ui.focusOn(prismariumRightFocusId(v.prismarium!), true);
               }
             }
           } else if (inLoadout) {
