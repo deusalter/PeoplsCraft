@@ -295,6 +295,16 @@ import {
   eclipsePages,
   eclipseRightFocusId,
 } from './eclipse';
+import {
+  CELESTIAL_VORTEX_KEYS,
+  LANTERN_TREE_KEYS,
+  TREE_FILTER_KEYS,
+  VORTEX_FILTER_KEYS,
+  type HalcyonSpreadView,
+  halcyonFocusId,
+  halcyonPages,
+  halcyonRightFocusId,
+} from './halcyon';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -487,6 +497,16 @@ export {
   eclipseRightFocusId,
 } from './eclipse';
 export type { EclipseSpreadView } from './eclipse';
+export {
+  CELESTIAL_VORTEX_KEYS,
+  LANTERN_TREE_KEYS,
+  TREE_FILTER_KEYS,
+  VORTEX_FILTER_KEYS,
+  halcyonFocusId,
+  halcyonPages,
+  halcyonRightFocusId,
+} from './halcyon';
+export type { HalcyonSpreadView } from './halcyon';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -498,7 +518,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice' | 'vesper' | 'aegis' | 'beacon' | 'eclipse';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice' | 'vesper' | 'aegis' | 'beacon' | 'eclipse' | 'halcyon';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -650,6 +670,7 @@ export interface JournalView {
   readonly aegis?: AegisSpreadView;
   readonly beacon?: BeaconSpreadView;
   readonly eclipse?: EclipseSpreadView;
+  readonly halcyon?: HalcyonSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -1173,6 +1194,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'aegis' && v.aegis) return aegisPages(v.aegis);
   if (v.standingMode === 'beacon' && v.beacon) return beaconPages(v.beacon);
   if (v.standingMode === 'eclipse' && v.eclipse) return eclipsePages(v.eclipse);
+  if (v.standingMode === 'halcyon' && v.halcyon) return halcyonPages(v.halcyon);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1366,6 +1388,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inAegis = sec === 'standing' && v.standingMode === 'aegis' && !!v.aegis;
   const inBeacon = sec === 'standing' && v.standingMode === 'beacon' && !!v.beacon;
   const inEclipse = sec === 'standing' && v.standingMode === 'eclipse' && !!v.eclipse;
+  const inHalcyon = sec === 'standing' && v.standingMode === 'halcyon' && !!v.halcyon;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1401,6 +1424,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inAegis ? Math.max(v.aegis!.domes.length, v.aegis!.braziers.length)
     : inBeacon ? Math.max(v.beacon!.volleys.length, v.beacon!.archways.length)
     : inEclipse ? Math.max(v.eclipse!.pillars.length, v.eclipse!.obelisks.length)
+    : inHalcyon ? Math.max(v.halcyon!.vortexes.length, v.halcyon!.trees.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1439,6 +1463,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inAegis ? (v.aegis!.selectedDomeId ? v.aegis!.domes.findIndex((dm) => dm.id === v.aegis!.selectedDomeId) : -1)
     : inBeacon ? (v.beacon!.selectedVolleyId ? v.beacon!.volleys.findIndex((vl) => vl.id === v.beacon!.selectedVolleyId) : -1)
     : inEclipse ? (v.eclipse!.selectedPillarId ? v.eclipse!.pillars.findIndex((np) => np.id === v.eclipse!.selectedPillarId) : -1)
+    : inHalcyon ? (v.halcyon!.selectedVortexId ? v.halcyon!.vortexes.findIndex((vx) => vx.id === v.halcyon!.selectedVortexId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1462,12 +1487,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -2892,6 +2917,82 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inHalcyon && e.key === 'Tab') {
+          const curFocus = ui.focused();
+          const onLeft = !curFocus || curFocus.startsWith('hl.tab.') || curFocus.startsWith('hl.tf.') || curFocus.startsWith('hl.tr.');
+          ui.cue('page');
+          ui.focusOn(onLeft ? halcyonRightFocusId(v.halcyon!) : halcyonFocusId(v.halcyon!), true);
+          return true;
+        }
+        if (inHalcyon && e.key >= '1' && e.key <= '4') {
+          const tr = v.halcyon!.trees[Number(e.key) - 1];
+          if (tr) {
+            ui.cue('page');
+            v.halcyon!.onSelectTree(tr.id);
+            ui.focusOn(`hl.tr.${tr.id}`, true);
+          }
+          return true;
+        }
+        if (inHalcyon && (e.key === 'Enter' || e.key === ' ')) {
+          const curFocus = ui.focused();
+          if (curFocus === 'hl.tab.atlas') {
+            ui.cue('page');
+            v.halcyon!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'hl.tab.beacon') {
+            ui.cue('page');
+            v.halcyon!.onBeaconMode();
+            return true;
+          }
+          if (curFocus === 'hl.tab.eclipse') {
+            ui.cue('page');
+            v.halcyon!.onEclipseMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('hl.tf.')) {
+            const tf = curFocus.slice('hl.tf.'.length) as (typeof TREE_FILTER_KEYS)[number];
+            if (TREE_FILTER_KEYS.includes(tf)) {
+              ui.cue('page');
+              v.halcyon!.onTreeFilter(tf);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('hl.ef.')) {
+            const ef = curFocus.slice('hl.ef.'.length) as (typeof VORTEX_FILTER_KEYS)[number];
+            if (VORTEX_FILTER_KEYS.includes(ef)) {
+              ui.cue('page');
+              v.halcyon!.onVortexFilter(ef);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('hl.tr.')) {
+            const trId = curFocus.slice('hl.tr.'.length) as (typeof LANTERN_TREE_KEYS)[number];
+            if (LANTERN_TREE_KEYS.includes(trId)) {
+              ui.cue('page');
+              v.halcyon!.onSelectTree(trId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('hl.vx.')) {
+            const vxId = curFocus.slice('hl.vx.'.length) as (typeof CELESTIAL_VORTEX_KEYS)[number];
+            if (CELESTIAL_VORTEX_KEYS.includes(vxId)) {
+              ui.cue('page');
+              v.halcyon!.onSelectVortex(vxId);
+              return true;
+            }
+          }
+          if (v.halcyon!.selectedVortexId) {
+            ui.cue('page');
+            v.halcyon!.onSelectVortex(v.halcyon!.selectedVortexId);
+            return true;
+          }
+          if (v.halcyon!.selectedTreeId) {
+            ui.cue('page');
+            v.halcyon!.onSelectTree(v.halcyon!.selectedTreeId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -3301,6 +3402,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.eclipse!.onPillarFilter(next);
           ui.focusOn(`ec.ef.${next}`, true);
+          return true;
+        }
+        if (inHalcyon && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('hl.tf.') || curFocus.startsWith('hl.tr.'))) {
+            const idx = Math.max(0, TREE_FILTER_KEYS.indexOf(v.halcyon!.treeFilter));
+            const next = TREE_FILTER_KEYS[(idx + dir + TREE_FILTER_KEYS.length) % TREE_FILTER_KEYS.length];
+            ui.cue('page');
+            v.halcyon!.onTreeFilter(next);
+            ui.focusOn(`hl.tf.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, VORTEX_FILTER_KEYS.indexOf(v.halcyon!.vortexFilter));
+          const next = VORTEX_FILTER_KEYS[(idx + dir + VORTEX_FILTER_KEYS.length) % VORTEX_FILTER_KEYS.length];
+          ui.cue('page');
+          v.halcyon!.onVortexFilter(next);
+          ui.focusOn(`hl.ef.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -3973,6 +4092,45 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(eclipseRightFocusId(v.eclipse!), true);
+              }
+            }
+          } else if (inHalcyon) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('hl.tr.') || curFocus.startsWith('hl.tf.'))) {
+              const trList = v.halcyon!.trees;
+              if (trList.length) {
+                const curIdx = v.halcyon!.selectedTreeId
+                  ? trList.findIndex((tr) => tr.id === v.halcyon!.selectedTreeId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : trList.length - 1)
+                    : (curIdx + d + trList.length) % trList.length;
+                const tr = trList[nextIdx];
+                if (tr) {
+                  v.halcyon!.onSelectTree(tr.id);
+                  ui.focusOn(`hl.tr.${tr.id}`, true);
+                }
+              } else {
+                ui.focusOn(halcyonFocusId(v.halcyon!), true);
+              }
+            } else {
+              const vxList = v.halcyon!.vortexes;
+              if (vxList.length) {
+                const curIdx = v.halcyon!.selectedVortexId
+                  ? vxList.findIndex((vx) => vx.id === v.halcyon!.selectedVortexId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : vxList.length - 1)
+                    : (curIdx + d + vxList.length) % vxList.length;
+                const vx = vxList[nextIdx];
+                if (vx) {
+                  v.halcyon!.onSelectVortex(vx.id);
+                  ui.focusOn(`hl.vx.${vx.id}`, true);
+                }
+              } else {
+                ui.focusOn(halcyonRightFocusId(v.halcyon!), true);
               }
             }
           } else if (inLoadout) {
