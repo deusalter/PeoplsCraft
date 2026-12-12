@@ -69,6 +69,7 @@ import type { SolsticeSpreadView } from '../kit/screens/books/solstice';
 import type { VesperSpreadView } from '../kit/screens/books/vesper';
 import type { AegisSpreadView } from '../kit/screens/books/aegis';
 import type { BeaconSpreadView } from '../kit/screens/books/beacon';
+import type { EclipseSpreadView } from '../kit/screens/books/eclipse';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -351,6 +352,16 @@ import {
   setVolleyFilter,
   starfallVolleysModel,
 } from '../models/archwaysVolleysGuide';
+import {
+  covenantObelisksModel,
+  getObelisksPillarsRev,
+  getObelisksPillarsState,
+  novaPillarsModel,
+  selectCovenantObelisk,
+  selectNovaPillar,
+  setObeliskFilter,
+  setPillarFilter,
+} from '../models/obelisksPillarsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1768,6 +1779,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       vesperTab: tx('ui.books:vs_tab'),
       aegisTab: tx('ui.books:ag_tab'),
       beaconTab: tx('ui.books:bc_tab'),
+      eclipseTab: tx('ui.books:ec_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1880,6 +1892,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onBeaconMode: () => {
       kept.standingMode = 'beacon';
+      bump();
+    },
+    onEclipseMode: () => {
+      kept.standingMode = 'eclipse';
       bump();
     },
     onGroup: (grp) => {
@@ -4479,6 +4495,120 @@ function buildBeaconView(g: PlayGame, bump: () => void): BeaconSpreadView {
   };
 }
 
+function buildEclipseView(g: PlayGame, bump: () => void): EclipseSpreadView {
+  const st = getObelisksPillarsState();
+  const filter = st.obeliskFilter;
+  const om = covenantObelisksModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedObeliskId: st.selectedObeliskId,
+    onFilter: (f) => {
+      setObeliskFilter(f);
+      bump();
+    },
+    onSelectObelisk: (id) => {
+      selectCovenantObelisk(id);
+      bump();
+    },
+  });
+  const pm = novaPillarsModel({
+    flags: g.flags,
+    elementFilter: st.pillarFilter,
+    selectedPillarId: st.selectedPillarId,
+    onElementFilter: (el) => {
+      setPillarFilter(el);
+      bump();
+    },
+    onSelectPillar: (id) => {
+      selectNovaPillar(id);
+      bump();
+    },
+  });
+
+  return {
+    obeliskFilter: om.filter,
+    obelisks: om.entries.map((ob) => ({
+      id: ob.id,
+      name: ob.name,
+      siteLabel: ob.siteLabel,
+      auraRadiusM: ob.auraRadiusM,
+      auraText: ob.auraText,
+      auraSummary: ob.auraSummary,
+      sworn: ob.sworn,
+      statusLabel: ob.statusLabel,
+      selected: ob.selected,
+      actionLabel: ob.actionLabel,
+      accent: ob.accent,
+    })),
+    obeliskShortTally: om.shortTally,
+    obeliskTally: om.tallyText,
+    selectedObeliskId: om.selectedObeliskId,
+    pillarFilter: pm.elementFilter,
+    pillars: pm.entries.map((np) => ({
+      id: np.id,
+      element: np.element,
+      name: np.name,
+      radiusM: np.radiusM,
+      radiusText: np.radiusText,
+      novaTag: np.novaTag,
+      beamSummary: np.beamSummary,
+      effectSummary: np.effectSummary,
+      mastered: np.mastered,
+      selected: np.selected,
+      accent: np.accent,
+    })),
+    pillarTally: pm.tallyText,
+    selectedPillarId: pm.selectedPillarId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      aegisTab: tx('ui.books:ag_tab'),
+      beaconTab: tx('ui.books:bc_tab'),
+      eclipseTab: tx('ui.books:ec_tab'),
+      leftTitle: tx('ui.books:ec_left_title'),
+      rightTitle: tx('ui.books:ec_right_title'),
+      obeliskFilters: {
+        all: tx('ui.books:ec_of_all'),
+        sworn: tx('ui.books:ec_of_sworn'),
+        dormant: tx('ui.books:ec_of_dormant'),
+      },
+      pillarFilters: {
+        all: tx('ui.books:ec_ef_all'),
+        solar: tx('ui.books:ec_ef_solar'),
+        frost: tx('ui.books:ec_ef_frost'),
+        storm: tx('ui.books:ec_ef_storm'),
+        void: tx('ui.books:ec_ef_void'),
+      },
+      emptyObelisk: tx('ui.books:ec_ob_empty'),
+      emptyPillar: tx('ui.books:ec_np_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onAegisMode: () => {
+      kept.standingMode = 'aegis';
+      bump();
+    },
+    onBeaconMode: () => {
+      kept.standingMode = 'beacon';
+      bump();
+    },
+    onObeliskFilter: (f) => {
+      om.onFilter(f);
+    },
+    onSelectObelisk: (id) => {
+      om.onSelectObelisk(id);
+    },
+    onPillarFilter: (el) => {
+      pm.onElementFilter(el);
+    },
+    onSelectPillar: (id) => {
+      pm.onSelectPillar(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -4555,6 +4685,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const vesper = buildVesperView(g, bump);
   const aegis = buildAegisView(g, bump);
   const beacon = buildBeaconView(g, bump);
+  const eclipse = buildEclipseView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -4679,6 +4810,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     vesper,
     aegis,
     beacon,
+    eclipse,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -4728,7 +4860,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

@@ -1214,6 +1214,19 @@ const UI_BOOKS = {
   'bc_vl_t.solar_lance_rain': [], 'bc_vl_t.glacial_icicle_hail': [], 'bc_vl_t.tempest_bolt_barrage': [], 'bc_vl_t.nightlord_comet_verdict': [],
   'bc_vl_s.solar_lance_rain': [], 'bc_vl_s.glacial_icicle_hail': [], 'bc_vl_s.tempest_bolt_barrage': [], 'bc_vl_s.nightlord_comet_verdict': [],
   'bc_vl_e.solar_lance_rain': [], 'bc_vl_e.glacial_icicle_hail': [], 'bc_vl_e.tempest_bolt_barrage': [], 'bc_vl_e.nightlord_comet_verdict': [],
+  ec_tab: [], ec_left_title: [], ec_right_title: [],
+  ec_of_all: [], ec_of_sworn: [], ec_of_dormant: [],
+  ec_ob_short: ['{n}'], ec_ob_tally: ['{n}'],
+  ec_ob_sworn: [], ec_ob_dorm: [], ec_ob_sel: [], ec_ob_pick: [], ec_ob_rad: ['{m}'], ec_ob_empty: [],
+  'ec_ob_n.solar_covenant_obelisk': [], 'ec_ob_n.glacial_oath_pillar': [], 'ec_ob_n.tempest_gale_monolith': [], 'ec_ob_n.nightlord_eclipse_stele': [],
+  'ec_ob_s.solar_covenant_obelisk': [], 'ec_ob_s.glacial_oath_pillar': [], 'ec_ob_s.tempest_gale_monolith': [], 'ec_ob_s.nightlord_eclipse_stele': [],
+  'ec_ob_a.solar_covenant_obelisk': [], 'ec_ob_a.glacial_oath_pillar': [], 'ec_ob_a.tempest_gale_monolith': [], 'ec_ob_a.nightlord_eclipse_stele': [],
+  ec_ef_all: [], ec_ef_solar: [], ec_ef_frost: [], ec_ef_storm: [], ec_ef_void: [],
+  ec_np_tally: ['{n}'], ec_np_rad: ['{m}'], ec_np_empty: [],
+  'ec_np_n.solar_zenith_column': [], 'ec_np_n.glacial_spire_eruption': [], 'ec_np_n.tempest_fulmination_pillar': [], 'ec_np_n.nightlord_abyssal_pillar': [],
+  'ec_np_t.solar_zenith_column': [], 'ec_np_t.glacial_spire_eruption': [], 'ec_np_t.tempest_fulmination_pillar': [], 'ec_np_t.nightlord_abyssal_pillar': [],
+  'ec_np_b.solar_zenith_column': [], 'ec_np_b.glacial_spire_eruption': [], 'ec_np_b.tempest_fulmination_pillar': [], 'ec_np_b.nightlord_abyssal_pillar': [],
+  'ec_np_e.solar_zenith_column': [], 'ec_np_e.glacial_spire_eruption': [], 'ec_np_e.tempest_fulmination_pillar': [], 'ec_np_e.nightlord_abyssal_pillar': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
