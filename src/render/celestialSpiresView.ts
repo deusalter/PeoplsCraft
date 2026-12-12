@@ -3587,7 +3587,7 @@ function buildTempestMinaretGeos(): TempestMinaretGeos {
     [0.78, 0.52, 0.16],
   );
 
-  // --- F. 4 Organic Curved Cobalt-Gold Lightning Wisp Ribbons (smooth helices, ZERO sawtooth zigzags) ---
+  // --- F. 4 Organic Curved Cobalt-Gold Lightning Wisp Ribbons (swirling cleanly above gallery balustrade y = 3.58..5.10m, ZERO floor clipping) ---
   const wispParts: THREE.BufferGeometry[] = [];
   for (let w = 0; w < 4; w++) {
     const baseAz = (w / 4) * TAU + 0.35;
@@ -3595,12 +3595,12 @@ function buildTempestMinaretGeos(): TempestMinaretGeos {
     const segs = 22;
     for (let s = 0; s <= segs; s++) {
       const t = s / segs;
-      const y = lerp(1.95, 5.05, t);
-      const a = baseAz + t * Math.PI * 1.65 + Math.sin(t * Math.PI * 2.0) * 0.18;
-      const r = lerp(0.92, 0.86, t) + Math.sin(t * Math.PI) * 0.16;
+      const y = lerp(3.58, 5.10, t);
+      const a = baseAz + t * Math.PI * 1.45 + Math.sin(t * Math.PI * 2.0) * 0.16;
+      const r = lerp(0.98, 0.88, t) + Math.sin(t * Math.PI) * 0.10;
       pts.push([Math.sin(a) * r, y, Math.cos(a) * r]);
     }
-    wispParts.push(buildUvFlowRibbon(pts, 0.12, true, true));
+    wispParts.push(buildUvFlowRibbon(pts, 0.085, true, true));
   }
 
   return {
@@ -4295,10 +4295,10 @@ function buildNightlordBelfryGeos(): NightlordBelfryGeos {
     );
   }
 
-  // --- F. 8 Orbiting Fractured Obsidian Shards (centered at (0, 0, 0) for shardsPivot at (0, 2.55, 0), R = 1.34m -> >= 18cm outside buttresses!) ---
+  // --- F. 8 Orbiting Fractured Obsidian Shards (centered at (0, 0, 0) for shardsPivot at (0, 2.55, 0), R = 1.66..1.74m -> >= 10cm clear outside buttressMaxR = 1.477m!) ---
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU + 0.22;
-    const rad = 1.34 + (i % 2) * 0.08;
+    const rad = 1.66 + (i % 2) * 0.08;
     const yOff = -0.45 + ((i * 0.31) % 0.92);
     const sx = Math.sin(a) * rad;
     const sz = Math.cos(a) * rad;
