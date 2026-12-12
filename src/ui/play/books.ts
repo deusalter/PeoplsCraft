@@ -73,6 +73,7 @@ import type { EclipseSpreadView } from '../kit/screens/books/eclipse';
 import type { HalcyonSpreadView } from '../kit/screens/books/halcyon';
 import type { SolariumSpreadView } from '../kit/screens/books/solarium';
 import type { MeridianSpreadView } from '../kit/screens/books/meridian';
+import type { AstrolabeSpreadView } from '../kit/screens/books/astrolabe';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -395,6 +396,16 @@ import {
   setSealFilter,
   setSundialFilter,
 } from '../models/sundialsSealsGuide';
+import {
+  getOrreriesHalosRev,
+  getOrreriesHalosState,
+  sanctuaryOrreriesModel,
+  selectSanctuaryOrrery,
+  selectSovereignHalo,
+  setHaloFilter,
+  setOrreryFilter,
+  sovereignHalosModel,
+} from '../models/orreriesHalosGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1816,6 +1827,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       halcyonTab: tx('ui.books:hl_tab'),
       solariumTab: tx('ui.books:sr_tab'),
       meridianTab: tx('ui.books:md_tab'),
+      astrolabeTab: tx('ui.books:as_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1944,6 +1956,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onMeridianMode: () => {
       kept.standingMode = 'meridian';
+      bump();
+    },
+    onAstrolabeMode: () => {
+      kept.standingMode = 'astrolabe';
       bump();
     },
     onGroup: (grp) => {
@@ -4999,6 +5015,120 @@ function buildMeridianView(g: PlayGame, bump: () => void): MeridianSpreadView {
   };
 }
 
+function buildAstrolabeView(g: PlayGame, bump: () => void): AstrolabeSpreadView {
+  const st = getOrreriesHalosState();
+  const filter = st.orreryFilter;
+  const om = sanctuaryOrreriesModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedOrreryId: st.selectedOrreryId,
+    onFilter: (f) => {
+      setOrreryFilter(f);
+      bump();
+    },
+    onSelectOrrery: (id) => {
+      selectSanctuaryOrrery(id);
+      bump();
+    },
+  });
+  const hm = sovereignHalosModel({
+    flags: g.flags,
+    elementFilter: st.haloFilter,
+    selectedHaloId: st.selectedHaloId,
+    onElementFilter: (el) => {
+      setHaloFilter(el);
+      bump();
+    },
+    onSelectHalo: (id) => {
+      selectSovereignHalo(id);
+      bump();
+    },
+  });
+
+  return {
+    orreryFilter: om.filter,
+    orreries: om.entries.map((or) => ({
+      id: or.id,
+      name: or.name,
+      siteLabel: or.siteLabel,
+      auraRadiusM: or.auraRadiusM,
+      auraText: or.auraText,
+      auraSummary: or.auraSummary,
+      aligned: or.aligned,
+      statusLabel: or.statusLabel,
+      selected: or.selected,
+      actionLabel: or.actionLabel,
+      accent: or.accent,
+    })),
+    orreryShortTally: om.shortTally,
+    orreryTally: om.tallyText,
+    selectedOrreryId: om.selectedOrreryId,
+    haloFilter: hm.elementFilter,
+    halos: hm.entries.map((hl) => ({
+      id: hl.id,
+      element: hl.element,
+      name: hl.name,
+      radiusM: hl.radiusM,
+      radiusText: hl.radiusText,
+      haloTag: hl.haloTag,
+      crownSummary: hl.crownSummary,
+      effectSummary: hl.effectSummary,
+      mastered: hl.mastered,
+      selected: hl.selected,
+      accent: hl.accent,
+    })),
+    haloTally: hm.tallyText,
+    selectedHaloId: hm.selectedHaloId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      solariumTab: tx('ui.books:sr_tab'),
+      meridianTab: tx('ui.books:md_tab'),
+      astrolabeTab: tx('ui.books:as_tab'),
+      leftTitle: tx('ui.books:as_left_title'),
+      rightTitle: tx('ui.books:as_right_title'),
+      orreryFilters: {
+        all: tx('ui.books:as_of_all'),
+        aligned: tx('ui.books:as_of_aligned'),
+        dormant: tx('ui.books:as_of_dormant'),
+      },
+      haloFilters: {
+        all: tx('ui.books:as_ef_all'),
+        solar: tx('ui.books:as_ef_solar'),
+        frost: tx('ui.books:as_ef_frost'),
+        storm: tx('ui.books:as_ef_storm'),
+        void: tx('ui.books:as_ef_void'),
+      },
+      emptyOrrery: tx('ui.books:as_or_empty'),
+      emptyHalo: tx('ui.books:as_hl_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onSolariumMode: () => {
+      kept.standingMode = 'solarium';
+      bump();
+    },
+    onMeridianMode: () => {
+      kept.standingMode = 'meridian';
+      bump();
+    },
+    onOrreryFilter: (f) => {
+      om.onFilter(f);
+    },
+    onSelectOrrery: (id) => {
+      om.onSelectOrrery(id);
+    },
+    onHaloFilter: (el) => {
+      hm.onElementFilter(el);
+    },
+    onSelectHalo: (id) => {
+      hm.onSelectHalo(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -5079,6 +5209,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const halcyon = buildHalcyonView(g, bump);
   const solarium = buildSolariumView(g, bump);
   const meridian = buildMeridianView(g, bump);
+  const astrolabe = buildAstrolabeView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -5207,6 +5338,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     halcyon,
     solarium,
     meridian,
+    astrolabe,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -5256,7 +5388,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${getSundialsSealsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${getSundialsSealsRev()}|${getOrreriesHalosRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
