@@ -2646,6 +2646,7 @@ function tnCreateMeridianHoopGroup(
   initialYaw: number,
   rimMat: THREE.MeshBasicMaterial,
   bladeDir: number,
+  bladeMountR: number,
   hoopBodyGeo: THREE.BufferGeometry,
   hoopRimGeo: THREE.BufferGeometry,
   hoopCoreGeo: THREE.BufferGeometry,
@@ -2681,8 +2682,8 @@ function tnCreateMeridianHoopGroup(
 
     const bladeMesh = new THREE.Mesh(bladeGeo, ctx.shadedMat);
     bladeMesh.name = `${namePrefix}_blade_${b}`;
-    // Tangentially swept aerodynamic deflector vane mounted along hoop perimeter (maxR <= 2.98m)
-    bladeMesh.position.set(2.76, 0.01, 0);
+    // Tangentially swept aerodynamic deflector vane mounted along hoop perimeter
+    bladeMesh.position.set(bladeMountR, 0.01, 0);
     bladeMesh.rotation.set(0.18 * bladeDir, bladeDir > 0 ? Math.PI * 0.44 : -Math.PI * 0.44, 0.08);
     bladeHolder.add(bladeMesh);
 
@@ -3003,11 +3004,11 @@ function buildTempestVortexBarrierSlot(ctx: AegisDomeBuildCtx): void {
   ctx.shellLayer.add(galeShellMesh);
   ctx.parts.tn_gale_shell = galeShellMesh;
 
-  // 4. Counter-Rotating Meridian Deflector Hoops, Organic Lightning Arcs & Slipstream Sparks (ctx.orbitLayer)
+  // 4. Counter-Rotating Meridian Deflector Hoops (distinct non-overlapping concentric radii strictly outside ribs!), Organic Lightning Arcs & Slipstream Sparks (ctx.orbitLayer)
   const hoopBodyAGeo = ctx.trackGeo(
-    buildDomeRingGeo(2.66, 2.82, 0.092, 56, {
-      yBase: -0.046,
-      crestLift: 0.030,
+    buildDomeRingGeo(3.08, 3.20, 0.086, 56, {
+      yBase: -0.043,
+      crestLift: 0.028,
       bevelRatio: 0.24,
       shade: {
         baseHex: 0x825e26,
@@ -3018,9 +3019,9 @@ function buildTempestVortexBarrierSlot(ctx: AegisDomeBuildCtx): void {
     }),
   );
   const hoopBodyBGeo = ctx.trackGeo(
-    buildDomeRingGeo(2.66, 2.82, 0.092, 56, {
-      yBase: -0.046,
-      crestLift: 0.030,
+    buildDomeRingGeo(3.28, 3.40, 0.086, 56, {
+      yBase: -0.043,
+      crestLift: 0.028,
       bevelRatio: 0.24,
       shade: {
         baseHex: 0x7a5624,
@@ -3030,22 +3031,34 @@ function buildTempestVortexBarrierSlot(ctx: AegisDomeBuildCtx): void {
       },
     }),
   );
-  const hoopRimGeo = ctx.trackGeo(
-    buildDomeRingGeo(2.80, 2.855, 0.030, 56, {
-      yBase: -0.015,
+  const hoopRimAGeo = ctx.trackGeo(
+    buildDomeRingGeo(3.18, 3.232, 0.028, 56, {
+      yBase: -0.014,
       bevelRatio: 0.24,
     }),
   );
-  const hoopCoreGeo = ctx.trackGeo(
-    buildDomeRingGeo(2.635, 2.675, 0.040, 48, {
-      yBase: -0.020,
+  const hoopCoreAGeo = ctx.trackGeo(
+    buildDomeRingGeo(3.055, 3.095, 0.036, 48, {
+      yBase: -0.018,
+      bevelRatio: 0.24,
+    }),
+  );
+  const hoopRimBGeo = ctx.trackGeo(
+    buildDomeRingGeo(3.38, 3.432, 0.028, 56, {
+      yBase: -0.014,
+      bevelRatio: 0.24,
+    }),
+  );
+  const hoopCoreBGeo = ctx.trackGeo(
+    buildDomeRingGeo(3.255, 3.295, 0.036, 48, {
+      yBase: -0.018,
       bevelRatio: 0.24,
     }),
   );
   const hoopBladeGeo = ctx.trackGeo(
-    buildDomeFinGeo(0.44, 0.082, 0.024, 6, {
-      archY: 0.045,
-      sweepZ: 0.14,
+    buildDomeFinGeo(0.42, 0.078, 0.024, 6, {
+      archY: 0.042,
+      sweepZ: 0.13,
       taperStart: 0.30,
       shade: {
         baseHex: 0x866228,
@@ -3059,25 +3072,27 @@ function buildTempestVortexBarrierSlot(ctx: AegisDomeBuildCtx): void {
   const meridianHoopA = tnCreateMeridianHoopGroup(
     ctx,
     'tn_meridian_hoop_a',
-    TN_HOOP_TILT_RAD,
+    TN_HOOP_TILT_RAD * 0.85,
     0,
     ctx.primaryMat,
     1,
+    3.15,
     hoopBodyAGeo,
-    hoopRimGeo,
-    hoopCoreGeo,
+    hoopRimAGeo,
+    hoopCoreAGeo,
     hoopBladeGeo,
   );
   const meridianHoopB = tnCreateMeridianHoopGroup(
     ctx,
     'tn_meridian_hoop_b',
-    -TN_HOOP_TILT_RAD,
+    -TN_HOOP_TILT_RAD * 0.85,
     Math.PI * 0.5,
     ctx.secondaryMat,
     -1,
+    3.35,
     hoopBodyBGeo,
-    hoopRimGeo,
-    hoopCoreGeo,
+    hoopRimBGeo,
+    hoopCoreBGeo,
     hoopBladeGeo,
   );
   ctx.orbitLayer.add(meridianHoopA);
@@ -3197,14 +3212,15 @@ function animateTempestVortexBarrier(slot: AegisDomeSlot, ph: AegisDomePhaseStat
   slot.orbitLayer.scale.set(rScale, orbitY, rScale);
   slot.orbitLayer.position.set(0, 0, 0);
 
-  const hoopRadial = clamp(lerp(0.42, 1.0, easeOutCubic(ph.deploy)) * (1 + 0.06 * ph.deflectFlash + 0.05 * ph.dissolve), 0.42, 1.06);
+  // Lockstep radial expansion with frameLayer/shellLayer so meridian hoops stay strictly OUTSIDE ribs across all phases!
+  const hoopRadial = clamp(ph.shellScale, 0.32, 1.18);
   const spinBoost = 1.0 + 1.75 * ph.deflectFlash;
 
   const hoopA = slot.parts.tn_meridian_hoop_a;
   if (hoopA) {
     hoopA.scale.set(hoopRadial, 1.0, hoopRadial);
     hoopA.rotation.y = t * 1.12 * spinBoost + phaseOff;
-    hoopA.rotation.z = TN_HOOP_TILT_RAD * (0.96 + 0.04 * Math.sin(t * 3.1 + phaseOff));
+    hoopA.rotation.z = TN_HOOP_TILT_RAD * 0.85 * (0.96 + 0.04 * Math.sin(t * 3.1 + phaseOff));
     const spinA = hoopA.children[0];
     if (spinA) {
       spinA.rotation.y = t * 1.65 * spinBoost;
@@ -3215,7 +3231,7 @@ function animateTempestVortexBarrier(slot: AegisDomeSlot, ph: AegisDomePhaseStat
   if (hoopB) {
     hoopB.scale.set(hoopRadial, 1.0, hoopRadial);
     hoopB.rotation.y = -t * 1.34 * spinBoost + Math.PI * 0.5 - phaseOff;
-    hoopB.rotation.z = -TN_HOOP_TILT_RAD * (0.96 + 0.04 * Math.cos(t * 2.9 + phaseOff));
+    hoopB.rotation.z = -TN_HOOP_TILT_RAD * 0.85 * (0.96 + 0.04 * Math.cos(t * 2.9 + phaseOff));
     const spinB = hoopB.children[0];
     if (spinB) {
       spinB.rotation.y = -t * 1.92 * spinBoost;
