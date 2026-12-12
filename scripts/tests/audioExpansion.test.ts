@@ -1,17 +1,21 @@
-// Verification suite for Wave S2 + S3 + BL3 + BY1 procedural audio expansion:
+// Verification suite for Wave S2 + S3 + BL3 + BY1 + Wave 3 procedural audio expansion:
 // - 12 signature SFX cues (+ upgraded luminous major-9th `waystone_warp`)
 // - 6 Limit-Break & Landmark SFX cues (`waybeacon_ignite`, `blade_wave_launch`,
 //   `celestial_summon_roar`, `domain_nova_shatter`, `sky_skiff_hum`, `siege_ballista_loose`)
 // - 6 Wave BY1 Monumental & Execution SFX cues (`clock_tower_chime`, `war_monument_oath`,
 //   `astral_chain_lock`, `execution_verdict_cleave`, `resonance_pulse_boom`, `sanctuary_fountain_shimmer`)
+// - 6 Wave 3 Aegis Sanctuary & Zenith Cataclysm SFX cues (`aegis_dome_deploy`, `starfall_volley_impact`,
+//   `nova_pillar_eruption`, `phantom_iaido_sever`, `sanctuary_brazier_kindle`, `celestial_spire_resonance`)
 // - Wave S3 OST tracks: `sky_citadel` (116 BPM Lydian) & `crucible_trial` (152 BPM gauntlet)
 // - Wave BL3 OST tracks: `sky_citadel_harbor` (132 BPM A minor -> C major) &
 //   `celestial_limit_overture` (168 BPM D minor / Phrygian dominant symphonic-metal Limit-Break)
 // - Wave BY1 OST tracks: `citadel_horologium_chime` (120 BPM G major / E Dorian baroque horologium) &
 //   `requiem_of_destined_end` (152 BPM C harmonic minor / Phrygian Nightreign/DM-Dokuro showdown)
+// - Wave 3 OST tracks: `sanctuary_aegis_hymn` (124 BPM D Lydian / F# minor cathedral brass & celesta) &
+//   `zenith_starfall_cataclysm` (156 BPM E Phrygian Dominant rapid synth/strings & bell-brass cataclysm)
 // - Kāla-Nāsa / Nightlord Phase 2 (`boss_void_p2`) cathedral-bell + dark choir-pad ostinato polish
-// - Real offline PCM waveform verification (non-silent RMS, peak <= 0.96 OST / <= 0.98 SFX,
-//   zero DC offset, zero NaN/Inf, distinct durations, headroom balance & clean node teardown)
+// - Real offline PCM waveform verification (non-silent RMS, peak <= -1 dBFS / <= 0.96 OST / <= 0.98 SFX,
+//   zero DC offset, zero NaN/Inf, distinct durations, headroom balance, cooldown safety & clean node teardown)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -19,6 +23,7 @@ import {
   GameAudio,
   LIMIT_BREAK_SFX_KEYS,
   MONUMENTAL_SFX_KEYS,
+  SANCTUARY_ZENITH_SFX_KEYS,
   SFX_KEYS,
   SIGNATURE_SFX_KEYS,
 } from '../../src/audio/audio';
@@ -329,15 +334,30 @@ const EXPECTED_MONUMENTAL_CUES = [
   'sanctuary_fountain_shimmer',
 ] as const;
 
-test('SIGNATURE_SFX_KEYS, LIMIT_BREAK_SFX_KEYS & MONUMENTAL_SFX_KEYS expose all 24 expansion cues (94 total) while keeping core SFX_KEYS intact at 70', () => {
+const EXPECTED_SANCTUARY_ZENITH_CUES = [
+  'aegis_dome_deploy',
+  'starfall_volley_impact',
+  'nova_pillar_eruption',
+  'phantom_iaido_sever',
+  'sanctuary_brazier_kindle',
+  'celestial_spire_resonance',
+] as const;
+
+test('SIGNATURE, LIMIT_BREAK, MONUMENTAL & SANCTUARY_ZENITH SFX keys expose all 30 expansion cues (100 total) while keeping core SFX_KEYS intact at 70', () => {
   assert.deepEqual([...SIGNATURE_SFX_KEYS], [...EXPECTED_SIGNATURE_CUES]);
   assert.deepEqual([...LIMIT_BREAK_SFX_KEYS], [...EXPECTED_LIMIT_BREAK_CUES]);
   assert.deepEqual([...MONUMENTAL_SFX_KEYS], [...EXPECTED_MONUMENTAL_CUES]);
+  assert.deepEqual([...SANCTUARY_ZENITH_SFX_KEYS], [...EXPECTED_SANCTUARY_ZENITH_CUES]);
   assert.equal(SFX_KEYS.length, 70, 'core SFX_KEYS length must remain 70 for backward compatibility');
-  assert.equal(ALL_SFX_KEYS.length, 94, 'ALL_SFX_KEYS must expose 70 core + 12 signature + 6 limit-break + 6 monumental cues');
-  assert.equal(new Set(ALL_SFX_KEYS).size, 94, 'ALL_SFX_KEYS must contain strictly unique cue names');
+  assert.equal(ALL_SFX_KEYS.length, 100, 'ALL_SFX_KEYS must expose 70 core + 12 signature + 6 limit-break + 6 monumental + 6 sanctuary-zenith cues');
+  assert.equal(new Set(ALL_SFX_KEYS).size, 100, 'ALL_SFX_KEYS must contain strictly unique cue names');
   const allSet = new Set<string>(ALL_SFX_KEYS);
-  for (const cue of [...EXPANSION_6_SFX_CUES, ...EXPECTED_LIMIT_BREAK_CUES, ...EXPECTED_MONUMENTAL_CUES]) {
+  for (const cue of [
+    ...EXPANSION_6_SFX_CUES,
+    ...EXPECTED_LIMIT_BREAK_CUES,
+    ...EXPECTED_MONUMENTAL_CUES,
+    ...EXPECTED_SANCTUARY_ZENITH_CUES,
+  ]) {
     assert.ok(allSet.has(cue), `ALL_SFX_KEYS must expose expanded cue '${cue}'`);
   }
 });
@@ -762,15 +782,17 @@ test('All 22 OST tracks and all 70 core SFX_KEYS remain intact and headroom-safe
 // Wave BL3: DM-Dokuro OST Expansion & Limit-Break / Landmark SFX Verification
 // ============================================================================
 
-test('Wave BL3 & BY1 expansion OST tracks (26 total) have valid multi-voice data and synthesize clean PCM via pcmSynth.ts', () => {
+test('Wave BL3, BY1 & Wave 3 expansion OST tracks (28 total) have valid multi-voice data and synthesize clean PCM via pcmSynth.ts', () => {
   assert.deepEqual([...EXPANSION_OST_TRACK_IDS], [
     'sky_citadel_harbor',
     'celestial_limit_overture',
     'citadel_horologium_chime',
     'requiem_of_destined_end',
+    'sanctuary_aegis_hymn',
+    'zenith_starfall_cataclysm',
   ]);
-  assert.equal(ALL_OST_TRACK_IDS.length, 26, 'ALL_OST_TRACK_IDS must expose 22 core + 4 expansion OST tracks');
-  assert.equal(new Set(ALL_OST_TRACK_IDS).size, 26, 'ALL_OST_TRACK_IDS must be strictly unique');
+  assert.equal(ALL_OST_TRACK_IDS.length, 28, 'ALL_OST_TRACK_IDS must expose 22 core + 6 expansion OST tracks');
+  assert.equal(new Set(ALL_OST_TRACK_IDS).size, 28, 'ALL_OST_TRACK_IDS must be strictly unique');
 
   const harbor = EXPANSION_OST_TRACKS.sky_citadel_harbor;
   const overture = EXPANSION_OST_TRACKS.celestial_limit_overture;
@@ -1027,8 +1049,8 @@ test('Wave BY1 OST tracks citadel_horologium_chime (120 BPM) & requiem_of_destin
   assert.ok(reqVoices.has('harpsichord') && reqVoices.has('bell'), 'requiem_of_destined_end needs baroque ostinato & fateful bells');
   assert.ok(requiem.lanes.length >= 8, 'requiem_of_destined_end must engage full 8-lane orchestral showdown arrangement');
 
-  // Verify ALL 26 OST tracks render valid, finite, non-silent, non-clipping PCM waveforms
-  assert.equal(ALL_OST_TRACK_IDS.length, 26);
+  // Verify ALL 28 OST tracks render valid, finite, non-silent, non-clipping PCM waveforms
+  assert.equal(ALL_OST_TRACK_IDS.length, 28);
   for (const id of ALL_OST_TRACK_IDS) {
     const pcm = renderOstTrackPcm(id, { sampleRate: 11025, steps: 64 });
     assert.equal(pcm.handled, true, `renderOstTrackPcm must render '${id}'`);
@@ -1114,8 +1136,8 @@ test('All 6 Wave BY1 Monumental & Execution SFX (94 total) synthesize valid fini
     );
   }
 
-  // Verify every one of the 94 SFX keys is handled cleanly by playRichSfx
-  assert.equal(ALL_SFX_KEYS.length, 94);
+  // Verify every one of the 100 SFX keys is handled cleanly by playRichSfx
+  assert.equal(ALL_SFX_KEYS.length, 100);
   for (const key of ALL_SFX_KEYS) {
     const { ctx, dest, noise } = createDeterministicMockAudioContext(1.0);
     assert.equal(playRichSfx(ctx, dest, noise, key, 1.0, 1.0), true, `ALL_SFX_KEYS entry '${key}' must be handled`);
@@ -1149,6 +1171,182 @@ test('All 6 Wave BY1 Monumental & Execution SFX (94 total) synthesize valid fini
     audio.setMood('citadel_horologium_chime');
     audio.update();
     audio.setMood('requiem_of_destined_end');
+    audio.update();
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+    }
+  }
+});
+
+// ============================================================================
+// Audio Expansion Wave 3 Verification (28 OST, 100 SFX, Cooldown-Safe Helpers)
+// ============================================================================
+
+const MINUS_1_DBFS = Math.pow(10, -1 / 20); // ~0.89125
+
+test('Wave 3 OST tracks sanctuary_aegis_hymn (124 BPM) & zenith_starfall_cataclysm (156 BPM) meet orchestration, stereo & <= -1 dBFS PCM specs (28 OST total)', () => {
+  const hymn = EXPANSION_OST_TRACKS.sanctuary_aegis_hymn;
+  const cataclysm = EXPANSION_OST_TRACKS.zenith_starfall_cataclysm;
+  assert.ok(hymn && ALL_OST_TRACKS.sanctuary_aegis_hymn === hymn, 'sanctuary_aegis_hymn must exist in OST registries');
+  assert.ok(cataclysm && ALL_OST_TRACKS.zenith_starfall_cataclysm === cataclysm, 'zenith_starfall_cataclysm must exist in OST registries');
+
+  // Verify sanctuary_aegis_hymn musical, stereo & instrumentation spec
+  assert.equal(hymn.id, 'sanctuary_aegis_hymn');
+  assert.equal(hymn.bpm, 124, 'sanctuary_aegis_hymn must run at 124 BPM');
+  assert.equal(hymn.steps, 128);
+  assert.ok(hymn.energy >= 0.55 && hymn.energy <= 0.72, `sanctuary_aegis_hymn energy (${hymn.energy}) must sit in heroic sanctuary range`);
+  const hymnVoices = new Set(hymn.lanes.map((l) => l.voice));
+  assert.ok(hymnVoices.has('bellChoir') && hymnVoices.has('pad'), 'sanctuary_aegis_hymn needs cathedral brass choir & warm strings');
+  assert.ok(hymnVoices.has('harp') && hymnVoices.has('bell'), 'sanctuary_aegis_hymn needs shimmering celesta/bell arpeggios');
+  assert.ok(hymnVoices.has('lead') && hymnVoices.has('fluteLead') && hymnVoices.has('warmBass'), 'sanctuary_aegis_hymn needs heroic lead, strings counter-melody & warm bass');
+  assert.ok(hymn.lanes.length >= 7, 'sanctuary_aegis_hymn must provide rich 7+ voice orchestration');
+  assert.ok(hymn.lanes.some((l) => l.pan < -0.15) && hymn.lanes.some((l) => l.pan > 0.15), 'sanctuary_aegis_hymn must span stereo left & right');
+
+  // Verify zenith_starfall_cataclysm musical, stereo & instrumentation spec
+  assert.equal(cataclysm.id, 'zenith_starfall_cataclysm');
+  assert.equal(cataclysm.bpm, 156, 'zenith_starfall_cataclysm must run at 156 BPM');
+  assert.equal(cataclysm.steps, 128);
+  assert.ok(cataclysm.energy >= 0.95 && cataclysm.energy <= 1.0, `zenith_starfall_cataclysm energy (${cataclysm.energy}) must reflect endgame cataclysm`);
+  assert.ok(cataclysm.energy > hymn.energy, 'zenith_starfall_cataclysm energy must exceed sanctuary_aegis_hymn');
+  const catVoices = new Set(cataclysm.lanes.map((l) => l.voice));
+  assert.ok(catVoices.has('harpsichord') && catVoices.has('harp'), 'zenith_starfall_cataclysm needs rapid arpeggiated synth/strings');
+  assert.ok(catVoices.has('lead') && catVoices.has('bell') && catVoices.has('bellChoir'), 'zenith_starfall_cataclysm needs aggressive syncopated bell-brass leads & stabs');
+  assert.ok(catVoices.has('metalBass') && catVoices.has('warmBass'), 'zenith_starfall_cataclysm needs driving progressive bassline & sub pedal');
+  assert.ok(cataclysm.lanes.length >= 8, 'zenith_starfall_cataclysm must engage full 8-lane endgame cataclysm arrangement');
+  assert.ok(cataclysm.lanes.some((l) => l.pan < -0.15) && cataclysm.lanes.some((l) => l.pan > 0.15), 'zenith_starfall_cataclysm must span stereo left & right');
+
+  // Verify both Wave 3 tracks synthesize cleanly via pcmSynth with peak <= -1 dBFS (~0.891), zero NaN, non-silent RMS
+  for (const id of ['sanctuary_aegis_hymn', 'zenith_starfall_cataclysm'] as const) {
+    const pcm = renderOstTrackPcm(id, { sampleRate: 22050, steps: 128 });
+    assert.equal(pcm.handled, true, `renderOstTrackPcm must render '${id}'`);
+    assert.ok(pcm.samples.length > 22050 * 8, `'${id}' full 128-step PCM must exceed 8 seconds`);
+    assert.ok(pcm.rms >= 0.025, `'${id}' RMS (${pcm.rms.toFixed(4)}) must be cleanly non-silent`);
+    assert.ok(pcm.peak > 0.1 && pcm.peak <= MINUS_1_DBFS, `'${id}' peak (${pcm.peak.toFixed(4)}) must stay <= -1 dBFS (${MINUS_1_DBFS.toFixed(4)})`);
+    assert.ok(pcm.rawPeak <= MINUS_1_DBFS, `'${id}' pre-limiter rawPeak (${pcm.rawPeak.toFixed(4)}) must stay <= -1 dBFS (${MINUS_1_DBFS.toFixed(4)})`);
+    assert.ok(Math.abs(pcm.dcOffset) < 0.002, `'${id}' DC offset (${pcm.dcOffset.toFixed(6)}) must stay near zero`);
+    for (let i = 0; i < pcm.samples.length; i++) {
+      const s = pcm.samples[i];
+      assert.ok(Number.isFinite(s), `'${id}' sample[${i}] is non-finite (${s})`);
+      assert.ok(Math.abs(s) <= MINUS_1_DBFS + 1e-6, `'${id}' sample[${i}] exceeds -1 dBFS (${s})`);
+    }
+  }
+});
+
+test('All 6 Wave 3 Aegis Sanctuary & Zenith Cataclysm SFX (100 total) synthesize valid finite non-silent PCM, clean graphs & cooldown-safe GameAudio helpers', () => {
+  const durations: number[] = [];
+
+  for (const cue of EXPECTED_SANCTUARY_ZENITH_CUES) {
+    // 1. Strict WebAudio graph & teardown check
+    const { ctx, dest, noise, nodes, fireAllOnEnded } = createDeterministicMockAudioContext(2.0);
+    assert.equal(playRichSfx(ctx, dest, noise, cue, 1.0, 1.0), true, `playRichSfx must handle '${cue}'`);
+
+    const sources = nodes.filter((n) => n.kind === 'osc' || n.kind === 'noise');
+    assert.ok(sources.length >= 6, `${cue} expected rich multi-layer synthesis (>=6 sources), got ${sources.length}`);
+    for (const src of sources) {
+      assert.ok(src.started !== undefined && Number.isFinite(src.started));
+      assert.ok(src.stopped !== undefined && Number.isFinite(src.stopped) && src.stopped > src.started);
+      const dur = src.stopped - src.started;
+      assert.ok(dur >= 0.05 && dur <= 3.0, `${cue} source duration ${dur}s out of expected SFX range`);
+      assert.ok(src.connectedTo.length > 0);
+    }
+
+    const outputGains = nodes.filter((n) => n.kind === 'gain' && n.connectedTo.includes(dest));
+    assert.ok(outputGains.length >= 5, `${cue} expected >=5 enveloped output layers`);
+    for (const gNode of outputGains) {
+      const ops = gNode.gain?.ops ?? [];
+      assert.ok(ops.length >= 3, `${cue} output gain must have set -> attack -> decay envelope`);
+      assert.equal(ops[0].op, 'set');
+      assert.ok(ops[0].val <= 0.001);
+      assert.equal(ops[1].op, 'lin');
+      assert.ok(ops[1].val > 0 && ops[1].val <= 0.55, `${cue} peak single-layer gain (${ops[1].val}) must stay headroom-safe`);
+      assert.ok(ops[1].time - ops[0].time >= 0.0019);
+      const tail = ops[ops.length - 1];
+      assert.equal(tail.op, 'exp');
+      assert.ok(tail.val <= 0.001);
+      assert.ok(tail.time > ops[1].time);
+    }
+
+    assert.ok(fireAllOnEnded() >= 5, `${cue} should register onended cleanup callbacks`);
+    for (const gNode of outputGains) {
+      assert.equal(gNode.disconnected, true, `${cue} output gain node must disconnect on cleanup`);
+    }
+
+    // 2. Extreme parameter resilience (NaN / Inf / out-of-range)
+    for (const [vol, pitch] of [[NaN, NaN], [Infinity, -Infinity], [0, 0.01], [-2, 18], [3.0, 4.0]] as const) {
+      const ex = createDeterministicMockAudioContext(0.5);
+      assert.equal(playRichSfx(ex.ctx, ex.dest, ex.noise, cue, vol, pitch), true);
+    }
+
+    // 3. Offline PCM synthesis verification via pcmSynth.ts
+    const pcm = renderSfxPcm(cue, { sampleRate: 22050, vol: 1.0, pitch: 1.0 });
+    assert.equal(pcm.handled, true, `renderSfxPcm must handle '${cue}'`);
+    assert.ok(pcm.samples.length > 2205, `'${cue}' PCM buffer too short (${pcm.samples.length} samples)`);
+    assert.ok(pcm.rms >= 0.015, `'${cue}' RMS (${pcm.rms.toFixed(4)}) must be cleanly non-silent`);
+    assert.ok(pcm.peak > 0.05 && pcm.peak <= 0.98, `'${cue}' peak (${pcm.peak.toFixed(4)}) must stay <= 0.98`);
+    assert.ok(pcm.rawPeak <= 0.98, `'${cue}' pre-limiter rawPeak (${pcm.rawPeak.toFixed(4)}) must stay non-clipping <= 0.98`);
+    assert.ok(Math.abs(pcm.dcOffset) < 0.002, `'${cue}' DC offset (${pcm.dcOffset.toFixed(6)}) must stay near zero`);
+    for (let i = 0; i < pcm.samples.length; i++) {
+      const s = pcm.samples[i];
+      assert.ok(Number.isFinite(s), `'${cue}' sample[${i}] is non-finite (${s})`);
+      assert.ok(Math.abs(s) <= 0.980001, `'${cue}' sample[${i}] exceeds 0.98 clamp (${s})`);
+    }
+    durations.push(pcm.durationSec);
+  }
+
+  // Verify all 6 Wave 3 SFX cues have meaningfully distinct durations
+  const sortedDurs = [...durations].sort((a, b) => a - b);
+  for (let i = 1; i < sortedDurs.length; i++) {
+    assert.ok(
+      sortedDurs[i] - sortedDurs[i - 1] >= 0.08,
+      `expected distinct durations across the 6 Wave 3 SFX cues, got ${sortedDurs.map((d) => d.toFixed(3)).join(', ')}`,
+    );
+  }
+
+  // 4. Verify GameAudio typed cooldown-safe helper methods & Wave 3 Mood routing
+  const prevWindow = (globalThis as Record<string, unknown>).window;
+  const mock = createDeterministicMockAudioContext(0.25);
+  (globalThis as Record<string, unknown>).window = {
+    AudioContext: function MockAudioContextCtor() {
+      return mock.ctx;
+    },
+  };
+  try {
+    const audio = new GameAudio();
+    audio.unlock();
+    const helpers: ReadonlyArray<() => boolean> = [
+      () => audio.playAegisDomeDeploy(0.9, 1.0),
+      () => audio.playStarfallVolleyImpact(0.9, 1.0),
+      () => audio.playNovaPillarEruption(0.9, 1.0),
+      () => audio.playPhantomIaidoSever(0.9, 1.0),
+      () => audio.playSanctuaryBrazierKindle(0.9, 1.0),
+      () => audio.playCelestialSpireResonance(0.9, 1.0),
+    ];
+
+    // First call per cue triggers and schedules nodes; immediate duplicate call is suppressed by cooldown
+    for (const invoke of helpers) {
+      const before = mock.nodes.length;
+      assert.equal(invoke(), true, 'first Wave 3 helper invocation must trigger');
+      const afterFirst = mock.nodes.length;
+      assert.ok(afterFirst > before, 'GameAudio Wave 3 helper must schedule audio nodes');
+
+      assert.equal(invoke(), false, 'immediate duplicate Wave 3 helper invocation must be suppressed by cooldown');
+      assert.equal(mock.nodes.length, afterFirst, 'cooldown-suppressed helper must allocate zero extra nodes');
+    }
+
+    // Advancing audio clock past max cooldown (0.25s) re-enables all 6 cues
+    mock.rawCtx.currentTime += 0.25;
+    for (const invoke of helpers) {
+      const before = mock.nodes.length;
+      assert.equal(invoke(), true, 'post-cooldown Wave 3 helper invocation must trigger again');
+      assert.ok(mock.nodes.length > before, 'post-cooldown helper must schedule audio nodes');
+    }
+
+    audio.setMood('sanctuary_aegis_hymn');
+    audio.update();
+    audio.setMood('zenith_starfall_cataclysm');
     audio.update();
   } finally {
     if (prevWindow === undefined) {

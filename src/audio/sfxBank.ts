@@ -126,12 +126,25 @@ export const MONUMENTAL_SFX_KEYS = [
 
 export type MonumentalSfxKey = (typeof MONUMENTAL_SFX_KEYS)[number];
 
-/** Complete catalog of all rich procedural SFX keys (core + signature + limit-break + monumental expansion cues). */
+/** Aegis Sanctuary, Starfall Volley, Nova Pillar, Phantom Iaido, Oath-Brazier & Celestial Spire SFX cues (Wave 3). */
+export const SANCTUARY_ZENITH_SFX_KEYS = [
+  'aegis_dome_deploy',
+  'starfall_volley_impact',
+  'nova_pillar_eruption',
+  'phantom_iaido_sever',
+  'sanctuary_brazier_kindle',
+  'celestial_spire_resonance',
+] as const;
+
+export type SanctuaryZenithSfxKey = (typeof SANCTUARY_ZENITH_SFX_KEYS)[number];
+
+/** Complete catalog of all rich procedural SFX keys (core + signature + limit-break + monumental + sanctuary-zenith expansion cues). */
 export const ALL_SFX_KEYS = [
   ...SFX_KEYS,
   ...SIGNATURE_SFX_KEYS,
   ...LIMIT_BREAK_SFX_KEYS,
   ...MONUMENTAL_SFX_KEYS,
+  ...SANCTUARY_ZENITH_SFX_KEYS,
 ] as const;
 
 export type AllSfxKey = (typeof ALL_SFX_KEYS)[number];
@@ -1242,6 +1255,88 @@ export function playRichSfx(
       [987.77, 1174.66, 1479.98, 1760.0].forEach((f, i) => {
         k.bell(f * p, 1.06 - i * 0.03, 0.085 * v, 0.06 + i * 0.11, [1, 2.0, 3.01]);
       });
+      return true;
+
+    // ------------------------------------------------------------------
+    // Audio Expansion Wave 3: Aegis Sanctuary, Starfall, Nova, Iaido & Spire Cues
+    // ------------------------------------------------------------------
+    case 'aegis_dome_deploy':
+      // Harmonic crystalline-bronze dome resonant bloom + low protective ward thrum (~2.04s)
+      k.sub(92 * p, 54 * p, 1.42, 0.28 * v, 0);
+      k.tone(146.83 * p, 1.72, 0.15 * v, 'triangle', 1.015, 0.02, 0.14);
+      k.tone(220.0 * p, 1.64, 0.12 * v, 'sine', 1.01, 0.05, 0.16);
+      k.noise(520 * p, 2.0, 0.76, 0.16 * v, 'bandpass', 3.8, 0, 0.08);
+      k.fm(293.66 * p, 718.0 * p, 340, 1.24, 0.13 * v, 0.04, 0.99, 0.025);
+      k.bell(293.66 * p, 1.94, 0.15 * v, 0.05, [1, 1.5, 2.0, 2.756, 4.07]);
+      [587.33, 739.99, 880.0, 1174.66].forEach((f, i) => {
+        k.bell(f * p, 1.48 - i * 0.05, 0.082 * v, 0.14 + i * 0.09, [1, 2.0, 3.01]);
+      });
+      k.noise(5400 * p, 1.2, 0.92, 0.075 * v, 'highpass', 0.76, 0.22, 0.12);
+      return true;
+
+    case 'starfall_volley_impact':
+      // Whistling sky-lance descent swoosh + multi-layered crystalline/metallic crater detonation (~1.52s)
+      k.tone(2640 * p, 0.24, 0.14 * v, 'sine', 0.22, 0, 0.008);
+      k.noise(3400 * p, 3.2, 0.25, 0.19 * v, 'bandpass', 0.24, 0, 0.01);
+      k.sub(108 * p, 26 * p, 0.96, 0.42 * v, 0.20);
+      k.noise(260 * p, 0.68, 0.88, 0.30 * v, 'lowpass', 0.22, 0.20, 0.004);
+      k.fm(1560 * p, 3920 * p, 1340, 0.56, 0.18 * v, 0.205, 0.54, 0.003);
+      [1480, 2093, 2794, 3520].forEach((hz, i) => {
+        k.fm(hz * p, hz * 2.34 * p, 640, 0.26 - i * 0.02, 0.088 * v, 0.24 + i * 0.042, 0.86, 0.003);
+      });
+      k.bell(440.0 * p, 1.24, 0.13 * v, 0.23, [1, 1.5, 2.76, 4.18]);
+      k.noise(5600 * p, 1.2, 0.64, 0.10 * v, 'highpass', 0.48, 0.24, 0.008);
+      return true;
+
+    case 'nova_pillar_eruption':
+      // Sub-bass seismic charge + soaring harmonic plasma sky-column roar (~2.36s)
+      k.sub(62 * p, 118 * p, 0.34, 0.26 * v, 0);
+      k.noise(360 * p, 2.2, 0.34, 0.18 * v, 'bandpass', 4.4, 0, 0.05);
+      k.sub(96 * p, 24 * p, 1.48, 0.42 * v, 0.32);
+      k.noise(240 * p, 0.65, 1.56, 0.28 * v, 'lowpass', 0.32, 0.32, 0.015);
+      k.noise(920 * p, 1.4, 1.62, 0.20 * v, 'bandpass', 2.8, 0.34, 0.04);
+      k.tone(164.81 * p, 1.64, 0.14 * v, 'sawtooth', 1.48, 0.34, 0.08);
+      k.tone(246.94 * p, 1.58, 0.11 * v, 'triangle', 1.52, 0.38, 0.09);
+      k.fm(329.63 * p, 659.25 * p, 480, 1.52, 0.13 * v, 0.36, 1.26, 0.06);
+      k.bell(659.25 * p, 1.88, 0.12 * v, 0.44, [1, 1.5, 2.0, 3.01]);
+      k.noise(4800 * p, 1.1, 1.28, 0.09 * v, 'highpass', 0.85, 0.42, 0.08);
+      return true;
+
+    case 'phantom_iaido_sever':
+      // Razor-thin steel unsheathe zing + brief breathless pause + delayed dimensional slash snap (~0.88s)
+      k.noise(6800 * p, 2.8, 0.12, 0.22 * v, 'highpass', 1.35, 0, 0.0025);
+      k.fm(2480 * p, 6140 * p, 1180, 0.17, 0.17 * v, 0, 1.24, 0.0025);
+      k.tone(3520 * p, 0.14, 0.11 * v, 'sine', 1.18, 0.008, 0.003);
+      k.noise(4600 * p, 1.4, 0.16, 0.26 * v, 'bandpass', 0.22, 0.24, 0.0025);
+      k.sub(148 * p, 36 * p, 0.36, 0.36 * v, 0.245);
+      k.fm(1860 * p, 4680 * p, 1520, 0.46, 0.20 * v, 0.245, 0.56, 0.0025);
+      k.bell(1318.51 * p, 0.58, 0.14 * v, 0.26, [1, 2.18, 3.54]);
+      k.tone(2637.02 * p, 0.42, 0.075 * v, 'sine', 0.96, 0.30, 0.006);
+      return true;
+
+    case 'sanctuary_brazier_kindle':
+      // Warm low hearth whoosh + staggered crackling ember ignition + harmonic bell overtone (~1.26s)
+      k.sub(102 * p, 56 * p, 0.48, 0.26 * v, 0);
+      k.noise(340 * p, 1.1, 0.62, 0.24 * v, 'bandpass', 3.4, 0, 0.045);
+      k.noise(1900 * p, 2.2, 0.24, 0.16 * v, 'bandpass', 1.6, 0.08, 0.008);
+      k.noise(4800 * p, 3.6, 0.065, 0.18 * v, 'bandpass', 0.68, 0.11, 0.0025);
+      k.noise(5600 * p, 3.8, 0.065, 0.16 * v, 'bandpass', 0.72, 0.21, 0.0025);
+      k.noise(4200 * p, 3.4, 0.075, 0.14 * v, 'bandpass', 0.65, 0.34, 0.0025);
+      k.tone(293.66 * p, 0.96, 0.12 * v, 'triangle', 1.005, 0.12, 0.06);
+      k.bell(587.33 * p, 1.06, 0.13 * v, 0.16, [1, 2.0, 3.01]);
+      k.bell(880.0 * p, 0.92, 0.095 * v, 0.28, [1, 2.0, 3.0]);
+      return true;
+
+    case 'celestial_spire_resonance':
+      // Ethereal crystalline spire chime + rising golden-cobalt harmonic shimmer (~1.76s)
+      k.noise(860 * p, 2.4, 0.94, 0.14 * v, 'bandpass', 4.6, 0, 0.08);
+      k.tone(293.66 * p, 1.38, 0.12 * v, 'sine', 1.004, 0.02, 0.09);
+      k.tone(440.0 * p, 1.34, 0.10 * v, 'triangle', 1.003, 0.06, 0.10);
+      [587.33, 739.99, 830.61, 880.0, 1108.73, 1174.66].forEach((f, i) => {
+        k.bell(f * p, 1.24 - i * 0.04, 0.082 * v, 0.06 + i * 0.095, [1, 2.0, 3.01]);
+      });
+      k.fm(1174.66 * p, 2349.32 * p, 320, 0.88, 0.085 * v, 0.36, 1.06, 0.04);
+      k.noise(5800 * p, 1.2, 1.02, 0.08 * v, 'highpass', 0.78, 0.18, 0.10);
       return true;
 
     default:

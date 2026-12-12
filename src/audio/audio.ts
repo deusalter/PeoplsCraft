@@ -3,12 +3,14 @@ import {
   ALL_SFX_KEYS,
   LIMIT_BREAK_SFX_KEYS,
   MONUMENTAL_SFX_KEYS,
+  SANCTUARY_ZENITH_SFX_KEYS,
   SFX_KEYS,
   SIGNATURE_SFX_KEYS,
   playRichSfx,
   type AllSfxKey,
   type LimitBreakSfxKey,
   type MonumentalSfxKey,
+  type SanctuaryZenithSfxKey,
   type SfxKey,
   type SignatureSfxKey,
 } from './sfxBank';
@@ -17,6 +19,7 @@ export {
   ALL_SFX_KEYS,
   LIMIT_BREAK_SFX_KEYS,
   MONUMENTAL_SFX_KEYS,
+  SANCTUARY_ZENITH_SFX_KEYS,
   SFX_KEYS,
   SIGNATURE_SFX_KEYS,
   type AllSfxKey,
@@ -25,6 +28,7 @@ export {
   type LimitBreakSfxKey,
   type MonumentalSfxKey,
   type OstTrackId,
+  type SanctuaryZenithSfxKey,
   type SfxKey,
   type SignatureSfxKey,
 };
@@ -43,9 +47,11 @@ export type Mood =
   | 'sky_citadel'
   | 'sky_citadel_harbor'
   | 'citadel_horologium_chime'
+  | 'sanctuary_aegis_hymn'
   | 'crucible_trial'
   | 'celestial_limit_overture'
   | 'requiem_of_destined_end'
+  | 'zenith_starfall_cataclysm'
   | 'boss'
   | 'boss_moonsword_p1'
   | 'boss_moonsword_p2'
@@ -85,9 +91,11 @@ function trackForMood(m: Mood): AnyOstTrackId | null {
     case 'sky_citadel': return 'sky_citadel';
     case 'sky_citadel_harbor': return 'sky_citadel_harbor';
     case 'citadel_horologium_chime': return 'citadel_horologium_chime';
+    case 'sanctuary_aegis_hymn': return 'sanctuary_aegis_hymn';
     case 'crucible_trial': return 'crucible_trial';
     case 'celestial_limit_overture': return 'celestial_limit_overture';
     case 'requiem_of_destined_end': return 'requiem_of_destined_end';
+    case 'zenith_starfall_cataclysm': return 'zenith_starfall_cataclysm';
     case 'boss': return 'boss_generic';
     case 'hollows': return 'hollow';
     case 'rift': return 'islands';
@@ -127,9 +135,11 @@ const MOODS: Record<Mood, MoodDef | null> = {
   sky_citadel: null,
   sky_citadel_harbor: null,
   citadel_horologium_chime: null,
+  sanctuary_aegis_hymn: null,
   crucible_trial: null,
   celestial_limit_overture: null,
   requiem_of_destined_end: null,
+  zenith_starfall_cataclysm: null,
   boss: null,
   boss_moonsword_p1: null,
   boss_moonsword_p2: null,
@@ -160,6 +170,7 @@ export class GameAudio {
   private chord = 0; private deg = 6; private nextBeat = 0; private beatN = 0; private nextSwell = 0;
   /** Listener position, for distance attenuation of world sounds. */
   lx = 0; ly = 0; lz = 0;
+  private readonly cueLastPlayedAt = new Map<string, number>();
 
   /** Must be called from a user gesture. Safe to call repeatedly. */
   unlock(): void {
@@ -436,6 +447,44 @@ export class GameAudio {
   }
   playSanctuaryFountainShimmer(vol = 1, pitch = 1, at?: [number, number, number]): void {
     this.play('sanctuary_fountain_shimmer', vol, pitch, at);
+  }
+
+  private playCooldownSafe(
+    name: SanctuaryZenithSfxKey,
+    minCooldownSec: number,
+    vol = 1,
+    pitch = 1,
+    at?: [number, number, number],
+  ): boolean {
+    if (!this.ctx || this.sfxVol <= 0) return false;
+    const now = this.ctx.currentTime;
+    const last = this.cueLastPlayedAt.get(name);
+    if (last !== undefined && Number.isFinite(now) && now >= last && now - last < minCooldownSec) {
+      return false;
+    }
+    this.cueLastPlayedAt.set(name, Number.isFinite(now) ? now : 0);
+    this.play(name, vol, pitch, at);
+    return true;
+  }
+
+  // ---- Typed, cooldown-safe helpers for Audio Expansion Wave 3 SFX cues ----
+  playAegisDomeDeploy(vol = 1, pitch = 1, at?: [number, number, number]): boolean {
+    return this.playCooldownSafe('aegis_dome_deploy', 0.14, vol, pitch, at);
+  }
+  playStarfallVolleyImpact(vol = 1, pitch = 1, at?: [number, number, number]): boolean {
+    return this.playCooldownSafe('starfall_volley_impact', 0.06, vol, pitch, at);
+  }
+  playNovaPillarEruption(vol = 1, pitch = 1, at?: [number, number, number]): boolean {
+    return this.playCooldownSafe('nova_pillar_eruption', 0.14, vol, pitch, at);
+  }
+  playPhantomIaidoSever(vol = 1, pitch = 1, at?: [number, number, number]): boolean {
+    return this.playCooldownSafe('phantom_iaido_sever', 0.08, vol, pitch, at);
+  }
+  playSanctuaryBrazierKindle(vol = 1, pitch = 1, at?: [number, number, number]): boolean {
+    return this.playCooldownSafe('sanctuary_brazier_kindle', 0.16, vol, pitch, at);
+  }
+  playCelestialSpireResonance(vol = 1, pitch = 1, at?: [number, number, number]): boolean {
+    return this.playCooldownSafe('celestial_spire_resonance', 0.18, vol, pitch, at);
   }
 
   // ---- music ----

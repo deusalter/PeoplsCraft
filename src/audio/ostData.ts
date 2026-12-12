@@ -1,6 +1,6 @@
-// Pure TypeScript musical composition data for the 26-track DM Dokuro-inspired OST
-// (22 core tracks + 4 expansion suites: sky_citadel_harbor, celestial_limit_overture,
-// citadel_horologium_chime & requiem_of_destined_end).
+// Pure TypeScript musical composition data for the 28-track DM Dokuro-inspired OST
+// (22 core tracks + 6 expansion suites: sky_citadel_harbor, celestial_limit_overture,
+// citadel_horologium_chime, requiem_of_destined_end, sanctuary_aegis_hymn & zenith_starfall_cataclysm).
 // Zero WebAudio or DOM imports; shared by the live WebAudio sequencer and offline PCM/WAV renderer.
 
 export type OstTrackId =
@@ -31,7 +31,9 @@ export type ExpansionOstTrackId =
   | 'sky_citadel_harbor'
   | 'celestial_limit_overture'
   | 'citadel_horologium_chime'
-  | 'requiem_of_destined_end';
+  | 'requiem_of_destined_end'
+  | 'sanctuary_aegis_hymn'
+  | 'zenith_starfall_cataclysm';
 
 export type AnyOstTrackId = OstTrackId | ExpansionOstTrackId;
 
@@ -112,6 +114,8 @@ export const EXPANSION_OST_TRACK_IDS: ReadonlyArray<ExpansionOstTrackId> = [
   'celestial_limit_overture',
   'citadel_horologium_chime',
   'requiem_of_destined_end',
+  'sanctuary_aegis_hymn',
+  'zenith_starfall_cataclysm',
 ];
 
 export const ALL_OST_TRACK_IDS: ReadonlyArray<AnyOstTrackId> = [
@@ -2951,6 +2955,299 @@ const TRACK_REQUIEM_OF_DESTINED_END: OstTrack = {
   }),
 };
 
+// ============================================================================
+// 27. SANCTUARY_AEGIS_HYMN — 124 BPM, D Lydian / F# Minor Cathedral Hymn
+//     Heroic cathedral brass choir + shimmering celesta/bell arpeggios + warm
+//     strings + noble snare/timpani cadence for Aegis Sanctuaries, Celestial
+//     Spires & Oath-Braziers
+// ============================================================================
+const SAH_CHORDS = [
+  // A section: Radiant D Lydian cathedral hymn (Dmaj7 -> E/D -> F#m7 -> Bm9 -> E/G# -> Aadd9 -> Dmaj7 -> A7sus4)
+  [m(D, 3), m(A, 3), m(D, 4), m(Fs, 4)],
+  [m(D, 3), m(Gs, 3), m(B, 3), m(E, 4)],
+  [m(Fs, 2), m(Cs, 3), m(A, 3), m(E, 4)],
+  [m(B, 2), m(Fs, 3), m(A, 3), m(Cs, 4)],
+  [m(Gs, 2), m(E, 3), m(B, 3), m(E, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(Cs, 4)],
+  [m(D, 3), m(A, 3), m(Cs, 4), m(Fs, 4)],
+  [m(A, 2), m(D, 3), m(E, 3), m(A, 3)],
+  // B section: Noble F# minor oath ascent -> Lydian cadence (F#m9 -> Dmaj7 -> E6 -> C#m7 -> Bm7 -> C#7 -> E/G# -> A13)
+  [m(Fs, 2), m(Cs, 3), m(Gs, 3), m(A, 3)],
+  [m(D, 3), m(A, 3), m(Cs, 4), m(Fs, 4)],
+  [m(E, 3), m(B, 3), m(Cs, 4), m(Gs, 4)],
+  [m(Cs, 3), m(Gs, 3), m(B, 3), m(E, 4)],
+  [m(B, 2), m(Fs, 3), m(A, 3), m(D, 4)],
+  [m(Cs, 3), m(Gs, 3), m(B, 3), m(F, 4)],
+  [m(Gs, 2), m(E, 3), m(B, 3), m(E, 4)],
+  [m(A, 2), m(E, 3), m(Gs, 3), m(Cs, 4)],
+];
+const SAH_ROOTS = [
+  m(D, 2), m(D, 2), m(Fs, 1), m(B, 1), m(Gs, 1), m(A, 1), m(D, 2), m(A, 1),
+  m(Fs, 1), m(D, 2), m(E, 2), m(Cs, 2), m(B, 1), m(Cs, 2), m(Gs, 1), m(A, 1),
+];
+
+const TRACK_SANCTUARY_AEGIS_HYMN: OstTrack = {
+  id: 'sanctuary_aegis_hymn',
+  bpm: 124,
+  steps: STEPS,
+  energy: 0.62,
+  reverb: 0.60,
+  lanes: [
+    // Heroic cathedral brass choir chords with noble rhythmic lift
+    chordLane('bellChoir', 0.34, -0.26, SAH_CHORDS, [
+      [0, 8, 0.80],
+      [8, 6, 0.74],
+      [14, 2, 0.64],
+    ]),
+    // Warm cathedral strings sustain bed
+    chordLane('pad', 0.26, 0.24, SAH_CHORDS, [
+      [0, 8, 0.74],
+      [8, 8, 0.72],
+    ]),
+    // Shimmering celesta & spire harp Lydian arpeggio cascade
+    arpLane(
+      'harp',
+      0.32,
+      -0.34,
+      SAH_CHORDS,
+      [0, 1, 2, 3, 4, 3, 2, 1],
+      [0, 2, 3, 5, 4, 3, 2, 1],
+      2,
+      0.72,
+      1,
+    ),
+    // Crystalline sanctuary bell arpeggios & spire overtone chimes
+    melodyLane('bell', 0.30, 0.34, [
+      // Bar 0-1 (Dmaj7 -> E/D -> F#m7 -> Bm9)
+      [0, m(D, 6), 4, 0.82], [4, m(Fs, 6), 4, 0.78], [8, m(Gs, 6), 4, 0.84], [12, m(E, 6), 4, 0.76],
+      [16, m(Cs, 6), 4, 0.80], [20, m(A, 5), 4, 0.76], [24, m(B, 5), 4, 0.82], [28, m(Fs, 6), 4, 0.80],
+      // Bar 2-3 (E/G# -> Aadd9 -> Dmaj7 -> A7sus4)
+      [32, m(E, 6), 4, 0.82], [36, m(Gs, 6), 4, 0.80], [40, m(A, 6), 4, 0.84], [44, m(E, 6), 4, 0.78],
+      [48, m(Fs, 6), 6, 0.86], [54, m(D, 6), 2, 0.74], [56, m(E, 6), 8, 0.84],
+      // Bar 4-5 (F# minor solemn oath: F#m9 -> Dmaj7 -> E6 -> C#m7)
+      [64, m(Fs, 6), 4, 0.84], [68, m(Gs, 6), 4, 0.82], [72, m(A, 6), 4, 0.86], [76, m(Fs, 6), 4, 0.80],
+      [80, m(Gs, 6), 4, 0.84], [84, m(E, 6), 4, 0.78], [88, m(B, 5), 4, 0.80], [92, m(Gs, 6), 4, 0.82],
+      // Bar 6-7 (Bm7 -> C#7 -> E/G# -> A13 radiant return)
+      [96, m(D, 6), 4, 0.84], [100, m(Fs, 6), 4, 0.82], [104, m(F, 6), 4, 0.84], [108, m(Cs, 6), 4, 0.80],
+      [112, m(Gs, 6), 4, 0.86], [116, m(E, 6), 4, 0.82], [120, m(A, 6), 4, 0.88], [124, m(Cs, 6), 4, 0.82],
+    ]),
+    // Heroic brass/horn sanctuary hymn lead melody
+    melodyLane('lead', 0.34, 0.08, [
+      // Bar 0-1 (D Lydian heroic theme)
+      [0, m(D, 5), 4, 0.86], [4, m(Fs, 5), 2, 0.82], [6, m(A, 5), 2, 0.84], [8, m(Gs, 5), 4, 0.90], [12, m(E, 5), 4, 0.82],
+      [16, m(Fs, 5), 4, 0.86], [20, m(A, 5), 2, 0.84], [22, m(Cs, 6), 2, 0.88], [24, m(B, 5), 6, 0.88], [30, m(A, 5), 2, 0.80],
+      // Bar 2-3
+      [32, m(Gs, 5), 4, 0.88], [36, m(B, 5), 4, 0.86], [40, m(Cs, 6), 4, 0.90], [44, m(A, 5), 4, 0.84],
+      [48, m(A, 5), 4, 0.88], [52, m(Fs, 5), 2, 0.84], [54, m(D, 5), 2, 0.82], [56, m(E, 5), 8, 0.88],
+      // Bar 4-5 (F# minor solemn oath elevation)
+      [64, m(Fs, 5), 4, 0.90], [68, m(A, 5), 4, 0.88], [72, m(Cs, 6), 4, 0.92], [76, m(A, 5), 4, 0.86],
+      [80, m(B, 5), 4, 0.90], [84, m(Gs, 5), 4, 0.86], [88, m(E, 5), 4, 0.84], [92, m(Gs, 5), 4, 0.88],
+      // Bar 6-7 (Cathedral resolution back to D Lydian)
+      [96, m(A, 5), 4, 0.90], [100, m(B, 5), 4, 0.90], [104, m(Cs, 6), 4, 0.92], [108, m(B, 5), 4, 0.88],
+      [112, m(B, 5), 4, 0.90], [116, m(Gs, 5), 4, 0.88], [120, m(A, 5), 4, 0.92], [124, m(Cs, 6), 4, 0.90],
+    ]),
+    // Warm soaring strings/woodwind harmonic counter-melody
+    melodyLane('fluteLead', 0.30, -0.18, [
+      [0, m(A, 5), 6, 0.78], [6, m(Fs, 5), 2, 0.74], [8, m(B, 5), 6, 0.80], [14, m(Gs, 5), 2, 0.74],
+      [16, m(A, 5), 6, 0.80], [22, m(Fs, 5), 2, 0.76], [24, m(Fs, 5), 8, 0.80],
+      [32, m(B, 5), 6, 0.80], [38, m(Gs, 5), 2, 0.76], [40, m(E, 5), 8, 0.80],
+      [48, m(Fs, 5), 6, 0.82], [54, m(A, 5), 2, 0.78], [56, m(A, 5), 8, 0.82],
+      [64, m(Cs, 6), 4, 0.84], [68, m(B, 5), 4, 0.82], [72, m(A, 5), 4, 0.84], [76, m(Fs, 5), 4, 0.80],
+      [80, m(Gs, 5), 4, 0.82], [84, m(B, 5), 4, 0.84], [88, m(Gs, 5), 8, 0.82],
+      [96, m(Fs, 5), 4, 0.82], [100, m(D, 6), 4, 0.86], [104, m(Cs, 6), 4, 0.86], [108, m(Gs, 5), 4, 0.82],
+      [112, m(E, 6), 4, 0.86], [116, m(B, 5), 4, 0.84], [120, m(Cs, 6), 4, 0.86], [124, m(E, 6), 4, 0.88],
+    ]),
+    // Warm cathedral cello & timpani-root bass foundation
+    bassLane(
+      'warmBass',
+      0.42,
+      0.0,
+      SAH_ROOTS,
+      [[0, 3, 0.84], null, null, [7, 1, 0.72], [12, 2, 0.78], null, [7, 2, 0.72], null],
+      [[0, 2, 0.86], null, [7, 2, 0.76], null, [12, 2, 0.82], null, [7, 1, 0.74], [12, 1, 0.76]],
+    ),
+  ],
+  drums: buildDrums(0.42, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    // Cathedral crash on section entrances
+    if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.56 });
+    // Noble timpani & bass-drum march pulse
+    if (i === 0 || i === 6 || i === 8 || (bar % 2 === 1 && i === 14)) {
+      out.push({ hit: 'K', vel: i === 0 ? 0.76 : i === 8 ? 0.64 : 0.50 });
+    }
+    // Ceremonial snare cadence with dignified pickup rolls on phrase endings
+    if (i === 4 || i === 12) out.push({ hit: 'S', vel: 0.58 });
+    if ((bar === 3 || bar === 7) && (i === 13 || i === 14 || i === 15)) {
+      out.push({ hit: 'S', vel: 0.48 + (i - 12) * 0.10 });
+    }
+    // Sacred brazier/oath anvil strike on major section downbeats
+    if (i === 0 && (bar === 0 || bar === 4 || bar === 6)) {
+      out.push({ hit: 'A', vel: 0.44 });
+    }
+    // Crisp ceremonial hi-hat pulse
+    if (i % 2 === 0) {
+      out.push({ hit: i === 14 && bar % 2 === 1 ? 'O' : 'H', vel: i % 4 === 0 ? 0.40 : 0.24 });
+    }
+    return out;
+  }),
+};
+
+// ============================================================================
+// 28. ZENITH_STARFALL_CATACLYSM — 156 BPM, E Phrygian Dominant Endgame Boss
+//     Rapid arpeggiated synth/strings + aggressive syncopated bell-brass leads +
+//     driving progressive bassline + thunderous percussion for Starfall Volleys,
+//     Nova Pillars & Endgame Boss Clashes
+// ============================================================================
+const ZSC_CHORDS = [
+  // A section: Relentless E Phrygian Dominant assault (E -> Fmaj7 -> Dm7 -> E7b9 -> Am -> Fmaj7#11 -> G#dim7 -> E)
+  [m(E, 3), m(B, 3), m(E, 4), m(Gs, 4)],
+  [m(F, 2), m(C, 3), m(E, 3), m(A, 3)],
+  [m(D, 3), m(A, 3), m(C, 4), m(F, 4)],
+  [m(E, 3), m(B, 3), m(F, 4), m(Gs, 4)],
+  [m(A, 2), m(E, 3), m(A, 3), m(C, 4)],
+  [m(F, 2), m(C, 3), m(B, 3), m(E, 4)],
+  [m(Gs, 2), m(D, 3), m(F, 3), m(B, 3)],
+  [m(E, 3), m(B, 3), m(E, 4), m(Gs, 4)],
+  // B section: Starfall Volley & Nova Pillar climax (Cmaj7 -> Dm -> E -> F -> Am9 -> Fmaj7 -> Bdim7 -> E7b9)
+  [m(C, 3), m(G, 3), m(B, 3), m(E, 4)],
+  [m(D, 3), m(A, 3), m(D, 4), m(F, 4)],
+  [m(E, 3), m(B, 3), m(E, 4), m(Gs, 4)],
+  [m(F, 2), m(C, 3), m(F, 3), m(A, 3)],
+  [m(A, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(F, 2), m(C, 3), m(E, 3), m(A, 3)],
+  [m(B, 2), m(F, 3), m(Gs, 3), m(D, 4)],
+  [m(E, 3), m(B, 3), m(F, 4), m(Gs, 4)],
+];
+const ZSC_ROOTS = [
+  m(E, 2), m(F, 1), m(D, 2), m(E, 2), m(A, 1), m(F, 1), m(Gs, 1), m(E, 2),
+  m(C, 2), m(D, 2), m(E, 2), m(F, 1), m(A, 1), m(F, 1), m(B, 1), m(E, 2),
+];
+
+const TRACK_ZENITH_STARFALL_CATACLYSM: OstTrack = {
+  id: 'zenith_starfall_cataclysm',
+  bpm: 156,
+  steps: STEPS,
+  energy: 0.98,
+  reverb: 0.48,
+  lanes: [
+    // Rapid 16th-note E Phrygian Dominant arpeggiated synth/harpsichord storm
+    arpLane(
+      'harpsichord',
+      0.32,
+      -0.36,
+      ZSC_CHORDS,
+      [0, 2, 3, 4, 1, 3, 2, 4],
+      [0, 3, 4, 5, 2, 4, 6, 3],
+      1,
+      0.82,
+      1,
+    ),
+    // High shimmering starfall string/harp cascading counter-arpeggio
+    arpLane(
+      'harp',
+      0.26,
+      0.34,
+      ZSC_CHORDS,
+      [3, null, 4, 2, null, 5, 3, 1],
+      [4, 2, 5, 3, 6, 4, 3, 2],
+      1,
+      0.74,
+      1,
+    ),
+    // Aggressive syncopated bell-brass choir stabs
+    chordLane('bellChoir', 0.36, -0.26, ZSC_CHORDS, [
+      [0, 4, 0.86],
+      [6, 4, 0.80],
+      [10, 4, 0.84],
+      [14, 2, 0.76],
+    ]),
+    // Dark cosmic strings sustain pad
+    chordLane('pad', 0.24, 0.24, ZSC_CHORDS, [
+      [0, 8, 0.72],
+      [8, 8, 0.72],
+    ]),
+    // Aggressive syncopated DM Dokuro E Phrygian Dominant boss lead
+    melodyLane('lead', 0.44, 0.08, [
+      // Bar 0-1 (E -> Fmaj7 -> Dm7 -> E7b9)
+      [0, m(E, 5), 2, 0.94], [2, m(F, 5), 1, 0.86], [3, m(Gs, 5), 3, 0.96], [6, m(B, 5), 2, 0.92],
+      [8, m(C, 6), 3, 0.96], [11, m(A, 5), 3, 0.90], [14, m(F, 5), 2, 0.88],
+      [16, m(A, 5), 3, 0.94], [19, m(F, 5), 3, 0.90], [22, m(D, 5), 2, 0.88],
+      [24, m(Gs, 5), 3, 0.96], [27, m(B, 5), 3, 0.96], [30, m(E, 6), 2, 0.98],
+      // Bar 2-3 (Am -> Fmaj7#11 -> G#dim7 -> E syncopated rip)
+      [32, m(C, 6), 3, 0.96], [35, m(A, 5), 3, 0.92], [38, m(E, 5), 2, 0.88],
+      [40, m(B, 5), 3, 0.96], [43, m(A, 5), 3, 0.92], [46, m(F, 5), 2, 0.90],
+      [48, m(Gs, 5), 2, 0.94], [50, m(B, 5), 2, 0.94], [52, m(D, 6), 2, 0.96], [54, m(F, 6), 2, 0.98],
+      [56, m(E, 6), 4, 1.0], [60, m(B, 5), 2, 0.92], [62, m(Gs, 5), 2, 0.92],
+      // Bar 4-5 (B section: Cmaj7 -> Dm -> E -> F Starfall Volley escalation)
+      [64, m(E, 6), 3, 0.98], [67, m(C, 6), 3, 0.94], [70, m(B, 5), 2, 0.92],
+      [72, m(D, 6), 3, 0.98], [75, m(F, 6), 3, 1.0], [78, m(D, 6), 2, 0.92],
+      [80, m(E, 6), 3, 1.0], [83, m(Gs, 6), 3, 1.0], [86, m(E, 6), 2, 0.94],
+      [88, m(F, 6), 4, 1.0], [92, m(C, 6), 2, 0.94], [94, m(A, 5), 2, 0.92],
+      // Bar 6-7 (Am9 -> Fmaj7 -> Bdim7 -> E7b9 blistering Phrygian Dominant scalar shred)
+      [96, m(B, 5), 3, 0.96], [99, m(C, 6), 3, 0.96], [102, m(E, 6), 2, 0.98],
+      [104, m(F, 6), 3, 0.98], [107, m(E, 6), 3, 0.96], [110, m(C, 6), 2, 0.94],
+      [112, m(D, 6), 2, 0.96], [114, m(B, 5), 2, 0.94], [116, m(Gs, 5), 2, 0.96], [118, m(F, 5), 2, 0.94],
+      [120, m(E, 5), 1, 0.94], [121, m(F, 5), 1, 0.94], [122, m(Gs, 5), 1, 0.96], [123, m(A, 5), 1, 0.96],
+      [124, m(B, 5), 1, 0.98], [125, m(C, 6), 1, 0.98], [126, m(D, 6), 1, 1.0], [127, m(E, 6), 1, 1.0],
+    ]),
+    // Syncopated starfall bell-brass punctuation accents
+    melodyLane('bell', 0.28, 0.32, [
+      [0, m(E, 6), 4, 0.84], [6, m(Gs, 6), 4, 0.82], [10, m(F, 6), 4, 0.82], [16, m(A, 6), 4, 0.84],
+      [24, m(Gs, 6), 4, 0.86], [30, m(E, 6), 4, 0.84], [32, m(C, 6), 4, 0.84], [40, m(B, 6), 4, 0.86],
+      [48, m(F, 6), 4, 0.86], [56, m(E, 6), 6, 0.88], [64, m(G, 6), 4, 0.86], [72, m(A, 6), 4, 0.88],
+      [80, m(Gs, 6), 4, 0.90], [88, m(F, 6), 4, 0.88], [96, m(E, 6), 4, 0.88], [104, m(A, 6), 4, 0.88],
+      [112, m(D, 6), 4, 0.88], [120, m(Gs, 6), 4, 0.90], [124, m(E, 7), 4, 0.92],
+    ]),
+    // Driving progressive syncopated metal bassline with Phrygian flat-2nd stabs
+    bassLane(
+      'metalBass',
+      0.40,
+      0.0,
+      ZSC_ROOTS,
+      [[0, 1, 0.92], [0, 1, 0.78], [12, 1, 0.88], [0, 1, 0.82], [7, 1, 0.88], [0, 1, 0.80], [1, 1, 0.90], [7, 1, 0.86]],
+      [[0, 1, 0.94], [12, 1, 0.86], [0, 1, 0.88], [1, 1, 0.90], [7, 1, 0.90], [0, 1, 0.84], [12, 1, 0.92], [1, 1, 0.92]],
+    ),
+    // Seismic Nova-Pillar contrabass/sub pedal foundation
+    bassLane(
+      'warmBass',
+      0.30,
+      0.0,
+      ZSC_ROOTS,
+      [[0, 6, 0.82], null, null, null, null, null, [7, 2, 0.74], null],
+      [[0, 6, 0.86], null, null, null, null, null, [1, 2, 0.80], null],
+    ),
+  ],
+  drums: buildDrums(0.60, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    // Cataclysmic crash cymbals on 2-bar phrases & section peaks
+    if (i === 0 && (bar % 2 === 0 || bar === 7)) out.push({ hit: 'C', vel: 0.88 });
+    // Thunderous double-kick progressive pattern with syncopated bursts
+    if (
+      i === 0 || i === 1 || i === 3 || i === 6 || i === 8 || i === 10 || i === 11 || i === 14
+      || (bar >= 4 && (i === 2 || i === 9 || i === 15))
+    ) {
+      out.push({ hit: 'K', vel: i === 0 || i === 6 || i === 8 ? 0.94 : 0.78 });
+    }
+    // Aggressive snare backbeats + syncopated offbeat cracks
+    if (i === 4 || i === 12 || (bar % 2 === 1 && i === 15)) {
+      out.push({ hit: 'S', vel: i === 15 ? 0.78 : 0.92 });
+    }
+    // Starfall metallic anvil impacts on odd-bar climaxes and section downbeats
+    if ((i === 0 && (bar === 0 || bar === 4)) || (i === 6 && (bar === 2 || bar === 6))) {
+      out.push({ hit: 'A', vel: 0.64 });
+    }
+    // Driving 8th-note hi-hat with open-hat accents
+    if (i % 2 === 0) {
+      out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: i % 4 === 0 ? 0.54 : 0.34 });
+    }
+    // Blistering progressive drum fills at bars 3 & 7
+    if ((bar === 3 || bar === 7) && i >= 10) {
+      out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.92 });
+    }
+    return out;
+  }),
+};
+
 export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   overworld: TRACK_OVERWORLD,
   hollow: TRACK_HOLLOW,
@@ -2981,6 +3278,8 @@ export const EXPANSION_OST_TRACKS: Record<ExpansionOstTrackId, OstTrack> = {
   celestial_limit_overture: TRACK_CELESTIAL_LIMIT_OVERTURE,
   citadel_horologium_chime: TRACK_CITADEL_HOROLOGIUM_CHIME,
   requiem_of_destined_end: TRACK_REQUIEM_OF_DESTINED_END,
+  sanctuary_aegis_hymn: TRACK_SANCTUARY_AEGIS_HYMN,
+  zenith_starfall_cataclysm: TRACK_ZENITH_STARFALL_CATACLYSM,
 };
 
 export const ALL_OST_TRACKS: Record<AnyOstTrackId, OstTrack> = {
@@ -2996,4 +3295,6 @@ Object.defineProperties(OST_TRACKS, {
   celestial_limit_overture: { value: TRACK_CELESTIAL_LIMIT_OVERTURE, enumerable: false },
   citadel_horologium_chime: { value: TRACK_CITADEL_HOROLOGIUM_CHIME, enumerable: false },
   requiem_of_destined_end: { value: TRACK_REQUIEM_OF_DESTINED_END, enumerable: false },
+  sanctuary_aegis_hymn: { value: TRACK_SANCTUARY_AEGIS_HYMN, enumerable: false },
+  zenith_starfall_cataclysm: { value: TRACK_ZENITH_STARFALL_CATACLYSM, enumerable: false },
 });

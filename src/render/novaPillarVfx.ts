@@ -2452,10 +2452,11 @@ const TN_COIL_SPECS: readonly TnCoilSpec[] = [
 ];
 
 // Helical lightning lances routed strictly inside r = 0.86..0.99m (outside r = 0.74m plasma sheath, inside r = 1.14m Coil 3)
+// Unified helical pitch (turns: 2.35) keeps all 3 lances strictly 120 deg phase-locked with zero mid-column crossings
 const TN_LIGHTNING_SPECS: readonly TnLightningSpec[] = [
   { baseAngle: 0.0, rBot: 0.98, rMid: 0.92, rTop: 0.86, turns: 2.35 },
-  { baseAngle: TAU / 3, rBot: 0.97, rMid: 0.90, rTop: 0.87, turns: 2.50 },
-  { baseAngle: (2 * TAU) / 3, rBot: 0.99, rMid: 0.93, rTop: 0.86, turns: 2.25 },
+  { baseAngle: TAU / 3, rBot: 0.97, rMid: 0.90, rTop: 0.87, turns: 2.35 },
+  { baseAngle: (2 * TAU) / 3, rBot: 0.99, rMid: 0.93, rTop: 0.86, turns: 2.35 },
 ];
 
 // 8 storm sparks orbiting cleanly at y >= 0.65m
@@ -2562,6 +2563,39 @@ function tnBuildGravityRibControlPoints(
     const r = profile[i][0] + radialOffset;
     const y = profile[i][1] + yOffset;
     pts.push([r, y, 0]);
+  }
+  return pts;
+}
+
+function tnBuildGravityRibGiltControlPoints(
+  bodyPts: readonly (readonly [number, number, number])[],
+  bodyRStart: number,
+  bodyRMid: number,
+  bodyREnd: number,
+  maxY = 4.82,
+): (readonly [number, number, number])[] {
+  // Sample the exact Catmull-Rom spine of the obsidian rib and inset the gilt inlay flush onto its
+  // outer hexagonal facet (0.84 * rBody along the local outward normal) stopping cleanly at y <= 4.85m
+  const vecs = bodyPts.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+  const curve = new THREE.CatmullRomCurve3(vecs, false, 'centripetal', 0.5);
+  const sampleCount = 14;
+  const maxF = 0.925;
+  const pts: (readonly [number, number, number])[] = [];
+  for (let i = 0; i <= sampleCount; i++) {
+    const f = (i / sampleCount) * maxF;
+    const p = curve.getPoint(f);
+    if (p.y > maxY) break;
+    const tang = curve.getTangent(f).normalize();
+    // Outward normal perpendicular to the rib in the XY plane (tang.y > 0 => nx > 0)
+    const nLen = Math.hypot(tang.y, tang.x) || 1;
+    const nx = tang.y / nLen;
+    const ny = -tang.x / nLen;
+    const rBody = f < 0.5
+      ? lerp(bodyRStart, bodyRMid, smoothstep(0, 0.5, f))
+      : lerp(bodyRMid, bodyREnd, smoothstep(0.5, 1, f));
+    // Flush recess onto the outer flat facet (cos(30 deg) ≈ 0.866) so zero floating air gap occurs
+    const insetOffset = rBody * 0.84;
+    pts.push([p.x + nx * insetOffset, Math.max(0.06, p.y + ny * insetOffset), 0]);
   }
   return pts;
 }
@@ -2778,13 +2812,13 @@ function buildTempestFulminationPillarSlot(ctx: NovaPillarBuildCtx): void {
     lanceGroup.add(cobaltTubeMesh);
 
     const goldPts = tnBuildHelixControlPoints(
-      ls.baseAngle - 0.14,
-      ls.rBot - 0.018,
-      ls.rMid - 0.016,
+      ls.baseAngle - 0.09,
+      ls.rBot - 0.016,
+      ls.rMid - 0.014,
       ls.rTop - 0.010,
-      0.28,
-      5.56,
-      ls.turns + 0.18,
+      0.24,
+      5.64,
+      ls.turns,
       16,
       0.014,
     );
@@ -3048,11 +3082,11 @@ function animateTempestFulminationPillar(
   slot.beamLayer.rotation.y = t * 0.95 + slot.phaseOffset;
   slot.beamLayer.visible = vis > 0;
 
-  // Counter-rotate helical lightning lances slightly faster than plasma sheath
+  // Counter-rotate phase-locked helical lightning lances at unified speed (zero mid-column crossings!)
   const lances = slot.partLists.tn_lightning_lances;
   if (lances) {
     for (let i = 0; i < lances.length; i++) {
-      lances[i].rotation.y = t * (1.80 + i * 0.22);
+      lances[i].rotation.y = t * 1.95;
     }
   }
 
@@ -3245,10 +3279,10 @@ function buildNightlordAbyssalPillarSlot(ctx: NovaPillarBuildCtx): void {
 
   const voidNeedleRings: readonly PillarLoftRing[] = [
     { y: 0.06, rx: 0.14, ridgeAmp: 0.12, ridgeFreq: 6 },
-    { y: 1.40, rx: 0.11, ridgeAmp: 0.12, ridgeFreq: 6 },
-    { y: 2.75, rx: 0.08, ridgeAmp: 0.10, ridgeFreq: 6 },
-    { y: 4.20, rx: 0.09, ridgeAmp: 0.10, ridgeFreq: 6 },
-    { y: 5.45, rx: 0.03, ridgeAmp: 0.05, ridgeFreq: 6 },
+    { y: 1.35, rx: 0.11, ridgeAmp: 0.12, ridgeFreq: 6 },
+    { y: 2.65, rx: 0.08, ridgeAmp: 0.10, ridgeFreq: 6 },
+    { y: 3.95, rx: 0.09, ridgeAmp: 0.10, ridgeFreq: 6 },
+    { y: 5.15, rx: 0.03, ridgeAmp: 0.05, ridgeFreq: 6 },
   ];
   const voidNeedleGeo = ctx.trackGeo(
     buildPillarLoftGeo(voidNeedleRings, 8, 0x0b0716, TN_OBSIDIAN_GILT_RIM, { bakeColor: false }),
@@ -3258,15 +3292,15 @@ function buildNightlordAbyssalPillarSlot(ctx: NovaPillarBuildCtx): void {
   ctx.beamLayer.add(voidNeedleMesh);
   ctx.parts.nl_void_needle = voidNeedleMesh;
 
-  // Open-ended graceful waisted hourglass singularity beam (r = 0.88 -> 0.58 -> 0.86, uMaxAlpha <= 0.34!)
+  // Open-ended graceful waisted hourglass singularity beam terminating cleanly into the Dark-Sun base (y <= 5.15m, uMaxAlpha <= 0.34!)
   const singularityRings: readonly PillarLoftRing[] = [
     { y: 0.08, rx: 0.88 },
     { y: 0.90, rx: 0.76 },
     { y: 1.80, rx: 0.64 },
     { y: 2.65, rx: 0.58 },
-    { y: 3.65, rx: 0.64 },
-    { y: 4.60, rx: 0.75 },
-    { y: 5.55, rx: 0.86 },
+    { y: 3.55, rx: 0.64 },
+    { y: 4.35, rx: 0.72 },
+    { y: 5.15, rx: 0.76 },
   ];
   const singularityGeo = ctx.trackGeo(
     buildPillarLoftGeo(singularityRings, 24, 0x2a0f4c, TN_OBSIDIAN_GILT_RIM, {
@@ -3321,7 +3355,7 @@ function buildNightlordAbyssalPillarSlot(ctx: NovaPillarBuildCtx): void {
 
   const ribBodyPts = tnBuildGravityRibControlPoints(0.0, 0.0);
   const ribBodyGeo = ctx.trackGeo(
-    buildPillarCatmullTubeGeo(ribBodyPts, 28, 0.046, 0.038, 0.022, 6, {
+    buildPillarCatmullTubeGeo(ribBodyPts, 28, 0.068, 0.052, 0.012, 6, {
       aspect: 1.18,
       shade: {
         baseHex: TN_OBSIDIAN_BASE,
@@ -3332,9 +3366,9 @@ function buildNightlordAbyssalPillarSlot(ctx: NovaPillarBuildCtx): void {
     }),
   );
 
-  const ribGoldPts = tnBuildGravityRibControlPoints(0.052, 0.02);
+  const ribGoldPts = tnBuildGravityRibGiltControlPoints(ribBodyPts, 0.068, 0.052, 0.012, 4.82);
   const ribGoldGeo = ctx.trackGeo(
-    buildPillarCatmullTubeGeo(ribGoldPts, 28, 0.013, 0.015, 0.008, 4, { aspect: 1.0 }),
+    buildPillarCatmullTubeGeo(ribGoldPts, 28, 0.014, 0.012, 0.005, 4, { aspect: 1.0 }),
   );
 
   const gravityRibs: THREE.Object3D[] = [];
@@ -3387,10 +3421,22 @@ function buildNightlordAbyssalPillarSlot(ctx: NovaPillarBuildCtx): void {
   orbMesh.name = 'nl_dark_sun_orb';
   darkSunCoreGroup.add(orbMesh);
 
+  // Crisp glowing antique-gold equatorial corona rim hugging the Dark-Sun orb for unmistakable eclipse silhouette
+  const orbCoronaGeo = ctx.trackGeo(
+    buildPillarRingGeo(0.66, 0.72, 0.050, 40, {
+      yBase: -0.025,
+      crestLift: 0.014,
+      bevelRatio: 0.24,
+    }),
+  );
+  const orbCoronaMesh = new THREE.Mesh(orbCoronaGeo, ctx.secondaryMat);
+  orbCoronaMesh.name = 'nl_dark_sun_corona_rim';
+  darkSunCoreGroup.add(orbCoronaMesh);
+
   const orbGirdleGeo = ctx.trackGeo(
-    buildPillarRingGeo(0.68, 0.78, 0.056, 36, {
-      yBase: -0.028,
-      crestLift: 0.020,
+    buildPillarRingGeo(0.72, 0.82, 0.044, 36, {
+      yBase: -0.022,
+      crestLift: 0.014,
       scallopFreq: 6,
       scallopAmp: 0.022,
       shade: {
@@ -3405,25 +3451,54 @@ function buildNightlordAbyssalPillarSlot(ctx: NovaPillarBuildCtx): void {
   orbGirdleMesh.name = 'nl_dark_sun_girdle';
   darkSunCoreGroup.add(orbGirdleMesh);
 
-  // Beveled antique-gold eclipse halo ring (r = 0.96..1.24, cleanly outside r = 0.78 girdle!)
+  // 3-layer sculpted obsidian-and-antique-gold eclipse halo ring (r = 0.94..1.25, cleanly outside r = 0.82 girdle!)
   const eclipseHaloGroup = new THREE.Group();
   eclipseHaloGroup.name = 'nl_eclipse_halo';
   eclipseHaloGroup.rotation.z = 14 * (Math.PI / 180);
   darkSunCrown.add(eclipseHaloGroup);
   ctx.parts.nl_eclipse_halo = eclipseHaloGroup;
 
-  const goldHaloGeo = ctx.trackGeo(
-    buildPillarRingGeo(0.96, 1.24, 0.072, 48, {
-      yBase: -0.036,
-      crestLift: 0.028,
-      scallopFreq: 6,
-      scallopAmp: 0.034,
+  const haloInnerBevelGeo = ctx.trackGeo(
+    buildPillarRingGeo(0.94, 1.00, 0.052, 48, {
+      yBase: -0.026,
       bevelRatio: 0.22,
     }),
   );
-  const goldHaloMesh = new THREE.Mesh(goldHaloGeo, ctx.secondaryMat);
-  goldHaloMesh.name = 'nl_eclipse_gold_halo_ring';
-  eclipseHaloGroup.add(goldHaloMesh);
+  const haloInnerBevelMesh = new THREE.Mesh(haloInnerBevelGeo, ctx.darkCoreMat);
+  haloInnerBevelMesh.name = 'nl_eclipse_halo_inner_bevel';
+  eclipseHaloGroup.add(haloInnerBevelMesh);
+
+  const haloObsidianBodyGeo = ctx.trackGeo(
+    buildPillarRingGeo(0.98, 1.20, 0.072, 48, {
+      yBase: -0.036,
+      crestLift: 0.028,
+      scallopFreq: 6,
+      scallopAmp: 0.028,
+      bevelRatio: 0.22,
+      shade: {
+        baseHex: TN_OBSIDIAN_BASE,
+        rimHex: TN_OBSIDIAN_GILT_RIM,
+        aoStrength: 0.30,
+        metallicSpec: 0.56,
+      },
+    }),
+  );
+  const haloObsidianBodyMesh = new THREE.Mesh(haloObsidianBodyGeo, ctx.shadedMat);
+  haloObsidianBodyMesh.name = 'nl_eclipse_halo_body';
+  eclipseHaloGroup.add(haloObsidianBodyMesh);
+
+  const haloGoldRimGeo = ctx.trackGeo(
+    buildPillarRingGeo(1.18, 1.25, 0.032, 48, {
+      yBase: -0.016,
+      crestLift: 0.010,
+      scallopFreq: 6,
+      scallopAmp: 0.028,
+      bevelRatio: 0.26,
+    }),
+  );
+  const haloGoldRimMesh = new THREE.Mesh(haloGoldRimGeo, ctx.secondaryMat);
+  haloGoldRimMesh.name = 'nl_eclipse_gold_halo_rim';
+  eclipseHaloGroup.add(haloGoldRimMesh);
 
   // 6 Gothic Crown Finials rising cleanly from the eclipse halo (r = 1.10m)
   const finialRings: readonly PillarLoftRing[] = [
