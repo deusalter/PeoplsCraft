@@ -315,6 +315,16 @@ import {
   solariumPages,
   solariumRightFocusId,
 } from './solarium';
+import {
+  CELESTIAL_SUNDIAL_KEYS,
+  RADIANT_SEAL_KEYS,
+  SEAL_FILTER_KEYS,
+  SUNDIAL_FILTER_KEYS,
+  type MeridianSpreadView,
+  meridianFocusId,
+  meridianPages,
+  meridianRightFocusId,
+} from './meridian';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -527,6 +537,16 @@ export {
   solariumRightFocusId,
 } from './solarium';
 export type { SolariumSpreadView } from './solarium';
+export {
+  CELESTIAL_SUNDIAL_KEYS,
+  RADIANT_SEAL_KEYS,
+  SEAL_FILTER_KEYS,
+  SUNDIAL_FILTER_KEYS,
+  meridianFocusId,
+  meridianPages,
+  meridianRightFocusId,
+} from './meridian';
+export type { MeridianSpreadView } from './meridian';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -538,7 +558,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice' | 'vesper' | 'aegis' | 'beacon' | 'eclipse' | 'halcyon' | 'solarium';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice' | 'vesper' | 'aegis' | 'beacon' | 'eclipse' | 'halcyon' | 'solarium' | 'meridian';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -692,6 +712,7 @@ export interface JournalView {
   readonly eclipse?: EclipseSpreadView;
   readonly halcyon?: HalcyonSpreadView;
   readonly solarium?: SolariumSpreadView;
+  readonly meridian?: MeridianSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -1217,6 +1238,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'eclipse' && v.eclipse) return eclipsePages(v.eclipse);
   if (v.standingMode === 'halcyon' && v.halcyon) return halcyonPages(v.halcyon);
   if (v.standingMode === 'solarium' && v.solarium) return solariumPages(v.solarium);
+  if (v.standingMode === 'meridian' && v.meridian) return meridianPages(v.meridian);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1412,6 +1434,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inEclipse = sec === 'standing' && v.standingMode === 'eclipse' && !!v.eclipse;
   const inHalcyon = sec === 'standing' && v.standingMode === 'halcyon' && !!v.halcyon;
   const inSolarium = sec === 'standing' && v.standingMode === 'solarium' && !!v.solarium;
+  const inMeridian = sec === 'standing' && v.standingMode === 'meridian' && !!v.meridian;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1449,6 +1472,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inEclipse ? Math.max(v.eclipse!.pillars.length, v.eclipse!.obelisks.length)
     : inHalcyon ? Math.max(v.halcyon!.vortexes.length, v.halcyon!.trees.length)
     : inSolarium ? Math.max(v.solarium!.comets.length, v.solarium!.cairns.length)
+    : inMeridian ? Math.max(v.meridian!.seals.length, v.meridian!.sundials.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1489,6 +1513,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inEclipse ? (v.eclipse!.selectedPillarId ? v.eclipse!.pillars.findIndex((np) => np.id === v.eclipse!.selectedPillarId) : -1)
     : inHalcyon ? (v.halcyon!.selectedVortexId ? v.halcyon!.vortexes.findIndex((vx) => vx.id === v.halcyon!.selectedVortexId) : -1)
     : inSolarium ? (v.solarium!.selectedCometId ? v.solarium!.comets.findIndex((cm) => cm.id === v.solarium!.selectedCometId) : -1)
+    : inMeridian ? (v.meridian!.selectedSealId ? v.meridian!.seals.findIndex((sl) => sl.id === v.meridian!.selectedSealId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1512,12 +1537,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium || inMeridian ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium || inMeridian ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -3094,6 +3119,82 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inMeridian && e.key === 'Tab') {
+          const curFocus = ui.focused();
+          const onLeft = !curFocus || curFocus.startsWith('md.tab.') || curFocus.startsWith('md.df.') || curFocus.startsWith('md.dl.');
+          ui.cue('page');
+          ui.focusOn(onLeft ? meridianRightFocusId(v.meridian!) : meridianFocusId(v.meridian!), true);
+          return true;
+        }
+        if (inMeridian && e.key >= '1' && e.key <= '4') {
+          const dl = v.meridian!.sundials[Number(e.key) - 1];
+          if (dl) {
+            ui.cue('page');
+            v.meridian!.onSelectSundial(dl.id);
+            ui.focusOn(`md.dl.${dl.id}`, true);
+          }
+          return true;
+        }
+        if (inMeridian && (e.key === 'Enter' || e.key === ' ')) {
+          const curFocus = ui.focused();
+          if (curFocus === 'md.tab.atlas') {
+            ui.cue('page');
+            v.meridian!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'md.tab.halcyon') {
+            ui.cue('page');
+            v.meridian!.onHalcyonMode();
+            return true;
+          }
+          if (curFocus === 'md.tab.solarium') {
+            ui.cue('page');
+            v.meridian!.onSolariumMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('md.df.')) {
+            const df = curFocus.slice('md.df.'.length) as (typeof SUNDIAL_FILTER_KEYS)[number];
+            if (SUNDIAL_FILTER_KEYS.includes(df)) {
+              ui.cue('page');
+              v.meridian!.onSundialFilter(df);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('md.ef.')) {
+            const ef = curFocus.slice('md.ef.'.length) as (typeof SEAL_FILTER_KEYS)[number];
+            if (SEAL_FILTER_KEYS.includes(ef)) {
+              ui.cue('page');
+              v.meridian!.onSealFilter(ef);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('md.dl.')) {
+            const dlId = curFocus.slice('md.dl.'.length) as (typeof CELESTIAL_SUNDIAL_KEYS)[number];
+            if (CELESTIAL_SUNDIAL_KEYS.includes(dlId)) {
+              ui.cue('page');
+              v.meridian!.onSelectSundial(dlId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('md.sl.')) {
+            const slId = curFocus.slice('md.sl.'.length) as (typeof RADIANT_SEAL_KEYS)[number];
+            if (RADIANT_SEAL_KEYS.includes(slId)) {
+              ui.cue('page');
+              v.meridian!.onSelectSeal(slId);
+              return true;
+            }
+          }
+          if (v.meridian!.selectedSealId) {
+            ui.cue('page');
+            v.meridian!.onSelectSeal(v.meridian!.selectedSealId);
+            return true;
+          }
+          if (v.meridian!.selectedSundialId) {
+            ui.cue('page');
+            v.meridian!.onSelectSundial(v.meridian!.selectedSundialId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -3539,6 +3640,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.solarium!.onCometFilter(next);
           ui.focusOn(`sr.ef.${next}`, true);
+          return true;
+        }
+        if (inMeridian && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('md.df.') || curFocus.startsWith('md.dl.'))) {
+            const idx = Math.max(0, SUNDIAL_FILTER_KEYS.indexOf(v.meridian!.sundialFilter));
+            const next = SUNDIAL_FILTER_KEYS[(idx + dir + SUNDIAL_FILTER_KEYS.length) % SUNDIAL_FILTER_KEYS.length];
+            ui.cue('page');
+            v.meridian!.onSundialFilter(next);
+            ui.focusOn(`md.df.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, SEAL_FILTER_KEYS.indexOf(v.meridian!.sealFilter));
+          const next = SEAL_FILTER_KEYS[(idx + dir + SEAL_FILTER_KEYS.length) % SEAL_FILTER_KEYS.length];
+          ui.cue('page');
+          v.meridian!.onSealFilter(next);
+          ui.focusOn(`md.ef.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -4289,6 +4408,45 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(solariumRightFocusId(v.solarium!), true);
+              }
+            }
+          } else if (inMeridian) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('md.dl.') || curFocus.startsWith('md.df.'))) {
+              const dlList = v.meridian!.sundials;
+              if (dlList.length) {
+                const curIdx = v.meridian!.selectedSundialId
+                  ? dlList.findIndex((dl) => dl.id === v.meridian!.selectedSundialId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : dlList.length - 1)
+                    : (curIdx + d + dlList.length) % dlList.length;
+                const dl = dlList[nextIdx];
+                if (dl) {
+                  v.meridian!.onSelectSundial(dl.id);
+                  ui.focusOn(`md.dl.${dl.id}`, true);
+                }
+              } else {
+                ui.focusOn(meridianFocusId(v.meridian!), true);
+              }
+            } else {
+              const slList = v.meridian!.seals;
+              if (slList.length) {
+                const curIdx = v.meridian!.selectedSealId
+                  ? slList.findIndex((sl) => sl.id === v.meridian!.selectedSealId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : slList.length - 1)
+                    : (curIdx + d + slList.length) % slList.length;
+                const sl = slList[nextIdx];
+                if (sl) {
+                  v.meridian!.onSelectSeal(sl.id);
+                  ui.focusOn(`md.sl.${sl.id}`, true);
+                }
+              } else {
+                ui.focusOn(meridianRightFocusId(v.meridian!), true);
               }
             }
           } else if (inLoadout) {

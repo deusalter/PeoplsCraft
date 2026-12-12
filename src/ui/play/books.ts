@@ -72,6 +72,7 @@ import type { BeaconSpreadView } from '../kit/screens/books/beacon';
 import type { EclipseSpreadView } from '../kit/screens/books/eclipse';
 import type { HalcyonSpreadView } from '../kit/screens/books/halcyon';
 import type { SolariumSpreadView } from '../kit/screens/books/solarium';
+import type { MeridianSpreadView } from '../kit/screens/books/meridian';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -384,6 +385,16 @@ import {
   setCairnFilter,
   setCometFilter,
 } from '../models/cairnsCometsGuide';
+import {
+  celestialSundialsModel,
+  getSundialsSealsRev,
+  getSundialsSealsState,
+  radiantSealsModel,
+  selectCelestialSundial,
+  selectRadiantSeal,
+  setSealFilter,
+  setSundialFilter,
+} from '../models/sundialsSealsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1804,6 +1815,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       eclipseTab: tx('ui.books:ec_tab'),
       halcyonTab: tx('ui.books:hl_tab'),
       solariumTab: tx('ui.books:sr_tab'),
+      meridianTab: tx('ui.books:md_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1928,6 +1940,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onSolariumMode: () => {
       kept.standingMode = 'solarium';
+      bump();
+    },
+    onMeridianMode: () => {
+      kept.standingMode = 'meridian';
       bump();
     },
     onGroup: (grp) => {
@@ -4869,6 +4885,120 @@ function buildSolariumView(g: PlayGame, bump: () => void): SolariumSpreadView {
   };
 }
 
+function buildMeridianView(g: PlayGame, bump: () => void): MeridianSpreadView {
+  const st = getSundialsSealsState();
+  const filter = st.sundialFilter;
+  const dm = celestialSundialsModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedSundialId: st.selectedSundialId,
+    onFilter: (f) => {
+      setSundialFilter(f);
+      bump();
+    },
+    onSelectSundial: (id) => {
+      selectCelestialSundial(id);
+      bump();
+    },
+  });
+  const sm = radiantSealsModel({
+    flags: g.flags,
+    elementFilter: st.sealFilter,
+    selectedSealId: st.selectedSealId,
+    onElementFilter: (el) => {
+      setSealFilter(el);
+      bump();
+    },
+    onSelectSeal: (id) => {
+      selectRadiantSeal(id);
+      bump();
+    },
+  });
+
+  return {
+    sundialFilter: dm.filter,
+    sundials: dm.entries.map((dl) => ({
+      id: dl.id,
+      name: dl.name,
+      terraceLabel: dl.terraceLabel,
+      auraRadiusM: dl.auraRadiusM,
+      auraText: dl.auraText,
+      auraSummary: dl.auraSummary,
+      aligned: dl.aligned,
+      statusLabel: dl.statusLabel,
+      selected: dl.selected,
+      actionLabel: dl.actionLabel,
+      accent: dl.accent,
+    })),
+    sundialShortTally: dm.shortTally,
+    sundialTally: dm.tallyText,
+    selectedSundialId: dm.selectedSundialId,
+    sealFilter: sm.elementFilter,
+    seals: sm.entries.map((sl) => ({
+      id: sl.id,
+      element: sl.element,
+      name: sl.name,
+      radiusM: sl.radiusM,
+      radiusText: sl.radiusText,
+      sealTag: sl.sealTag,
+      ringSummary: sl.ringSummary,
+      effectSummary: sl.effectSummary,
+      mastered: sl.mastered,
+      selected: sl.selected,
+      accent: sl.accent,
+    })),
+    sealTally: sm.tallyText,
+    selectedSealId: sm.selectedSealId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      halcyonTab: tx('ui.books:hl_tab'),
+      solariumTab: tx('ui.books:sr_tab'),
+      meridianTab: tx('ui.books:md_tab'),
+      leftTitle: tx('ui.books:md_left_title'),
+      rightTitle: tx('ui.books:md_right_title'),
+      sundialFilters: {
+        all: tx('ui.books:md_df_all'),
+        aligned: tx('ui.books:md_df_aligned'),
+        veiled: tx('ui.books:md_df_veiled'),
+      },
+      sealFilters: {
+        all: tx('ui.books:md_ef_all'),
+        solar: tx('ui.books:md_ef_solar'),
+        frost: tx('ui.books:md_ef_frost'),
+        storm: tx('ui.books:md_ef_storm'),
+        void: tx('ui.books:md_ef_void'),
+      },
+      emptySundial: tx('ui.books:md_dl_empty'),
+      emptySeal: tx('ui.books:md_sl_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onHalcyonMode: () => {
+      kept.standingMode = 'halcyon';
+      bump();
+    },
+    onSolariumMode: () => {
+      kept.standingMode = 'solarium';
+      bump();
+    },
+    onSundialFilter: (f) => {
+      dm.onFilter(f);
+    },
+    onSelectSundial: (id) => {
+      dm.onSelectSundial(id);
+    },
+    onSealFilter: (el) => {
+      sm.onElementFilter(el);
+    },
+    onSelectSeal: (id) => {
+      sm.onSelectSeal(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -4948,6 +5078,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const eclipse = buildEclipseView(g, bump);
   const halcyon = buildHalcyonView(g, bump);
   const solarium = buildSolariumView(g, bump);
+  const meridian = buildMeridianView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -5075,6 +5206,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     eclipse,
     halcyon,
     solarium,
+    meridian,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -5124,7 +5256,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${getSundialsSealsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
