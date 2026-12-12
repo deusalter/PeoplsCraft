@@ -1226,7 +1226,19 @@ function buildRawCrescentArc(
   segs: number,
   maxHalfW: number,
   maxHalfT: number,
+  opts: {
+    radiusY?: number;
+    cosPow?: number;
+    sinPow?: number;
+    minFootRatio?: number;
+    rInset?: number;
+  } = {},
 ): THREE.BufferGeometry {
+  const radiusY = opts.radiusY ?? radius;
+  const cosPow = opts.cosPow ?? 1;
+  const sinPow = opts.sinPow ?? 1;
+  const minFootRatio = opts.minFootRatio ?? 0;
+  const rInset = opts.rInset ?? 0.035;
   const pts: [number, number, number][] = [];
   const hws: number[] = [];
   const hts: number[] = [];
@@ -1234,10 +1246,18 @@ function buildRawCrescentArc(
     const t = i / segs;
     const a = lerp(startAngle, endAngle, t);
     const bulge = Math.pow(Math.sin(t * Math.PI), 0.72);
-    const rOff = radius - (1 - bulge) * 0.035;
-    pts.push([Math.cos(a) * rOff, Math.sin(a) * rOff, 0]);
-    hws.push(Math.max(0.006, maxHalfW * bulge));
-    hts.push(Math.max(0.005, maxHalfT * (0.28 + 0.72 * bulge)));
+    const widthFactor = lerp(minFootRatio, 1, bulge);
+    const rScaleX = radius - (1 - bulge) * rInset;
+    const rScaleY = radiusY - (1 - bulge) * rInset;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const shapedX =
+      cosPow === 1 ? ca : Math.sign(ca) * Math.pow(Math.abs(ca), cosPow);
+    const shapedY =
+      sinPow === 1 ? sa : Math.sign(sa) * Math.pow(Math.abs(sa), sinPow);
+    pts.push([shapedX * rScaleX, shapedY * rScaleY, 0]);
+    hws.push(Math.max(0.006, maxHalfW * widthFactor));
+    hts.push(Math.max(0.005, maxHalfT * lerp(Math.max(0.28, minFootRatio * 0.85), 1, bulge)));
   }
   return buildRawSweptRib(pts, hws, hts, { capEnds: true, bevelRatio: 0.34, refAxis: [0, 0, 1] });
 }
@@ -1450,7 +1470,7 @@ void main() {
 }
 `;
 
-// 2b. Glacial Crystal Arbor: Low Face-On Alpha Grazing-Fresnel Clarity Sheen (`<= 1.74` HDR)
+// 2b. Glacial Crystal Arbor: Soft Atmospheric Wispy Grazing-Fresnel Clarity Mist (`<= 1.74` HDR)
 const CLARITY_VEIL_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uPhase;
@@ -1467,20 +1487,27 @@ void main() {
   float v = clamp(vUv.y, 0.0, 1.0);
   float t = uTime * (0.7 + 1.1 * k) + uPhase;
 
-  float vertEnv = smoothstep(0.0, 0.24, v) * pow(1.0 - smoothstep(0.58, 1.0, v), 1.3);
+  float vertEnv = smoothstep(0.0, 0.28, v) * pow(1.0 - smoothstep(0.42, 1.0, v), 1.55);
   float ang = u * 6.2831853;
-  float cascade = 0.56 + 0.44 * sin(ang * 2.0 + t * 0.95 + v * 4.0);
-  float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 2.75);
+  float wispA = sin(ang * 3.0 + t * 0.85 + v * 4.8) * 0.5 + 0.5;
+  float wispB = sin(ang * 2.0 - t * 0.55 - v * 3.2) * 0.5 + 0.5;
+  float cascade = pow(wispA * 0.62 + wispB * 0.38, 1.45);
+  float wispMask = smoothstep(0.16, 0.92, cascade);
+  float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 3.15);
 
-  float density = vertEnv * (0.4 + 0.6 * cascade) * (0.28 + 0.72 * k);
+  float density = vertEnv * (0.18 + 0.82 * wispMask) * (0.26 + 0.74 * k);
   if (density < 0.015) discard;
 
-  vec3 col = mix(uDeepSapphire, uClarityCyan, clamp(cascade * 0.58 + fresnel * 0.42, 0.0, 1.0));
-  col += uFrostRim * pow(fresnel, 2.2) * (0.28 + 0.42 * k);
+  vec3 col = mix(uDeepSapphire, uClarityCyan, clamp(cascade * 0.56 + fresnel * 0.44, 0.0, 1.0));
+  col += uFrostRim * pow(fresnel, 2.35) * (0.22 + 0.34 * k);
   col = min(col, vec3(1.8));
 
-  float alpha = clamp(vertEnv * (0.026 + 0.22 * fresnel + 0.03 * cascade) * (0.36 + 0.64 * k), 0.0, 0.26);
-  if (alpha < 0.012) discard;
+  float alpha = clamp(
+    vertEnv * (0.012 + 0.135 * fresnel * (0.35 + 0.65 * wispMask) + 0.022 * wispMask) * (0.34 + 0.66 * k),
+    0.0,
+    0.17
+  );
+  if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1522,7 +1549,7 @@ void main() {
 }
 `;
 
-// 4. Nightlord Veil Rotunda: Low Face-On Alpha Grazing-Fresnel Velvet-Violet Calm Veil (`<= 1.76` HDR)
+// 4. Nightlord Veil Rotunda: Soft Atmospheric Wispy Grazing-Fresnel Velvet-Violet Calm Mist (`<= 1.76` HDR)
 const SHADE_CALM_VEIL_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uPhase;
@@ -1539,22 +1566,27 @@ void main() {
   float v = clamp(vUv.y, 0.0, 1.0);
   float t = uTime * (0.7 + 0.95 * k) + uPhase;
 
-  float vertEnv = smoothstep(0.0, 0.24, v) * pow(1.0 - smoothstep(0.56, 1.0, v), 1.35);
+  float vertEnv = smoothstep(0.0, 0.28, v) * pow(1.0 - smoothstep(0.42, 1.0, v), 1.55);
   float ang = u * 6.2831853;
-  float swirlA = sin(ang * 2.0 - t * 1.05 + v * 3.4) * 0.5 + 0.5;
-  float swirlB = sin(ang * 3.0 + t * 0.68 - v * 2.2) * 0.5 + 0.5;
-  float calmWave = pow(swirlA * 0.62 + swirlB * 0.38, 1.4);
-  float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 2.75);
+  float swirlA = sin(ang * 2.0 - t * 1.05 + v * 4.2) * 0.5 + 0.5;
+  float swirlB = sin(ang * 3.0 + t * 0.68 - v * 2.8) * 0.5 + 0.5;
+  float calmWave = pow(swirlA * 0.62 + swirlB * 0.38, 1.5);
+  float wispMask = smoothstep(0.18, 0.92, calmWave);
+  float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 3.15);
 
-  float density = vertEnv * (0.4 + 0.6 * calmWave) * (0.28 + 0.72 * k);
+  float density = vertEnv * (0.18 + 0.82 * wispMask) * (0.26 + 0.74 * k);
   if (density < 0.015) discard;
 
-  vec3 col = mix(uVelvetCore, uPaleViolet, clamp(fresnel * 0.72 + calmWave * 0.36, 0.0, 1.0));
-  col += uDuskGold * pow(fresnel, 2.4) * calmWave * (0.24 + 0.44 * k);
+  vec3 col = mix(uVelvetCore, uPaleViolet, clamp(fresnel * 0.72 + calmWave * 0.34, 0.0, 1.0));
+  col += uDuskGold * pow(fresnel, 2.5) * wispMask * (0.2 + 0.36 * k);
   col = min(col, vec3(1.8));
 
-  float alpha = clamp(vertEnv * (0.028 + 0.24 * fresnel + 0.032 * calmWave) * (0.34 + 0.66 * k), 0.0, 0.28);
-  if (alpha < 0.012) discard;
+  float alpha = clamp(
+    vertEnv * (0.014 + 0.145 * fresnel * (0.35 + 0.65 * wispMask) + 0.024 * wispMask) * (0.32 + 0.68 * k),
+    0.0,
+    0.19
+  );
+  if (alpha < 0.01) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1863,8 +1895,8 @@ function buildDawnColonnadeGeos(): DawnColonnadeGeos {
       0,
     );
 
-    // Curved gilded bronze spandrel arch linking pillar i to pillar i+1
-    const aNext = (30 + ((i + 1) % 6) * 60) * DEG;
+    // Curved gilded bronze spandrel arch linking pillar i to pillar i+1 (+60 deg sweep across front +Z bay when i=5)
+    const aNext = (30 + (i + 1) * 60) * DEG;
     const archPts: [number, number, number][] = [];
     const archHws: number[] = [];
     const archHts: number[] = [];
@@ -2155,6 +2187,29 @@ function buildDawnColonnadeGeos(): DawnColonnadeGeos {
     4.68,
     0,
   );
+  // Sculpted gilded finial stem seating the rotating sunburst cleanly above the cupola lantern drum (y = 4.68..4.88m)
+  placeTonePart(
+    solidParts,
+    buildRawTurnedLoft(
+      [
+        { y: 4.68, rx: 0.16 },
+        { y: 4.74, rx: 0.105 },
+        { y: 4.78, rx: 0.056 },
+        { y: 4.84, rx: 0.034 },
+        { y: 4.88, rx: 0.024 },
+      ],
+      12,
+    ),
+    TONE.gildedGold,
+  );
+  placeTonePart(
+    solidParts,
+    buildRawFacetedRing(0.11, 0.018, 6, 14),
+    TONE.burnishedBronze,
+    0,
+    4.74,
+    0,
+  );
   // Warm cupola beacon core
   placeLuminousPart(
     hearthGlowParts,
@@ -2169,11 +2224,11 @@ function buildDawnColonnadeGeos(): DawnColonnadeGeos {
     [0.72, 0.42, 0.14],
   );
 
-  // 7. Rotating Sunburst Crest (centered strictly at (0, 0, 0), mounted at y = 4.76m, reaches y = 4.95m)
+  // 7. Rotating Sunburst Crest (centered strictly at (0, 0, 0), mounted at y = 4.92m, lower rays cleanly above y = 4.72m)
   const sunburstParts: THREE.BufferGeometry[] = [];
   placeTonePart(
     sunburstParts,
-    buildRawFacetedGem(0.085, 0.095, 0.06, 8),
+    buildRawFacetedGem(0.08, 0.09, 0.058, 8),
     TONE.gildedGold,
     0,
     0,
@@ -2181,7 +2236,7 @@ function buildDawnColonnadeGeos(): DawnColonnadeGeos {
   );
   placeTonePart(
     sunburstParts,
-    buildRawFacetedRing(0.115, 0.018, 6, 16),
+    buildRawFacetedRing(0.108, 0.017, 6, 16),
     TONE.burnishedBronze,
     0,
     0,
@@ -2193,13 +2248,13 @@ function buildDawnColonnadeGeos(): DawnColonnadeGeos {
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU;
     const isLong = i % 2 === 0;
-    const rayLen = isLong ? 0.19 : 0.135;
+    const rayLen = isLong ? 0.166 : 0.118;
     placeTonePart(
       sunburstParts,
-      buildRawTaperedSpire(0.024, 0.016, rayLen, 4),
+      buildRawTaperedSpire(0.023, 0.015, rayLen, 4),
       TONE.gildedGold,
-      Math.cos(a) * 0.06,
-      Math.sin(a) * 0.06,
+      Math.cos(a) * 0.052,
+      Math.sin(a) * 0.052,
       0,
       0,
       0,
@@ -2300,11 +2355,11 @@ function instantiateDawnColonnadeRig(
   hearthGlowMesh.name = `${prefix}_dawn_hearth_glow_mesh`;
   root.add(hearthGlowMesh);
 
-  // Rotating Sunburst Crest at (0, 4.76, 0)
+  // Rotating Sunburst Crest at (0, 4.92, 0) atop gilded finial stem (lower rays cleanly above lantern drum y = 4.72m)
   const sunburstPivot = new THREE.Group();
   sunburstPivot.name = `${prefix}_dawn_sunburst_pivot`;
   sunburstPivot.rotation.order = 'ZYX';
-  sunburstPivot.position.set(0, 4.76, 0);
+  sunburstPivot.position.set(0, 4.92, 0);
   const sunburstMesh = new THREE.Mesh(geos.sunburstCrest, solidMat);
   sunburstMesh.name = `${prefix}_dawn_sunburst_mesh`;
   sunburstPivot.add(sunburstMesh);
@@ -2660,8 +2715,8 @@ function buildGlacialArborGeos(): GlacialArborGeos {
       );
     }
 
-    // Pointed Gothic silver tracery arch linking rib i to rib i+1 (y = 2.68..3.32m)
-    const aNext = (30 + ((i + 1) % 6) * 60) * DEG;
+    // Pointed Gothic silver tracery arch linking rib i to rib i+1 (+60 deg sweep across front +Z bay when i=5)
+    const aNext = (30 + (i + 1) * 60) * DEG;
     const tracPts: [number, number, number][] = [];
     const tracHws: number[] = [];
     const tracHts: number[] = [];
@@ -2762,8 +2817,8 @@ function buildGlacialArborGeos(): GlacialArborGeos {
     );
   }
 
-  // 5. Rotating Clarity Prism Crystal (`prismPivot` centered strictly at (0, 0, 0), mounted at (0, 1.98, 0))
-  //    Bottom tip at local y = -0.26 (world y = 1.72m -> >= 18cm clearance above pedestal at y = 1.52m!)
+  // 5. Rotating Clarity Prism Crystal (`prismPivot` centered strictly at (0, 0, 0), mounted at (0, 2.10, 0))
+  //    Bottom tip at local y = -0.26 (world y = 1.84m -> >= 21cm clearance above lotus prongs across full bob/tilt!)
   const prismSolidParts: THREE.BufferGeometry[] = [];
   const prismGlowParts: THREE.BufferGeometry[] = [];
   placeTonePart(
@@ -2832,13 +2887,13 @@ function buildGlacialArborGeos(): GlacialArborGeos {
     6,
   );
 
-  // 8. Low Face-On Alpha Grazing-Fresnel Clarity Veil (`CLARITY_VEIL_FRAG`)
+  // 8. Soft Atmospheric Wispy Grazing-Fresnel Clarity Veil (`CLARITY_VEIL_FRAG`)
   const clarityVeil = buildUvRevolveShell(
     [
-      { y: 0.66, r: 1.28 },
-      { y: 1.72, r: 1.24, twist: 0.16 },
-      { y: 2.86, r: 1.06, twist: 0.32 },
-      { y: 3.92, r: 0.62, twist: 0.48 },
+      { y: 0.72, r: 1.14 },
+      { y: 1.72, r: 1.1, twist: 0.16 },
+      { y: 2.74, r: 0.94, twist: 0.32 },
+      { y: 3.72, r: 0.54, twist: 0.48 },
     ],
     18,
   );
@@ -2881,7 +2936,7 @@ function instantiateGlacialArborRig(
   glacierVeinsMesh.name = `${prefix}_glacial_veins_mesh`;
   root.add(glacierVeinsMesh);
 
-  // Rotating Clarity Prism Crystal at (0, 1.98, 0)
+  // Rotating Clarity Prism Crystal at (0, 2.10, 0) (>= 20cm clear of lotus prongs across full bob/tilt)
   const prismGlowMat = createLuminousMat(
     `${prefix}_glacial_prism_glow_mat`,
     0.58,
@@ -2893,7 +2948,7 @@ function instantiateGlacialArborRig(
   const prismPivot = new THREE.Group();
   prismPivot.name = `${prefix}_glacial_prism_pivot`;
   prismPivot.rotation.order = 'ZYX';
-  prismPivot.position.set(0, 1.98, 0);
+  prismPivot.position.set(0, 2.1, 0);
   const prismSolidMesh = new THREE.Mesh(geos.prismSolid, solidMat);
   prismSolidMesh.name = `${prefix}_glacial_prism_solid_mesh`;
   const prismGlowMesh = new THREE.Mesh(geos.prismGlow, prismGlowMat);
@@ -2993,9 +3048,9 @@ function animateGlacialArborRig(
 ): void {
   const k = clamp(warmFactor, 0, 1);
 
-  // Slowly rotating sapphire-cyan clarity prism with serene levitation (>= 18cm clear of pedestal)
+  // Slowly rotating sapphire-cyan clarity prism with serene levitation (>= 20cm clear of lotus prongs)
   const prismBob = Math.sin(time * lerp(0.85, 1.5, k) + phase) * lerp(0.025, 0.055, k);
-  rig.prismPivot.position.set(0, 1.98 + prismBob, 0);
+  rig.prismPivot.position.set(0, 2.1 + prismBob, 0);
   rig.prismPivot.rotation.set(
     Math.sin(time * 0.55 + phase) * lerp(0.06, 0.14, k),
     (time * lerp(0.24, 0.88, k) + phase) % TAU,
@@ -3747,6 +3802,8 @@ function buildTempestWindGeos(): TempestWindGeos {
   );
 
   // 6. Swirling Cobalt-Gold Gale Ribbons (`GALE_LIFT_FRAG`, NormalBlending, depthWrite: false, <= 1.76 HDR)
+  //    Routed cleanly inside the interior bay (R = 1.18 -> 0.93m, y = 0.80..2.92m):
+  //    >= 0.25m clear of all 4 pillars & corbels AND >= 0.34m clear of central anemometer vane (R <= 0.61m)!
   const ribbonParts: THREE.BufferGeometry[] = [];
   for (let r = 0; r < 3; r++) {
     const startA = (r / 3) * TAU;
@@ -3755,11 +3812,11 @@ function buildTempestWindGeos(): TempestWindGeos {
     for (let s = 0; s <= segs; s++) {
       const t = s / segs;
       const ang = startA + t * TAU * 0.92;
-      const rad = lerp(1.66, 1.32, t) + Math.sin(t * Math.PI * 2) * 0.08;
-      const y = lerp(0.76, 3.42, t);
+      const rad = lerp(1.18, 0.93, t) + Math.sin(t * Math.PI * 2) * 0.025;
+      const y = lerp(0.8, 2.92, t);
       pts.push([Math.sin(ang) * rad, y, Math.cos(ang) * rad]);
     }
-    ribbonParts.push(buildUvFlowRibbon(pts, 0.16, true, true));
+    ribbonParts.push(buildUvFlowRibbon(pts, 0.13, true, true));
   }
 
   return {
@@ -4124,8 +4181,8 @@ function buildNightlordRotundaGeos(): NightlordRotundaGeos {
       );
     }
 
-    // Pointed Gothic Ogive Arch Rib linking pier i to pier i+1 (y = 2.52..3.28m)
-    const aNext = (30 + ((i + 1) % 6) * 60) * DEG;
+    // Pointed Gothic Ogive Arch Rib linking pier i to pier i+1 (+60 deg sweep across front +Z bay when i=5)
+    const aNext = (30 + (i + 1) * 60) * DEG;
     const archPts: [number, number, number][] = [];
     const archHws: number[] = [];
     const archHts: number[] = [];
@@ -4144,22 +4201,22 @@ function buildNightlordRotundaGeos(): NightlordRotundaGeos {
       TONE.obsidianFacet,
     );
 
-    // Outer slender gothic pinnacle spire rising above each pier (y = 3.44..3.94m)
+    // Outer slender gothic pinnacle spire rising cleanly on the outer canopy rim above each pier (y = 3.44..3.94m)
     placeTonePart(
       solidParts,
-      buildRawTaperedSpire(0.068, 0.068, 0.5, 6),
+      buildRawTaperedSpire(0.064, 0.064, 0.5, 6),
       TONE.obsidianPitch,
-      sa * 1.58,
+      sa * 1.61,
       3.44,
-      ca * 1.58,
+      ca * 1.61,
     );
     placeTonePart(
       solidParts,
       buildRawFacetedGem(0.036, 0.052, 0.036, 6),
       TONE.eclipseGold,
-      sa * 1.58,
+      sa * 1.61,
       3.96,
-      ca * 1.58,
+      ca * 1.61,
     );
   }
 
@@ -4233,25 +4290,85 @@ function buildNightlordRotundaGeos(): NightlordRotundaGeos {
     TONE.eclipseGold,
   );
 
-  // Dramatic Sweeping Gilded Crescent Horn Arch crowning the open canopy (y = 3.45..4.90m, centered around y = 4.24m)
+  // Dramatic Sweeping Gilded Crescent Horn Arch seated solidly ON TOP of the open canopy ring
+  // (R = 1.52m, z = 0, anchored into twin obsidian/gold saddle plinths on the ring top at y = 3.44..3.50m,
+  //  curving gracefully upward/inward with >= 0.23m clearance from rotating dusk rings and crowned by an
+  //  upturned eclipse-gold lunar crescent horn crest at y = 5.04..5.24m!)
+  for (const side of [-1, 1] as const) {
+    placeTonePart(
+      solidParts,
+      buildRawTurnedLoft(
+        [
+          { y: 3.42, rx: 0.118 },
+          { y: 3.5, rx: 0.106 },
+          { y: 3.58, rx: 0.088 },
+        ],
+        8,
+      ),
+      TONE.obsidianPitch,
+      side * 1.51,
+      0,
+      0,
+    );
+    placeTonePart(
+      solidParts,
+      buildRawFacetedRing(0.098, 0.018, 6, 12),
+      TONE.eclipseGold,
+      side * 1.51,
+      3.52,
+      0,
+    );
+  }
   placeTonePart(
     solidParts,
-    buildRawCrescentArc(1.24, -Math.PI * 0.14, Math.PI * 1.14, 20, 0.095, 0.064),
+    buildRawCrescentArc(1.51, 0, Math.PI, 24, 0.078, 0.056, {
+      radiusY: 1.58,
+      cosPow: 0.78,
+      sinPow: 0.85,
+      minFootRatio: 0.68,
+      rInset: 0,
+    }),
     TONE.obsidianPitch,
     0,
-    3.58,
-    -0.18,
+    3.44,
+    0,
     0,
     0,
     0,
   );
   placeTonePart(
     solidParts,
-    buildRawCrescentArc(1.29, -Math.PI * 0.11, Math.PI * 1.11, 20, 0.052, 0.048),
+    buildRawCrescentArc(1.545, 0, Math.PI, 24, 0.038, 0.044, {
+      radiusY: 1.615,
+      cosPow: 0.78,
+      sinPow: 0.85,
+      minFootRatio: 0.58,
+      rInset: 0,
+    }),
     TONE.eclipseGold,
     0,
-    3.6,
-    -0.18,
+    3.45,
+    0,
+    0,
+    0,
+    0,
+  );
+  // Crowned upturned eclipse-gold lunar crescent horn crest seated into the gothic arch apex (y = 5.02..5.24m)
+  placeTonePart(
+    solidParts,
+    buildRawFacetedGem(0.052, 0.064, 0.052, 8),
+    TONE.eclipseGold,
+    0,
+    5.05,
+    0,
+  );
+  placeTonePart(
+    solidParts,
+    buildRawCrescentArc(0.22, Math.PI * 1.06, Math.PI * 1.94, 16, 0.044, 0.032),
+    TONE.eclipseGold,
+    0,
+    5.26,
+    0,
     0,
     0,
     0,
@@ -4444,13 +4561,14 @@ function buildNightlordRotundaGeos(): NightlordRotundaGeos {
     );
   }
 
-  // 6. Subtle Velvet-Violet Calm Veil (`SHADE_CALM_VEIL_FRAG`, NormalBlending, depthWrite: false, <= 1.76 HDR)
+  // 6. Soft Atmospheric Wispy Velvet-Violet Calm Veil (`SHADE_CALM_VEIL_FRAG`, NormalBlending, depthWrite: false, <= 1.76 HDR)
+  //    Pulled cleanly inward (R = 1.04 -> 0.90m, y = 0.72..2.72m) for >= 0.34m clearance from all obsidian piers & arches!
   const calmVeil = buildUvRevolveShell(
     [
-      { y: 0.6, r: 1.32 },
-      { y: 1.5, r: 1.28, twist: 0.2 },
-      { y: 2.38, r: 1.24, twist: 0.42 },
-      { y: 3.18, r: 1.18, twist: 0.64 },
+      { y: 0.72, r: 1.04 },
+      { y: 1.38, r: 1.0, twist: 0.2 },
+      { y: 2.06, r: 0.95, twist: 0.42 },
+      { y: 2.72, r: 0.9, twist: 0.64 },
     ],
     22,
   );
