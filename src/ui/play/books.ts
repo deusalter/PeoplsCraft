@@ -68,6 +68,7 @@ import type { RequiemSpreadView } from '../kit/screens/books/requiem';
 import type { SolsticeSpreadView } from '../kit/screens/books/solstice';
 import type { VesperSpreadView } from '../kit/screens/books/vesper';
 import type { AegisSpreadView } from '../kit/screens/books/aegis';
+import type { BeaconSpreadView } from '../kit/screens/books/beacon';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -340,6 +341,16 @@ import {
   setBrazierFilter,
   setDomeFilter,
 } from '../models/braziersAegisGuide';
+import {
+  getArchwaysVolleysRev,
+  getArchwaysVolleysState,
+  sanctuaryArchwaysModel,
+  selectSanctuaryArchway,
+  selectStarfallVolley,
+  setArchwayFilter,
+  setVolleyFilter,
+  starfallVolleysModel,
+} from '../models/archwaysVolleysGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1756,6 +1767,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       solsticeTab: tx('ui.books:sl_tab'),
       vesperTab: tx('ui.books:vs_tab'),
       aegisTab: tx('ui.books:ag_tab'),
+      beaconTab: tx('ui.books:bc_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1864,6 +1876,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onAegisMode: () => {
       kept.standingMode = 'aegis';
+      bump();
+    },
+    onBeaconMode: () => {
+      kept.standingMode = 'beacon';
       bump();
     },
     onGroup: (grp) => {
@@ -4349,6 +4365,120 @@ function buildAegisView(g: PlayGame, bump: () => void): AegisSpreadView {
   };
 }
 
+function buildBeaconView(g: PlayGame, bump: () => void): BeaconSpreadView {
+  const st = getArchwaysVolleysState();
+  const filter = st.archwayFilter;
+  const am = sanctuaryArchwaysModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedArchwayId: st.selectedArchwayId,
+    onFilter: (f) => {
+      setArchwayFilter(f);
+      bump();
+    },
+    onSelectArchway: (id) => {
+      selectSanctuaryArchway(id);
+      bump();
+    },
+  });
+  const vm = starfallVolleysModel({
+    flags: g.flags,
+    elementFilter: st.volleyFilter,
+    selectedVolleyId: st.selectedVolleyId,
+    onElementFilter: (el) => {
+      setVolleyFilter(el);
+      bump();
+    },
+    onSelectVolley: (id) => {
+      selectStarfallVolley(id);
+      bump();
+    },
+  });
+
+  return {
+    archwayFilter: am.filter,
+    archways: am.entries.map((ar) => ({
+      id: ar.id,
+      name: ar.name,
+      pathLabel: ar.pathLabel,
+      auraRadiusM: ar.auraRadiusM,
+      auraText: ar.auraText,
+      auraSummary: ar.auraSummary,
+      consecrated: ar.consecrated,
+      statusLabel: ar.statusLabel,
+      selected: ar.selected,
+      actionLabel: ar.actionLabel,
+      accent: ar.accent,
+    })),
+    archwayShortTally: am.shortTally,
+    archwayTally: am.tallyText,
+    selectedArchwayId: am.selectedArchwayId,
+    volleyFilter: vm.elementFilter,
+    volleys: vm.entries.map((vl) => ({
+      id: vl.id,
+      element: vl.element,
+      name: vl.name,
+      radiusM: vl.radiusM,
+      radiusText: vl.radiusText,
+      volleyTag: vl.volleyTag,
+      salvoSummary: vl.salvoSummary,
+      effectSummary: vl.effectSummary,
+      mastered: vl.mastered,
+      selected: vl.selected,
+      accent: vl.accent,
+    })),
+    volleyTally: vm.tallyText,
+    selectedVolleyId: vm.selectedVolleyId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      vesperTab: tx('ui.books:vs_tab'),
+      aegisTab: tx('ui.books:ag_tab'),
+      beaconTab: tx('ui.books:bc_tab'),
+      leftTitle: tx('ui.books:bc_left_title'),
+      rightTitle: tx('ui.books:bc_right_title'),
+      archwayFilters: {
+        all: tx('ui.books:bc_af_all'),
+        consecrated: tx('ui.books:bc_af_consecrated'),
+        dormant: tx('ui.books:bc_af_dormant'),
+      },
+      volleyFilters: {
+        all: tx('ui.books:bc_ef_all'),
+        solar: tx('ui.books:bc_ef_solar'),
+        frost: tx('ui.books:bc_ef_frost'),
+        storm: tx('ui.books:bc_ef_storm'),
+        void: tx('ui.books:bc_ef_void'),
+      },
+      emptyArchway: tx('ui.books:bc_ar_empty'),
+      emptyVolley: tx('ui.books:bc_vl_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onVesperMode: () => {
+      kept.standingMode = 'vesper';
+      bump();
+    },
+    onAegisMode: () => {
+      kept.standingMode = 'aegis';
+      bump();
+    },
+    onArchwayFilter: (f) => {
+      am.onFilter(f);
+    },
+    onSelectArchway: (id) => {
+      am.onSelectArchway(id);
+    },
+    onVolleyFilter: (el) => {
+      vm.onElementFilter(el);
+    },
+    onSelectVolley: (id) => {
+      vm.onSelectVolley(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -4424,6 +4554,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const solstice = buildSolsticeView(g, bump);
   const vesper = buildVesperView(g, bump);
   const aegis = buildAegisView(g, bump);
+  const beacon = buildBeaconView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -4547,6 +4678,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     solstice,
     vesper,
     aegis,
+    beacon,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -4596,7 +4728,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 
