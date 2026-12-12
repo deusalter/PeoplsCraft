@@ -1112,13 +1112,15 @@ const SG_GLACIAL_TALON_COUNT = 6;
 const SG_GLACIAL_ARM_COUNT = 4;
 const SG_GLACIAL_ORBIT_COUNT = 12;
 
+// Staggered cleanly across altitude bands: lower base (y <= 1.00), outer lower-ring lane (y=1.26..2.30),
+// and outer upper-ring lane (y=2.62..3.48) so ZERO ice-shards intersect either cryo ring at any phase!
 const SG_GLACIAL_ORBIT_R: readonly number[] = [
-  1.04, 1.68, 2.06, 2.26, 1.14, 1.76,
-  2.14, 1.08, 1.56, 1.96, 2.22, 1.42,
+  1.10, 1.48, 2.12, 2.26, 2.18, 2.08,
+  1.96, 1.78, 1.88, 2.04, 2.18, 1.72,
 ];
 const SG_GLACIAL_ORBIT_Y: readonly number[] = [
-  0.52, 0.84, 1.18, 1.46, 1.72, 2.38,
-  2.62, 2.88, 3.12, 3.30, 3.44, 0.98,
+  0.52, 0.80, 1.26, 1.56, 1.92, 2.30,
+  2.62, 2.86, 3.08, 3.28, 3.48, 0.96,
 ];
 const SG_GLACIAL_ORBIT_A: readonly number[] = [
   0.14, 0.72, 1.30, 1.88, 2.46, 3.04,
@@ -1354,15 +1356,17 @@ function buildSolarCoronaMaelstromSlot(ctx: CelestialVortexBuildCtx): void {
   corePivot.add(collarMesh);
   parts.collarMesh = collarMesh;
 
-  // Primary blazing golden corona halo (r: 0.60..0.72, xyPlane, tilted 24 deg)
+  // Primary blazing golden corona accretion halo (r: 0.60..0.72, near-horizontal orbital ring tilted +22 deg)
   const haloPrimaryPivot = sgMakeNamedGroup('solar_core_halo_primary_pivot');
-  haloPrimaryPivot.rotation.set(0.419, 0, 0.18);
+  haloPrimaryPivot.rotation.order = 'YXZ';
+  haloPrimaryPivot.rotation.set(0.384, 0, 0.08);
   corePivot.add(haloPrimaryPivot);
   parts.haloPrimaryPivot = haloPrimaryPivot;
 
   const haloPrimaryGeo = trackGeo(
     buildVortexRingGeo(0.60, 0.72, 0.042, 36, {
-      xyPlane: true,
+      xyPlane: false,
+      yBase: -0.021,
       crestLift: 0.010,
       bevelRatio: 0.26,
     }),
@@ -1370,15 +1374,17 @@ function buildSolarCoronaMaelstromSlot(ctx: CelestialVortexBuildCtx): void {
   const haloPrimaryMesh = sgMakeNamedMesh('solar_core_corona_halo_primary', haloPrimaryGeo, ctx.primaryMat);
   haloPrimaryPivot.add(haloPrimaryMesh);
 
-  // Secondary counter-tilted solar flare ring (r: 0.78..0.86, xyPlane, tilted -32 deg)
+  // Secondary counter-tilted solar flare accretion ring (r: 0.78..0.86, near-horizontal orbital ring tilted -26 deg)
   const haloSecondaryPivot = sgMakeNamedGroup('solar_core_halo_secondary_pivot');
-  haloSecondaryPivot.rotation.set(-0.559, 0, -0.22);
+  haloSecondaryPivot.rotation.order = 'YXZ';
+  haloSecondaryPivot.rotation.set(-0.454, 0, -0.08);
   corePivot.add(haloSecondaryPivot);
   parts.haloSecondaryPivot = haloSecondaryPivot;
 
   const haloSecondaryGeo = trackGeo(
     buildVortexRingGeo(0.78, 0.86, 0.030, 36, {
-      xyPlane: true,
+      xyPlane: false,
+      yBase: -0.015,
       crestLift: 0.008,
       bevelRatio: 0.28,
     }),
@@ -1541,14 +1547,16 @@ function animateSolarCoronaMaelstrom(
     }
   }
 
-  // Core Layer: rises cleanly during coalesce, pulses to 1.22x on singularity_collapse
+  // Core Layer: rises cleanly during coalesce, pulses to 1.22x on singularity_collapse & scales safely with radiusM
   const corePivot = slot.parts.corePivot;
+  const coreRScale = clamp(rScale, 0.55, 1.35);
   const coreCScale = clamp(ph.coreScale, 0.22, 1.22);
+  const coreWorldScale = coreCScale * coreRScale;
   if (corePivot) {
     const riseY = lerp(1.42, 1.95, easeOutCubic(ph.coalesce));
     const bob = 0.055 * Math.sin(t * 3.4 + phaseOff);
     corePivot.position.set(0, riseY + bob, 0);
-    corePivot.scale.setScalar(coreCScale);
+    corePivot.scale.setScalar(coreWorldScale);
     corePivot.rotation.y = t * (0.85 + ph.spinVelocity * 0.45);
   }
 
@@ -1558,21 +1566,27 @@ function animateSolarCoronaMaelstrom(
   }
   const haloPrimaryPivot = slot.parts.haloPrimaryPivot;
   if (haloPrimaryPivot) {
-    haloPrimaryPivot.rotation.z = t * (1.75 + ph.spinVelocity * 1.10);
-    haloPrimaryPivot.rotation.x = 0.419 + 0.09 * Math.sin(t * 2.6 + phaseOff);
+    haloPrimaryPivot.rotation.set(
+      0.384 + 0.045 * Math.sin(t * 2.6 + phaseOff),
+      t * (1.75 + ph.spinVelocity * 1.10),
+      0.08 * Math.cos(t * 2.1 + phaseOff),
+    );
   }
   const haloSecondaryPivot = slot.parts.haloSecondaryPivot;
   if (haloSecondaryPivot) {
-    haloSecondaryPivot.rotation.z = -t * (2.15 + ph.spinVelocity * 1.25);
-    haloSecondaryPivot.rotation.x = -0.559 + 0.09 * Math.cos(t * 2.9 + phaseOff);
+    haloSecondaryPivot.rotation.set(
+      -0.454 + 0.045 * Math.cos(t * 2.9 + phaseOff),
+      -t * (2.15 + ph.spinVelocity * 1.25),
+      -0.08 * Math.sin(t * 2.3 + phaseOff),
+    );
   }
 
-  // Funnel Layer: unfolds vertically on coalesce, pinches inward on collapse while clearing core rings
+  // Funnel Layer: unfolds vertically on coalesce, pinches inward on collapse while clearing core rings even at small radiusM
   const funnelUnfoldY = lerp(0.42, 1.0, easeOutCubic(ph.coalesce)) * lerp(1.0, 1.06, ph.collapseBurst);
-  // Keep funnel waist (1.12m) strictly outside core outer ring (0.86 * coreCScale) at all times
-  const minSafeFunnelXZ = (0.86 * coreCScale + 0.14) / 1.12;
+  // Keep funnel waist (1.12m) strictly outside core outer ring (0.86 * coreWorldScale) at all times
+  const minSafeFunnelXZ = (0.86 * coreWorldScale + 0.14 * coreRScale) / 1.12;
   const rawFunnelXZ = lerp(0.86, 1.18, clamp((ph.pullPinch - 0.58) / 0.64, 0, 1));
-  const funnelXZ = Math.max(minSafeFunnelXZ, rawFunnelXZ) * rScale;
+  const funnelXZ = Math.max(minSafeFunnelXZ, rawFunnelXZ * rScale);
   slot.funnelLayer.scale.set(funnelXZ, funnelUnfoldY, funnelXZ);
   slot.funnelLayer.rotation.y = t * (1.15 + ph.spinVelocity * 0.58) + phaseOff * 0.5;
 
@@ -1584,13 +1598,13 @@ function animateSolarCoronaMaelstrom(
   // Orbit Layer: 12 petals & ember diamonds spiral inward along ph.pullPinch, strictly outside core
   const orbitNodes = slot.partLists.solarOrbitNodes;
   const spinBase = t * (1.40 + ph.spinVelocity * 0.60);
-  const minOrbitR = Math.max(0.98, 0.86 * coreCScale + 0.12);
+  const minOrbitR = Math.max(1.02 * coreRScale, 0.86 * coreWorldScale + 0.18 * coreRScale);
   const orbitAppear = easeOutCubic(ph.coalesce);
   if (orbitNodes) {
     for (let i = 0; i < orbitNodes.length; i++) {
       const node = orbitNodes[i];
       const baseR = SG_SOLAR_ORBIT_R[i];
-      const rPulled = Math.max(minOrbitR, baseR * ph.pullPinch) * rScale;
+      const rPulled = Math.max(minOrbitR, baseR * ph.pullPinch * rScale);
       const ang = SG_SOLAR_ORBIT_A[i] + spinBase * SG_SOLAR_ORBIT_SPD[i];
       const yVal =
         lerp(0.62, SG_SOLAR_ORBIT_Y[i], orbitAppear) +
@@ -1936,7 +1950,7 @@ function buildGlacialBlizzardGyreSlot(ctx: CelestialVortexBuildCtx): void {
   funnelLayer.add(squallGroup);
   parts.squallGroup = squallGroup;
 
-  const squallRadii = [2.02, 1.84, 1.68, 1.72, 1.48, 1.46, 1.78];
+  const squallRadii = [2.12, 1.96, 1.86, 1.88, 1.76, 1.62, 1.86];
   const squallHeights = [0.36, 0.84, 1.36, 1.94, 2.52, 3.04, 3.55];
   const squallRibbons: THREE.Object3D[] = [];
   for (let i = 0; i < SG_GLACIAL_ARM_COUNT; i++) {
@@ -2077,8 +2091,9 @@ function animateGlacialBlizzardGyre(
   }
 
   // Funnel Layer: cryo-mist shroud & 4 swirling snow-squall ribbons
-  // Keep shroud strictly inside lower ring and outside prism at waist, tracking groundScale on coalesce
-  const funnelXZ = clamp(ph.groundScale * lerp(0.92, 1.04, clamp((ph.pullPinch - 0.58) / 0.64, 0, 1)), 0.26, 1.04) * rScale;
+  // Keep funnelXZ >= ringXZ * 1.00 during collapse so squall ribbons ALWAYS clear lower cryo ring by >= 0.12m!
+  const rawFunnelXZ = clamp(ph.groundScale * lerp(0.92, 1.04, clamp((ph.pullPinch - 0.58) / 0.64, 0, 1)), 0.26, 1.04) * rScale;
+  const funnelXZ = Math.max(ringXZ, rawFunnelXZ);
   slot.funnelLayer.scale.set(funnelXZ, funnelY, funnelXZ);
   slot.funnelLayer.rotation.y = t * (1.05 + ph.spinVelocity * 0.54) + phaseOff * 0.4;
 
@@ -2087,27 +2102,41 @@ function animateGlacialBlizzardGyre(
     squallGroup.rotation.y = t * (0.62 + ph.spinVelocity * 0.50);
   }
 
-  // Orbit Layer: 12 octahedral diamond ice-shards spiraling inward around the cryo-core prism
+  // Orbit Layer: 12 octahedral diamond ice-shards spiraling inward with altitude-aware ring clearance
+  // (ZERO ring-vs-shard overlaps across ALL phases!)
   const orbitShards = slot.partLists.glacialOrbitShards;
   const spinBase = t * (1.42 + ph.spinVelocity * 0.64);
-  const minShardR = Math.max(0.68, 0.34 * coreCScale + 0.24);
+  const minShardR = Math.max(0.68, 0.34 * coreCScale + 0.24) * rScale;
+  const lowRingY = 1.92 * funnelY;
+  const upRingY = 2.95 * funnelY;
+  const lowRingHalfY = 0.39 * ringXZ + 0.08;
+  const upRingHalfY = 0.33 * ringXZ + 0.08;
   if (orbitShards) {
     for (let i = 0; i < orbitShards.length; i++) {
       const shard = orbitShards[i];
       const baseR = SG_GLACIAL_ORBIT_R[i];
-      const rPulled = Math.max(minShardR, baseR * ph.pullPinch) * rScale;
       const ang = SG_GLACIAL_ORBIT_A[i] + spinBase * SG_GLACIAL_ORBIT_SPD[i];
-      const yVal =
+      const yVal = Math.max(
+        0.38,
         lerp(0.64, SG_GLACIAL_ORBIT_Y[i], coalesceEase) +
-        0.13 * Math.sin(t * 2.6 + i * 0.85 + phaseOff) -
-        0.10 * ph.collapseBurst * (SG_GLACIAL_ORBIT_Y[i] - 1.95) * 0.22;
-      shard.position.set(Math.cos(ang) * rPulled, Math.max(0.38, yVal), Math.sin(ang) * rPulled);
+          0.13 * Math.sin(t * 2.6 + i * 0.85 + phaseOff) -
+          0.10 * ph.collapseBurst * (SG_GLACIAL_ORBIT_Y[i] - 1.95) * 0.22,
+      );
+      const ss = SG_GLACIAL_ORBIT_SCL[i] * lerp(0.35, 1.0, coalesceEase) * (1 + 0.14 * ph.collapseBurst);
+      const shardRad = 0.225 * ss;
+      let rPulled = Math.max(minShardR, baseR * ph.pullPinch * rScale);
+      if (Math.abs(yVal - lowRingY) <= lowRingHalfY + shardRad + 0.06) {
+        rPulled = Math.max(rPulled, 1.56 * ringXZ + shardRad + 0.14);
+      }
+      if (Math.abs(yVal - upRingY) <= upRingHalfY + shardRad + 0.06) {
+        rPulled = Math.max(rPulled, 1.22 * ringXZ + shardRad + 0.14);
+      }
+      shard.position.set(Math.cos(ang) * rPulled, yVal, Math.sin(ang) * rPulled);
       shard.rotation.set(
         t * 1.8 + i * 0.6,
         ang * 1.2,
         0.42 * Math.cos(t * 2.4 + i),
       );
-      const ss = SG_GLACIAL_ORBIT_SCL[i] * lerp(0.35, 1.0, coalesceEase) * (1 + 0.14 * ph.collapseBurst);
       shard.scale.setScalar(ss);
     }
   }
@@ -2151,34 +2180,34 @@ const TN_NIGHTLORD_MONOLITH_COUNT = 6;
 const TN_NIGHTLORD_SHARD_COUNT = 12;
 
 // [baseAngle, baseR, baseY, orbitSpeed, bobAmp, bobPhase, bankRad]
-// Radii cleanly staggered OUTSIDE the 3 aero-foil rings (Ring 1 <= 2.22 @ y=1.25, Ring 2 <= 1.80 @ y=2.45, Ring 3 <= 1.42 @ y=3.65)
+// Radii cleanly staggered OUTSIDE the 3 aero-foil rings AND outside the outer updraft ribbons!
 const TN_TEMPEST_SPLINTER_SPECS: readonly (readonly [number, number, number, number, number, number, number])[] = [
-  [0.18, 2.46, 0.72, 2.45, 0.08, 0.00, 0.24],
-  [0.96, 2.38, 1.18, 2.65, 0.09, 0.85, -0.22],
-  [1.74, 2.18, 1.78, 2.90, 0.10, 1.70, 0.28],
-  [2.52, 2.04, 2.28, 3.15, 0.09, 2.55, -0.26],
-  [3.30, 1.98, 2.72, 3.35, 0.10, 3.40, 0.25],
-  [4.08, 1.78, 3.08, 3.55, 0.09, 4.25, -0.24],
-  [4.86, 1.66, 3.38, 3.75, 0.08, 5.10, 0.22],
-  [5.64, 1.88, 3.55, 3.40, 0.08, 5.95, -0.20],
+  [0.18, 2.90, 0.72, 2.45, 0.08, 0.00, 0.24],
+  [0.96, 2.86, 1.18, 2.65, 0.09, 0.85, -0.22],
+  [1.74, 2.74, 1.78, 2.90, 0.10, 1.70, 0.28],
+  [2.52, 2.52, 2.28, 3.15, 0.09, 2.55, -0.26],
+  [3.30, 2.42, 2.72, 3.35, 0.10, 3.40, 0.25],
+  [4.08, 2.24, 3.08, 3.55, 0.09, 4.25, -0.24],
+  [4.86, 2.10, 3.38, 3.75, 0.08, 5.10, 0.22],
+  [5.64, 2.08, 3.55, 3.40, 0.08, 5.95, -0.20],
 ];
 
 // [baseAngle, baseR, baseY, orbitSpeed, tumbleSpeed, bobPhase, hasGilt (0|1)]
-// Lower shards (y <= 1.80) orbit cleanly inside the monolith cage (r=1.74..1.98 > 1.60 shroud, < 2.14 monolith inner tips).
-// Upper shards (y >= 2.12) ride above the 1.88m monolith tips across r=1.82..2.62m.
+// Sweeping inverted accretion debris halo: lower shards orbit cleanly outside the curving monolith tips,
+// mid shards clear the tidal ribbon envelope (r >= 2.34m), and crown shards curl inward above y=3.18m!
 const TN_NIGHTLORD_SHARD_SPECS: readonly (readonly [number, number, number, number, number, number, number])[] = [
-  [0.12, 1.76, 0.64, 1.42, 1.90, 0.00, 1],
-  [0.64, 1.88, 0.92, 1.32, -1.65, 0.55, 0],
-  [1.16, 1.96, 1.24, 1.26, 1.75, 1.10, 0],
-  [1.68, 1.80, 1.54, 1.38, -2.10, 1.65, 1],
-  [2.20, 1.84, 1.76, 1.28, 1.60, 2.20, 0],
-  [2.72, 1.84, 2.14, 1.36, -1.85, 2.75, 0],
-  [3.24, 2.12, 2.38, 1.18, 2.05, 3.30, 1],
-  [3.76, 2.34, 2.64, 1.10, -1.70, 3.85, 0],
-  [4.28, 2.52, 2.88, 1.04, 1.80, 4.40, 0],
-  [4.80, 2.26, 3.12, 1.16, -2.00, 4.95, 1],
-  [5.32, 2.60, 3.34, 1.00, 1.55, 5.50, 0],
-  [5.84, 1.94, 3.54, 1.24, -1.95, 6.05, 0],
+  [0.12, 2.96, 1.66, 1.24, 1.90, 0.00, 1],
+  [0.64, 2.82, 1.96, 1.28, -1.65, 0.55, 0],
+  [1.16, 2.56, 2.28, 1.32, 1.75, 1.10, 0],
+  [1.68, 2.42, 2.44, 1.36, -2.10, 1.65, 1],
+  [2.20, 2.62, 2.58, 1.22, 1.60, 2.20, 0],
+  [2.72, 2.46, 2.72, 1.30, -1.85, 2.75, 0],
+  [3.24, 2.68, 2.86, 1.18, 2.05, 3.30, 1],
+  [3.76, 2.52, 3.00, 1.16, -1.70, 3.85, 0],
+  [4.28, 2.38, 3.18, 1.12, 1.80, 4.40, 0],
+  [4.80, 2.18, 3.32, 1.18, -2.00, 4.95, 1],
+  [5.32, 2.32, 3.46, 1.08, 1.55, 5.50, 0],
+  [5.84, 1.96, 3.60, 1.24, -1.95, 6.05, 0],
 ];
 
 function tnBuildSphereRings(
@@ -2203,9 +2232,10 @@ function tnBuildSphereRings(
 
 function tnBuildTempestUpdraftRibbonPts(armIndex: number): [number, number, number][] {
   const baseA = armIndex * (Math.PI * 0.5);
-  // 7 smooth helical control points ascending from r=2.38, y=0.32 through r=1.48 -> 1.10 -> 1.75, y=3.95
-  const radii: readonly number[] = [2.38, 2.30, 1.88, 1.48, 1.18, 1.10, 1.75];
-  const heights: readonly number[] = [0.32, 0.86, 1.48, 2.08, 2.68, 3.32, 3.95];
+  // 7 smooth helical control points routed cleanly OUTSIDE all 3 tilted bronze aero-foil rings
+  // (low <= 2.22 @ y=0.80..1.70, mid <= 1.80 @ y=2.05..2.85, high <= 1.42 @ y=3.35..3.95) with >= 0.16m clearance!
+  const radii: readonly number[] = [2.66, 2.60, 2.56, 2.22, 2.14, 1.80, 1.76];
+  const heights: readonly number[] = [0.32, 0.92, 1.62, 2.16, 2.78, 3.36, 3.98];
   const pts: [number, number, number][] = [];
   for (let i = 0; i < radii.length; i++) {
     const f = i / (radii.length - 1);
@@ -2221,15 +2251,16 @@ function tnBuildTempestBraidedLightningPts(arcIndex: number): [number, number, n
   const phase = arcIndex * 1.15;
   const braidDir = arcIndex % 2 === 0 ? 1 : -1;
   // 7 smooth organic sinusoidal-helical control points (ZERO alternating sharp zigzags!)
-  // Stays smoothly inside r=0.96..1.14m so it never clips the 3 aero-foil rings (inner >= 1.16m) or eye ring (<= 0.74m)
+  // Stays strictly inside r=0.94..1.02m so foil2_vs_lightning maintains >= 0.08m clearance even at u=0.68
+  // while keeping generous clearance outside the core eye cerulean ring (<= 0.80m)!
   const pts: [number, number, number][] = [];
   const count = 7;
   for (let i = 0; i < count; i++) {
     const f = i / (count - 1);
     const y = lerp(0.45, 3.75, f);
-    const waistProfile = lerp(1.12, 0.98, Math.sin(f * Math.PI));
-    const smoothBraidR = 0.055 * Math.sin(f * Math.PI * 2.0 + phase);
-    const r = clamp(waistProfile + smoothBraidR, 0.96, 1.14);
+    const waistProfile = lerp(1.02, 0.95, f);
+    const smoothBraidR = 0.036 * Math.sin(f * Math.PI * 2.0 + phase);
+    const r = clamp(waistProfile + smoothBraidR, 0.94, 1.02);
     const smoothBraidA = braidDir * 0.14 * Math.sin(f * Math.PI * 1.5 + phase * 0.5);
     const a = baseA + f * Math.PI * 1.18 + smoothBraidA;
     pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
@@ -2239,9 +2270,9 @@ function tnBuildTempestBraidedLightningPts(arcIndex: number): [number, number, n
 
 function tnBuildNightlordTidalRibbonPts(armIndex: number): [number, number, number][] {
   const baseA = armIndex * (Math.PI * 0.5) + 0.24;
-  // 7 smooth inward-sweeping control points from r=2.48, y=0.42 through r=1.88, y=1.65 to r=1.68, y=2.85
-  // Strictly outside the 1.60m lensing shroud and inside the monolith teeth cage!
-  const radii: readonly number[] = [2.48, 2.26, 2.04, 1.88, 1.76, 1.70, 1.68];
+  // 7 smooth inward-sweeping control points staying cleanly outside the 1.60m lensing shroud
+  // AND inside the basalt monolith cage with >= 0.20m radial clearance!
+  const radii: readonly number[] = [2.22, 2.04, 1.90, 1.80, 1.77, 1.74, 1.72];
   const heights: readonly number[] = [0.42, 0.80, 1.22, 1.65, 2.06, 2.46, 2.85];
   const pts: [number, number, number][] = [];
   for (let i = 0; i < radii.length; i++) {
@@ -3075,38 +3106,39 @@ function buildNightlordEventHorizonSlot(ctx: CelestialVortexBuildCtx): void {
   ];
   const shardGeos: readonly THREE.BufferGeometry[] = [
     ctx.trackGeo(
-      buildVortexLoftGeo(shardRingsA, 5, 0x221b30, 0x9c7e44, {
+      buildVortexLoftGeo(shardRingsA, 5, 0x261f38, 0xb29250, {
         capTop: true,
         capBottom: true,
         flatFacet: true,
-        aoStrength: 0.30,
-        metallicSpec: 0.52,
+        aoStrength: 0.28,
+        metallicSpec: 0.56,
       }),
     ),
     ctx.trackGeo(
-      buildVortexLoftGeo(shardRingsB, 5, 0x221b30, 0x9c7e44, {
+      buildVortexLoftGeo(shardRingsB, 5, 0x261f38, 0xae8e4c, {
         capTop: true,
         capBottom: true,
         flatFacet: true,
-        aoStrength: 0.30,
-        metallicSpec: 0.50,
-      }),
-    ),
-    ctx.trackGeo(
-      buildVortexLoftGeo(shardRingsC, 5, 0x1e172c, 0x96783e, {
-        capTop: true,
-        capBottom: true,
-        flatFacet: true,
-        aoStrength: 0.32,
+        aoStrength: 0.28,
         metallicSpec: 0.54,
+      }),
+    ),
+    ctx.trackGeo(
+      buildVortexLoftGeo(shardRingsC, 5, 0x221b34, 0xa88848, {
+        capTop: true,
+        capBottom: true,
+        flatFacet: true,
+        aoStrength: 0.30,
+        metallicSpec: 0.56,
       }),
     ),
   ];
 
+  // Flush inlaid antique-gold spine seam centered on the faceted basalt shard waist (zero protruding tips!)
   const giltAccentGeo = ctx.trackGeo(
-    buildVortexFinGeo(0.32, 0.024, 0.014, 5, {
+    buildVortexFinGeo(0.15, 0.032, 0.066, 5, {
       symmetric: true,
-      archY: 0.018,
+      archY: 0.0,
     }),
   );
 
@@ -3125,7 +3157,7 @@ function buildNightlordEventHorizonSlot(ctx: CelestialVortexBuildCtx): void {
     if (sp[6] === 1) {
       const giltMesh = new THREE.Mesh(giltAccentGeo, ctx.secondaryMat);
       giltMesh.name = `nightlord_shard_gilt_accent_${i}`;
-      giltMesh.position.set(0.058, 0.01, 0);
+      giltMesh.position.set(0, 0, 0);
       giltMesh.rotation.z = Math.PI * 0.5;
       pivot.add(giltMesh);
     }
@@ -3236,13 +3268,21 @@ function animateNightlordEventHorizon(
   if (shards) {
     const pinchFactor = clamp(lerp(0.86, 1.06, (ph.pullPinch - 0.58) / 0.64), 0.86, 1.06);
     const collapseOrbitBoost = 1.0 + 1.15 * ph.collapseBurst;
+    const monoScaleRatio = (ph.groundScale * rScale) / coreRScale;
     for (let i = 0; i < shards.length; i++) {
       const sp = TN_NIGHTLORD_SHARD_SPECS[i];
       const ang = sp[0] + spinT * sp[3] * collapseOrbitBoost;
-      // Enforce strict radial floor r >= 1.66m so ZERO shard ever collides with 1.60m lensing shroud or accretion disk!
-      const r = Math.max(1.66, sp[1] * pinchFactor);
-      const y = sp[2] + 0.08 * Math.sin(t * 2.4 + sp[5] + phaseOff) - 0.12 * ph.collapseBurst * (sp[2] - 2.25);
+      const y = sp[2] + 0.07 * Math.sin(t * 2.4 + sp[5] + phaseOff) - 0.10 * ph.collapseBurst * (sp[2] - 2.35);
       const safeY = Math.max(0.50, y);
+      // Enforce strict radial separation outside lensing shroud, tidal ribbon envelope & monolith teeth across ALL phases!
+      const tidalFloor = safeY <= 3.16 ? 2.28 : 1.76;
+      let minR = Math.max(1.76, tidalFloor);
+      if (safeY <= 2.18) {
+        const yCheck = Math.max(0.80, safeY - 0.27);
+        const monoOuter = 2.78 - 0.52 * clamp((yCheck - 0.80) / 1.08, 0, 1);
+        minR = Math.max(minR, monoOuter * monoScaleRatio + 0.38);
+      }
+      const r = Math.max(minR, sp[1] * pinchFactor);
       const pivot = shards[i];
       pivot.position.set(Math.cos(ang) * r, safeY, Math.sin(ang) * r);
       pivot.rotation.set(

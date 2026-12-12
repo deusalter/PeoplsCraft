@@ -1491,21 +1491,22 @@ void main() {
   float t = uTime * (0.75 + 1.15 * k) + uPhase;
 
   float edgeX = smoothstep(0.0, 0.24, u) * (1.0 - smoothstep(0.76, 1.0, u));
-  float edgeY = smoothstep(0.0, 0.3, v) * (1.0 - smoothstep(0.78, 1.0, v));
+  float vBottom = 0.16 * (1.0 - abs(u * 2.0 - 1.0)) + 0.05 * sin(u * 9.0 + t);
+  float edgeY = pow(smoothstep(vBottom, 0.62, v), 1.7) * (1.0 - smoothstep(0.78, 1.0, v));
   float rayA = sin((u - 0.5) * 9.5 + v * 3.8 - t * 1.4) * 0.5 + 0.5;
   float rayB = sin((u - 0.5) * 6.2 - v * 2.4 + t * 0.95) * 0.5 + 0.5;
   float sheen = pow(rayA * 0.6 + rayB * 0.4, 1.45);
   float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 2.1);
 
   float mask = edgeX * edgeY * (0.34 + 0.66 * sheen) * (0.24 + 0.76 * k);
-  if (mask < 0.012) discard;
+  if (mask < 0.002) discard;
 
-  vec3 col = mix(uWarmAmber, uSunGold, clamp(sheen * 0.65 + v * 0.35, 0.0, 1.0));
-  col += uDawnRim * fresnel * (0.18 + 0.34 * k);
+  vec3 col = mix(uWarmAmber, uSunGold, clamp(sheen * 0.58 + v * 0.42, 0.0, 1.0));
+  col += uDawnRim * (0.14 + fresnel * (0.24 + 0.36 * k));
   col = min(col, vec3(1.8));
 
-  float alpha = clamp(edgeX * edgeY * (0.02 + 0.14 * sheen + 0.06 * fresnel) * (0.32 + 0.68 * k), 0.0, 0.22);
-  if (alpha < 0.01) discard;
+  float alpha = clamp(edgeX * edgeY * (0.014 + 0.105 * sheen + 0.048 * fresnel) * (0.3 + 0.7 * k), 0.0, 0.16);
+  if (alpha < 0.002) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1527,9 +1528,10 @@ void main() {
   float v = clamp(vUv.y, 0.0, 1.0);
   float t = uTime * (0.65 + 1.0 * k) + uPhase;
 
-  // Smooth organic pointed-arch contour fade with zero boxy shower-curtain borders
+  // Smooth organic pointed-arch contour fade with upward-arching feathered lower hem
   float edgeX = smoothstep(0.0, 0.26, u) * (1.0 - smoothstep(0.74, 1.0, u));
-  float edgeY = smoothstep(0.0, 0.34, v) * pow(1.0 - smoothstep(0.72, 1.0, v), 1.35);
+  float vBottom = 0.16 * (1.0 - abs(u * 2.0 - 1.0)) + 0.05 * sin(u * 9.0 + t);
+  float edgeY = pow(smoothstep(vBottom, 0.62, v), 1.7) * pow(1.0 - smoothstep(0.72, 1.0, v), 1.35);
 
   float wispA = sin(u * 6.2831853 * 1.4 - t * 0.92 + v * 4.2) * 0.5 + 0.5;
   float wispB = sin(u * 6.2831853 * 0.9 + t * 0.64 - v * 3.1) * 0.5 + 0.5;
@@ -1537,14 +1539,14 @@ void main() {
   float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 2.2);
 
   float density = edgeX * edgeY * (0.36 + 0.64 * mist) * (0.28 + 0.72 * k);
-  if (density < 0.012) discard;
+  if (density < 0.002) discard;
 
   vec3 col = mix(uDeepSapphire, uCryoMist, clamp(mist * 0.62 + fresnel * 0.38, 0.0, 1.0));
   col += uFrostRim * pow(fresnel, 1.8) * (0.16 + 0.34 * k);
   col = min(col, vec3(1.8));
 
-  float alpha = clamp(edgeX * edgeY * (0.025 + 0.13 * mist + 0.08 * fresnel) * (0.32 + 0.68 * k), 0.0, 0.22);
-  if (alpha < 0.01) discard;
+  float alpha = clamp(edgeX * edgeY * (0.016 + 0.11 * mist + 0.055 * fresnel) * (0.3 + 0.7 * k), 0.0, 0.17);
+  if (alpha < 0.002) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1604,9 +1606,10 @@ void main() {
   float v = clamp(vUv.y, 0.0, 1.0);
   float t = uTime * (0.58 + 0.92 * k) + uPhase;
 
-  // Smooth organic curtain fade inside upper pointed eclipse reveal (zero dots/grid/fishnet)
+  // Smooth organic curtain fade inside upper pointed eclipse reveal with upward-arching lower feather
   float edgeX = smoothstep(0.0, 0.26, u) * (1.0 - smoothstep(0.74, 1.0, u));
-  float edgeY = smoothstep(0.0, 0.34, v) * pow(1.0 - smoothstep(0.72, 1.0, v), 1.35);
+  float vBottom = 0.16 * (1.0 - abs(u * 2.0 - 1.0)) + 0.05 * sin(u * 9.0 + t);
+  float edgeY = pow(smoothstep(vBottom, 0.62, v), 1.7) * pow(1.0 - smoothstep(0.72, 1.0, v), 1.35);
 
   float waveA = sin(u * 4.4 + v * 3.2 - t * 0.95) * 0.5 + 0.5;
   float waveB = sin(u * 2.8 - v * 2.3 + t * 0.62) * 0.5 + 0.5;
@@ -1614,14 +1617,14 @@ void main() {
   float fresnel = pow(clamp(1.0 - abs(normalize(vViewNormal).z), 0.0, 1.0), 2.1);
 
   float shimmer = edgeX * edgeY * (0.35 + 0.65 * aurora) * (0.28 + 0.72 * k);
-  if (shimmer < 0.012) discard;
+  if (shimmer < 0.002) discard;
 
   vec3 col = mix(uVelvetIndigo, uPaleViolet, clamp(aurora * 0.66 + fresnel * 0.34, 0.0, 1.0));
   col += uEclipseGold * pow(fresnel, 2.0) * aurora * (0.18 + 0.36 * k);
   col = min(col, vec3(1.8));
 
-  float alpha = clamp(edgeX * edgeY * (0.024 + 0.13 * aurora + 0.08 * fresnel) * (0.32 + 0.68 * k), 0.0, 0.22);
-  if (alpha < 0.01) discard;
+  float alpha = clamp(edgeX * edgeY * (0.016 + 0.11 * aurora + 0.055 * fresnel) * (0.3 + 0.7 * k), 0.0, 0.17);
+  if (alpha < 0.002) discard;
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -1883,13 +1886,13 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
       0,
     );
 
-    // Forward-Projecting Bronze Banner Cantilever Bracket & Crossbar (z = +0.62m, strictly clear of pier!)
-    // Bracket projects from z = +0.36m to z = +0.64m at y = 2.40m
+    // Forward-Projecting Bronze Banner Cantilever Bracket & Crossbar (z = +0.66m, >= 12cm clear of pier!)
+    // Bracket projects from z = +0.36m to z = +0.68m at y = 2.31..2.40m
     const bracketPts: [number, number, number][] = [
-      [px, 2.26, 0.36],
-      [px, 2.34, 0.48],
-      [px, 2.39, 0.58],
-      [px, 2.4, 0.64],
+      [px, 2.31, 0.36],
+      [px, 2.36, 0.49],
+      [px, 2.39, 0.6],
+      [px, 2.4, 0.68],
     ];
     placeTonePart(
       solidParts,
@@ -1898,7 +1901,7 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
       }),
       TONE.antiqueBronze,
     );
-    // Horizontal bronze banner crossbar at (px, 2.39, +0.62) spanning width 0.62m
+    // Horizontal bronze banner crossbar at (px, 2.39, +0.66) spanning width 0.62m
     placeTonePart(
       solidParts,
       buildRawTurnedLoft(
@@ -1915,23 +1918,23 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
       TONE.hammeredGold,
       px,
       2.39,
-      0.62,
+      0.66,
       0,
       0,
       Math.PI * 0.5,
     );
 
-    // Flanking Attic Bronze Eagle-Finial Urns atop entablature (x = +-1.75m, y = 4.56..4.94m)
+    // Flanking Attic Bronze Eagle-Finial Urns atop entablature (x = +-1.75m, y = 4.48..4.86m)
     placeTonePart(
       solidParts,
       buildRawTurnedLoft(
         [
-          { y: 4.56, rx: 0.2 },
-          { y: 4.62, rx: 0.13 },
-          { y: 4.74, rx: 0.21, fluteAmp: 0.06 },
-          { y: 4.82, rx: 0.15 },
-          { y: 4.87, rx: 0.17 },
-          { y: 4.94, rx: 0.02 },
+          { y: 4.48, rx: 0.2 },
+          { y: 4.54, rx: 0.13 },
+          { y: 4.66, rx: 0.21, fluteAmp: 0.06 },
+          { y: 4.74, rx: 0.15 },
+          { y: 4.79, rx: 0.17 },
+          { y: 4.86, rx: 0.02 },
         ],
         14,
         { fluteLobes: 8 },
@@ -1947,7 +1950,7 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
       [0.9, 0.78, 0.38],
       [0.74, 0.4, 0.12],
       px,
-      4.92,
+      4.84,
       0,
     );
   }
@@ -2045,11 +2048,11 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
     }
   }
 
-  // --- C. Grand Triumphal Entablature, Dentil Cornice & Attic Parapet (y = 3.98..4.62m) ---
+  // --- C. Grand Triumphal Entablature, Dentil Cornice & Attic Parapet (y = 3.98..4.60m) ---
   // Architrave beam
   placeTonePart(
     solidParts,
-    buildRawChamferedBlock(4.42, 0.16, 0.96, 0.04),
+    buildRawChamferedBlock(4.42, 0.14, 0.96, 0.04),
     TONE.ivoryLimestone,
     0,
     3.98,
@@ -2058,10 +2061,10 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
   // Sculpted frieze with bronze trim & glowing dawn oath-inscription bars
   placeTonePart(
     solidParts,
-    buildRawChamferedBlock(4.3, 0.24, 0.9, 0.03),
+    buildRawChamferedBlock(4.3, 0.2, 0.9, 0.03),
     TONE.ivoryShadow,
     0,
-    4.14,
+    4.12,
     0,
   );
   for (let zSign = -1; zSign <= 1; zSign += 2) {
@@ -2073,7 +2076,7 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
         [0.9, 0.74, 0.34],
         [0.74, 0.38, 0.12],
         side * 1.18,
-        4.23,
+        4.19,
         zSign * 0.455,
       );
     }
@@ -2081,10 +2084,10 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
     for (let d = -6; d <= 6; d++) {
       placeTonePart(
         solidParts,
-        buildRawChamferedBlock(0.14, 0.09, 0.1, 0.015),
+        buildRawChamferedBlock(0.14, 0.08, 0.1, 0.015),
         TONE.ivoryLimestone,
         d * 0.32,
-        4.37,
+        4.3,
         zSign * 0.47,
       );
     }
@@ -2116,34 +2119,89 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
       0.5,
     );
   }
-  // Projecting Cornice Cap (width = 4.50m)
+  // Projecting Cornice Cap (width = 4.50m, y = 4.37..4.49m)
   placeTonePart(
     solidParts,
-    buildRawChamferedBlock(4.5, 0.14, 1.08, 0.04, { bottomTaperX: 0.96, bottomTaperZ: 0.94 }),
+    buildRawChamferedBlock(4.5, 0.12, 1.08, 0.04, { bottomTaperX: 0.96, bottomTaperZ: 0.94 }),
     TONE.ivoryLimestone,
     0,
-    4.43,
+    4.37,
     0,
   );
-  // Bronze cornice crown molding & central attic pedestal cradle
+  // Bronze cornice crown molding & central attic pedestal (y = 4.47..4.60m)
   placeTonePart(
     solidParts,
-    buildRawChamferedBlock(4.36, 0.06, 0.96, 0.025),
+    buildRawChamferedBlock(4.36, 0.05, 0.96, 0.022),
     TONE.antiqueBronze,
     0,
-    4.55,
+    4.47,
     0,
   );
   placeTonePart(
     solidParts,
-    buildRawChamferedBlock(1.42, 0.14, 0.68, 0.04, { topTaperX: 0.88 }),
+    buildRawChamferedBlock(1.42, 0.11, 0.68, 0.035, { topTaperX: 0.88 }),
     TONE.ivoryWarmMid,
     0,
-    4.57,
+    4.49,
     0,
   );
+  // Sculpted Bronze Sunburst Cradle Stem rising cleanly behind the rotating wheel (y = 4.59..5.07m, z = -0.085m)
+  placeTonePart(
+    solidParts,
+    buildRawTurnedLoft(
+      [
+        { y: 4.59, rx: 0.088 },
+        { y: 4.64, rx: 0.064 },
+        { y: 4.72, rx: 0.046 },
+        { y: 4.94, rx: 0.034 },
+        { y: 5.04, rx: 0.044 },
+        { y: 5.1, rx: 0.036 },
+      ],
+      10,
+    ),
+    TONE.antiqueBronze,
+    0,
+    0,
+    -0.085,
+  );
+  // Horizontal bronze axle pin seating wheel hub solidly to cradle stem (z = -0.085..0.0 at y = 5.07m)
+  placeTonePart(
+    solidParts,
+    buildRawTurnedLoft(
+      [
+        { y: -0.095, rx: 0.028 },
+        { y: -0.05, rx: 0.024 },
+        { y: 0.0, rx: 0.024 },
+      ],
+      8,
+    ),
+    TONE.hammeredGold,
+    0,
+    5.07,
+    0,
+    Math.PI * 0.5,
+    0,
+    0,
+  );
+  // Flanking gilded acroterion scroll-buttresses atop attic pedestal (strictly outside 0.46m wheel swing circle)
+  for (let side = -1; side <= 1; side += 2) {
+    placeTonePart(
+      solidParts,
+      buildRawSweptRib(
+        [
+          [side * 0.58, 4.59, 0],
+          [side * 0.54, 4.69, 0],
+          [side * 0.48, 4.76, 0],
+        ],
+        [0.048, 0.038, 0.026],
+        [0.056, 0.046, 0.034],
+        { refAxis: [0, 0, 1] },
+      ),
+      TONE.hammeredGold,
+    );
+  }
 
-  // --- D. Animated Radiant Sunburst Keystone Crest (`solarWheelPivot` at (0, 4.52, 0), tips reach 4.95m) ---
+  // --- D. Animated Radiant Sunburst Keystone Crest (`solarWheelPivot` at (0, 5.07, 0), proudly clear at y = 4.61..5.53m) ---
   placeTonePart(
     wheelParts,
     buildRawFacetedRing(0.24, 0.026, 6, 20),
@@ -2247,13 +2305,14 @@ function buildSolarTriumphGeos(): SolarTriumphGeos {
     );
   }
 
-  // --- F. Rising Faceted Dawn Ember Motes (`dawnEmbersGlow`) ---
+  // --- F. Rising Faceted Dawn Ember Motes (`dawnEmbersGlow`, R_orbit = 2.56m strictly clear of piers/cornice across 360 deg!) ---
   const emberCount = 12;
+  const SOLAR_EMBER_ORBIT_R = 2.56;
   for (let i = 0; i < emberCount; i++) {
     const a = (i / emberCount) * TAU;
-    const ex = Math.cos(a) * 1.48;
-    const ey = 3.85 + (i % 4) * 0.28;
-    const ez = Math.sin(a) * 0.72;
+    const ex = Math.cos(a) * SOLAR_EMBER_ORBIT_R;
+    const ey = 2.75 + (i % 4) * 0.42;
+    const ez = Math.sin(a) * SOLAR_EMBER_ORBIT_R;
     placeLuminousPart(
       emberParts,
       buildRawFacetedGem(0.042, 0.068, 0.052, 6),
@@ -2312,10 +2371,10 @@ function instantiateSolarTriumphRig(
   accentsMesh.name = `${prefix}_solar_triumph_accents`;
   root.add(accentsMesh);
 
-  // Rotating sunburst keystone crest atop entablature
+  // Rotating sunburst keystone crest proudly atop bronze cradle stem (y = 5.07m)
   const solarWheelPivot = new THREE.Group();
   solarWheelPivot.name = `${prefix}_solar_wheel_pivot`;
-  solarWheelPivot.position.set(0, 4.52, 0);
+  solarWheelPivot.position.set(0, 5.07, 0);
   const solarWheelMesh = new THREE.Mesh(geos.solarWheelSolid, solidMat);
   solarWheelMesh.name = `${prefix}_solar_wheel_solid`;
   solarWheelPivot.add(solarWheelMesh);
@@ -2333,11 +2392,11 @@ function instantiateSolarTriumphRig(
   solarWheelPivot.add(solarHeartMesh);
   root.add(solarWheelPivot);
 
-  // Twin forward-projecting swaying triumph pennants (`z = +0.62m`, `rotation.order = 'ZYX'`)
+  // Twin forward-projecting swaying triumph pennants (`z = +0.66m`, `rotation.order = 'ZYX'`)
   const pennantPivotL = new THREE.Group();
   pennantPivotL.name = `${prefix}_solar_pennant_left_pivot`;
   pennantPivotL.rotation.order = 'ZYX';
-  pennantPivotL.position.set(-1.75, 2.38, 0.62);
+  pennantPivotL.position.set(-1.75, 2.38, 0.66);
   const pennantMeshL = new THREE.Mesh(geos.pennantSolid, solidMat);
   pennantMeshL.name = `${prefix}_solar_pennant_left_mesh`;
   pennantPivotL.add(pennantMeshL);
@@ -2346,7 +2405,7 @@ function instantiateSolarTriumphRig(
   const pennantPivotR = new THREE.Group();
   pennantPivotR.name = `${prefix}_solar_pennant_right_pivot`;
   pennantPivotR.rotation.order = 'ZYX';
-  pennantPivotR.position.set(1.75, 2.38, 0.62);
+  pennantPivotR.position.set(1.75, 2.38, 0.66);
   const pennantMeshR = new THREE.Mesh(geos.pennantSolid, solidMat);
   pennantMeshR.name = `${prefix}_solar_pennant_right_mesh`;
   pennantPivotR.add(pennantMeshR);
@@ -2376,9 +2435,9 @@ function instantiateSolarTriumphRig(
       uTime: { value: 0 },
       uPhase: { value: phase },
       uConsecrated: { value: 0 },
-      uWarmAmber: { value: makeClampedColor(1.48, 0.72, 0.2, SOLAR_VEIL_MAX_HDR) },
-      uSunGold: { value: makeClampedColor(1.74, 1.32, 0.56, SOLAR_VEIL_MAX_HDR) },
-      uDawnRim: { value: makeClampedColor(1.76, 1.48, 0.82, SOLAR_VEIL_MAX_HDR) },
+      uWarmAmber: { value: makeClampedColor(1.64, 1.18, 0.52, SOLAR_VEIL_MAX_HDR) },
+      uSunGold: { value: makeClampedColor(1.76, 1.48, 0.86, SOLAR_VEIL_MAX_HDR) },
+      uDawnRim: { value: makeClampedColor(1.76, 1.6, 1.12, SOLAR_VEIL_MAX_HDR) },
     },
     transparent: true,
     depthWrite: false,
@@ -2424,16 +2483,16 @@ function animateSolarTriumphRig(
   const wheelScale = lerp(0.96, 1.05, k) + Math.sin(t * 2.4) * 0.015 * (0.4 + 0.6 * k);
   rig.solarWheelPivot.scale.set(wheelScale, wheelScale, 1);
 
-  // Swaying pennants blow strictly gently forward (+Z, rx >= +0.025) so they NEVER clip piers
+  // Swaying pennants (-Y) use negative rx (right-hand rule) so they billow strictly forward (+Z) clear of piers!
   const breezeAmp = lerp(0.032, 0.075, k);
   const breezeFreq = lerp(1.25, 2.25, k);
   rig.pennantPivotL.rotation.set(
-    0.055 + breezeAmp * (0.5 + 0.5 * Math.sin(t * breezeFreq)),
+    -(0.055 + breezeAmp * (0.5 + 0.5 * Math.sin(t * breezeFreq))),
     0,
     Math.sin(t * breezeFreq * 0.78 + 0.4) * lerp(0.025, 0.055, k),
   );
   rig.pennantPivotR.rotation.set(
-    0.055 + breezeAmp * (0.5 + 0.5 * Math.sin(t * breezeFreq + 1.1)),
+    -(0.055 + breezeAmp * (0.5 + 0.5 * Math.sin(t * breezeFreq + 1.1))),
     0,
     Math.sin(t * breezeFreq * 0.82 + 1.9) * lerp(0.025, 0.055, k),
   );
@@ -2758,6 +2817,20 @@ function buildGlacialVaultGeos(): GlacialVaultGeos {
   buildPointedRib(1.32, 2.54, 4.28, 0.18, 0.07, 0.42, TONE.hammeredSilver);
   buildPointedRib(1.52, 2.58, 4.54, 0.22, 0.105, 0.46, TONE.carvedSlate);
   buildPointedRib(1.74, 2.62, 4.8, 0.24, 0.075, 0.38, TONE.frostGraniteMid);
+  // Sculpted silver keystone soffit anchor boss seating chandelier chain top solidly into inner archivolt
+  placeTonePart(
+    solidParts,
+    buildRawTurnedLoft(
+      [
+        { y: 4.16, rx: 0.052 },
+        { y: 4.21, rx: 0.078 },
+        { y: 4.28, rx: 0.095 },
+        { y: 4.35, rx: 0.065 },
+      ],
+      8,
+    ),
+    TONE.hammeredSilver,
+  );
 
   // 14 Silver-and-Sapphire Gothic Crocket Cusps along outer extrados (7 per side)
   for (let side = -1; side <= 1; side += 2) {
@@ -2837,14 +2910,16 @@ function buildGlacialVaultGeos(): GlacialVaultGeos {
   );
 
   // --- C. Suspended Faceted Sapphire & Silver Cryo-Chandelier (`chandelierPivot` at (0, 4.18, 0), bottom >= 3.34m) ---
-  // Suspension silver chain rod (y = 0..-0.38m)
+  // Suspension silver chain rod anchored into keystone boss (y = +0.06) down into central cryo-heart (y = -0.42m)
   placeTonePart(
     chanSolidParts,
     buildRawTurnedLoft(
       [
-        { y: -0.38, rx: 0.022 },
-        { y: -0.2, rx: 0.032 },
+        { y: -0.42, rx: 0.02 },
+        { y: -0.34, rx: 0.026 },
+        { y: -0.18, rx: 0.032 },
         { y: 0.0, rx: 0.026 },
+        { y: 0.06, rx: 0.024 },
       ],
       8,
     ),
@@ -2867,7 +2942,7 @@ function buildGlacialVaultGeos(): GlacialVaultGeos {
     -0.36,
     0,
   );
-  // 6 Spoke Ribs & 6 Suspended Glowing Sapphire Prism Pendants (bottom at y = -0.78m -> world y = 3.40m >= 3.25m)
+  // 6 Spoke Ribs, 6 Silver Drop-Pins & 6 Suspended Glowing Sapphire Prism Pendants (bottom at y = -0.78m -> world y = 3.40m >= 3.25m)
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU;
     const cx = Math.cos(a) * 0.34;
@@ -2888,6 +2963,21 @@ function buildGlacialVaultGeos(): GlacialVaultGeos {
       TONE.sapphireCrystal,
       cx,
       -0.44,
+      cz,
+    );
+    // Slim silver drop-pin anchoring outer crown ring (y = -0.44) solidly into sapphire prism gem (y = -0.54)
+    placeTonePart(
+      chanSolidParts,
+      buildRawTurnedLoft(
+        [
+          { y: -0.54, rx: 0.008 },
+          { y: -0.44, rx: 0.008 },
+        ],
+        6,
+      ),
+      TONE.hammeredSilver,
+      cx,
+      0,
       cz,
     );
     placeLuminousPart(
@@ -2911,12 +3001,13 @@ function buildGlacialVaultGeos(): GlacialVaultGeos {
     0,
   );
 
-  // --- D. Orbiting Diamond Frost-Crystal Motes (`frostMotesGlow`) ---
+  // --- D. Orbiting Diamond Frost-Crystal Motes (`frostMotesGlow`, R_orbit = 2.54m strictly clear of vault/piers across 360 deg!) ---
+  const GLACIAL_MOTE_ORBIT_R = 2.54;
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU;
-    const mx = Math.cos(a) * 1.55;
-    const my = 3.55 + (i % 4) * 0.34;
-    const mz = Math.sin(a) * 0.72;
+    const mx = Math.cos(a) * GLACIAL_MOTE_ORBIT_R;
+    const my = 2.45 + (i % 4) * 0.46;
+    const mz = Math.sin(a) * GLACIAL_MOTE_ORBIT_R;
     placeLuminousPart(
       moteParts,
       buildRawFacetedGem(0.038, 0.075, 0.075, 6),
@@ -3561,7 +3652,7 @@ function buildTempestGaleGeos(): TempestGaleGeos {
   );
 
   // --- E. Articulated Offset Brass Wind-Chime Assembly (`windChimeSolid`, local pivot at y = 0) ---
-  // Short brass tether rod & sculpted crown disc (y = 0..-0.18m)
+  // Short brass tether rod, sculpted crown cap disc & crown ring (y = 0..-0.19m)
   placeTonePart(
     chimeParts,
     buildRawTurnedLoft(
@@ -3575,24 +3666,49 @@ function buildTempestGaleGeos(): TempestGaleGeos {
   );
   placeTonePart(
     chimeParts,
+    buildRawTurnedLoft(
+      [
+        { y: -0.19, rx: 0.114 },
+        { y: -0.175, rx: 0.118 },
+        { y: -0.15, rx: 0.045 },
+        { y: -0.13, rx: 0.02 },
+      ],
+      10,
+    ),
+    TONE.dragonBronze,
+  );
+  placeTonePart(
+    chimeParts,
     buildRawFacetedRing(0.115, 0.016, 6, 14),
     TONE.antiqueBrass,
     0,
     -0.18,
     0,
   );
-  // 5 Stepped Tubular Brass Chime Pipes hanging cleanly from y = -0.20m down to -0.68m
+  // Slim central bronze drop-rod connecting crown hub (y = -0.18) solidly into verdigris clapper sail (y = -0.53)
+  placeTonePart(
+    chimeParts,
+    buildRawTurnedLoft(
+      [
+        { y: -0.53, rx: 0.009 },
+        { y: -0.18, rx: 0.009 },
+      ],
+      6,
+    ),
+    TONE.dragonBronze,
+  );
+  // 5 Stepped Tubular Brass Chime Pipes seated directly into crown ring at y = -0.18m down to -0.68m
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * TAU;
     const pipeLen = 0.34 + (i % 3) * 0.07;
-    const cx = Math.cos(a) * 0.105;
-    const cz = Math.sin(a) * 0.105;
+    const cx = Math.cos(a) * 0.11;
+    const cz = Math.sin(a) * 0.11;
     placeTonePart(
       chimeParts,
       buildRawTurnedLoft(
         [
           { y: -0.2 - pipeLen, rx: 0.016 },
-          { y: -0.2, rx: 0.016 },
+          { y: -0.18, rx: 0.016 },
         ],
         8,
       ),
@@ -3602,7 +3718,7 @@ function buildTempestGaleGeos(): TempestGaleGeos {
       cz,
     );
   }
-  // Central wind-catcher clapper sail
+  // Central wind-catcher clapper sail anchored solidly on central drop-rod
   placeTonePart(
     chimeParts,
     buildRawFacetedGem(0.044, 0.075, 0.095, 6),
@@ -3630,12 +3746,13 @@ function buildTempestGaleGeos(): TempestGaleGeos {
     ribbonParts.push(buildUvAerodynamicGaleRibbon(pts, 0.115, 0.65));
   }
 
-  // --- G. Swirling Overhead Storm-Spark Motes (`stormSparksGlow`) ---
+  // --- G. Swirling Overhead Storm-Spark Motes (`stormSparksGlow`, R_orbit = 2.65m strictly clear of truss/wings/piers across 360 deg!) ---
+  const TEMPEST_SPARK_ORBIT_R = 2.65;
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU;
-    const sx = Math.cos(a) * 1.28;
-    const sy = 4.24 + (i % 4) * 0.22;
-    const sz = Math.sin(a) * 0.66;
+    const sx = Math.cos(a) * TEMPEST_SPARK_ORBIT_R;
+    const sy = 3.7 + (i % 4) * 0.28;
+    const sz = Math.sin(a) * TEMPEST_SPARK_ORBIT_R;
     placeLuminousPart(
       sparkParts,
       buildRawFacetedGem(0.038, 0.066, 0.056, 6),
@@ -3715,11 +3832,11 @@ function instantiateTempestGaleRig(
   windVanePivot.add(windVaneMesh);
   root.add(windVanePivot);
 
-  // Twin Offset Brass Wind-Chimes (`z = +0.80m`, strictly >= 25cm clear of piers & truss, `'ZYX'` Euler)
+  // Twin Offset Brass Wind-Chimes (`z = +0.82m`, aligned cleanly with cantilever arm finial, `'ZYX'` Euler)
   const chimePivotL = new THREE.Group();
   chimePivotL.name = `${prefix}_tempest_chime_left_pivot`;
   chimePivotL.rotation.order = 'ZYX';
-  chimePivotL.position.set(-1.82, 3.08, 0.8);
+  chimePivotL.position.set(-1.82, 3.1, 0.82);
   const chimeMeshL = new THREE.Mesh(geos.windChimeSolid, solidMat);
   chimeMeshL.name = `${prefix}_tempest_chime_left_mesh`;
   chimePivotL.add(chimeMeshL);
@@ -3728,7 +3845,7 @@ function instantiateTempestGaleRig(
   const chimePivotR = new THREE.Group();
   chimePivotR.name = `${prefix}_tempest_chime_right_pivot`;
   chimePivotR.rotation.order = 'ZYX';
-  chimePivotR.position.set(1.82, 3.08, 0.8);
+  chimePivotR.position.set(1.82, 3.1, 0.82);
   const chimeMeshR = new THREE.Mesh(geos.windChimeSolid, solidMat);
   chimeMeshR.name = `${prefix}_tempest_chime_right_mesh`;
   chimePivotR.add(chimeMeshR);
@@ -4103,6 +4220,28 @@ function buildNightlordOmenGeos(): NightlordOmenGeos {
   buildAbyssalRib(1.34, 2.66, 4.36, 0.2, 0.072, 0.4, TONE.darkGold);
   buildAbyssalRib(1.56, 2.7, 4.62, 0.24, 0.11, 0.45, TONE.obsidianPitch);
   buildAbyssalRib(1.78, 2.74, 4.86, 0.26, 0.076, 0.36, TONE.volcanicBasalt);
+  // Sculpted obsidian-gilt keystone soffit anchor boss seating lantern chain top solidly into pointed arch soffit
+  placeTonePart(
+    solidParts,
+    buildRawTurnedLoft(
+      [
+        { y: 4.22, rx: 0.052 },
+        { y: 4.28, rx: 0.082 },
+        { y: 4.36, rx: 0.1 },
+        { y: 4.42, rx: 0.07 },
+      ],
+      8,
+    ),
+    TONE.obsidianPitch,
+  );
+  placeTonePart(
+    solidParts,
+    buildRawFacetedRing(0.072, 0.014, 6, 12),
+    TONE.eclipseGold,
+    0,
+    4.26,
+    0,
+  );
 
   // 11 Glowing Pale-Violet Voussoir Rune Glyphs & Outer Obsidian Spines
   for (let side = -1; side <= 1; side += 2) {
@@ -4224,7 +4363,7 @@ function buildNightlordOmenGeos(): NightlordOmenGeos {
   );
 
   // --- D. Suspended Hexagonal Dark-Gold Dusk-Vow Lantern (`lanternPivot` at (0, 4.24, 0), bottom >= 3.38m) ---
-  // Suspension chain rod (y = 0..-0.28m)
+  // Suspension chain rod anchored solidly into obsidian-gilt keystone boss (y = +0.08..-0.28m)
   placeTonePart(
     lanternSolidParts,
     buildRawTurnedLoft(
@@ -4232,6 +4371,7 @@ function buildNightlordOmenGeos(): NightlordOmenGeos {
         { y: -0.28, rx: 0.022 },
         { y: -0.14, rx: 0.032 },
         { y: 0.0, rx: 0.026 },
+        { y: 0.08, rx: 0.024 },
       ],
       8,
     ),
