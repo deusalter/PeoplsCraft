@@ -1,4 +1,4 @@
-// Live WebAudio lookahead synth sequencer for the DM Dokuro-inspired OST (22 core + 2 expansion suites).
+// Live WebAudio lookahead synth sequencer for the DM Dokuro-inspired OST (22 core + 4 expansion suites).
 import {
   ALL_OST_TRACKS,
   midiToHz,

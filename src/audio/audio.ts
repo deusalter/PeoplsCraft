@@ -2,11 +2,13 @@ import { OstPlayer, type AnyOstTrackId, type ExpansionOstTrackId, type OstTrackI
 import {
   ALL_SFX_KEYS,
   LIMIT_BREAK_SFX_KEYS,
+  MONUMENTAL_SFX_KEYS,
   SFX_KEYS,
   SIGNATURE_SFX_KEYS,
   playRichSfx,
   type AllSfxKey,
   type LimitBreakSfxKey,
+  type MonumentalSfxKey,
   type SfxKey,
   type SignatureSfxKey,
 } from './sfxBank';
@@ -14,12 +16,14 @@ import {
 export {
   ALL_SFX_KEYS,
   LIMIT_BREAK_SFX_KEYS,
+  MONUMENTAL_SFX_KEYS,
   SFX_KEYS,
   SIGNATURE_SFX_KEYS,
   type AllSfxKey,
   type AnyOstTrackId,
   type ExpansionOstTrackId,
   type LimitBreakSfxKey,
+  type MonumentalSfxKey,
   type OstTrackId,
   type SfxKey,
   type SignatureSfxKey,
@@ -38,8 +42,10 @@ export type Mood =
   | 'biome_sky'
   | 'sky_citadel'
   | 'sky_citadel_harbor'
+  | 'citadel_horologium_chime'
   | 'crucible_trial'
   | 'celestial_limit_overture'
+  | 'requiem_of_destined_end'
   | 'boss'
   | 'boss_moonsword_p1'
   | 'boss_moonsword_p2'
@@ -78,8 +84,10 @@ function trackForMood(m: Mood): AnyOstTrackId | null {
     case 'biome_sky': return 'biome_sky';
     case 'sky_citadel': return 'sky_citadel';
     case 'sky_citadel_harbor': return 'sky_citadel_harbor';
+    case 'citadel_horologium_chime': return 'citadel_horologium_chime';
     case 'crucible_trial': return 'crucible_trial';
     case 'celestial_limit_overture': return 'celestial_limit_overture';
+    case 'requiem_of_destined_end': return 'requiem_of_destined_end';
     case 'boss': return 'boss_generic';
     case 'hollows': return 'hollow';
     case 'rift': return 'islands';
@@ -118,8 +126,10 @@ const MOODS: Record<Mood, MoodDef | null> = {
   biome_sky: null,
   sky_citadel: null,
   sky_citadel_harbor: null,
+  citadel_horologium_chime: null,
   crucible_trial: null,
   celestial_limit_overture: null,
+  requiem_of_destined_end: null,
   boss: null,
   boss_moonsword_p1: null,
   boss_moonsword_p2: null,
@@ -406,6 +416,26 @@ export class GameAudio {
   }
   playSiegeBallistaLoose(vol = 1, pitch = 1, at?: [number, number, number]): void {
     this.play('siege_ballista_loose', vol, pitch, at);
+  }
+
+  // ---- Typed helpers for Monumental Landmark & Execution Finisher SFX cues (Wave BY1) ----
+  playClockTowerChime(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('clock_tower_chime', vol, pitch, at);
+  }
+  playWarMonumentOath(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('war_monument_oath', vol, pitch, at);
+  }
+  playAstralChainLock(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('astral_chain_lock', vol, pitch, at);
+  }
+  playExecutionVerdictCleave(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('execution_verdict_cleave', vol, pitch, at);
+  }
+  playResonancePulseBoom(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('resonance_pulse_boom', vol, pitch, at);
+  }
+  playSanctuaryFountainShimmer(vol = 1, pitch = 1, at?: [number, number, number]): void {
+    this.play('sanctuary_fountain_shimmer', vol, pitch, at);
   }
 
   // ---- music ----

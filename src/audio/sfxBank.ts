@@ -114,8 +114,25 @@ export const LIMIT_BREAK_SFX_KEYS = [
 
 export type LimitBreakSfxKey = (typeof LIMIT_BREAK_SFX_KEYS)[number];
 
-/** Complete catalog of all rich procedural SFX keys (core + signature + limit-break/landmark expansion cues). */
-export const ALL_SFX_KEYS = [...SFX_KEYS, ...SIGNATURE_SFX_KEYS, ...LIMIT_BREAK_SFX_KEYS] as const;
+/** Monumental landmark, astral chain, resonance pulse, & Soul-Shatter Execution SFX cues (Wave BY1). */
+export const MONUMENTAL_SFX_KEYS = [
+  'clock_tower_chime',
+  'war_monument_oath',
+  'astral_chain_lock',
+  'execution_verdict_cleave',
+  'resonance_pulse_boom',
+  'sanctuary_fountain_shimmer',
+] as const;
+
+export type MonumentalSfxKey = (typeof MONUMENTAL_SFX_KEYS)[number];
+
+/** Complete catalog of all rich procedural SFX keys (core + signature + limit-break + monumental expansion cues). */
+export const ALL_SFX_KEYS = [
+  ...SFX_KEYS,
+  ...SIGNATURE_SFX_KEYS,
+  ...LIMIT_BREAK_SFX_KEYS,
+  ...MONUMENTAL_SFX_KEYS,
+] as const;
 
 export type AllSfxKey = (typeof ALL_SFX_KEYS)[number];
 
@@ -1148,6 +1165,83 @@ export function playRichSfx(
       k.fm(340 * p, 890 * p, 540, 0.22, 0.16 * v, 0.01, 0.48, 0.003);
       k.tone(2280 * p, 0.68, 0.13 * v, 'sine', 0.34, 0.045, 0.015);
       k.noise(3400 * p, 4.2, 0.74, 0.16 * v, 'bandpass', 0.32, 0.04, 0.018);
+      return true;
+
+    // ------------------------------------------------------------------
+    // Monumental Landmarks, Astral Chains & Soul-Shatter Execution Cues
+    // ------------------------------------------------------------------
+    case 'clock_tower_chime':
+      // Mechanical clockwork escapement clicks + heavy bronze clapper + cathedral bell toll (~2.38s)
+      k.noise(3800 * p, 4.5, 0.055, 0.20 * v, 'bandpass', 0.72, 0, 0.0025);
+      k.fm(2420 * p, 5180 * p, 420, 0.055, 0.12 * v, 0.002, 0.86, 0.0025);
+      k.noise(4400 * p, 4.8, 0.055, 0.18 * v, 'bandpass', 0.68, 0.085, 0.0025);
+      k.sub(98 * p, 44 * p, 0.34, 0.24 * v, 0.14);
+      k.bell(196.0 * p, 2.20, 0.20 * v, 0.15, [1, 1.5, 2.0, 2.756, 4.07]);
+      k.fm(392.0 * p, 962.0 * p, 310, 1.45, 0.11 * v, 0.155, 0.995, 0.006);
+      k.bell(587.33 * p, 1.65, 0.095 * v, 0.36, [1, 2.0, 2.756]);
+      return true;
+
+    case 'war_monument_oath':
+      // Solemn heroic brass horn chord (D3 + A3 + D4) + ascending crystalline oath chime (~1.74s)
+      k.sub(73.42 * p, 48 * p, 0.65, 0.24 * v, 0.04);
+      k.tone(146.83 * p, 1.24, 0.16 * v, 'sawtooth', 1.01, 0, 0.11);
+      k.tone(147.55 * p, 1.22, 0.12 * v, 'sawtooth', 1.008, 0.012, 0.12);
+      k.tone(220.0 * p, 1.18, 0.14 * v, 'sawtooth', 1.006, 0.09, 0.11);
+      k.tone(293.66 * p, 1.14, 0.11 * v, 'triangle', 1.0, 0.14, 0.12);
+      k.noise(560 * p, 1.5, 0.92, 0.11 * v, 'bandpass', 1.45, 0.02, 0.14);
+      [739.99, 880.0, 1174.66].forEach((f, i) => {
+        k.bell(f * p, 1.10, 0.095 * v, 0.36 + i * 0.13, [1, 2.0, 3.01]);
+      });
+      k.noise(5400 * p, 1.2, 0.56, 0.07 * v, 'highpass', 0.78, 0.42, 0.06);
+      return true;
+
+    case 'astral_chain_lock':
+      // Forged metallic chain whip snap + heavy arcane padlock slam & iron seal (~0.72s)
+      k.noise(5400 * p, 1.5, 0.11, 0.26 * v, 'highpass', 0.34, 0, 0.0025);
+      k.fm(2180 * p, 5240 * p, 1280, 0.085, 0.16 * v, 0, 0.72, 0.0025);
+      k.fm(2640 * p, 6180 * p, 1120, 0.085, 0.14 * v, 0.045, 0.78, 0.0025);
+      k.fm(1880 * p, 4510 * p, 960, 0.095, 0.14 * v, 0.09, 0.68, 0.0025);
+      k.sub(124 * p, 38 * p, 0.32, 0.38 * v, 0.14);
+      k.noise(420 * p, 0.85, 0.24, 0.28 * v, 'lowpass', 0.30, 0.14, 0.003);
+      k.fm(520 * p, 1340 * p, 980, 0.42, 0.20 * v, 0.145, 0.72, 0.003);
+      k.bell(659.25 * p, 0.52, 0.13 * v, 0.17, [1, 2.0, 3.01]);
+      return true;
+
+    case 'execution_verdict_cleave':
+      // Cinematic hit-stop vacuum -> colossal sub-bass drop -> greatsword severing ring + crystal-shatter tail (~2.08s)
+      k.noise(880 * p, 2.4, 0.075, 0.20 * v, 'bandpass', 4.2, 0, 0.004);
+      k.tone(2460 * p, 0.075, 0.13 * v, 'sawtooth', 0.24, 0, 0.0025);
+      k.sub(88 * p, 24 * p, 1.12, 0.44 * v, 0.07);
+      k.noise(240 * p, 0.65, 0.96, 0.32 * v, 'lowpass', 0.22, 0.07, 0.005);
+      k.fm(1480 * p, 3720 * p, 1420, 0.78, 0.20 * v, 0.072, 0.64, 0.003);
+      k.bell(293.66 * p, 1.75, 0.14 * v, 0.08, [1, 1.5, 2.76, 4.18]);
+      [1760, 2349, 3136, 3951].forEach((hz, i) => {
+        k.fm(hz * p, hz * 2.38 * p, 720, 0.26 - i * 0.02, 0.085 * v, 0.22 + i * 0.045, 0.88, 0.003);
+      });
+      k.bell(1174.66 * p, 1.60, 0.09 * v, 0.45, [1, 2.0, 3.01, 4.52]);
+      k.noise(5800 * p, 1.2, 0.68, 0.09 * v, 'highpass', 0.45, 0.22, 0.012);
+      return true;
+
+    case 'resonance_pulse_boom':
+      // Deep shockwave bass surge + expanding air-wave + harmonic bell-ripple overtone (~1.12s)
+      k.sub(104 * p, 28 * p, 0.92, 0.42 * v, 0);
+      k.tone(110.0 * p, 0.68, 0.18 * v, 'triangle', 0.50, 0.006, 0.008);
+      k.noise(260 * p, 0.75, 0.78, 0.30 * v, 'lowpass', 0.26, 0.004, 0.006);
+      k.noise(780 * p, 1.6, 0.64, 0.18 * v, 'bandpass', 2.4, 0.02, 0.02);
+      k.bell(329.63 * p, 1.04, 0.15 * v, 0.04, [1, 1.5, 2.0, 3.01]);
+      k.bell(659.25 * p, 0.86, 0.10 * v, 0.22, [1, 2.0, 3.0]);
+      k.fm(493.88 * p, 987.77 * p, 260, 0.72, 0.095 * v, 0.08, 1.03, 0.015);
+      return true;
+
+    case 'sanctuary_fountain_shimmer':
+      // Tranquil cascading crystalline water shimmer + luminous G-Major-9th harmonic chord (~1.48s)
+      k.noise(1800 * p, 1.6, 0.92, 0.12 * v, 'bandpass', 2.2, 0, 0.08);
+      k.noise(5200 * p, 1.1, 1.08, 0.09 * v, 'highpass', 0.72, 0.04, 0.09);
+      k.tone(392.0 * p, 1.25, 0.11 * v, 'sine', 1.004, 0.02, 0.09);
+      k.tone(587.33 * p, 1.20, 0.095 * v, 'triangle', 1.003, 0.05, 0.09);
+      [987.77, 1174.66, 1479.98, 1760.0].forEach((f, i) => {
+        k.bell(f * p, 1.06 - i * 0.03, 0.085 * v, 0.06 + i * 0.11, [1, 2.0, 3.01]);
+      });
       return true;
 
     default:

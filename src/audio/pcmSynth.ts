@@ -2,7 +2,7 @@
 // Executes the real `OstPlayer` and `playRichSfx` WebAudio graphs against a lightweight
 // software-DSP AudioContext so OST tracks and SFX cues can be audited as real PCM waveforms.
 
-import { OST_TRACKS, type OstTrackId } from './ostData';
+import { ALL_OST_TRACKS, type AnyOstTrackId } from './ostData';
 import { OstPlayer, computeTrackHeadroomGain } from './ostPlayer';
 import { playRichSfx } from './sfxBank';
 
@@ -630,8 +630,8 @@ export function renderSfxPcm(name: string, options: SfxPcmOptions = {}): PcmRend
  * mono Float32 PCM samples, automatically gain-balanced with `computeTrackHeadroomGain` so peak
  * stays cleanly <= 0.96 with zero clipping.
  */
-export function renderOstTrackPcm(trackId: OstTrackId, options: OstPcmOptions = {}): PcmRenderResult {
-  const track = OST_TRACKS[trackId];
+export function renderOstTrackPcm(trackId: AnyOstTrackId, options: OstPcmOptions = {}): PcmRenderResult {
+  const track = ALL_OST_TRACKS[trackId];
   const sampleRate = options.sampleRate ?? 22050;
   const steps = Math.max(16, Math.min(track.steps, options.steps ?? track.steps));
   const peakCeiling = options.peakCeiling ?? 0.96;

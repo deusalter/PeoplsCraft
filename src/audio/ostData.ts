@@ -1,5 +1,6 @@
-// Pure TypeScript musical composition data for the 24-track DM Dokuro-inspired OST
-// (22 core tracks + 2 expansion suites: sky_citadel_harbor & celestial_limit_overture).
+// Pure TypeScript musical composition data for the 26-track DM Dokuro-inspired OST
+// (22 core tracks + 4 expansion suites: sky_citadel_harbor, celestial_limit_overture,
+// citadel_horologium_chime & requiem_of_destined_end).
 // Zero WebAudio or DOM imports; shared by the live WebAudio sequencer and offline PCM/WAV renderer.
 
 export type OstTrackId =
@@ -28,7 +29,9 @@ export type OstTrackId =
 
 export type ExpansionOstTrackId =
   | 'sky_citadel_harbor'
-  | 'celestial_limit_overture';
+  | 'celestial_limit_overture'
+  | 'citadel_horologium_chime'
+  | 'requiem_of_destined_end';
 
 export type AnyOstTrackId = OstTrackId | ExpansionOstTrackId;
 
@@ -107,6 +110,8 @@ export const OST_TRACK_IDS: ReadonlyArray<OstTrackId> = [
 export const EXPANSION_OST_TRACK_IDS: ReadonlyArray<ExpansionOstTrackId> = [
   'sky_citadel_harbor',
   'celestial_limit_overture',
+  'citadel_horologium_chime',
+  'requiem_of_destined_end',
 ];
 
 export const ALL_OST_TRACK_IDS: ReadonlyArray<AnyOstTrackId> = [
@@ -2673,6 +2678,279 @@ const TRACK_CELESTIAL_LIMIT_OVERTURE: OstTrack = {
   }),
 };
 
+// ============================================================================
+// 25. CITADEL_HOROLOGIUM_CHIME — 120 BPM, G Major / E Dorian Baroque Horologium
+//     Majestic baroque celesta + cathedral bell + warm cello ostinato + clockwork
+//     percussion pulse for Clock-Towers, Sanctuary Fountains, & Astral Observatories
+// ============================================================================
+const CHC_CHORDS = [
+  // A section: Luminous baroque horologium (Gmaj7 -> D/F# -> Em7 -> Bm7 -> Cmaj7 -> G/B -> Am9 -> D7sus4)
+  [m(G, 2), m(D, 3), m(G, 3), m(B, 3)],
+  [m(Fs, 2), m(D, 3), m(A, 3), m(D, 4)],
+  [m(E, 3), m(B, 3), m(D, 4), m(G, 4)],
+  [m(B, 2), m(Fs, 3), m(A, 3), m(D, 4)],
+  [m(C, 3), m(G, 3), m(B, 3), m(E, 4)],
+  [m(B, 2), m(G, 3), m(D, 4), m(G, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(D, 3), m(G, 3), m(A, 3), m(D, 4)],
+  // B section: Astral Observatory ascent (Em9 -> Cmaj7 -> Gmaj7 -> D6 -> Am9 -> B7 -> Cmaj7 -> D7)
+  [m(E, 3), m(B, 3), m(Fs, 4), m(G, 4)],
+  [m(C, 3), m(G, 3), m(B, 3), m(E, 4)],
+  [m(G, 2), m(D, 3), m(Fs, 3), m(B, 3)],
+  [m(D, 3), m(A, 3), m(B, 3), m(Fs, 4)],
+  [m(A, 2), m(E, 3), m(B, 3), m(C, 4)],
+  [m(B, 2), m(Fs, 3), m(A, 3), m(Ds, 4)],
+  [m(C, 3), m(G, 3), m(B, 3), m(E, 4)],
+  [m(D, 3), m(A, 3), m(C, 4), m(Fs, 4)],
+];
+const CHC_ROOTS = [
+  m(G, 1), m(Fs, 1), m(E, 2), m(B, 1), m(C, 2), m(B, 1), m(A, 1), m(D, 2),
+  m(E, 2), m(C, 2), m(G, 1), m(D, 2), m(A, 1), m(B, 1), m(C, 2), m(D, 2),
+];
+
+const TRACK_CITADEL_HOROLOGIUM_CHIME: OstTrack = {
+  id: 'citadel_horologium_chime',
+  bpm: 120,
+  steps: STEPS,
+  energy: 0.52,
+  reverb: 0.62,
+  lanes: [
+    // Crystalline baroque celesta / fountain harp 16th-note clockwork cascade
+    arpLane(
+      'harp',
+      0.38,
+      -0.34,
+      CHC_CHORDS,
+      [0, 1, 2, 3, 4, 3, 2, 1],
+      [0, 2, 3, 4, 5, 4, 3, 2],
+      2,
+      0.74,
+      1,
+    ),
+    // Crisp baroque harpsichord escapement ticks weaving interlocking gears
+    arpLane(
+      'harpsichord',
+      0.32,
+      0.24,
+      CHC_CHORDS,
+      [0, null, 2, null, 3, 2, 1, null],
+      [0, 3, null, 2, 4, null, 3, 1],
+      1,
+      0.66,
+      1,
+    ),
+    // Majestic bronze cathedral clock-tower bell chimes tolling the horological cadence
+    melodyLane('bell', 0.36, 0.34, [
+      // Bar 0-1 (G -> D/F# -> Em7 -> Bm7)
+      [0, m(G, 5), 6, 0.86], [8, m(D, 6), 6, 0.82], [16, m(E, 6), 6, 0.86], [24, m(B, 5), 6, 0.82],
+      // Bar 2-3 (Cmaj7 -> G/B -> Am9 -> D7sus4)
+      [32, m(C, 6), 6, 0.84], [40, m(B, 5), 6, 0.80], [48, m(A, 5), 6, 0.84], [56, m(D, 6), 6, 0.88],
+      // Bar 4-5 (Astral Observatory B section: Em9 -> Cmaj7 -> Gmaj7 -> D6)
+      [64, m(G, 6), 6, 0.88], [72, m(E, 6), 6, 0.84], [80, m(Fs, 6), 6, 0.86], [88, m(D, 6), 6, 0.84],
+      // Bar 6-7 (Am9 -> B7 -> Cmaj7 -> D7 luminous clock-tower cadence)
+      [96, m(E, 6), 4, 0.84], [100, m(C, 6), 4, 0.80], [104, m(Ds, 6), 6, 0.86],
+      [112, m(E, 6), 4, 0.86], [116, m(G, 6), 4, 0.88], [120, m(Fs, 6), 8, 0.90],
+    ]),
+    // Graceful baroque celesta/piano primary motif
+    melodyLane('piano', 0.36, -0.18, [
+      // Bar 0-1
+      [0, m(B, 5), 4, 0.80], [4, m(D, 6), 2, 0.76], [6, m(E, 6), 2, 0.78], [8, m(Fs, 6), 4, 0.84], [12, m(D, 6), 4, 0.80],
+      [16, m(G, 6), 4, 0.84], [20, m(Fs, 6), 2, 0.78], [22, m(E, 6), 2, 0.78], [24, m(D, 6), 6, 0.82], [30, m(B, 5), 2, 0.74],
+      // Bar 2-3
+      [32, m(E, 6), 4, 0.82], [36, m(D, 6), 2, 0.78], [38, m(C, 6), 2, 0.76], [40, m(B, 5), 4, 0.80], [44, m(G, 5), 4, 0.78],
+      [48, m(C, 6), 4, 0.82], [52, m(B, 5), 2, 0.78], [54, m(A, 5), 2, 0.76], [56, m(A, 5), 4, 0.80], [60, m(Fs, 5), 4, 0.82],
+      // Bar 4-5
+      [64, m(B, 5), 4, 0.84], [68, m(E, 6), 4, 0.86], [72, m(G, 6), 4, 0.88], [76, m(E, 6), 4, 0.82],
+      [80, m(D, 6), 4, 0.84], [84, m(B, 5), 4, 0.80], [88, m(A, 5), 6, 0.82], [94, m(B, 5), 2, 0.78],
+      // Bar 6-7
+      [96, m(C, 6), 4, 0.84], [100, m(E, 6), 4, 0.86], [104, m(Fs, 6), 4, 0.88], [108, m(Ds, 6), 4, 0.84],
+      [112, m(E, 6), 4, 0.86], [116, m(G, 6), 4, 0.88], [120, m(Fs, 6), 4, 0.86], [124, m(D, 6), 4, 0.82],
+    ]),
+    // Soaring observatory counter-melody hovering above the sanctuary fountain
+    melodyLane('fluteLead', 0.38, 0.08, [
+      [0, m(G, 5), 6, 0.76], [6, m(A, 5), 2, 0.72], [8, m(A, 5), 6, 0.78], [14, m(Fs, 5), 2, 0.72],
+      [16, m(G, 5), 6, 0.80], [22, m(A, 5), 2, 0.76], [24, m(Fs, 5), 8, 0.80],
+      [32, m(G, 5), 6, 0.78], [38, m(E, 5), 2, 0.74], [40, m(D, 5), 8, 0.78],
+      [48, m(E, 5), 6, 0.80], [54, m(C, 5), 2, 0.74], [56, m(D, 5), 8, 0.82],
+      [64, m(G, 5), 4, 0.82], [68, m(Fs, 5), 4, 0.80], [72, m(E, 5), 6, 0.82], [78, m(G, 5), 2, 0.78],
+      [80, m(B, 5), 4, 0.84], [84, m(G, 5), 4, 0.80], [88, m(Fs, 5), 8, 0.82],
+      [96, m(E, 5), 4, 0.82], [100, m(A, 5), 4, 0.84], [104, m(B, 5), 6, 0.86], [110, m(A, 5), 2, 0.80],
+      [112, m(G, 5), 4, 0.84], [116, m(B, 5), 4, 0.86], [120, m(A, 5), 8, 0.88],
+    ]),
+    // Cathedral choir & sanctuary organ harmonic bloom
+    chordLane('bellChoir', 0.34, -0.22, CHC_CHORDS, [
+      [0, 8, 0.74],
+      [8, 8, 0.70],
+    ]),
+    // Warm baroque cello ostinato with flowing 8th-note harmonic pulse
+    bassLane(
+      'warmBass',
+      0.48,
+      0.0,
+      CHC_ROOTS,
+      [[0, 2, 0.84], null, [7, 2, 0.72], null, [12, 2, 0.78], null, [7, 2, 0.70], null],
+      [[0, 2, 0.86], null, [7, 2, 0.76], null, [12, 2, 0.82], null, [11, 1, 0.72], [7, 1, 0.74]],
+    ),
+  ],
+  drums: buildDrums(0.42, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    // Horological chime crash on structural section boundaries
+    if (i === 0 && (bar === 0 || bar === 4)) out.push({ hit: 'C', vel: 0.48 });
+    // Pendulum low-end pulse
+    if (i === 0 || i === 8 || (bar % 2 === 1 && i === 14)) {
+      out.push({ hit: 'K', vel: i === 0 ? 0.66 : i === 8 ? 0.52 : 0.40 });
+    }
+    // Mechanical snare/rim cadence
+    if (i === 4 || i === 12) out.push({ hit: 'S', vel: 0.42 });
+    // Clockwork metallic escapement bell/gear accents
+    if ((i === 0 && bar % 2 === 0) || (bar === 7 && i === 12)) {
+      out.push({ hit: 'A', vel: 0.42 });
+    }
+    // Precise tick-tock escapement hi-hat pulse
+    if (i % 2 === 0) {
+      out.push({ hit: i === 14 && bar % 2 === 1 ? 'O' : 'H', vel: i % 4 === 0 ? 0.42 : 0.24 });
+    }
+    return out;
+  }),
+};
+
+// ============================================================================
+// 26. REQUIEM_OF_DESTINED_END — 152 BPM, C Harmonic Minor / Phrygian Requiem
+//     Dramatic Nightreign / DM-Dokuro minor-key orchestral choir + soaring prog
+//     lead + thundering timpani & brass stabs for War-Monuments & Soul-Shatter
+//     Execution Finisher Showdowns
+// ============================================================================
+const RDE_CHORDS = [
+  // A section: Tragic C Harmonic Minor requiem (Cm -> Ab -> Fm7 -> G7b9 -> Cm/Eb -> Fm -> Ddim7 -> G7)
+  [m(C, 3), m(G, 3), m(C, 4), m(Eb, 4)],
+  [m(Ab, 2), m(Eb, 3), m(Ab, 3), m(C, 4)],
+  [m(F, 2), m(C, 3), m(Eb, 3), m(Ab, 3)],
+  [m(G, 2), m(D, 3), m(Ab, 3), m(B, 3)],
+  [m(Eb, 3), m(G, 3), m(C, 4), m(Eb, 4)],
+  [m(F, 2), m(C, 3), m(F, 3), m(Ab, 3)],
+  [m(D, 3), m(F, 3), m(Ab, 3), m(C, 4)],
+  [m(G, 2), m(D, 3), m(F, 3), m(B, 3)],
+  // B section: Soul-Shatter Execution showdown (Abmaj7 -> Bb -> Cm -> Gm/Bb -> Fm9 -> Db Neapolitan -> G7sus4 -> G7b9)
+  [m(Ab, 2), m(Eb, 3), m(G, 3), m(C, 4)],
+  [m(Bb, 2), m(F, 3), m(Bb, 3), m(D, 4)],
+  [m(C, 3), m(G, 3), m(C, 4), m(Eb, 4)],
+  [m(Bb, 2), m(D, 3), m(G, 3), m(Bb, 3)],
+  [m(F, 2), m(C, 3), m(G, 3), m(Ab, 3)],
+  [m(Db, 3), m(F, 3), m(Ab, 3), m(Db, 4)],
+  [m(G, 2), m(D, 3), m(G, 3), m(C, 4)],
+  [m(G, 2), m(D, 3), m(Ab, 3), m(B, 3)],
+];
+const RDE_ROOTS = [
+  m(C, 2), m(Ab, 1), m(F, 1), m(G, 1), m(Eb, 2), m(F, 1), m(D, 2), m(G, 1),
+  m(Ab, 1), m(Bb, 1), m(C, 2), m(Bb, 1), m(F, 1), m(Db, 2), m(G, 1), m(G, 1),
+];
+
+const TRACK_REQUIEM_OF_DESTINED_END: OstTrack = {
+  id: 'requiem_of_destined_end',
+  bpm: 152,
+  steps: STEPS,
+  energy: 0.96,
+  reverb: 0.50,
+  lanes: [
+    // Dramatic minor-key orchestral choir & brass stabs
+    chordLane('bellChoir', 0.44, 0.28, RDE_CHORDS, [
+      [0, 6, 0.90],
+      [6, 4, 0.80],
+      [10, 6, 0.86],
+    ]),
+    // Dark Nightreign cathedral choir/string sustain pad
+    chordLane('pad', 0.30, -0.26, RDE_CHORDS, [
+      [0, 8, 0.78],
+      [8, 8, 0.76],
+    ]),
+    // Blistering baroque prog 16th-note minor-key ostinato
+    arpLane(
+      'harpsichord',
+      0.36,
+      -0.36,
+      RDE_CHORDS,
+      [0, 3, 2, 4, 1, 3, 2, 4],
+      [0, 2, 4, 3, 5, 4, 6, 3],
+      1,
+      0.84,
+      1,
+    ),
+    // Soaring prog-metal minor-key lead melody
+    melodyLane('lead', 0.50, 0.08, [
+      // Bar 0-1 (Cm -> Ab -> Fm7 -> G7b9)
+      [0, m(C, 5), 2, 0.94], [2, m(Eb, 5), 2, 0.90], [4, m(G, 5), 4, 0.98], [8, m(Ab, 5), 4, 0.96], [12, m(G, 5), 2, 0.90], [14, m(Eb, 5), 2, 0.88],
+      [16, m(F, 5), 4, 0.94], [20, m(Ab, 5), 4, 0.96], [24, m(G, 5), 4, 0.96], [28, m(B, 5), 4, 1.0],
+      // Bar 2-3 (Cm/Eb -> Fm -> Ddim7 -> G7 tragic descent & ascent)
+      [32, m(C, 6), 4, 1.0], [36, m(G, 5), 2, 0.92], [38, m(Eb, 5), 2, 0.90], [40, m(F, 5), 4, 0.94], [44, m(Ab, 5), 4, 0.96],
+      [48, m(Ab, 5), 4, 0.96], [52, m(F, 5), 2, 0.92], [54, m(D, 5), 2, 0.90], [56, m(G, 5), 4, 0.96], [60, m(B, 5), 4, 0.98],
+      // Bar 4-5 (B section Soul-Shatter showdown: Abmaj7 -> Bb -> Cm -> Gm/Bb)
+      [64, m(C, 6), 4, 0.98], [68, m(Eb, 6), 4, 1.0], [72, m(D, 6), 4, 0.98], [76, m(Bb, 5), 4, 0.94],
+      [80, m(C, 6), 6, 1.0], [86, m(Bb, 5), 2, 0.92], [88, m(G, 5), 4, 0.94], [92, m(D, 6), 4, 0.96],
+      // Bar 6-7 (Fm9 -> Db Neapolitan -> G7sus4 -> G7b9 blistering harmonic-minor climax)
+      [96, m(C, 6), 4, 0.98], [100, m(Ab, 5), 4, 0.96], [104, m(Db, 6), 4, 1.0], [108, m(Ab, 5), 2, 0.94], [110, m(F, 5), 2, 0.92],
+      [112, m(G, 5), 2, 0.96], [114, m(Ab, 5), 2, 0.96], [116, m(B, 5), 2, 0.98], [118, m(C, 6), 2, 0.98],
+      [120, m(D, 6), 2, 0.98], [122, m(Eb, 6), 2, 1.0], [124, m(F, 6), 2, 1.0], [126, m(B, 6), 2, 1.0],
+    ]),
+    // Tragic orchestral counterpoint answering the prog lead
+    melodyLane('fluteLead', 0.34, -0.22, [
+      [0, m(G, 5), 4, 0.84], [4, m(C, 6), 4, 0.88], [8, m(Eb, 6), 4, 0.90], [12, m(C, 6), 4, 0.86],
+      [16, m(Ab, 5), 4, 0.86], [20, m(C, 6), 4, 0.88], [24, m(D, 6), 4, 0.92], [28, m(G, 5), 4, 0.88],
+      [32, m(Eb, 6), 4, 0.92], [36, m(C, 6), 4, 0.88], [40, m(Ab, 5), 4, 0.88], [44, m(C, 6), 4, 0.90],
+      [48, m(F, 6), 4, 0.92], [52, m(D, 6), 4, 0.88], [56, m(D, 6), 4, 0.90], [60, m(G, 5), 4, 0.88],
+      [64, m(Eb, 6), 4, 0.92], [68, m(G, 6), 4, 0.94], [72, m(F, 6), 4, 0.94], [76, m(D, 6), 4, 0.90],
+      [80, m(Eb, 6), 4, 0.94], [84, m(C, 6), 4, 0.90], [88, m(Bb, 5), 4, 0.90], [92, m(G, 5), 4, 0.88],
+      [96, m(Ab, 5), 4, 0.92], [100, m(C, 6), 4, 0.94], [104, m(F, 6), 4, 0.96], [108, m(Db, 6), 4, 0.92],
+      [112, m(C, 6), 4, 0.92], [116, m(D, 6), 4, 0.94], [120, m(Eb, 6), 4, 0.96], [124, m(G, 6), 4, 0.98],
+    ]),
+    // Fateful cathedral requiem bells tolling across all 8 bars
+    melodyLane('bell', 0.32, 0.36, [
+      [0, m(C, 6), 6, 0.88], [8, m(Ab, 5), 6, 0.84], [16, m(F, 5), 6, 0.86], [24, m(G, 5), 6, 0.88],
+      [32, m(Eb, 6), 6, 0.88], [40, m(F, 6), 6, 0.86], [48, m(D, 6), 6, 0.88], [56, m(B, 5), 6, 0.90],
+      [64, m(Ab, 6), 6, 0.90], [72, m(Bb, 5), 6, 0.86], [80, m(C, 6), 6, 0.90], [88, m(G, 6), 6, 0.88],
+      [96, m(F, 6), 6, 0.90], [104, m(Db, 6), 6, 0.90], [112, m(G, 6), 6, 0.92], [120, m(B, 6), 8, 0.94],
+    ]),
+    // Relentless prog-metal galloping bass driving the showdown
+    bassLane(
+      'metalBass',
+      0.46,
+      0.0,
+      RDE_ROOTS,
+      [[0, 1, 0.94], [0, 1, 0.78], [0, 1, 0.86], [7, 1, 0.88], [0, 1, 0.92], [0, 1, 0.80], [12, 1, 0.90], [7, 1, 0.86]],
+      [[0, 1, 0.96], [0, 1, 0.84], [12, 1, 0.92], [0, 1, 0.84], [7, 1, 0.92], [0, 1, 0.84], [11, 1, 0.90], [12, 1, 0.94]],
+    ),
+    // Deep orchestral timpani & contrabass pedal weight
+    bassLane(
+      'warmBass',
+      0.34,
+      0.0,
+      RDE_ROOTS,
+      [[0, 8, 0.84], null, null, null, null, null, null, null],
+      [[0, 6, 0.88], null, null, null, null, null, [7, 2, 0.78], null],
+    ),
+  ],
+  drums: buildDrums(0.66, (_s, bar, i) => {
+    const out: DrumEvent[] = [];
+    if (i === 0 && bar % 2 === 0) out.push({ hit: 'C', vel: 0.92 });
+    // Thundering timpani & double-kick execution cadence
+    if (i === 0 || i === 2 || i === 3 || i === 6 || i === 8 || i === 10 || i === 14 || (bar >= 4 && (i === 9 || i === 12 || i === 15))) {
+      out.push({ hit: 'K', vel: i === 0 || i === 6 || i === 8 ? 0.96 : 0.82 });
+    }
+    // Monumental snare & brass-stab punctuation
+    if (i === 4 || i === 12 || (bar % 2 === 1 && i === 14)) {
+      out.push({ hit: 'S', vel: i === 14 ? 0.80 : 0.94 });
+    }
+    // Destined End execution anvil strikes on even-bar downbeats
+    if (i === 0 && (bar === 0 || bar === 2 || bar === 4 || bar === 6)) {
+      out.push({ hit: 'A', vel: 0.68 });
+    }
+    if (i % 2 === 0) out.push({ hit: i === 6 || i === 14 ? 'O' : 'H', vel: i % 4 === 0 ? 0.56 : 0.36 });
+    if ((bar === 3 || bar === 7) && i >= 10) {
+      out.push({ hit: i % 2 === 0 ? 'S' : 'K', vel: 0.94 });
+    }
+    return out;
+  }),
+};
+
 export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
   overworld: TRACK_OVERWORLD,
   hollow: TRACK_HOLLOW,
@@ -2701,6 +2979,8 @@ export const OST_TRACKS: Record<OstTrackId, OstTrack> = {
 export const EXPANSION_OST_TRACKS: Record<ExpansionOstTrackId, OstTrack> = {
   sky_citadel_harbor: TRACK_SKY_CITADEL_HARBOR,
   celestial_limit_overture: TRACK_CELESTIAL_LIMIT_OVERTURE,
+  citadel_horologium_chime: TRACK_CITADEL_HOROLOGIUM_CHIME,
+  requiem_of_destined_end: TRACK_REQUIEM_OF_DESTINED_END,
 };
 
 export const ALL_OST_TRACKS: Record<AnyOstTrackId, OstTrack> = {
@@ -2714,4 +2994,6 @@ export const ALL_OST_TRACKS: Record<AnyOstTrackId, OstTrack> = {
 Object.defineProperties(OST_TRACKS, {
   sky_citadel_harbor: { value: TRACK_SKY_CITADEL_HARBOR, enumerable: false },
   celestial_limit_overture: { value: TRACK_CELESTIAL_LIMIT_OVERTURE, enumerable: false },
+  citadel_horologium_chime: { value: TRACK_CITADEL_HOROLOGIUM_CHIME, enumerable: false },
+  requiem_of_destined_end: { value: TRACK_REQUIEM_OF_DESTINED_END, enumerable: false },
 });

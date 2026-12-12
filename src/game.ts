@@ -999,6 +999,7 @@ type MutableSanctuaryFountainEntry = {
   flowing: boolean;
   snapActive: boolean | undefined;
   readonly baseFlowing: boolean;
+  readonly slotIdx: number;
 };
 const SANCTUARY_FOUNTAIN_SYNC_INTERVAL = 0.4;
 const SANCTUARY_FOUNTAIN_MOVE_SQ = 16; // resync immediately on >= 4-block movement
@@ -1028,6 +1029,7 @@ type MutableClockTowerEntry = {
   chiming: boolean;
   snapActive: boolean | undefined;
   readonly baseChiming: boolean;
+  readonly slotIdx: number;
 };
 const CLOCK_TOWER_SYNC_INTERVAL = 0.4;
 const CLOCK_TOWER_MOVE_SQ = 16; // resync immediately on >= 4-block movement
@@ -1057,6 +1059,7 @@ type MutableWarMonumentEntry = {
   honored: boolean;
   snapActive: boolean | undefined;
   readonly baseHonored: boolean;
+  readonly slotIdx: number;
 };
 const WAR_MONUMENT_SYNC_INTERVAL = 0.4;
 const WAR_MONUMENT_MOVE_SQ = 16; // resync immediately on >= 4-block movement
@@ -1535,6 +1538,7 @@ export class Game {
     tempest_arc_tethers: -1e9,
     nightlord_destined_chains: -1e9,
   };
+  private lastAstralChainSfxAt = -1e9;
   private executionBurstVfx: ExecutionBurstVfxView;
   private readonly executionBurstPos = new THREE.Vector3();
   private readonly executionBurstOpts: {
@@ -1556,6 +1560,7 @@ export class Game {
     tempest_thunder_verdict: -1e9,
     nightlord_destined_end: -1e9,
   };
+  private lastExecutionBurstSfxAt = -1e9;
   private resonancePulseVfx: ResonancePulseVfxView;
   private readonly resonancePulsePos = new THREE.Vector3();
   private readonly resonancePulseOpts: {
@@ -1577,6 +1582,7 @@ export class Game {
     tempest_sonic_boom: -1e9,
     nightlord_abyssal_toll: -1e9,
   };
+  private lastResonancePulseSfxAt = -1e9;
   private readonly handInfusionLocalMat = new THREE.Matrix4();
   private readonly handInfusionWorldMat = new THREE.Matrix4();
   private readonly handInfusionPos = new THREE.Vector3();
@@ -2091,12 +2097,15 @@ export class Game {
   private readonly cgCandFlat2 = new Uint8Array(CITADEL_GATE_MAX_CANDIDATES);
   private sanctuaryFountainsView: SanctuaryFountainsView;
   private readonly sanctuaryFountainEntryPool: MutableSanctuaryFountainEntry[] = SANCTUARY_FOUNTAIN_SLOT_SPECS.map(
-    ([id, kind, baseFlowing]) => ({
-      id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, flowing: baseFlowing, snapActive: undefined, baseFlowing,
+    ([id, kind, baseFlowing], slotIdx) => ({
+      id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, flowing: baseFlowing, snapActive: undefined, baseFlowing, slotIdx,
     }),
   );
   private readonly sanctuaryFountainEntries: MutableSanctuaryFountainEntry[] = [];
   private readonly sanctuaryFountainPlayerPos = new THREE.Vector3();
+  private readonly sanctuaryFountainFlowState = new Uint8Array(SANCTUARY_FOUNTAIN_SLOT_SPECS.length);
+  private readonly sanctuaryFountainSfxNextAt = new Float64Array(SANCTUARY_FOUNTAIN_SLOT_SPECS.length);
+  private lastSanctuaryFountainSfxAt = -1e9;
   private sanctuaryFountainSyncT = 0;
   private sanctuaryFountainLastX = NaN;
   private sanctuaryFountainLastZ = NaN;
@@ -2113,12 +2122,15 @@ export class Game {
   private readonly sfCandFlat2 = new Uint8Array(SANCTUARY_FOUNTAIN_MAX_CANDIDATES);
   private clockTowersView: ClockTowersView;
   private readonly clockTowerEntryPool: MutableClockTowerEntry[] = CLOCK_TOWER_SLOT_SPECS.map(
-    ([id, kind, baseChiming]) => ({
-      id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, chiming: baseChiming, snapActive: undefined, baseChiming,
+    ([id, kind, baseChiming], slotIdx) => ({
+      id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, chiming: baseChiming, snapActive: undefined, baseChiming, slotIdx,
     }),
   );
   private readonly clockTowerEntries: MutableClockTowerEntry[] = [];
   private readonly clockTowerPlayerPos = new THREE.Vector3();
+  private readonly clockTowerChimeState = new Uint8Array(CLOCK_TOWER_SLOT_SPECS.length);
+  private readonly clockTowerSfxNextAt = new Float64Array(CLOCK_TOWER_SLOT_SPECS.length);
+  private lastClockTowerSfxAt = -1e9;
   private clockTowerSyncT = 0;
   private clockTowerLastX = NaN;
   private clockTowerLastZ = NaN;
@@ -2135,12 +2147,15 @@ export class Game {
   private readonly ctCandFlat2 = new Uint8Array(CLOCK_TOWER_MAX_CANDIDATES);
   private warMonumentsView: WarMonumentsView;
   private readonly warMonumentEntryPool: MutableWarMonumentEntry[] = WAR_MONUMENT_SLOT_SPECS.map(
-    ([id, kind, baseHonored]) => ({
-      id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, honored: baseHonored, snapActive: undefined, baseHonored,
+    ([id, kind, baseHonored], slotIdx) => ({
+      id, kind, x: 0, y: 0, z: 0, yaw: 0, scale: 1, honored: baseHonored, snapActive: undefined, baseHonored, slotIdx,
     }),
   );
   private readonly warMonumentEntries: MutableWarMonumentEntry[] = [];
   private readonly warMonumentPlayerPos = new THREE.Vector3();
+  private readonly warMonumentHonorState = new Uint8Array(WAR_MONUMENT_SLOT_SPECS.length);
+  private readonly warMonumentSfxNextAt = new Float64Array(WAR_MONUMENT_SLOT_SPECS.length);
+  private lastWarMonumentSfxAt = -1e9;
   private warMonumentSyncT = 0;
   private warMonumentLastX = NaN;
   private warMonumentLastZ = NaN;
@@ -16472,6 +16487,9 @@ export class Game {
 
   private resetSanctuaryFountainSync(ax: number, ay: number, az: number): void {
     this.sanctuaryFountainEntries.length = 0;
+    this.sanctuaryFountainFlowState.fill(0);
+    this.sanctuaryFountainSfxNextAt.fill(0);
+    this.lastSanctuaryFountainSfxAt = -1e9;
     this.sanctuaryFountainSyncT = 0;
     this.sanctuaryFountainLastX = NaN;
     this.sanctuaryFountainLastZ = NaN;
@@ -16524,8 +16542,10 @@ export class Game {
     py: number,
     pz: number,
     pushToView: boolean,
+    snap = false,
   ): void {
     const list = this.sanctuaryFountainEntries;
+    const now = this.time;
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       const dx = px - e.x;
@@ -16533,11 +16553,31 @@ export class Game {
       const dz = pz - e.z;
       const inProx = dx * dx + dy * dy + dz * dz <= SANCTUARY_FOUNTAIN_PROXIMITY_RANGE_SQ;
       const shouldFlow = e.baseFlowing || inProx;
+      const prevState = this.sanctuaryFountainFlowState[e.slotIdx];
+      this.sanctuaryFountainFlowState[e.slotIdx] = shouldFlow ? 2 : 1;
       if (!pushToView) {
         e.flowing = shouldFlow;
       } else if (e.flowing !== shouldFlow) {
         e.flowing = shouldFlow;
         this.sanctuaryFountainsView.setFountainFlowing(e.id, shouldFlow, false);
+      }
+      if (
+        !snap &&
+        prevState === 1 &&
+        shouldFlow &&
+        this.ready &&
+        !this.stats.dead &&
+        now >= this.sanctuaryFountainSfxNextAt[e.slotIdx] &&
+        now - this.lastSanctuaryFountainSfxAt >= 1.4
+      ) {
+        this.sanctuaryFountainSfxNextAt[e.slotIdx] = now + 5.5;
+        this.lastSanctuaryFountainSfxAt = now;
+        const pitch =
+          e.kind === 'glacial_spring_basin' ? 1.08 :
+          e.kind === 'tempest_aether_geyser' ? 1.04 :
+          e.kind === 'nightlord_ichor_font' ? 0.88 :
+          1.0;
+        this.audio?.playSanctuaryFountainShimmer(0.82, pitch, this.setAudioPos3(e.x, e.y + 1.8, e.z));
       }
     }
   }
@@ -16609,7 +16649,7 @@ export class Game {
       this.rebuildSkySanctuaryFountains(px, pz);
     }
 
-    this.syncSanctuaryFountainProximityFlow(px, py, pz, false);
+    this.syncSanctuaryFountainProximityFlow(px, py, pz, false, dimChanged);
 
     if (this.sanctuaryFountainEntries.length > 0 || this.sanctuaryFountainsView.activeCount() > 0) {
       const entries: readonly SanctuaryFountainSlot[] = this.sanctuaryFountainEntries;
@@ -17025,6 +17065,9 @@ export class Game {
 
   private resetClockTowerSync(ax: number, ay: number, az: number): void {
     this.clockTowerEntries.length = 0;
+    this.clockTowerChimeState.fill(0);
+    this.clockTowerSfxNextAt.fill(0);
+    this.lastClockTowerSfxAt = -1e9;
     this.clockTowerSyncT = 0;
     this.clockTowerLastX = NaN;
     this.clockTowerLastZ = NaN;
@@ -17166,8 +17209,10 @@ export class Game {
     py: number,
     pz: number,
     pushToView: boolean,
+    snap = false,
   ): void {
     const list = this.clockTowerEntries;
+    const now = this.time;
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       const dx = px - e.x;
@@ -17176,11 +17221,31 @@ export class Game {
       const inProx = dx * dx + dy * dy + dz * dz <= CLOCK_TOWER_PROXIMITY_RANGE_SQ;
       const shouldChime =
         e.baseChiming || this.resolveClockTowerProgressionChiming(e.kind) || inProx;
+      const prevState = this.clockTowerChimeState[e.slotIdx];
+      this.clockTowerChimeState[e.slotIdx] = shouldChime ? 2 : 1;
       if (!pushToView) {
         e.chiming = shouldChime;
       } else if (e.chiming !== shouldChime) {
         e.chiming = shouldChime;
         this.clockTowersView.setTowerChiming(e.id, shouldChime, false);
+      }
+      if (
+        !snap &&
+        prevState === 1 &&
+        shouldChime &&
+        this.ready &&
+        !this.stats.dead &&
+        now >= this.clockTowerSfxNextAt[e.slotIdx] &&
+        now - this.lastClockTowerSfxAt >= 1.6
+      ) {
+        this.clockTowerSfxNextAt[e.slotIdx] = now + 6.5;
+        this.lastClockTowerSfxAt = now;
+        const pitch =
+          e.kind === 'glacial_pendulum_spire' ? 1.08 :
+          e.kind === 'tempest_gearwork_belfry' ? 1.04 :
+          e.kind === 'nightlord_hourglass_monolith' ? 0.86 :
+          1.0;
+        this.audio?.playClockTowerChime(0.86, pitch, this.setAudioPos3(e.x, e.y + 4.5, e.z));
       }
     }
   }
@@ -17254,7 +17319,7 @@ export class Game {
       this.rebuildSkyClockTowers(px, pz);
     }
 
-    this.syncClockTowerChimingState(px, py, pz, false);
+    this.syncClockTowerChimingState(px, py, pz, false, dimChanged);
 
     if (this.clockTowerEntries.length > 0 || this.clockTowersView.activeCount() > 0) {
       const entries: readonly ClockTowerSlot[] = this.clockTowerEntries;
@@ -17679,6 +17744,9 @@ export class Game {
 
   private resetWarMonumentSync(ax: number, ay: number, az: number): void {
     this.warMonumentEntries.length = 0;
+    this.warMonumentHonorState.fill(0);
+    this.warMonumentSfxNextAt.fill(0);
+    this.lastWarMonumentSfxAt = -1e9;
     this.warMonumentSyncT = 0;
     this.warMonumentLastX = NaN;
     this.warMonumentLastZ = NaN;
@@ -17858,8 +17926,10 @@ export class Game {
     py: number,
     pz: number,
     pushToView: boolean,
+    snap = false,
   ): void {
     const list = this.warMonumentEntries;
+    const now = this.time;
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       const dx = px - e.x;
@@ -17868,11 +17938,31 @@ export class Game {
       const inProx = dx * dx + dy * dy + dz * dz <= WAR_MONUMENT_PROXIMITY_RANGE_SQ;
       const shouldHonor =
         e.baseHonored || this.resolveWarMonumentProgressionHonored(e.kind) || inProx;
+      const prevState = this.warMonumentHonorState[e.slotIdx];
+      this.warMonumentHonorState[e.slotIdx] = shouldHonor ? 2 : 1;
       if (!pushToView) {
         e.honored = shouldHonor;
       } else if (e.honored !== shouldHonor) {
         e.honored = shouldHonor;
         this.warMonumentsView.setHonored(e.id, shouldHonor, false);
+      }
+      if (
+        !snap &&
+        prevState === 1 &&
+        shouldHonor &&
+        this.ready &&
+        !this.stats.dead &&
+        now >= this.warMonumentSfxNextAt[e.slotIdx] &&
+        now - this.lastWarMonumentSfxAt >= 1.5
+      ) {
+        this.warMonumentSfxNextAt[e.slotIdx] = now + 6.0;
+        this.lastWarMonumentSfxAt = now;
+        const pitch =
+          e.kind === 'glacial_vanguard_stele' ? 1.06 :
+          e.kind === 'tempest_valkyrie_obelisk' ? 1.04 :
+          e.kind === 'nightlord_requiem_spire' ? 0.88 :
+          1.0;
+        this.audio?.playWarMonumentOath(0.86, pitch, this.setAudioPos3(e.x, e.y + 3.2, e.z));
       }
     }
   }
@@ -17947,7 +18037,7 @@ export class Game {
       this.rebuildSkyWarMonuments(px, pz);
     }
 
-    this.syncWarMonumentHonoredState(px, py, pz, false);
+    this.syncWarMonumentHonoredState(px, py, pz, false, dimChanged);
 
     if (this.warMonumentEntries.length > 0 || this.warMonumentsView.activeCount() > 0) {
       const entries: readonly WarMonumentSlot[] = this.warMonumentEntries;
@@ -20840,6 +20930,7 @@ export class Game {
     this.lastAstralChainAt.glacial_rime_fetters = -1e9;
     this.lastAstralChainAt.tempest_arc_tethers = -1e9;
     this.lastAstralChainAt.nightlord_destined_chains = -1e9;
+    this.lastAstralChainSfxAt = -1e9;
   }
 
   private resolveInfusionAstralChainKind(inf: WeaponInfusionKind): AstralChainKind {
@@ -21017,6 +21108,15 @@ export class Game {
 
     this.astralChainVfx.group.visible = true;
     this.astralChainVfx.spawn(kind, this.astralChainPos, opts);
+    if (this.time - this.lastAstralChainSfxAt >= 0.45) {
+      this.lastAstralChainSfxAt = this.time;
+      const pitch =
+        kind === 'glacial_rime_fetters' ? 1.08 :
+        kind === 'tempest_arc_tethers' ? 1.04 :
+        kind === 'nightlord_destined_chains' ? 0.88 :
+        1.0;
+      this.audio?.playAstralChainLock(0.82, pitch, this.setAudioPos3(x, gy + 1.1, z));
+    }
   }
 
   // ---- ExecutionBurstVfxView (Sculpted 3D Soul-Shatter Execution Finisher Bursts) ---------------
@@ -21026,6 +21126,7 @@ export class Game {
     this.lastExecutionBurstAt.glacial_shatter_judgment = -1e9;
     this.lastExecutionBurstAt.tempest_thunder_verdict = -1e9;
     this.lastExecutionBurstAt.nightlord_destined_end = -1e9;
+    this.lastExecutionBurstSfxAt = -1e9;
   }
 
   private resolveInfusionExecutionBurstKind(inf: WeaponInfusionKind): ExecutionBurstKind {
@@ -21159,6 +21260,15 @@ export class Game {
 
     this.executionBurstVfx.group.visible = true;
     this.executionBurstVfx.spawn(kind, this.executionBurstPos, Number.isFinite(yaw) ? yaw : 0, opts);
+    if (this.time - this.lastExecutionBurstSfxAt >= 0.55) {
+      this.lastExecutionBurstSfxAt = this.time;
+      const pitch =
+        kind === 'glacial_shatter_judgment' ? 1.06 :
+        kind === 'tempest_thunder_verdict' ? 1.04 :
+        kind === 'nightlord_destined_end' ? 0.86 :
+        0.98;
+      this.audio?.playExecutionVerdictCleave(0.88, pitch, this.setAudioPos3(x, gy + 1.35, z));
+    }
   }
 
   // ---- ResonancePulseVfxView (Sculpted 3D Elemental Resonance Pulse-Wave Combat Arts) -----------
@@ -21168,6 +21278,7 @@ export class Game {
     this.lastResonancePulseAt.glacial_frost_nova = -1e9;
     this.lastResonancePulseAt.tempest_sonic_boom = -1e9;
     this.lastResonancePulseAt.nightlord_abyssal_toll = -1e9;
+    this.lastResonancePulseSfxAt = -1e9;
   }
 
   private resolveInfusionResonancePulseKind(inf: WeaponInfusionKind): ResonancePulseKind {
@@ -21361,6 +21472,15 @@ export class Game {
 
     this.resonancePulseVfx.group.visible = true;
     this.resonancePulseVfx.spawn(kind, this.resonancePulsePos, Number.isFinite(yaw) ? yaw : 0, opts);
+    if (this.time - this.lastResonancePulseSfxAt >= 0.45) {
+      this.lastResonancePulseSfxAt = this.time;
+      const pitch =
+        kind === 'glacial_frost_nova' ? 1.06 :
+        kind === 'tempest_sonic_boom' ? 1.08 :
+        kind === 'nightlord_abyssal_toll' ? 0.86 :
+        0.98;
+      this.audio?.playResonancePulseBoom(0.84, pitch, this.setAudioPos3(x, gy + 1.0, z));
+    }
   }
 
   private pushStatusAura(
