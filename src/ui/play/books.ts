@@ -75,6 +75,7 @@ import type { SolariumSpreadView } from '../kit/screens/books/solarium';
 import type { MeridianSpreadView } from '../kit/screens/books/meridian';
 import type { AstrolabeSpreadView } from '../kit/screens/books/astrolabe';
 import type { PrismariumSpreadView } from '../kit/screens/books/prismarium';
+import type { ReliquariumSpreadView } from '../kit/screens/books/reliquarium';
 import { MILESTONE_LIST_VISIBLE } from '../kit/screens/books/milestones';
 import { TOWN_LIST_VISIBLE } from '../kit/screens/books/town';
 import { BESTIARY_DROPS_VISIBLE, BESTIARY_LIST_VISIBLE } from '../kit/screens/books/bestiary';
@@ -417,6 +418,16 @@ import {
   setBeaconFilter,
   setBeamElementFilter,
 } from '../models/beaconsBeamsGuide';
+import {
+  getReliquariesGlyphsRev,
+  getReliquariesGlyphsState,
+  glyphCascadesModel,
+  sanctuaryReliquariesModel,
+  selectGlyphCascade,
+  selectSanctuaryReliquary,
+  setGlyphElementFilter,
+  setReliquaryFilter,
+} from '../models/reliquariesGlyphsGuide';
 import { TREE_ICON } from './skills';
 import { tonesOf } from './pack';
 import { sitsAgreed } from './shop';
@@ -1840,6 +1851,7 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
       meridianTab: tx('ui.books:md_tab'),
       astrolabeTab: tx('ui.books:as_tab'),
       prismariumTab: tx('ui.books:pm_tab'),
+      reliquariumTab: tx('ui.books:rg_tab'),
       groupLabels: {
         all: tx('ui.books:atl_g.all'),
         overworld: tx('ui.books:atl_g.overworld'),
@@ -1976,6 +1988,10 @@ function buildAtlasView(g: PlayGame, bump: () => void): AtlasSpreadView {
     },
     onPrismariumMode: () => {
       kept.standingMode = 'prismarium';
+      bump();
+    },
+    onReliquariumMode: () => {
+      kept.standingMode = 'reliquarium';
       bump();
     },
     onGroup: (grp) => {
@@ -5259,6 +5275,120 @@ function buildPrismariumView(g: PlayGame, bump: () => void): PrismariumSpreadVie
   };
 }
 
+function buildReliquariumView(g: PlayGame, bump: () => void): ReliquariumSpreadView {
+  const st = getReliquariesGlyphsState();
+  const filter = st.reliquaryFilter;
+  const rm = sanctuaryReliquariesModel({
+    flags: g.flags,
+    dim: g.dim,
+    filter,
+    selectedReliquaryId: st.selectedReliquaryId,
+    onFilter: (f) => {
+      setReliquaryFilter(f);
+      bump();
+    },
+    onSelectReliquary: (id) => {
+      selectSanctuaryReliquary(id);
+      bump();
+    },
+  });
+  const gm = glyphCascadesModel({
+    flags: g.flags,
+    elementFilter: st.glyphElementFilter,
+    selectedGlyphId: st.selectedGlyphId,
+    onElementFilter: (el) => {
+      setGlyphElementFilter(el);
+      bump();
+    },
+    onSelectGlyph: (id) => {
+      selectGlyphCascade(id);
+      bump();
+    },
+  });
+
+  return {
+    reliquaryFilter: rm.filter,
+    reliquaries: rm.entries.map((rq) => ({
+      id: rq.id,
+      name: rq.name,
+      siteLabel: rq.siteLabel,
+      auraRadiusM: rq.auraRadiusM,
+      auraText: rq.auraText,
+      auraSummary: rq.auraSummary,
+      consecrated: rq.consecrated,
+      statusLabel: rq.statusLabel,
+      selected: rq.selected,
+      actionLabel: rq.actionLabel,
+      accent: rq.accent,
+    })),
+    reliquaryShortTally: rm.shortTally,
+    reliquaryTally: rm.tallyText,
+    selectedReliquaryId: rm.selectedReliquaryId,
+    glyphFilter: gm.elementFilter,
+    glyphs: gm.entries.map((gl) => ({
+      id: gl.id,
+      element: gl.element,
+      name: gl.name,
+      radiusM: gl.radiusM,
+      radiusText: gl.radiusText,
+      chainTag: gl.glyphTag,
+      castSummary: gl.castSummary,
+      effectSummary: gl.effectSummary,
+      mastered: gl.mastered,
+      selected: gl.selected,
+      accent: gl.accent,
+    })),
+    glyphTally: gm.tallyText,
+    selectedGlyphId: gm.selectedGlyphId,
+    words: {
+      atlasTab: tx('ui.books:atl_tab'),
+      astrolabeTab: tx('ui.books:as_tab'),
+      prismariumTab: tx('ui.books:pm_tab'),
+      reliquariumTab: tx('ui.books:rg_tab'),
+      leftTitle: tx('ui.books:rg_left_title'),
+      rightTitle: tx('ui.books:rg_right_title'),
+      reliquaryFilters: {
+        all: tx('ui.books:rg_rf_all'),
+        consecrated: tx('ui.books:rg_rf_consecrated'),
+        sealed: tx('ui.books:rg_rf_sealed'),
+      },
+      glyphFilters: {
+        all: tx('ui.books:rg_ef_all'),
+        solar: tx('ui.books:rg_ef_solar'),
+        frost: tx('ui.books:rg_ef_frost'),
+        storm: tx('ui.books:rg_ef_storm'),
+        void: tx('ui.books:rg_ef_void'),
+      },
+      emptyReliquary: tx('ui.books:rg_rq_empty'),
+      emptyGlyph: tx('ui.books:rg_gl_empty'),
+    },
+    onAtlasMode: () => {
+      kept.standingMode = 'atlas';
+      bump();
+    },
+    onAstrolabeMode: () => {
+      kept.standingMode = 'astrolabe';
+      bump();
+    },
+    onPrismariumMode: () => {
+      kept.standingMode = 'prismarium';
+      bump();
+    },
+    onReliquaryFilter: (f) => {
+      rm.onFilter(f);
+    },
+    onSelectReliquary: (id) => {
+      rm.onSelectReliquary(id);
+    },
+    onGlyphFilter: (el) => {
+      gm.onElementFilter(el);
+    },
+    onSelectGlyph: (id) => {
+      gm.onSelectGlyph(id);
+    },
+  };
+}
+
 /** Where the journal was shut, kept between openings as the book is one book. */
 const kept = {
   section: 'guide' as JournalSection, chapter: -1, step: -1,
@@ -5341,6 +5471,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
   const meridian = buildMeridianView(g, bump);
   const astrolabe = buildAstrolabeView(g, bump);
   const prismarium = buildPrismariumView(g, bump);
+  const reliquarium = buildReliquariumView(g, bump);
   const loadout = buildLoadoutView(g, bump);
   const buildPresets = buildPresetsSpreadView(g, bump);
   const forgePlanner = buildForgePlannerView(g, bump);
@@ -5471,6 +5602,7 @@ export function journalView(g: PlayGame, bump: () => void): JournalView {
     meridian,
     astrolabe,
     prismarium,
+    reliquarium,
     crew, member: kept.member,
     crewMode: kept.crewMode,
     onCrewMode: (mode) => { kept.crewMode = mode; bump(); },
@@ -5520,7 +5652,7 @@ export function journalWindow(g: PlayGame): PlayWindow {
     build: (ui: Ui): Node => journalScreen(journalView(g, () => { local++; ui.invalidate(); }), ui),
     // distances are read to 4 m, so a walk with the book open redraws it now and then and not every frame
     closed: sendClosed((op) => g.invc.send(op), true),
-    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${getSundialsSealsRev()}|${getOrreriesHalosRev()}|${getBeaconsBeamsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
+    rev: () => `${g.quests.index}|${g.quests.tracker().key}|${g.flags.size}|${r.asks}|${r.standing}|${r.held}|${r.town}|${r.pylons}|${r.landmarks}|${r.elders}|${r.progress}|${g.inv.rev}|${getPinnedRecipeRev()}|${getStudioRev()}|${getBuildPresetsRev()}|${getForgePlannerRev()}|${getCrucibleBriefingRev()}|${getShrinePortalGuideRev()}|${getMarketReliquaryRev()}|${getInfusionEchoRev()}|${getRuinsHazardsRev()}|${getChestsWardsRev()}|${getCampArtsRev()}|${getWorkshopsTethersRev()}|${getTrophiesArsenalRev()}|${getBeaconsDomainsRev()}|${getDocksWavesRev()}|${getCitadelSummonsRev()}|${getBridgesSigilsRev()}|${getObservatoriesMeteorsRev()}|${getGatesRiftsRev()}|${getFountainsBurstsRev()}|${getTowersChainsRev()}|${getMonumentsExecutionsRev()}|${getPavilionsPulsesRev()}|${getSpiresSlashesRev()}|${getBraziersAegisRev()}|${getArchwaysVolleysRev()}|${getObelisksPillarsRev()}|${getTreesVortexesRev()}|${getCairnsCometsRev()}|${getSundialsSealsRev()}|${getOrreriesHalosRev()}|${getBeaconsBeamsRev()}|${getReliquariesGlyphsRev()}|${g.social.rosterRev}|${g.dim}|${Math.round(g.player.x / 4)}|${Math.round(g.player.z / 4)}|${local}`,
   };
 }
 

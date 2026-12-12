@@ -73,6 +73,7 @@ export interface AtlasSpreadWords {
   readonly meridianTab?: string;
   readonly astrolabeTab?: string;
   readonly prismariumTab?: string;
+  readonly reliquariumTab?: string;
   readonly groupLabels: Readonly<Record<AtlasRealmGroup, string>>;
   readonly hereTag: string;
   readonly unlockedTag: string;
@@ -123,6 +124,7 @@ export interface AtlasSpreadView {
   onMeridianMode?(): void;
   onAstrolabeMode?(): void;
   onPrismariumMode?(): void;
+  onReliquariumMode?(): void;
   onGroup(g: AtlasRealmGroup): void;
   onRow(i: number): void;
   onScroll(d: number): void;
@@ -267,7 +269,20 @@ export function atlasPages(v: AtlasSpreadView): { left: Node[]; right: Node[] } 
   const chosen = rows.length ? Math.max(0, Math.min(rows.length - 1, v.rowIdx)) : 0;
 
   // ---- Left Page (126 x 148): Header + 6 Realm Chips + Tally + 5 Destination Rows ----
-  const left: Node[] = v.onPrismariumMode && w.prismariumTab
+  const left: Node[] = v.onReliquariumMode && w.reliquariumTab
+    ? v.onTownMode && w.townTab
+      ? [
+        smallPill('jr.atlas.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
+        smallPill('jr.atlas.town', 40, 0, 24, cutSmall(w.townTab, 20), false, () => v.onTownMode?.()),
+        smallPill('jr.atlas.atlas', 66, 0, 26, cutSmall(w.atlasTab, 22), true, () => {}),
+        smallPill('jr.atlas.reliquarium', 94, 0, 32, cutSmall(w.reliquariumTab, 28), false, () => v.onReliquariumMode?.()),
+      ]
+      : [
+        smallPill('jr.atlas.standing', 0, 0, 46, cutSmall(w.standingTab, 42), false, () => v.onStandingMode()),
+        smallPill('jr.atlas.atlas', 48, 0, 44, cutSmall(w.atlasTab, 40), true, () => {}),
+        smallPill('jr.atlas.reliquarium', 94, 0, 32, cutSmall(w.reliquariumTab, 28), false, () => v.onReliquariumMode?.()),
+      ]
+    : v.onPrismariumMode && w.prismariumTab
     ? v.onTownMode && w.townTab
       ? [
         smallPill('jr.atlas.standing', 0, 0, 38, cutSmall(w.standingTab, 34), false, () => v.onStandingMode()),
