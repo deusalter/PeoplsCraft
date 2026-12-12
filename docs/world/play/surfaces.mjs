@@ -1227,6 +1227,19 @@ const UI_BOOKS = {
   'ec_np_t.solar_zenith_column': [], 'ec_np_t.glacial_spire_eruption': [], 'ec_np_t.tempest_fulmination_pillar': [], 'ec_np_t.nightlord_abyssal_pillar': [],
   'ec_np_b.solar_zenith_column': [], 'ec_np_b.glacial_spire_eruption': [], 'ec_np_b.tempest_fulmination_pillar': [], 'ec_np_b.nightlord_abyssal_pillar': [],
   'ec_np_e.solar_zenith_column': [], 'ec_np_e.glacial_spire_eruption': [], 'ec_np_e.tempest_fulmination_pillar': [], 'ec_np_e.nightlord_abyssal_pillar': [],
+  hl_tab: [], hl_left_title: [], hl_right_title: [],
+  hl_tf_all: [], hl_tf_bloomed: [], hl_tf_slumbering: [],
+  hl_tr_short: ['{n}'], hl_tr_tally: ['{n}'],
+  hl_tr_bloom: [], hl_tr_slum: [], hl_tr_sel: [], hl_tr_pick: [], hl_tr_rad: ['{m}'], hl_tr_empty: [],
+  'hl_tr_n.solar_sunbough_tree': [], 'hl_tr_n.glacial_frostwillow_tree': [], 'hl_tr_n.tempest_galebanyan_tree': [], 'hl_tr_n.nightlord_ashyew_tree': [],
+  'hl_tr_g.solar_sunbough_tree': [], 'hl_tr_g.glacial_frostwillow_tree': [], 'hl_tr_g.tempest_galebanyan_tree': [], 'hl_tr_g.nightlord_ashyew_tree': [],
+  'hl_tr_a.solar_sunbough_tree': [], 'hl_tr_a.glacial_frostwillow_tree': [], 'hl_tr_a.tempest_galebanyan_tree': [], 'hl_tr_a.nightlord_ashyew_tree': [],
+  hl_ef_all: [], hl_ef_solar: [], hl_ef_frost: [], hl_ef_storm: [], hl_ef_void: [],
+  hl_vx_tally: ['{n}'], hl_vx_rad: ['{m}'], hl_vx_empty: [],
+  'hl_vx_n.solar_corona_maelstrom': [], 'hl_vx_n.glacial_blizzard_gyre': [], 'hl_vx_n.tempest_cyclone_eye': [], 'hl_vx_n.nightlord_event_horizon': [],
+  'hl_vx_t.solar_corona_maelstrom': [], 'hl_vx_t.glacial_blizzard_gyre': [], 'hl_vx_t.tempest_cyclone_eye': [], 'hl_vx_t.nightlord_event_horizon': [],
+  'hl_vx_w.solar_corona_maelstrom': [], 'hl_vx_w.glacial_blizzard_gyre': [], 'hl_vx_w.tempest_cyclone_eye': [], 'hl_vx_w.nightlord_event_horizon': [],
+  'hl_vx_e.solar_corona_maelstrom': [], 'hl_vx_e.glacial_blizzard_gyre': [], 'hl_vx_e.tempest_cyclone_eye': [], 'hl_vx_e.nightlord_event_horizon': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */
