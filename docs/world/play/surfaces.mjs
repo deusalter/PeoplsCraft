@@ -1240,6 +1240,19 @@ const UI_BOOKS = {
   'hl_vx_t.solar_corona_maelstrom': [], 'hl_vx_t.glacial_blizzard_gyre': [], 'hl_vx_t.tempest_cyclone_eye': [], 'hl_vx_t.nightlord_event_horizon': [],
   'hl_vx_w.solar_corona_maelstrom': [], 'hl_vx_w.glacial_blizzard_gyre': [], 'hl_vx_w.tempest_cyclone_eye': [], 'hl_vx_w.nightlord_event_horizon': [],
   'hl_vx_e.solar_corona_maelstrom': [], 'hl_vx_e.glacial_blizzard_gyre': [], 'hl_vx_e.tempest_cyclone_eye': [], 'hl_vx_e.nightlord_event_horizon': [],
+  sr_tab: [], sr_left_title: [], sr_right_title: [],
+  sr_cf_all: [], sr_cf_awakened: [], sr_cf_quiet: [],
+  sr_cr_short: ['{n}'], sr_cr_tally: ['{n}'],
+  sr_cr_awake: [], sr_cr_quiet: [], sr_cr_sel: [], sr_cr_pick: [], sr_cr_rad: ['{m}'], sr_cr_empty: [],
+  'sr_cr_n.solar_sunstone_cairn': [], 'sr_cr_n.glacial_rime_cairn': [], 'sr_cr_n.tempest_gale_cairn': [], 'sr_cr_n.nightlord_basalt_cairn': [],
+  'sr_cr_r.solar_sunstone_cairn': [], 'sr_cr_r.glacial_rime_cairn': [], 'sr_cr_r.tempest_gale_cairn': [], 'sr_cr_r.nightlord_basalt_cairn': [],
+  'sr_cr_a.solar_sunstone_cairn': [], 'sr_cr_a.glacial_rime_cairn': [], 'sr_cr_a.tempest_gale_cairn': [], 'sr_cr_a.nightlord_basalt_cairn': [],
+  sr_ef_all: [], sr_ef_solar: [], sr_ef_frost: [], sr_ef_storm: [], sr_ef_void: [],
+  sr_cm_tally: ['{n}'], sr_cm_rad: ['{m}'], sr_cm_empty: [],
+  'sr_cm_n.solar_zenith_comet': [], 'sr_cm_n.glacial_glacier_meteor': [], 'sr_cm_n.tempest_fulmination_star': [], 'sr_cm_n.nightlord_eclipse_meteor': [],
+  'sr_cm_t.solar_zenith_comet': [], 'sr_cm_t.glacial_glacier_meteor': [], 'sr_cm_t.tempest_fulmination_star': [], 'sr_cm_t.nightlord_eclipse_meteor': [],
+  'sr_cm_i.solar_zenith_comet': [], 'sr_cm_i.glacial_glacier_meteor': [], 'sr_cm_i.tempest_fulmination_star': [], 'sr_cm_i.nightlord_eclipse_meteor': [],
+  'sr_cm_e.solar_zenith_comet': [], 'sr_cm_e.glacial_glacier_meteor': [], 'sr_cm_e.tempest_fulmination_star': [], 'sr_cm_e.nightlord_eclipse_meteor': [],
 };
 const UI_BOOKS_LONG = new Set(Object.keys(UI_BOOKS).filter((k) => k === 'awk_trigger_how' || /^(awk_h|rxn_desc|boss_u|bty_o|sk_desc|bst_sum|atl_s|ms_d|ms_h|enc_tr|enc_rw|enc_tp|lr_veil|lr_body)\./.test(k)));
 /** Lane crew's words of step 6 (ui-crew.json), and the slots of those that take any. */

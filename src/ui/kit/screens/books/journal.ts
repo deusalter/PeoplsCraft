@@ -305,6 +305,16 @@ import {
   halcyonPages,
   halcyonRightFocusId,
 } from './halcyon';
+import {
+  CAIRN_FILTER_KEYS,
+  COMET_FALL_KEYS,
+  COMET_FILTER_KEYS,
+  REALM_CAIRN_KEYS,
+  type SolariumSpreadView,
+  solariumFocusId,
+  solariumPages,
+  solariumRightFocusId,
+} from './solarium';
 
 export type { AtlasSpreadView } from './atlas';
 export type { AwakeningCompendiumView } from './awakening';
@@ -507,6 +517,16 @@ export {
   halcyonRightFocusId,
 } from './halcyon';
 export type { HalcyonSpreadView } from './halcyon';
+export {
+  CAIRN_FILTER_KEYS,
+  COMET_FALL_KEYS,
+  COMET_FILTER_KEYS,
+  REALM_CAIRN_KEYS,
+  solariumFocusId,
+  solariumPages,
+  solariumRightFocusId,
+} from './solarium';
+export type { SolariumSpreadView } from './solarium';
 export { BUILD_ARCHETYPE_KEYS, buildPresetsPages } from './builds';
 export type { BuildPresetsSpreadView } from './builds';
 export { FORGE_RANK_KEYS, FORGE_SLOT_KEYS, forgePlannerPages } from './forgePlanner';
@@ -518,7 +538,7 @@ export type { MilestonesSpreadView } from './milestones';
 export type { RecipeCodexView } from './recipes';
 export type { TownRosterSpreadView } from './town';
 export type GuideMode = 'tasks' | 'recipes' | 'bestiary' | 'encounters' | 'crucible';
-export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice' | 'vesper' | 'aegis' | 'beacon' | 'eclipse' | 'halcyon';
+export type StandingMode = 'standing' | 'town' | 'atlas' | 'studio' | 'shrines' | 'reliquary' | 'grimoire' | 'expeditions' | 'vaults' | 'sanctum' | 'atelier' | 'armory' | 'horizon' | 'vanguard' | 'zenith' | 'dominion' | 'firmament' | 'bastion' | 'wellspring' | 'chronicle' | 'requiem' | 'solstice' | 'vesper' | 'aegis' | 'beacon' | 'eclipse' | 'halcyon' | 'solarium';
 export type CrewMode = 'crew' | 'build' | 'presets' | 'forge' | 'milestones' | 'lore';
 
 export type JournalSection = 'guide' | 'awakening' | 'asked' | 'standing' | 'crew';
@@ -671,6 +691,7 @@ export interface JournalView {
   readonly beacon?: BeaconSpreadView;
   readonly eclipse?: EclipseSpreadView;
   readonly halcyon?: HalcyonSpreadView;
+  readonly solarium?: SolariumSpreadView;
   crew: CrewPageView[]; member: number;
   /** Crew sub-mode: crew roster, Hero Build, Build Presets & Combat Telemetry, Forge Planner, Progression Milestones, or Lore Codex spread. */
   crewMode?: CrewMode;
@@ -1195,6 +1216,7 @@ function standingPages(v: JournalView): { left: Node[]; right: Node[] } {
   if (v.standingMode === 'beacon' && v.beacon) return beaconPages(v.beacon);
   if (v.standingMode === 'eclipse' && v.eclipse) return eclipsePages(v.eclipse);
   if (v.standingMode === 'halcyon' && v.halcyon) return halcyonPages(v.halcyon);
+  if (v.standingMode === 'solarium' && v.solarium) return solariumPages(v.solarium);
   if (standingAt.people !== v.people) standingAt.people = v.people, standingAt.part = 0;
   const pages = standingFlow(v, v.people);
   const part = Math.min(standingAt.part, Math.ceil(pages.length / 2) - 1);
@@ -1389,6 +1411,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
   const inBeacon = sec === 'standing' && v.standingMode === 'beacon' && !!v.beacon;
   const inEclipse = sec === 'standing' && v.standingMode === 'eclipse' && !!v.eclipse;
   const inHalcyon = sec === 'standing' && v.standingMode === 'halcyon' && !!v.halcyon;
+  const inSolarium = sec === 'standing' && v.standingMode === 'solarium' && !!v.solarium;
   const inLoadout = sec === 'crew' && v.crewMode === 'build' && !!v.loadout;
   const inPresets = sec === 'crew' && v.crewMode === 'presets' && !!v.buildPresets;
   const inForge = sec === 'crew' && v.crewMode === 'forge' && !!v.forgePlanner;
@@ -1425,6 +1448,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inBeacon ? Math.max(v.beacon!.volleys.length, v.beacon!.archways.length)
     : inEclipse ? Math.max(v.eclipse!.pillars.length, v.eclipse!.obelisks.length)
     : inHalcyon ? Math.max(v.halcyon!.vortexes.length, v.halcyon!.trees.length)
+    : inSolarium ? Math.max(v.solarium!.comets.length, v.solarium!.cairns.length)
     : inLoadout ? v.loadout!.trials.rows.length
     : inPresets ? v.buildPresets!.slots.length
     : inForge ? v.forgePlanner!.slots.length
@@ -1464,6 +1488,7 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     : inBeacon ? (v.beacon!.selectedVolleyId ? v.beacon!.volleys.findIndex((vl) => vl.id === v.beacon!.selectedVolleyId) : -1)
     : inEclipse ? (v.eclipse!.selectedPillarId ? v.eclipse!.pillars.findIndex((np) => np.id === v.eclipse!.selectedPillarId) : -1)
     : inHalcyon ? (v.halcyon!.selectedVortexId ? v.halcyon!.vortexes.findIndex((vx) => vx.id === v.halcyon!.selectedVortexId) : -1)
+    : inSolarium ? (v.solarium!.selectedCometId ? v.solarium!.comets.findIndex((cm) => cm.id === v.solarium!.selectedCometId) : -1)
     : inLoadout ? v.loadout!.trials.selectedIdx
     : inPresets ? Math.max(0, v.buildPresets!.slots.findIndex((s) => s.id === v.buildPresets!.selectedSlotId))
     : inForge ? Math.max(0, v.forgePlanner!.slots.findIndex((s) => s.id === v.forgePlanner!.selectedSlot))
@@ -1487,12 +1512,12 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
     }
   };
 
-  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon ? 1
+  const spreads = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium ? 1
     : sec === 'guide' ? v.chapters.length
     : sec === 'awakening' ? (v.awakening ? AWAKENING_SPREADS : 1)
     : sec === 'asked' ? askedBreaks(v).length
     : sec === 'standing' ? standingSpreads(v).reduce((a, b) => a + b, 0) : 1;
-  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon ? 0
+  const at = inRecipes || inBestiary || inEncounters || inCrucible || inTown || inAtlas || inStudio || inShrines || inReliquary || inGrimoire || inExpeditions || inVaults || inSanctum || inAtelier || inArmory || inHorizon || inVanguard || inZenith || inDominion || inFirmament || inBastion || inWellspring || inChronicle || inRequiem || inSolstice || inVesper || inAegis || inBeacon || inEclipse || inHalcyon || inSolarium ? 0
     : sec === 'guide' ? v.chapter
     : sec === 'awakening' ? awkSpread
     : sec === 'asked' ? askedPageFor(v, Math.max(0, selU))
@@ -2993,6 +3018,82 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
             return true;
           }
         }
+        if (inSolarium && e.key === 'Tab') {
+          const curFocus = ui.focused();
+          const onLeft = !curFocus || curFocus.startsWith('sr.tab.') || curFocus.startsWith('sr.cf.') || curFocus.startsWith('sr.cr.');
+          ui.cue('page');
+          ui.focusOn(onLeft ? solariumRightFocusId(v.solarium!) : solariumFocusId(v.solarium!), true);
+          return true;
+        }
+        if (inSolarium && e.key >= '1' && e.key <= '4') {
+          const cr = v.solarium!.cairns[Number(e.key) - 1];
+          if (cr) {
+            ui.cue('page');
+            v.solarium!.onSelectCairn(cr.id);
+            ui.focusOn(`sr.cr.${cr.id}`, true);
+          }
+          return true;
+        }
+        if (inSolarium && (e.key === 'Enter' || e.key === ' ')) {
+          const curFocus = ui.focused();
+          if (curFocus === 'sr.tab.atlas') {
+            ui.cue('page');
+            v.solarium!.onAtlasMode();
+            return true;
+          }
+          if (curFocus === 'sr.tab.eclipse') {
+            ui.cue('page');
+            v.solarium!.onEclipseMode();
+            return true;
+          }
+          if (curFocus === 'sr.tab.halcyon') {
+            ui.cue('page');
+            v.solarium!.onHalcyonMode();
+            return true;
+          }
+          if (curFocus && curFocus.startsWith('sr.cf.')) {
+            const cf = curFocus.slice('sr.cf.'.length) as (typeof CAIRN_FILTER_KEYS)[number];
+            if (CAIRN_FILTER_KEYS.includes(cf)) {
+              ui.cue('page');
+              v.solarium!.onCairnFilter(cf);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('sr.ef.')) {
+            const ef = curFocus.slice('sr.ef.'.length) as (typeof COMET_FILTER_KEYS)[number];
+            if (COMET_FILTER_KEYS.includes(ef)) {
+              ui.cue('page');
+              v.solarium!.onCometFilter(ef);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('sr.cr.')) {
+            const crId = curFocus.slice('sr.cr.'.length) as (typeof REALM_CAIRN_KEYS)[number];
+            if (REALM_CAIRN_KEYS.includes(crId)) {
+              ui.cue('page');
+              v.solarium!.onSelectCairn(crId);
+              return true;
+            }
+          }
+          if (curFocus && curFocus.startsWith('sr.cm.')) {
+            const cmId = curFocus.slice('sr.cm.'.length) as (typeof COMET_FALL_KEYS)[number];
+            if (COMET_FALL_KEYS.includes(cmId)) {
+              ui.cue('page');
+              v.solarium!.onSelectComet(cmId);
+              return true;
+            }
+          }
+          if (v.solarium!.selectedCometId) {
+            ui.cue('page');
+            v.solarium!.onSelectComet(v.solarium!.selectedCometId);
+            return true;
+          }
+          if (v.solarium!.selectedCairnId) {
+            ui.cue('page');
+            v.solarium!.onSelectCairn(v.solarium!.selectedCairnId);
+            return true;
+          }
+        }
         if (e.key >= '1' && e.key <= String(SECTIONS.length)) { v.onSection(SECTIONS[Number(e.key) - 1]); return true; }
         if (inRecipes && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
           const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
@@ -3420,6 +3521,24 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
           ui.cue('page');
           v.halcyon!.onVortexFilter(next);
           ui.focusOn(`hl.ef.${next}`, true);
+          return true;
+        }
+        if (inSolarium && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
+          const dir = e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 1;
+          const curFocus = ui.focused();
+          if (curFocus && (curFocus.startsWith('sr.cf.') || curFocus.startsWith('sr.cr.'))) {
+            const idx = Math.max(0, CAIRN_FILTER_KEYS.indexOf(v.solarium!.cairnFilter));
+            const next = CAIRN_FILTER_KEYS[(idx + dir + CAIRN_FILTER_KEYS.length) % CAIRN_FILTER_KEYS.length];
+            ui.cue('page');
+            v.solarium!.onCairnFilter(next);
+            ui.focusOn(`sr.cf.${next}`, true);
+            return true;
+          }
+          const idx = Math.max(0, COMET_FILTER_KEYS.indexOf(v.solarium!.cometFilter));
+          const next = COMET_FILTER_KEYS[(idx + dir + COMET_FILTER_KEYS.length) % COMET_FILTER_KEYS.length];
+          ui.cue('page');
+          v.solarium!.onCometFilter(next);
+          ui.focusOn(`sr.ef.${next}`, true);
           return true;
         }
         if (inForge && (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'ArrowRight' || e.key === 'PageDown')) {
@@ -4131,6 +4250,45 @@ export const journalScreen: Screen<JournalView> = (v, ui) => {
                 }
               } else {
                 ui.focusOn(halcyonRightFocusId(v.halcyon!), true);
+              }
+            }
+          } else if (inSolarium) {
+            const curFocus = ui.focused();
+            if (curFocus && (curFocus.startsWith('sr.cr.') || curFocus.startsWith('sr.cf.'))) {
+              const crList = v.solarium!.cairns;
+              if (crList.length) {
+                const curIdx = v.solarium!.selectedCairnId
+                  ? crList.findIndex((cr) => cr.id === v.solarium!.selectedCairnId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : crList.length - 1)
+                    : (curIdx + d + crList.length) % crList.length;
+                const cr = crList[nextIdx];
+                if (cr) {
+                  v.solarium!.onSelectCairn(cr.id);
+                  ui.focusOn(`sr.cr.${cr.id}`, true);
+                }
+              } else {
+                ui.focusOn(solariumFocusId(v.solarium!), true);
+              }
+            } else {
+              const cmList = v.solarium!.comets;
+              if (cmList.length) {
+                const curIdx = v.solarium!.selectedCometId
+                  ? cmList.findIndex((cm) => cm.id === v.solarium!.selectedCometId)
+                  : -1;
+                const nextIdx =
+                  curIdx < 0
+                    ? (d > 0 ? 0 : cmList.length - 1)
+                    : (curIdx + d + cmList.length) % cmList.length;
+                const cm = cmList[nextIdx];
+                if (cm) {
+                  v.solarium!.onSelectComet(cm.id);
+                  ui.focusOn(`sr.cm.${cm.id}`, true);
+                }
+              } else {
+                ui.focusOn(solariumRightFocusId(v.solarium!), true);
               }
             }
           } else if (inLoadout) {
