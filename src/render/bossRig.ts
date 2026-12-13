@@ -944,6 +944,7 @@ export class WeaponTrailRibbon {
     rimColor: RGB,
     maxSegs = 22,
     fadeDur = 0.28,
+    private readonly smoothCorners = false,
   ) {
     this.maxSegs = maxSegs;
     this.fadeDur = fadeDur;
@@ -951,16 +952,17 @@ export class WeaponTrailRibbon {
     this.tipPts = Array.from({ length: maxSegs }, () => new THREE.Vector3());
     this.ages = new Float32Array(maxSegs);
 
-    const vertCount = maxSegs * 2;
+    const capacity = smoothCorners ? maxSegs * 3 : maxSegs;
+    const vertCount = capacity * 2;
     this.posArr = new Float32Array(vertCount * 3);
     this.ageArr = new Float32Array(vertCount);
     const edgeArr = new Float32Array(vertCount);
     const indices: number[] = [];
 
-    for (let i = 0; i < maxSegs; i++) {
+    for (let i = 0; i < capacity; i++) {
       edgeArr[i * 2] = 0;
       edgeArr[i * 2 + 1] = 1;
-      if (i < maxSegs - 1) {
+      if (i < capacity - 1) {
         const a = i * 2;
         const b = a + 1;
         const c = a + 2;
@@ -1064,14 +1066,30 @@ export class WeaponTrailRibbon {
       return;
     }
 
-    // Pack contiguous newest->oldest strip into vertex buffers
+    // Preserve both end markers. At low frame rates a fast swing can traverse
+    // several blocks between samples, so optionally round each interior corner
+    // with a quadratic arc joining the two adjacent segment midpoints.
+    let packed = 0;
     for (let i = 0; i < this.count; i++) {
       const idx = (this.head - 1 - i + this.maxSegs) % this.maxSegs;
+      if (this.smoothCorners && i > 0 && i < this.count - 1) {
+        const prev = (idx + 1) % this.maxSegs, next = (idx - 1 + this.maxSegs) % this.maxSegs;
+        for (let j = 0; j < 3; j++) {
+          const t = j / 3, a = (1 - t) ** 2 * 0.5, c = t * t * 0.5, b = 1 - a - c;
+          const at = packed++ * 2;
+          this.vBase.copy(this.basePts[idx]).multiplyScalar(b)
+            .addScaledVector(this.basePts[prev], a).addScaledVector(this.basePts[next], c).toArray(this.posArr, at * 3);
+          this.vTip.copy(this.tipPts[idx]).multiplyScalar(b)
+            .addScaledVector(this.tipPts[prev], a).addScaledVector(this.tipPts[next], c).toArray(this.posArr, at * 3 + 3);
+          this.ageArr[at] = this.ageArr[at + 1] = a * this.ages[prev] + b * this.ages[idx] + c * this.ages[next];
+        }
+        continue;
+      }
       const bp = this.basePts[idx];
       const tp = this.tipPts[idx];
       const age = clamp(this.ages[idx], 0, 1);
 
-      const v0 = i * 2;
+      const v0 = packed++ * 2;
       const v1 = v0 + 1;
       this.posArr[v0 * 3] = bp.x;
       this.posArr[v0 * 3 + 1] = bp.y;
@@ -1085,7 +1103,7 @@ export class WeaponTrailRibbon {
 
     (this.geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     (this.geo.attributes.aAge as THREE.BufferAttribute).needsUpdate = true;
-    this.geo.setDrawRange(0, (this.count - 1) * 6);
+    this.geo.setDrawRange(0, (packed - 1) * 6);
     this.mesh.visible = true;
   }
 
