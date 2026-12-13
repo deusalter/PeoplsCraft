@@ -50,6 +50,7 @@ export class TitanView {
   private lag = 0;
   private swing = 0;
   private descent = 0;
+  private breathPhase = 0;
   private started = false;
 
   private carve(parent: THREE.Group, draw: (m: Carving) => void) {
@@ -155,7 +156,11 @@ export class TitanView {
     const { time, dt, phase, stagger, kind, live, scale } = pose;
     const w = this.warden, slam = kind === 'slam', charge = kind === 'charge';
     const spread = kind === 'crossGrid' || kind === 'ring' || kind === 'summon';
-    const breath = Math.sin(time * (2 + phase * 0.36));
+    // Integrate the frequency change. Multiplying absolute time by the new
+    // frequency can put the body on the opposite side of a breath in one frame.
+    if (!this.started) this.breathPhase = time * 2;
+    else this.breathPhase += dt * (2 + phase * 0.36);
+    const breath = Math.sin(this.breathPhase);
     const step = Math.sin(pose.stride) * pose.walk;
     const fury = phase > 0 ? 1 : 0;
     for (const mesh of this.awoken) mesh.visible = phase > 0;
@@ -195,7 +200,7 @@ export class TitanView {
     // drive hips first, wrists last, then settle back to guard.
     const active = (1 - stagger) * (strikeLeft > 0 ? THREE.MathUtils.smoothstep(strikeLeft, 0, 0.57) : pose.wind);
     const snap = (delay: number) => strikeLeft <= 0 ? 0 :
-      easeOutBack((1 - strikeLeft - delay) / (w ? 0.33 : 0.4), 0.84) * active;
+      easeOutBack(THREE.MathUtils.smoothstep(1 - strikeLeft - delay, 0, w ? 0.33 : 0.37), 0.84) * active;
     const drive = snap(0), hit = snap(0.06), follow = snap(0.13);
     const coil = active - drive;
     const plant = !w && slam ? THREE.MathUtils.smoothstep(follow, 0.45, 1.02) : 0;

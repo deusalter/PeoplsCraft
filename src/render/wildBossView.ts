@@ -5,6 +5,8 @@ import { buildHart } from './hartSculpt';
 import { buildSporemother } from './sporemotherSculpt';
 import { buildLuminarch } from './luminarchSculpt';
 import { buildSovereign } from './sovereignSculpt';
+import { buildCelestial } from './celestialSculpt';
+import { buildAbyssal } from './abyssalSculpt';
 
 interface Trace {
   base: THREE.Group;
@@ -15,7 +17,7 @@ interface Trace {
 export type Animate = (pose: BossPose, motion: WildBossView) => void;
 
 // The global pose and the limbs must start releasing on the same frame.
-export function wildRelease(strikeLeft: number, delay = 0) {
+function wildRelease(strikeLeft: number, delay = 0) {
   const t = THREE.MathUtils.smoothstep(1 - strikeLeft - delay, 0, 0.49);
   return easeOutBack(t, 0.78);
 }
@@ -25,6 +27,9 @@ const sculpts = {
   b_sporemother: buildSporemother,
   b_luminarch: buildLuminarch,
   b_sovereign: buildSovereign,
+  b_seraph: buildCelestial,
+  b_arbiter: buildCelestial,
+  b_abyssal: buildAbyssal,
 };
 export function hasWildSculpt(key: string): key is keyof typeof sculpts {
   return Object.hasOwn(sculpts, key);
@@ -41,6 +46,13 @@ export class WildBossView {
   private readonly animate: Animate;
   private lastYaw = 0;
   private started = false;
+  private lastStrike = 0;
+  private fromWind = 1;
+  private fromStrike = 0;
+  private fromHit = 0;
+  private fromFollow = 0;
+  wind = 0;
+  strike = 0;
   coil = 0;
   hit = 0;
   follow = 0;
@@ -70,8 +82,31 @@ export class WildBossView {
     });
   }
 
+  get anchorCount() { return this.traces.length; }
+
+  // A burst may retrigger before recovery finishes. Start each channel from
+  // its displayed value and blend back to any sustained cast as the pulse ends.
+  sampleAttack(left: number, wind: number, strike: number, stagger: number) {
+    if (left > this.lastStrike && this.started) {
+      this.fromWind = this.wind;
+      this.fromStrike = this.strike;
+      this.fromHit = this.hit;
+      this.fromFollow = this.follow;
+    }
+    this.lastStrike = left;
+    const weight = THREE.MathUtils.smoothstep(left, 0, 0.6);
+    const release = wildRelease(left);
+    const sustain = (1 - weight) * wind;
+    this.wind = sustain + this.fromWind * (1 - release) * weight;
+    this.strike = this.fromStrike * (1 - release) + strike * release;
+    this.coil = this.wind * (1 - stagger);
+    const target = 1 - stagger;
+    this.hit = weight * THREE.MathUtils.lerp(this.fromHit, target, wildRelease(left, 0.05));
+    this.follow = weight * THREE.MathUtils.lerp(this.fromFollow, target, wildRelease(left, 0.13));
+  }
+
   update(base: THREE.Matrix4, pose: BossPose, anchors: Float32Array) {
-    const { time, dt, stagger, strikeLeft, wind, open, kind, live } = pose;
+    const { time, dt, stagger, strikeLeft, open, kind, live } = pose;
     this.root.visible = true;
     this.root.matrix.copy(base);
     if (this.key === 'b_hart') {
@@ -82,11 +117,7 @@ export class WildBossView {
     this.root.matrixWorldNeedsUpdate = true;
     const pos = this.position.setFromMatrixPosition(this.root.matrix);
     const jump = this.started && pos.distanceToSquared(this.previous) > 16;
-    const active = (1 - stagger) * (strikeLeft > 0 ? THREE.MathUtils.smoothstep(strikeLeft, 0, 0.6) : wind);
-    const snap = (delay: number) => strikeLeft > 0 ? active * wildRelease(strikeLeft, delay) : 0;
-    this.coil = active - snap(0);
-    this.hit = snap(0.05);
-    this.follow = snap(0.13);
+    const active = Math.max(this.coil, this.hit);
     const unfold = this.started ? 1 - Math.exp(-dt * 6) : 1;
     this.bloom += ((pose.phase > 0 ? 1 : 0) - this.bloom) * unfold;
     this.flare += ((pose.phase > 1 ? 1 : 0) - this.flare) * unfold;
@@ -110,7 +141,8 @@ export class WildBossView {
     this.animate(pose, this);
     this.traces.forEach(({ base, tip, trail }, i) => {
       if (!live || jump || stagger >= 0.25) trail.clear();
-      else trail.update(dt, time, base, tip, strikeLeft > 0.24 || (kind === 'charge' && open > 0.38));
+      else trail.update(dt, time, base, tip, strikeLeft > 0.24 || (kind === 'charge' && open > 0.38)
+        || (kind === 'spiral' && this.key === 'b_seraph' && this.coil > 0.45));
       tip.getWorldPosition(this.position).toArray(anchors, 3 * i);
     });
   }

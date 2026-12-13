@@ -411,7 +411,7 @@ export class RaptorView {
         base.position.copy(tip.position).multiplyScalar(0.66);
         bone.add(base, tip);
         const trail = new WeaponTrailRibbon(scene, [0.016, 0.012, 0.04],
-          kite ? [1.6, 0.47, 0.07] : [0.22, 1.07, 1.6], 22, 0.24);
+          kite ? [1.6, 0.47, 0.07] : [0.22, 1.07, 1.6], 22, 0.24, true);
         this.tips.push({ base, tip, trail });
         this.flares.push(add('streamers' + suffix, m => {
           for (let j = 0; j < 4; j++) {

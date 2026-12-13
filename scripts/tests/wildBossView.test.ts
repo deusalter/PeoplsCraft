@@ -6,11 +6,14 @@ import { MOBS } from '../../src/data/mobs';
 import { BoxBatch } from '../../src/render/batches';
 import { MobRender, MobView, type MobHost } from '../../src/render/mobView';
 
-for (const [key, attack, phaseTwo, phaseThree, left, right] of [
+for (const [key, attack, phaseTwo, phaseThree, ...ends] of [
   ['b_hart', 'slam', 'eclipse', 'zodiac', 'antler-1', 'antler1'],
   ['b_sporemother', 'ring', 'vents', 'whip0', 'pod-1', 'pod1'],
   ['b_luminarch', 'lanceWall', 'petals', 'nova', 'prism2', 'prism6'],
   ['b_sovereign', 'slam', 'crestL', 'corona', 'forearmL', 'forearmR'],
+  ['b_seraph', 'lanceWall', 'ophanim', 'judgement', 'weaponL', 'weaponR'],
+  ['b_arbiter', 'slam', 'ophanim', 'judgement', 'weaponL', 'weaponR', 'weaponAuxL', 'weaponAuxR'],
+  ['b_abyssal', 'voidRifts', 'rifts', 'fork', 'claw-1', 'claw1', 'stinger'],
 ]) {
   test(`${key} articulation, phase changes and world-space trails`, () => {
     const scene = new THREE.Scene(), batch = new BoxBatch(1024);
@@ -43,7 +46,7 @@ for (const [key, attack, phaseTwo, phaseThree, left, right] of [
       return pivot;
     };
     const floor = (name: string) => new THREE.Box3().setFromObject(joint(name), true).min.y;
-    const names = [left, right];
+    const names = [...ends];
     if (walking) {
       names.push('haunch', 'neck', 'poll', 'head', 'jaw', 'tail', 'tuft', 'chain', 'ear1', 'ear-1');
       for (const leg of ['frontL', 'frontR', 'hindL', 'hindR']) {
@@ -58,6 +61,34 @@ for (const [key, attack, phaseTwo, phaseThree, left, right] of [
       names.push('arch', 'oculus', 'pupil', 'astro-1', 'astro1', 'rose', 'halo');
       for (const s of [-1, 1]) names.push('gate' + s, 'chain' + s, 'pendant' + s);
       for (let j = 0; j < 8; j++) names.push('bearing' + j, 'prism' + j);
+    } else if (key === 'b_abyssal') {
+      names.push('thorax', 'neck', 'head');
+      for (let j = 0; j < 6; j++) names.push('tail' + j);
+      for (const s of [-1, 1]) {
+        names.push('shoulder' + s, 'elbow' + s, 'thumb' + s, 'mandible' + s);
+        for (let i = 1; i <= 3; i++) for (const part of ['coxa', 'leg', 'knee', 'ankle']) names.push(part + s * i);
+      }
+    } else if (key === 'b_seraph' || key === 'b_arbiter') {
+      function chain(...parts: string[]) {
+        parts.forEach((part, i) => {
+          names.push(part);
+          if (i) assert.equal(joint(part).parent, joint(parts[i - 1]));
+        });
+      }
+      chain('pelvis', 'spine', 'chest', 'neck', 'head');
+      chain('capeRoot', 'capeSeg1', 'capeSeg2', 'capeSeg3');
+      for (const side of ['L', 'R']) {
+        chain(...['hip', 'thigh', 'knee', 'shin', 'ankle', 'foot'].map(n => n + side));
+        assert.ok(joint('knee' + side).rotation.x > 0);
+        names.push('tasset' + side);
+      }
+      for (const end of ends) {
+        const id = end.slice('weapon'.length);
+        chain(...['shoulder', 'upperArm', 'elbow', 'forearm', 'wrist', 'weapon'].map(n => n + id));
+        assert.ok(joint('elbow' + id).rotation.x < 0);
+        names.push('pauldron' + id);
+      }
+      for (const i of [-2, -1, 1, 2]) chain('wing' + i, 'pinion' + i);
     } else {
       names.push('plinth', 'axis', 'vault', 'astrolabe', 'meridian', 'rubble-1', 'rubble1');
       for (let j = 0; j < 8; j++) names.push('menhir' + j);
@@ -95,14 +126,24 @@ for (const [key, attack, phaseTwo, phaseThree, left, right] of [
       assert.ok(!matrix.equals(rest[i]), name);
     });
     const trails = scene.children.filter(obj => obj instanceof THREE.Mesh);
-    assert.equal(trails.length, 2);
+    assert.equal(trails.length, ends.length);
     assert.ok(render.activeTrailSegments > 8);
     trails.forEach((trail, i) => {
-      const end = joint(i ? right : left);
+      const end = joint(ends[i]);
       const tip = end.getObjectByName('trailTip')!.getWorldPosition(new THREE.Vector3());
       const vertex = new THREE.Vector3().fromBufferAttribute(trail.geometry.attributes.position, 1);
       assert.ok(vertex.distanceTo(tip) < 0.0001);
     });
+    // A new pulse can arrive during follow-through, even between trail samples.
+    const prior = tip.getWorldPosition(new THREE.Vector3());
+    boss.pstrike = boss.strike;
+    boss.strike = 1;
+    draw(42.25);
+    const current = tip.getWorldPosition(new THREE.Vector3());
+    assert.ok(prior.distanceTo(current) < 0.22, 'retrigger must preserve the in-flight pose');
+    const lead = new THREE.Vector3().fromBufferAttribute(trails[0].geometry.attributes.position, 1);
+    assert.ok(current.distanceTo(lead) < 0.0001, '120 Hz trail lead follows the moving tip');
+    boss.pstrike = 0;
     boss.phase = 1;
     boss.wind = boss.strike = boss.pose = 0;
     draw(43);

@@ -1047,6 +1047,13 @@ export class WeaponTrailRibbon {
         this.ages[this.head] = 0;
         this.head = (this.head + 1) % this.maxSegs;
         if (this.count < this.maxSegs) this.count++;
+      } else if (this.smoothCorners && dt > 0) {
+        // Keep the leading edge attached on displays faster than the history
+        // sampler. Updating this pair leaves the rest of the fade duration intact.
+        const latest = (this.head - 1 + this.maxSegs) % this.maxSegs;
+        baseMarker.getWorldPosition(this.basePts[latest]);
+        tipMarker.getWorldPosition(this.tipPts[latest]);
+        this.ages[latest] = 0;
       }
     } else {
       this.sampleAccum = 0;

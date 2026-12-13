@@ -11,7 +11,7 @@ import { type BoxBatch, type Particles, ShadowBatch } from './batches';
 import { easeInBack, easeOutBack, easeOutExpo } from './bossRig';
 import { RaptorView } from './raptorView';
 import { TitanView } from './titanView';
-import { hasWildSculpt, WildBossView, wildRelease } from './wildBossView';
+import { hasWildSculpt, WildBossView } from './wildBossView';
 
 /** The Eight Story Bosses ("The Eight") featured in the main PeoplsCraft progression. */
 export const STORY_BOSS_KEYS = [
@@ -1070,15 +1070,32 @@ export class MobRender {
     } else {
       cStagger = 0; cStaggerTremor = 0; cFury = 0; cFuryActive = 0;
     }
-    const wild = hasWildSculpt(d.key);
     // Interpolating the countdown up from zero would replay the recovery backwards.
     const strikeLeft = b && b.strike > b.pstrike ? b.strike : bStrike;
-    const releasing = wild && g.gfx.scene && !u && strikeLeft > 0;
-    const release = releasing ? wildRelease(strikeLeft) : 0;
-    const windC = releasing ? 1 - release : b ? windCurve(bWind, cFuryActive) : 0;
-    const strikeC = releasing ? strikeCurve(strikeLeft, cFuryActive) * release : b ? strikeCurve(bStrike, cFuryActive) : 0;
+    let windC = b ? windCurve(bWind, cFuryActive) : 0;
+    let strikeC = b ? strikeCurve(bStrike, cFuryActive) : 0;
+    let wild: WildBossView | undefined;
+    if (b && g.gfx.scene && !u && hasWildSculpt(d.key)) {
+      const cached = this.sculpts.get(m.id);
+      if (cached instanceof WildBossView && cached.key === d.key) wild = cached;
+      else {
+        cached?.dispose();
+        wild = new WildBossView(g.gfx.scene, d.key);
+        this.sculpts.set(m.id, wild);
+      }
+      wild.sampleAttack(strikeLeft, windC, strikeCurve(strikeLeft, cFuryActive), cStagger);
+      windC = wild.wind;
+      strikeC = wild.strike;
+    } else if (b && g.gfx.scene && !u && strikeLeft > 0 &&
+        (d.key === 'b_regent' || d.key === 'b_harrier' || d.key === 'b_warden')) {
+      // Ease the body out of its windup along with the wing or arm stroke.
+      const release = THREE.MathUtils.smoothstep(1 - strikeLeft, 0, 0.29);
+      windC = Math.max(windC, 1 - release);
+      strikeC = strikeCurve(strikeLeft, cFuryActive) * release;
+    }
     const strikeP = strikeC > 0 ? strikeC : 0;
-    const hasBody = d.key === 'b_colossus' || d.key === 'b_warden' || d.key === 'b_seraph' || d.key === 'b_abyssal';
+    const hasBody = d.key === 'b_colossus' || d.key === 'b_warden' || d.key === 'b_seraph' || d.key === 'b_abyssal'
+      || (wild && d.key === 'b_arbiter');
     const pDist = Math.hypot(g.player.x - x, g.player.z - z);
     if (cElder) cElderThreat = 0.35 + 0.65 * Math.max(0, Math.min(1, (18 - pDist) / 14));
     if (b && spec) {
@@ -1184,8 +1201,9 @@ export class MobRender {
       }
       // Kālarātri predatory rearing pitch on slam/voidRifts & hunching singularity crouch on gravityWell
       if (d.key === 'b_abyssal') {
-        if (b.kind === 'slam' || b.kind === 'voidRifts') mPitch += windC * 0.24 - strikeC * 0.22;
-        else if (b.kind === 'gravityWell') mPitch += -windC * 0.22 + strikeC * 0.26;
+        const lean = wild ? 0.38 : 1;
+        if (b.kind === 'slam' || b.kind === 'voidRifts') mPitch += (windC * 0.24 - strikeC * 0.22) * lean;
+        else if (b.kind === 'gravityWell') mPitch += (-windC * 0.22 + strikeC * 0.26) * lean;
       }
       // Bosses without a separate `body` torso joint get whole-body kinetic coil/whip twist & attack lean
       if (!hasBody && ci < 0) {
@@ -1498,13 +1516,12 @@ export class MobRender {
     // part transforms for telegraphs, phase debris and the final death shatter.
     const titan = d.key === 'b_warden' || d.key === 'b_colossus';
     const sculpt = !!(g.gfx.scene && b && !u && (titan || wild || d.key === 'b_regent' || d.key === 'b_harrier'));
-    this.boxes(batch, m, parts, time, 0, 0, sculpt, bStrike);
+    this.boxes(batch, m, parts, time, 0, 0, sculpt, strikeLeft);
     if (sculpt && g.gfx.scene && b) {
       let view = this.sculpts.get(m.id);
       if (!view || view.key !== d.key) {
         view?.dispose();
-        if (hasWildSculpt(d.key)) view = new WildBossView(g.gfx.scene, d.key);
-        else if (titan) view = new TitanView(g.gfx.scene, d.key);
+        if (titan) view = new TitanView(g.gfx.scene, d.key);
         else view = new RaptorView(g.gfx.scene, d.key, parts);
         this.sculpts.set(m.id, view);
       }
@@ -1516,7 +1533,7 @@ export class MobRender {
           aim: cLook, turn: cTurn, spin: cSpin, stride: m.anim, walk: amp, air: !m.onGround,
           ground: y - fall, scale: s, yaw,
         }, limbAnchors);
-        limbAnchorCount = 2;
+        limbAnchorCount = wild?.anchorCount ?? 2;
         if (cStagger > 0.05) cBodyMaxY = view.crownHeight;
       } else view.update(joints, {
         time, dt: this.frameDt, phase: cPhz, wind: cWind, strike: cStrike, dive: cOpen,
@@ -1622,7 +1639,7 @@ export class MobRender {
     const beat = m.wingPhase ?? time * cFq;
     // Lift into the telegraph, then cut down through the first third of the
     // strike. Blend back into the uninterrupted flight cycle during recovery.
-    const stroke = sculpt && strikeLeft > 0 ? easeOutBack((1 - strikeLeft) / 0.42, 0.85) : 0;
+    const stroke = sculpt && strikeLeft > 0 ? easeOutBack(THREE.MathUtils.smoothstep(1 - strikeLeft, 0, 0.42), 0.85) : 0;
     const strokeMix = sculpt ? Math.max(cWind, Math.min(1, strikeLeft / 0.58)) * (1 - cStagger) : 0;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i], ap = (part.ap ?? 0) + apAdd, ph = time + id + ap, pp = part.p, par = rig ? rig[i] : -1;
