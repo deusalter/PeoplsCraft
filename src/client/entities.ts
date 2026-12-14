@@ -698,7 +698,13 @@ export class EntityStore implements Bodies, Ghosts {
       vb.ppose = vb.pose; vb.pwind = vb.wind; vb.pstrike = vb.strike; vb.paim = vb.aim; vb.ppitch = vb.pitch; vb.proll = vb.roll; vb.pspin = vb.spin;
       if (vb.segs && vb.psegs) vb.psegs.set(vb.segs);
       vb.phase = b.phase; vb.kind = BOSS_KINDS[b.kind] ?? ''; vb.fxm = b.fxm; vb.ax = b.ax; vb.ay = b.ay; vb.az = b.az;
-      vb.wind = mix('wind'); vb.strike = mix('strike'); vb.pose = mix('pose'); vb.aim = mix('aim'); vb.rage = mix('rage'); vb.pitch = mix('pitch'); vb.roll = mix('roll');
+      // Strike counts DOWN from release. Interpolating up to the next pulse
+      // would play recovery backwards and retrigger the swing on every tick.
+      const beforeRelease = spec && bb && bb.strike > b.strike;
+      vb.wind = beforeRelease ? b.wind : mix('wind');
+      vb.strike = beforeRelease ? b.strike : mix('strike');
+      vb.pose = beforeRelease ? b.pose : mix('pose');
+      vb.aim = mix('aim'); vb.rage = mix('rage'); vb.pitch = mix('pitch'); vb.roll = mix('roll');
       vb.spin += dt * (spec?.spin ? spec.spin[0] + spec.spin[1] * vb.rage : 1);
       v.open = mix('open'); v.scale = mix('scale'); v.hp = b.hp; v.maxHp = b.maxHp;
       if (vb.segs) {

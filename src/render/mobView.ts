@@ -11,6 +11,7 @@ import { type BoxBatch, type Particles, ShadowBatch } from './batches';
 import { easeInBack, easeOutBack, easeOutExpo } from './bossRig';
 import { RaptorView } from './raptorView';
 import { TitanView } from './titanView';
+import { BossMotion } from './bossMotion';
 import { hasWildSculpt, WildBossView } from './wildBossView';
 
 /** The Eight Story Bosses ("The Eight") featured in the main PeoplsCraft progression. */
@@ -44,6 +45,7 @@ export class MobView {
   boss: BossView | null = null;
   /** Integrated flight cycle so changing attack speed never jumps to another wing pose. */
   wingPhase?: number;
+  motion?: BossMotion;
   /** `open` one tick ago, and on a corpse how far a dying flyer may fall before it reaches the floor. */
   popen = 0; drop = 0;
   /** Eased world light (sky, block; ls < 0 = not sampled yet) and the drawn yaw now and one tick ago. */
@@ -832,7 +834,7 @@ export class MobRender {
   clearCorpses(): void {
     for (const view of this.sculpts.values()) view.dispose();
     this.sculpts.clear();
-    this.corpseT.fill(0); this.corpseDur.fill(0); this.spinAcc.clear(); this.lastTime = -1;
+    this.corpseT.fill(0); this.corpseDur.fill(0); this.lastTime = -1;
     for (let i = 0; i < MAX_SHARDS; i++) this.shards[i].active = false;
     this.clearTrails();
   }
@@ -921,12 +923,10 @@ export class MobRender {
 
   // ---- rendering ----
   private fxClock = 0; private emitFx = false;
-  /** Smoothly integrated per-boss visual angular acceleration for seals & orbital rings (purely visual). */
-  private spinAcc = new Map<number, number>(); private lastTime = -1; private frameDt = 0;
+  private lastTime = -1; private frameDt = 0;
   render(batch: BoxBatch, list: readonly MobView[], alpha: number, time: number, hiddenIds?: ReadonlySet<number>): void {
     this.frameDt = !this.g.paused && this.lastTime >= 0 && time > this.lastTime ? Math.min(0.05, time - this.lastTime) : 0;
     this.lastTime = time;
-    if (this.spinAcc.size > 16) this.spinAcc.clear();
     this.emitFx = !this.g.paused && (time - this.fxClock >= 0.055 || time < this.fxClock);
     if (this.emitFx) this.fxClock = time;
     this.ageTrails(this.frameDt);
@@ -1034,7 +1034,9 @@ export class MobRender {
       m.sunk += Math.sign(want - m.sunk) * Math.min(Math.abs(want - m.sunk), rate * (want ? 0.8 : 4));
       fall += m.sunk * (m.h - 0.45) * s;
     }
-    const amp = Math.min(1, m.moving / 2.5) * 0.7;
+    let amp = Math.min(1, m.moving / 2.5) * 0.7;
+    let interrupted = false;
+    const motion = b && spec ? (m.motion ??= new BossMotion()) : undefined;
     cAtk = atkCurve(m.atk);
     // stretch and squash: non-linear wind-up anticipation crouch -> explosive strike overshoot -> weighted settle
     let q = 1 - Math.abs(cFlinch * cFlTier) * (spec ? 0.05 : cElder ? 0.08 : 0.11), lift = 0, mPitch = 0, mRoll = 0;
@@ -1059,6 +1061,15 @@ export class MobRender {
           ),
         ),
       );
+      interrupted = cStagger >= 0.25;
+      if (motion) {
+        motion.sample(this.frameDt, yaw, amp, cStagger, b.pspin + (b.spin - b.pspin) * al, bWind);
+        if (g.gfx.scene) {
+          cTurn = motion.turn;
+          cStagger = motion.stagger;
+          amp = motion.walk * (1 - cStagger);
+        }
+      }
       cStaggerTremor = cStagger > 0
         ? (Math.sin(time * 38 + m.id) * 0.62 + Math.sin(time * 63 + m.id * 1.7) * 0.38) * cStagger
         : 0;
@@ -1080,18 +1091,17 @@ export class MobRender {
       if (cached instanceof WildBossView && cached.key === d.key) wild = cached;
       else {
         cached?.dispose();
-        wild = new WildBossView(g.gfx.scene, d.key);
+        wild = new WildBossView(g.gfx.scene, d.key, spec?.segments);
         this.sculpts.set(m.id, wild);
       }
       wild.sampleAttack(strikeLeft, windC, strikeCurve(strikeLeft, cFuryActive), cStagger);
       windC = wild.wind;
       strikeC = wild.strike;
-    } else if (b && g.gfx.scene && !u && strikeLeft > 0 &&
+    } else if (motion && g.gfx.scene && !u &&
         (d.key === 'b_regent' || d.key === 'b_harrier' || d.key === 'b_warden')) {
-      // Ease the body out of its windup along with the wing or arm stroke.
-      const release = THREE.MathUtils.smoothstep(1 - strikeLeft, 0, 0.29);
-      windC = Math.max(windC, 1 - release);
-      strikeC = strikeCurve(strikeLeft, cFuryActive) * release;
+      motion.release(strikeLeft, windC, strikeCurve(strikeLeft, cFuryActive));
+      windC = motion.wind;
+      strikeC = motion.strike;
     }
     const strikeP = strikeC > 0 ? strikeC : 0;
     const hasBody = d.key === 'b_colossus' || d.key === 'b_warden' || d.key === 'b_seraph' || d.key === 'b_abyssal'
@@ -1136,12 +1146,14 @@ export class MobRender {
         q *= 1 + windC * 0.055 - strikeP * 0.115 + (spec.move === 'hover' ? Math.min(0.12, Math.abs(m.vy) * 0.005) : 0);
       }
       // living idle breathing, Phase-2 enrage elevation & hover undulation
-      if (ci < 0) {
-        const breath = Math.sin(time * (2.0 + b.rage * 1.5 + cFuryActive * 1.4) + m.id);
+      if (ci < 0 && motion) {
+        motion.breath += this.frameDt * (2 + b.rage * 1.5 + cFuryActive * 1.4);
+        const breath = Math.sin(motion.breath + m.id);
         q *= 1 + breath * (0.016 + b.rage * 0.01) * (1 + 0.45 * cFuryActive);
         if (spec.move === 'hover') {
           const stately = cSeraphic || d.key === 'b_warden' || d.key === 'b_sovereign';
-          lift += b.rage * 0.16 + 0.26 * cFuryActive + Math.sin(time * (stately ? 1.65 + b.rage * 1.1 + cFuryActive * 0.85 : 1.9 + b.rage * 1.6 + cFuryActive * 0.95) + m.id) * (stately ? 0.12 + b.rage * 0.06 + cFuryActive * 0.05 : 0.06 + b.rage * 0.05 + cFuryActive * 0.04);
+          motion.hover += this.frameDt * (stately ? 1.65 + b.rage * 1.1 + cFuryActive * 0.85 : 1.9 + b.rage * 1.6 + cFuryActive * 0.95);
+          lift += b.rage * 0.16 + 0.26 * cFuryActive + Math.sin(motion.hover + m.id) * (stately ? 0.12 + b.rage * 0.06 + cFuryActive * 0.05 : 0.06 + b.rage * 0.05 + cFuryActive * 0.04);
           mRoll += -cTurn * (stately ? 0.18 : 0.24) + Math.sin(time * 1.15 + m.id) * 0.032;
         }
       }
@@ -1372,7 +1384,9 @@ export class MobRender {
     if (!topple && (totPitch || totRoll)) {
       // nose up or down and bank; airborne/aquatic bodies pivot about their centre, grounded bodies about their feet
       const c = m.noclip || d.ai === 'flyer' || d.ai === 'fish' ? m.h * 0.5 * s : 0;
-      eulB.set(-totPitch, yaw, totRoll); mBase.makeRotationFromEuler(eulB);
+      // Maruhar now rears from its neck. Leave room for the underslung jaw.
+      const tilt = wild?.spine ? 0.21 : 1;
+      eulB.set(-totPitch * tilt, yaw, totRoll * tilt); mBase.makeRotationFromEuler(eulB);
       const e = mBase.elements;
       mBase.setPosition(x + shake + knockX - c * e[4], y - fall + lift * s + c - c * e[5], z + knockZ - c * e[6]);
     } else {
@@ -1403,7 +1417,7 @@ export class MobRender {
       cPose = bPoseSmooth;
       cWind = windC; cRawWind = Math.max(0, Math.min(1, bWind)); cStrike = strikeC; cStrikeP = strikeP; cRage = b.rage; cAim = b.paim + (b.aim - b.paim) * al; cPhz = Math.max(0, b.phase);
       cLiveBoss = ci < 0 && !!spec;
-      if (spec) {
+      if (spec && motion) {
         const fx = BOSS_FX[d.key];
         cSuctionCol0 = fx ? fx[0] : 0xffd27a;
         cSuctionCol1 = fx ? fx[1] : 0xffffff;
@@ -1418,7 +1432,6 @@ export class MobRender {
           cNewShatter = m.shatteredPhase;
         }
         // integrate smooth visual angular acceleration for seals & orbital rings during windup/strike/rage/fury (damped on stagger)
-        let acc = this.spinAcc.get(m.id) ?? 0;
         const spinDamp = 1 - 0.72 * cStagger;
         if (ci < 0 && this.frameDt > 0) {
           const sigCast = (d.key === 'b_warden' && (b.kind === 'crossGrid' || b.kind === 'lanceWall'))
@@ -1428,10 +1441,9 @@ export class MobRender {
           const boost = ((highSpin
             ? (bWind * 5.2 + bStrike * 8.6 + b.rage * 2.4)
             : (bWind * 3.6 + bStrike * 6.0 + b.rage * 1.5)) + (sigCast ? bWind * 2.8 + bStrike * 3.6 : 0) + cFuryActive * 2.4) * spinDamp;
-          acc += this.frameDt * boost;
-          this.spinAcc.set(m.id, acc);
+          motion.spin += this.frameDt * (boost + cFuryActive * 1.15 * spinDamp);
         }
-        cSpin = (b.pspin + (b.spin - b.pspin) * al + acc + time * cFuryActive * 1.15) * spinDamp;
+        cSpin = motion.spin;
         cFocus = d.key === 'b_luminarch' || d.key === 'b_seraph'
           || ((d.key === 'b_sporemother' || d.key === 'b_abyssal') && b.kind === 'gravityWell')
           || ((d.key === 'b_arbiter' || d.key === 'b_sovereign') && (b.kind === 'beam' || b.kind === 'solarOrbital'))
@@ -1516,7 +1528,7 @@ export class MobRender {
     // part transforms for telegraphs, phase debris and the final death shatter.
     const titan = d.key === 'b_warden' || d.key === 'b_colossus';
     const sculpt = !!(g.gfx.scene && b && !u && (titan || wild || d.key === 'b_regent' || d.key === 'b_harrier'));
-    this.boxes(batch, m, parts, time, 0, 0, sculpt, strikeLeft);
+    this.boxes(batch, m, parts, time, 0, 0, sculpt);
     if (sculpt && g.gfx.scene && b) {
       let view = this.sculpts.get(m.id);
       if (!view || view.key !== d.key) {
@@ -1529,7 +1541,7 @@ export class MobRender {
         view.update(mBase, {
           time, dt: this.frameDt, phase: cPhz, wind: cWind, kind: cKind, open: cOpen,
           strikeLeft, vy: m.vy, focus: cAim,
-          stagger: cStagger, flash, light: 0.46 + 0.54 * Math.max(sky * g.gfx.dayAmt, blk), live: ci < 0,
+          stagger: cStagger, flash, light: 0.46 + 0.54 * Math.max(sky * g.gfx.dayAmt, blk), live: ci < 0 && !interrupted,
           aim: cLook, turn: cTurn, spin: cSpin, stride: m.anim, walk: amp, air: !m.onGround,
           ground: y - fall, scale: s, yaw,
         }, limbAnchors);
@@ -1538,7 +1550,7 @@ export class MobRender {
       } else view.update(joints, {
         time, dt: this.frameDt, phase: cPhz, wind: cWind, strike: cStrike, dive: cOpen,
         stagger: cStagger, flash, light: 0.46 + 0.54 * Math.max(sky * g.gfx.dayAmt, blk),
-        live: ci < 0, swinging: bStrike > 0.08 || (b.kind === 'charge' && cOpen > 0.35),
+        live: ci < 0 && !interrupted, swinging: bStrike > 0.08 || (b.kind === 'charge' && cOpen > 0.35),
       });
     }
     if (b && spec && ci < 0) {
@@ -1574,24 +1586,29 @@ export class MobRender {
       }
     }
     const sg = b ? b.segs : null, pg = b ? b.psegs : null, sp = spec ? spec.seg : undefined;
+    const spine = wild?.spine;
+    const wFreq = (d.key === 'b_maw' && b && b.kind === 'vortex' ? 6.8 : 5.0) + cFuryActive * 1.1;
+    spine?.begin(this.frameDt, wFreq);
     if (sg && pg && sp) {
       // body segments: each is the `seg` box list, tapering, turned toward the link ahead of it, with serpentine slither undulation
       const n = sg.length / 3, cyo = m.h * 0.5, ss = s < 1 ? s : 1;
       const mawWhip = d.key === 'b_maw' && b && (b.kind === 'vortex' || b.kind === 'ring' || b.kind === 'charge') ? 0.52 * (bWind + bStrike + cOpen * 0.6) : 0;
       const slBase = (1 + cRage * 0.65 + cFuryActive * 0.48 + bWind * 0.58 + bStrike * 0.48 + mawWhip) * (1 - 0.72 * cStagger);
-      const wFreq = (d.key === 'b_maw' && b && b.kind === 'vortex' ? 6.8 : 5.0) + cFuryActive * 1.1;
       let lx = x, ly = y, lz = z;
       for (let i = 0; i < n; i++) {
         const o = i * 3, k = segK(i, n) * ss;
         if (sg[o] === 0 && sg[o + 1] === 0 && sg[o + 2] === 0) continue;
         const gx = pg[o] + (sg[o] - pg[o]) * al, gy = pg[o + 1] + (sg[o + 1] - pg[o + 1]) * al, gz = pg[o + 2] + (sg[o + 2] - pg[o + 2]) * al;
         const ex = lx - gx, ey = ly - gy, ez = lz - gz;
-        const segYaw = Math.atan2(ex, ez), wph = time * wFreq - i * 0.46 + m.id;
+        // On spawn the unswept tail knots coincide. Unroll as the head moves.
+        if (spine && ex * ex + ey * ey + ez * ez < 0.01 * k * k) continue;
+        const segYaw = Math.atan2(ex, ez), wph = (spine?.phase ?? time * wFreq) - i * 0.46 + m.id;
         const slAmp = slBase * Math.min(1, 0.32 + i * 0.15);
         const sRoll = Math.sin(wph) * 0.25 * slAmp + cStaggerTremor * 0.08, sYaw = Math.cos(wph) * 0.16 * slAmp, lat = Math.sin(wph) * 0.23 * slAmp * k;
         eulB.set(-Math.atan2(ey, Math.hypot(ex, ez)), segYaw + sYaw, sRoll); mBase.makeRotationFromEuler(eulB);
         mBase.setPosition(gx + Math.cos(segYaw) * lat + shake, gy + cyo * ss - fall, gz - Math.sin(segYaw) * lat); mBase.scale(vS.set(k, k, k));
-        this.boxes(batch, m, sp, time, i * 0.7, parts.length + i * sp.length);
+        if (spine) spine.place(i, mBase);
+        else this.boxes(batch, m, sp, time, i * 0.7, parts.length + i * sp.length);
         if (u === 0) this.contact(gx, gy + 0.1, gz, m.hw * 0.7 * k, sky, true);
         lx = gx; ly = gy; lz = gz;
       }
@@ -1604,7 +1621,7 @@ export class MobRender {
   }
   /** Draw one box list on the base matrix in mBase, in the pose draw() has set up. `apAdd` shifts every oscillator (body segments
    *  ripple), `i0` numbers the boxes for the shatter. */
-  private boxes(batch: BoxBatch, m: MobView, parts: Part[], time: number, apAdd: number, i0: number, sculpt = false, strikeLeft = 0): void {
+  private boxes(batch: BoxBatch, m: MobView, parts: Part[], time: number, apAdd: number, i0: number, sculpt = false): void {
     const rig = rigOf(parts), b = m.boss, spec = m.def.boss, id = m.id, amp = cAmp, P = cP, open = cOpen;
     const isMainBoss = !!(b && spec && i0 === 0);
     const meta = b && spec ? bossMetaOf(parts) : null;
@@ -1639,8 +1656,8 @@ export class MobRender {
     const beat = m.wingPhase ?? time * cFq;
     // Lift into the telegraph, then cut down through the first third of the
     // strike. Blend back into the uninterrupted flight cycle during recovery.
-    const stroke = sculpt && strikeLeft > 0 ? easeOutBack(THREE.MathUtils.smoothstep(1 - strikeLeft, 0, 0.42), 0.85) : 0;
-    const strokeMix = sculpt ? Math.max(cWind, Math.min(1, strikeLeft / 0.58)) * (1 - cStagger) : 0;
+    const stroke = m.motion?.stroke ?? 0;
+    const strokeMix = sculpt ? (m.motion?.strokeMix ?? 0) * (1 - cStagger) : 0;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i], ap = (part.ap ?? 0) + apAdd, ph = time + id + ap, pp = part.p, par = rig ? rig[i] : -1;
       let rx = 0, ry = 0, rz = 0, ox = 0, oy = par < 0 ? cBob : 0, oz = 0, sy = 1, ps = 1, pe = 1, os = 1, js = 1, jsy = 1;

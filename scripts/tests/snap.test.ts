@@ -451,6 +451,29 @@ test('interpolation on a local transport: the moment drawn is the host\'s tick l
   assert.equal(f.mob()!.moving, 0);
 });
 
+test('boss windup holds until a strike snapshot, then recovery interpolates down to the next burst', () => {
+  const f = fed('loopback'), def = MOB_LIST.findIndex(m => m.key === 'b_maw');
+  const send = (tick: number, wind: number, strike: number) => f.at(tick, tick * MS, [{ def, boss: {
+    hp: 900, maxHp: 900, phase: 0, kind: BOSS_KINDS.indexOf('volley'), running: true,
+    wind, strike, pose: wind || strike, aim: 0, rage: 0, open: 0, scale: 1,
+    pitch: 0, roll: 0, ax: 0, ay: 0, az: 1, age: 4, fxm: 0,
+  } }]);
+  send(100, 0.9, 0);
+  send(103, 0, 1);
+  send(106, 0, 0.85);
+  f.frame(106 * MS);
+  const boss = f.mob()!.boss!;
+  assert.equal(boss.strike, 0);
+  assert.ok(boss.wind > 0.89 && boss.pose > 0.89);
+  f.frame(107 * MS);
+  assert.equal(boss.strike, 1);
+  f.frame(108.5 * MS);
+  assert.ok(near(boss.strike, 0.925, 1 / 255));
+  send(109, 0, 1);
+  f.frame(111 * MS);
+  assert.ok(near(boss.strike, 0.85, 1 / 255));
+});
+
 test('yaw takes the short way round, and a teleport bit that flips snaps instead of sliding', () => {
   const f = fed('loopback'), T = Math.PI * 2;
   f.at(100, 100 * MS, [{ x: 0, yaw: (250 / 256) * T }]); f.at(103, 103 * MS, [{ x: 3, yaw: (4 / 256) * T }]);

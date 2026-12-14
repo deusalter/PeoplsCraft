@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { easeOutBack, WeaponTrailRibbon } from './bossRig';
+import { backswing } from './bossMotion';
 import { type BossPose, pivot, Carving, carvedMaterial, sides, tau } from './reliquarySculpt';
 import { briar, colossusCore, colossusHip, dolmen, oak, stoneEnd, stoneLimb, terrace } from './colossusSculpt';
 import { bell, cathedral, censer, cuff, cowl, lantern, seal, sleeve, vestment } from './wardenSculpt';
@@ -50,6 +51,9 @@ export class TitanView {
   private lag = 0;
   private swing = 0;
   private descent = 0;
+  private lastLeft = 0;
+  private readonly armPose = { active: 0, drive: 0, hit: 0, follow: 0 };
+  private restart?: typeof this.armPose;
   private breathPhase = 0;
   private started = false;
 
@@ -198,10 +202,26 @@ export class TitanView {
       : pose.strikeLeft;
     // Strike is a countdown. Preserve the last coiled pose through release,
     // drive hips first, wrists last, then settle back to guard.
-    const active = (1 - stagger) * (strikeLeft > 0 ? THREE.MathUtils.smoothstep(strikeLeft, 0, 0.57) : pose.wind);
+    let active = (1 - stagger) * (strikeLeft > 0 ? THREE.MathUtils.smoothstep(strikeLeft, 0, 0.57) : pose.wind);
     const snap = (delay: number) => strikeLeft <= 0 ? 0 :
       easeOutBack(THREE.MathUtils.smoothstep(1 - strikeLeft - delay, 0, w ? 0.33 : 0.37), 0.84) * active;
-    const drive = snap(0), hit = snap(0.06), follow = snap(0.13);
+    let drive = snap(0), hit = snap(0.06), follow = snap(0.13);
+    // Carry each joint's progress through a burst. A landing is already
+    // continuous with the aerial swing via descent, so it needs no restart.
+    if (strikeLeft > this.lastLeft && this.lastLeft > 0 && !this.descent) this.restart = { ...this.armPose };
+    if (strikeLeft < 0.58 || jumped || !live) this.restart = undefined;
+    if (this.restart) {
+      const mix = THREE.MathUtils.smoothstep(1 - strikeLeft, 0, 0.42);
+      active = THREE.MathUtils.lerp(this.restart.active, active, mix);
+      drive = THREE.MathUtils.lerp(this.restart.drive, drive, mix) - this.restart.drive * 0.21 * backswing(strikeLeft);
+      hit = THREE.MathUtils.lerp(this.restart.hit, hit, mix) - this.restart.hit * 0.34 * backswing(strikeLeft, 0.04);
+      follow = THREE.MathUtils.lerp(this.restart.follow, follow, mix) - this.restart.follow * 0.41 * backswing(strikeLeft, 0.08);
+    }
+    this.lastLeft = strikeLeft;
+    this.armPose.active = active;
+    this.armPose.drive = drive;
+    this.armPose.hit = hit;
+    this.armPose.follow = follow;
     const coil = active - drive;
     const plant = !w && slam ? THREE.MathUtils.smoothstep(follow, 0.45, 1.02) : 0;
     const impact = Math.max(0, 1 - Math.abs(strikeLeft - 0.62) * 5) * (1 - stagger);

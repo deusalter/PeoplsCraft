@@ -7,6 +7,8 @@ import { buildLuminarch } from './luminarchSculpt';
 import { buildSovereign } from './sovereignSculpt';
 import { buildCelestial } from './celestialSculpt';
 import { buildAbyssal } from './abyssalSculpt';
+import { buildMaw, MawSpine } from './mawSculpt';
+import { backswing } from './bossMotion';
 
 interface Trace {
   base: THREE.Group;
@@ -23,6 +25,7 @@ function wildRelease(strikeLeft: number, delay = 0) {
 }
 
 const sculpts = {
+  b_maw: buildMaw,
   b_hart: buildHart,
   b_sporemother: buildSporemother,
   b_luminarch: buildLuminarch,
@@ -38,6 +41,7 @@ export function hasWildSculpt(key: string): key is keyof typeof sculpts {
 // Independent rigs share the world-space sampling and attack envelope.
 export class WildBossView {
   readonly root = new THREE.Group();
+  readonly spine?: MawSpine;
   private readonly material: THREE.ShaderMaterial;
   private readonly traces: Trace[] = [];
   private readonly bounds = new THREE.Box3();
@@ -61,11 +65,12 @@ export class WildBossView {
   bloom = 0;
   flare = 0;
 
-  constructor(private readonly scene: THREE.Scene, readonly key: keyof typeof sculpts) {
+  constructor(private readonly scene: THREE.Scene, readonly key: keyof typeof sculpts, segments = 0) {
     this.root.name = key;
     this.root.matrixAutoUpdate = false;
     this.material = carvedMaterial(null, key === 'b_sovereign' ? 0.31 : key === 'b_sporemother' ? 0.16 : 0.1);
     this.animate = sculpts[key](this);
+    if (key === 'b_maw' && segments) this.spine = new MawSpine(this, segments);
     scene.add(this.root);
   }
 
@@ -101,8 +106,10 @@ export class WildBossView {
     this.strike = this.fromStrike * (1 - release) + strike * release;
     this.coil = this.wind * (1 - stagger);
     const target = 1 - stagger;
-    this.hit = weight * THREE.MathUtils.lerp(this.fromHit, target, wildRelease(left, 0.05));
-    this.follow = weight * THREE.MathUtils.lerp(this.fromFollow, target, wildRelease(left, 0.13));
+    this.hit = weight * THREE.MathUtils.lerp(this.fromHit, target, wildRelease(left, 0.05))
+      - 0.31 * this.fromHit * backswing(left, 0.04);
+    this.follow = weight * THREE.MathUtils.lerp(this.fromFollow, target, wildRelease(left, 0.13))
+      - 0.38 * this.fromFollow * backswing(left, 0.08);
   }
 
   update(base: THREE.Matrix4, pose: BossPose, anchors: Float32Array) {
@@ -157,7 +164,9 @@ export class WildBossView {
 
   dispose() {
     this.root.removeFromParent();
-    this.root.traverse(obj => { if (obj instanceof THREE.Mesh) obj.geometry.dispose(); });
+    const geometries = new Set<THREE.BufferGeometry>();
+    this.root.traverse(obj => { if (obj instanceof THREE.Mesh) geometries.add(obj.geometry); });
+    for (const geometry of geometries) geometry.dispose();
     this.material.dispose();
     for (const t of this.traces) t.trail.dispose(this.scene);
   }
