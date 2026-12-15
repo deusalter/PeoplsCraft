@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 
 const BUDGET = [
-  { what: 'lines in src/game.ts', cap: 24450, now: () => readFileSync('src/game.ts', 'utf8').split('\n').length - 1 },
+  { what: 'lines in src/game.ts', cap: 23627, now: () => readFileSync('src/game.ts', 'utf8').split('\n').length - 1 },
   { what: 'files under src/render', cap: 156, now: () => readdirSync('src/render', { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length },
   { what: 'entries in docs/world/play/text/ui-books.json', cap: 2444, now: () => Object.keys(JSON.parse(readFileSync('docs/world/play/text/ui-books.json', 'utf8'))).length },
 ];
