@@ -4,7 +4,7 @@ import { tx } from '../core/text';
 import { Climate } from '../world/gen/climate';
 import type { Item } from '../data/items';
 import { type C2S, FORGE_EVERY, type PlayerInfo, type ProgressWire, RTT_MAX_MS, type S2COf, SLOT_MAX, STATS_PER_SEC, TIME_EVERY, WHERE_EVERY } from '../net/protocol';
-import { chatLine, endDig, endWindow, onAtk, onDig, onEdit, onFire, onItem, onOp, onTalk, onUse, revalidate, stOf, tickCredits } from './actions';
+import { chatLine, endDig, endWindow, onAtk, onDig, onEdit, onFire, onItem, onOp, onTalk, onUse, resolve, revalidate, stOf, tickCredits } from './actions';
 import { PlayerBody } from './body';
 import { cheat } from './cheats';
 import { CodexSim } from './codex';
@@ -390,6 +390,8 @@ export class Sim {
       }
       case 'temper': {
         if (p.stats.dead) break;
+        // tempering is the bench's work: only with a bench open, and still standing within reach (5.2)
+        if (p.window?.mode !== 'bench' || p.window.covered || !resolve(this, p)) break;
         const tres = temperItem(p.inv, m.slot);
         if (tres.ok && tres.tier) {
           p.stats.recompute(p.inv);

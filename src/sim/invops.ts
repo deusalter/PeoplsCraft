@@ -16,8 +16,9 @@ import { giveOp } from './asks';
 import { fireOp } from './standing';
 
 /** c = 0 inv.slots (0..35)   1 inv.armor (0..2)   2 inv.acc (0..4)   3 inv.craft (0..8)
- *  c = 4 the open container: chest 0..26; forge 0 ore, 1 fuel, 2 output; bench 0 piece, 1 bars, 2 fuel, 3 quench */
-export type SlotRef = [c: 0 | 1 | 2 | 3 | 4, i: number];
+ *  c = 4 the open container: chest 0..26; forge 0 ore, 1 fuel, 2 output; bench 0 piece, 1 bars, 2 fuel, 3 quench
+ *  c = 5 inv.trash (0): what is put there replaces what lay there, which is gone; what lies there can be taken back */
+export type SlotRef = [c: 0 | 1 | 2 | 3 | 4 | 5, i: number];
 export interface OpState {
   inv: Inventory; stats: PlayerStats;
   /** The open chest or forge, or null when there is none (or it is gone). */
@@ -127,6 +128,7 @@ function cellOf(e: Env, v: unknown): Cell | null {
   if (c === 4 && e.chest) return int(i, 0, e.chest.length - 1) ? { arr: e.chest, i, kind: 'chest' } : null;
   if (c === 4 && e.forge) return int(i, 0, 2) ? { arr: e.forge, i, kind: FORGE_KIND[i] } : null;
   if (c === 4 && e.bench) return int(i, 0, BENCH_SLOTS - 1) ? { arr: e.bench, i, kind: 'bench' } : null;
+  if (c === 5) return i === 0 ? { arr: inv.trash, i, kind: 'trash' } : null;
   return null;
 }
 /** Does the cell hold what the sender saw there ('' = empty)? */
@@ -169,6 +171,9 @@ function tidy(e: Env): void {
 function place(e: Env, v: Cell, one: boolean): boolean {
   const inv = e.inv, c = inv.cursor;
   if (!c || !accepts(v.kind, v.i, c, inv.acc, e.level)) return false;
+  // thrown away: the whole stack, over whatever lay there, which is gone. Never one at a time, so a right drag across
+  // the pack that passes over this place throws nothing away.
+  if (v.kind === 'trash') { if (one) return false; v.arr[v.i] = c; inv.cursor = null; inv.touch(); return true; }
   const s = v.arr[v.i], d = item(c.k), lone = single(v.kind);
   if (!s) {
     if (one || (lone && c.n > 1)) { v.arr[v.i] = c.t ? { k: c.k, n: 1, m: c.m, t: c.t } : { k: c.k, n: 1, m: c.m }; c.n--; } else { v.arr[v.i] = c; inv.cursor = null; }

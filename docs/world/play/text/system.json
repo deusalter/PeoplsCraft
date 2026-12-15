@@ -562,7 +562,7 @@
  "key:press.map": "M",
  "key:press.skills": "J",
  "key:press.roster": "Tab",
- "key:press.ping": "V",
+ "key:press.ping": "P",
  "key:press.drop_item": "Q",
  "key:press.drop_stack": "Ctrl and Q",
  "key:press.use_best_salve": "H",

@@ -70,9 +70,9 @@ const CONTROL_SPECS: readonly ControlSpec[] = [
   // movement (10 entries: 5 left / 5 right)
   { id: 'move', category: 'movement', caps: ['W', 'A', 'S', 'D'] },
   { id: 'jump_glide', category: 'movement', caps: ['Space'] },
-  { id: 'sprint', category: 'movement', caps: [CTRL_CAP] },
+  { id: 'sprint', category: 'movement', caps: [CTRL_CAP, 'R'] },
   { id: 'sneak_slide', category: 'movement', caps: ['Shift'] },
-  { id: 'dash', category: 'movement', caps: ['C', 'V'] },
+  { id: 'dash', category: 'movement', caps: ['C'] },
   { id: 'grapple', category: 'movement', caps: ['F'] },
   { id: 'dive_slam', category: 'movement', caps: ['X'] },
   { id: 'updraft', category: 'movement', caps: ['Space'] },
@@ -82,10 +82,10 @@ const CONTROL_SPECS: readonly ControlSpec[] = [
   // combat (9 entries: 5 left / 4 right)
   { id: 'light_combo', category: 'combat', caps: [{ mouse: 'left' }] },
   { id: 'heavy_art', category: 'combat', caps: [{ mouse: 'right' }] },
-  { id: 'parry', category: 'combat', caps: ['G'] },
+  { id: 'parry', category: 'combat', caps: ['V'] },
   { id: 'skill_cast', category: 'combat', caps: ['B'] },
   { id: 'skill_cycle', category: 'combat', caps: ['N'] },
-  { id: 'resonance_ult', category: 'combat', caps: ['R'] },
+  { id: 'resonance_ult', category: 'combat', caps: ['R', 'R'] },
   { id: 'flask_salve', category: 'combat', caps: ['H'] },
   { id: 'hotbar', category: 'combat', caps: ['1-9'], fixed: true },
   { id: 'drop', category: 'combat', caps: ['Q'] },
@@ -99,7 +99,7 @@ const CONTROL_SPECS: readonly ControlSpec[] = [
   { id: 'skills_tree', category: 'world', caps: ['J'] },
   { id: 'pick_block', category: 'world', caps: [{ mouse: 'middle' }] },
   { id: 'chat_cmd', category: 'world', caps: ['T'] },
-  { id: 'roster_ping', category: 'world', caps: ['Tab'] },
+  { id: 'roster_ping', category: 'world', caps: ['Tab', 'P'] },
   { id: 'pause_hud', category: 'world', caps: [ESC_CAP], fixed: true },
 ];
 

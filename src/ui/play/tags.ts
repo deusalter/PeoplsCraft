@@ -32,7 +32,7 @@ export function hudKey(code: string, repeat: boolean, s: { typing: boolean; busy
   if (repeat) return null;
   if (code === 'Enter' || code === 'KeyT') return 'chat';
   if (code === 'Slash') return 'command';
-  if (code === 'KeyV' && s.locked && !s.dead) return 'ping';
+  if (code === 'KeyP' && s.locked && !s.dead) return 'ping';
   return null;
 }
 const vP = new THREE.Vector3();

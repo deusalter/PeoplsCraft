@@ -11,6 +11,9 @@ export class Inventory {
   armor: Slot[] = [null, null, null];
   acc: Slot[] = [null, null, null, null, null];
   craft: Slot[] = new Array(9).fill(null);
+  /** The one place a thing is thrown away into. What lies in it can be taken back until the next thing is put there:
+   *  that one replaces it, and what it replaced is gone. An array of one, so a window holds it as it holds the others. */
+  trash: Slot[] = [null];
   cursor: Slot = null;
   sel = 0;
   coins = 0;
@@ -75,12 +78,14 @@ export class Inventory {
     for (let i = 0; i < INV_SIZE; i++) { const s = this.slots[i]; if (s && item(s.k).tags?.includes(tag)) return i; }
     return -1;
   }
-  serialize(): unknown { return { s: this.slots, a: this.armor, c: this.acc, g: this.craft, cur: this.cursor, sel: this.sel, coins: this.coins }; }
+  serialize(): unknown { return { s: this.slots, a: this.armor, c: this.acc, g: this.craft, tr: this.trash[0], cur: this.cursor, sel: this.sel, coins: this.coins }; }
   load(d: any): void {
     if (!d) return;
     const normT = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && (v | 0) > 0 ? Math.min(5, Math.max(1, v | 0)) : undefined);
     const fix = (a: any[], n: number): Slot[] => { const out: Slot[] = new Array(n).fill(null); (a || []).forEach((s, i) => { if (i < n && s && typeof s.k === 'string') { try { item(s.k); const t = normT(s.t); out[i] = t ? { k: s.k, n: s.n | 0, m: s.m, t } : { k: s.k, n: s.n | 0, m: s.m }; } catch { /* item no longer exists */ } } }); return out; };
     this.slots = fix(d.s, INV_SIZE); this.armor = fix(d.a, 3); this.acc = fix(d.c, 5); this.craft = fix(d.g, 9);
+    // a save from before there was a place to throw things away has none
+    this.trash = fix(d.tr ? [d.tr] : [], 1); if (this.trash[0] && this.trash[0].n <= 0) this.trash[0] = null;
     // a save taken with a window open still holds the grid and cursor: put them back in the pack, keeping
     // whatever does not fit where it was so the next window close drops it instead of deleting it
     for (let i = 0; i < 9; i++) { const s = this.craft[i]; if (s) { const left = this.add(s); this.craft[i] = left ? { ...s, n: left } : null; } }
@@ -95,7 +100,7 @@ export class Inventory {
  *  the arrays and empties grid and cursor into the pack. `rev` is the caller's to bump. */
 export function assignWire(inv: Inventory, w: InvWire): void {
   const put = (dst: Slot[], src: readonly SlotWire[]): void => { for (let i = 0; i < dst.length; i++) dst[i] = wireSlot(src[i] ?? 0); };
-  put(inv.slots, w.s); put(inv.armor, w.a); put(inv.acc, w.c); put(inv.craft, w.g);
+  put(inv.slots, w.s); put(inv.armor, w.a); put(inv.acc, w.c); put(inv.craft, w.g); inv.trash[0] = wireSlot(w.tr ?? 0);
   inv.cursor = wireSlot(w.cur); inv.sel = w.sel; inv.coins = w.coins;
 }
 

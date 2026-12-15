@@ -27,6 +27,9 @@ export interface PackWords {
   guide: string; known: string;
   /** The tooltip of the lees figure. */
   lees: string;
+  /** The place things are thrown away into: its name, what it does (its tooltip while empty), and the line under a
+   *  thing that lies in it. */
+  trash: string; trashDoes: string; trashKept: string;
 }
 
 export interface AttrRow {
@@ -307,8 +310,15 @@ function mainParts(v: PackView, upper: boolean, pages = true): Node[] {
       resultSlot(v, 150, 34),
       stackGrid(b, { store: 'trinket', x: 8, y: 74, cols: 5, rows: 1, ramp: 'clay', each: () => ({ silhouette: 'trinket', showAccepts: true }) }),
     );
+    // Thrown away: the last cell of the trinkets' row, at the slab's right edge over the pack's last column. The lees
+    // figure stands against it.
+    const w = v.words, thrown = b.hand.get({ store: 'trash', i: 0 });
+    out.push(stackSlot(b, { store: 'trash', i: 0 }, {
+      x: 152, y: 74, ramp: 'clay', silhouette: 'trash', showAccepts: true, tipPlace: 'above', extra: [{ text: w.trashKept, c: 'root.4' }],
+      ...(thrown ? {} : { tip: () => ({ lines: [{ text: w.trash, c: 'salt' }, { text: w.trashDoes, c: 'root.4' }], delay: 0.2 }) }),
+    }));
     const lees = v.lees;
-    out.push({ id: 'pack.lees', x: rightX(lees, 168), y: 78, w: measure(lees), h: 10, paint: (s) => { s.text(lees, 0, 0, 'ink'); }, tip: () => ({ lines: [{ text: v.words.lees, c: 'salt' }], delay: 0.4 }) });
+    out.push({ id: 'pack.lees', x: rightX(lees, 148), y: 78, w: measure(lees), h: 10, paint: (s) => { s.text(lees, 0, 0, 'ink'); }, tip: () => ({ lines: [{ text: v.words.lees, c: 'salt' }], delay: 0.4 }) });
   }
   out.push(
     stackGrid(b, { store: 'pack', x: 8, y: 98, cols: 9, rows: 3, ramp: 'clay' }),

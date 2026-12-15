@@ -45,8 +45,8 @@ function chunkList(v: unknown, step: 2 | 3, max: number): boolean {
 }
 
 /** Slots each container of a SlotRef has: pack, armour, trinkets, crafting grid, the open chest (a forge uses the first 3). */
-const REF_SIZE = [36, 3, 5, 9, 27];
-const ref = (v: unknown): boolean => tuple(v, 2) && int(v[0], 0, 4) && int(v[1], 0, REF_SIZE[v[0] as number] - 1);
+const REF_SIZE = [36, 3, 5, 9, 27, 1];
+const ref = (v: unknown): boolean => tuple(v, 2) && int(v[0], 0, 5) && int(v[1], 0, REF_SIZE[v[0] as number] - 1);
 const key = (e: unknown): boolean => str(e, 0, KEY_MAX);
 const SKILL_KEY_RE = /^[a-z0-9_]+$/;
 

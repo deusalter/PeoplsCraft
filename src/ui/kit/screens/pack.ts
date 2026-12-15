@@ -79,6 +79,7 @@ function sample(kind: 'mid' | 'empty' | 'full'): PackState {
     wear: kind === 'empty' ? store(3) : store(3, { 0: { key: 'iron_melee_0', n: 1 }, 1: { key: 'iron_melee_1', n: 1 } }),
     trinket: kind === 'empty' ? store(5) : store(5, { 0: { key: 'heart_locket', n: 1 }, 1: { key: 'warriors_band', n: 1 } }),
     grid: store(4),
+    trash: store(1),
   }, { closed: ['grid'] });
   hand.rules.takes = takesFor;
   hand.rules.route = (p) => routeFor(hand, p);
@@ -187,7 +188,7 @@ function view(st: PackState, b: Bench, ui: Ui): PackView {
   const pr = `${count(st.practice[0])} of ${count(st.practice[1])} to level ${st.level + 1}`;
   const wear = h.stores.wear;
   return {
-    b, words: { pack: 'Pack', sort: 'Sort', body: 'Body', states: 'States', making: 'Making', skills: 'Skills', lees: 'Lees carried', guide: 'Guide', known: 'Known' },
+    b, words: { pack: 'Pack', sort: 'Sort', body: 'Body', states: 'States', making: 'Making', skills: 'Skills', lees: 'Lees carried', guide: 'Guide', known: 'Known', trash: 'Trash', trashDoes: 'A thing put here is thrown away', trashKept: 'Gone when the next thing is put here' },
     name: st.name, nameTip: { lines: [{ text: st.name, c: 'salt' }, { text: `Level ${st.level}`, c: 'root.4' }], delay: 0.2 },
     level: `Level ${st.level}`,
     practice: { f: st.practice[0] / st.practice[1], figures: `${st.practice[0]}/${st.practice[1]}`, tip: { lines: [{ text: 'Practice', c: 'growth.lt' }, { text: pr, c: 'root.4' }], delay: 0.2 } },

@@ -10,6 +10,7 @@ import { AWAKENED_CAPSTONES, MAX_TEMPER_LEVEL, TEMPER_TIERS } from '../../src/da
 import { BOSS_TROPHIES, DOMAIN_BOSS_TROPHIES, STORY_BOSS_TROPHIES } from '../../src/data/trophies';
 import type { S2C } from '../../src/net/protocol';
 import { checkC2S } from '../../src/net/validate';
+import { useBlock } from '../../src/sim/actions';
 import type { ChunkSource } from '../../src/sim/chunksource';
 import type { Fx, Scope, Sink } from '../../src/sim/fx';
 import { Inventory } from '../../src/sim/inventory';
@@ -248,6 +249,12 @@ test('checkC2S validates { t: "temper", slot } and Sim.handle tempers live + con
   const baseDmg = p.stats.d.dmg;
   const baseCrit = p.stats.d.crit;
 
+  // tempering is the bench's work: with none open the host does nothing, at the open bench it tempers
+  sim.handle(p, { t: 'temper', slot: 0 });
+  assert.equal(getTemperLevel(p.inv.slots[0]), 0, 'no bench open: not tempered');
+  p.arriving = -1; p.body.teleport(0.5, GROUND, 0.5);
+  stores[0].setBlock(2, GROUND, 0, B.sealed_bench);
+  assert.ok(useBlock(sim, p, { x: 2, y: GROUND, z: 0, nx: 0, ny: 1, nz: 0, id: B.sealed_bench }, 'bench3'), 'the bench opens');
   sim.handle(p, { t: 'temper', slot: 0 });
   assert.equal(getTemperLevel(p.inv.slots[0]), 1, 'weapon upgraded to +1 Honed');
   assert.equal(p.inv.count('iron_bar'), 0, 'iron_bar consumed');

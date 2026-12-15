@@ -15,6 +15,7 @@ import { MS_BURN, MS_DOWN, MS_GRIP, MS_LOOSE, MS_PIN, MS_TURNED } from './data/s
 import { BlockClient } from './client/blocks';
 import { Combat } from './client/combat';
 import { EntityStore } from './client/entities';
+import { DoubleTap } from './client/taps';
 import { FxPlay, tintOf } from './client/fxplay';
 import { InvClient, moonTint } from './client/invclient';
 import { siteSight } from './client/sitetext';
@@ -2544,6 +2545,7 @@ export class Game {
   private readonly weatherAnchorPool: WaystoneAnchor[] = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, kind: 'waystone' as const }));
   private readonly weatherAnchors: WaystoneAnchor[] = [];
   resCharge = 0; concerto = 0;
+  private readonly ultTap = new DoubleTap(0.3);
   activeSkill = ''; activeSkillCount = 0; activeSkillCd = 0;
   awakening: { act: number; done: number; total: number; next: string } | null = null;
   private hiddenBossIds = new Set<number>(); private mswPhase = 1; private tmpPhase = 1; private solPhase = 1; private frsPhase = 1; private vdbPhase = 1;
@@ -2770,7 +2772,7 @@ export class Game {
     installKeys(this.host, {
       get ready() { return g.ready; }, get menu() { return g.menu; }, get stats() { return g.stats; }, get input() { return g.input; }, get win() { return g.win; },
       chatOpen: () => this.hud.chat.isOpen, openChat: (p) => this.hud.chat.open(p), roster: (on) => this.hud.roster.show(on), ping: () => this.hud.ping(),
-      toggleHud: () => { this.hudOn = !this.hudOn; if (!this.hudHiddenByCine) this.hud.setVisible(this.hudOn); }, toggleDebug: () => this.debug.toggle(),
+      toggleHud: () => { this.hudOn = !this.hudOn; if (!this.hudHiddenByCine) this.hud.setVisible(this.hudOn); }, toggleDebug: () => this.debug.toggle(), skipCutscene: () => this.cutscene.active && (this.cutscene.skip(), true),
     });
     // a window up frees the pointer; the last one down asks for it back. A refused lock leaves the game running unlocked,
     // and the tick says "Click to take control" until a press on the world takes it
@@ -6060,13 +6062,14 @@ export class Game {
   private tick(dt: number): void {
     const p = this.player, inp = this.input, invc = this.invc, inv = invc.inv, st = invc.stats, w = this.world, s = this.session;
     if (!this.ready) return;
-    if (this.cutscene.active && (inp.hit('Space') || inp.hit('Escape'))) this.cutscene.skip();
+    if (this.cutscene.active && inp.hit('Space')) this.cutscene.skip(); // Escape skips too: the interface's key table asks (keys.ts)
     let sel = inv.sel;
     for (let i = 0; i < 9; i++) if (inp.hit(DIGITS[i])) sel = i;
     if (inp.wheel) sel = (((sel + inp.wheel) % 9) + 9) % 9;
     if (sel !== inv.sel) invc.setSel(sel);
     if (inp.hit('KeyH') && inp.locked) this.combat.quickHeal();
-    if (inp.hit('KeyR') && inp.locked && !st.dead && (this.resCharge >= 100 || invc.modes.creative)) {
+    // the burst is R twice: R held is the sprint (body.ts), and one press must not spend a full gauge
+    if (inp.hit('KeyR') && this.ultTap.press(this.time) && inp.locked && !st.dead && (this.resCharge >= 100 || invc.modes.creative)) {
       const d = p.dir(this.v);
       s.send({ t: 'ult', d: [d.x, d.y, d.z] });
     }

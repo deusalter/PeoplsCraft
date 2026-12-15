@@ -7,6 +7,7 @@ import { ITEMS } from '../../src/data/items';
 import { RECIPES } from '../../src/data/recipes';
 import { breakBlock, useBlock } from '../../src/sim/actions';
 import { benchAccepts, workCheck } from '../../src/sim/bench';
+import { getTemperLevel, temperTierOf } from '../../src/sim/mastery';
 import { crew } from './codexlib';
 
 function broken(id: number, ent = false): Record<string, number> {
@@ -49,4 +50,33 @@ test('a Sealed Bench the generator laid is given its twelve workings at its firs
   const e = r.realm.getEnt(2, top, 2);
   assert.equal(e?.kind, 'bench'); assert.equal(e?.data.u, 12);
   assert.equal(r.a.window?.mode, 'bench');
+});
+test('a weapon is tempered only at an open bench: the host refuses the message with no bench open, or one out of reach', () => {
+  const r = crew(), top = r.store.top, p = r.a;
+  const stock = (): void => {
+    for (const [k, n] of temperTierOf(1)!.costs) assert.equal(p.inv.add({ k, n }), 0);
+  };
+  p.inv.slots[0] = { k: 'eclipse_cleaver', n: 1 };
+  stock();
+  const held = (): number => temperTierOf(1)!.costs.reduce((t, [k]) => t + p.inv.count(k), 0), before = held();
+  // no window open: nothing is tempered and nothing is spent
+  r.sim.handle(p, { t: 'temper', slot: 0 });
+  assert.deepEqual([getTemperLevel(p.inv.slots[0]), held()], [0, before], 'no bench is open');
+  // a workbench open is no bench
+  r.store.setBlock(1, top, 2, B.workbench);
+  assert.ok(useBlock(r.sim, p, { x: 1, y: top, z: 2, nx: 0, ny: 1, nz: 0, id: B.workbench }, 'workbench'));
+  r.sim.handle(p, { t: 'temper', slot: 0 });
+  assert.deepEqual([getTemperLevel(p.inv.slots[0]), held()], [0, before], 'a workbench is open, not a bench');
+  // the bench open: tempered, and its cost spent
+  r.store.setBlock(2, top, 2, B.sealed_bench);
+  assert.ok(useBlock(r.sim, p, { x: 2, y: top, z: 2, nx: 0, ny: 1, nz: 0, id: B.sealed_bench }, 'bench3'));
+  assert.equal(p.window?.mode, 'bench');
+  r.sim.handle(p, { t: 'temper', slot: 0 });
+  assert.deepEqual([getTemperLevel(p.inv.slots[0]), held()], [1, 0], 'at the open bench');
+  // the bench gone from under the window: refused again
+  stock(); for (const [k, n] of temperTierOf(2)!.costs) p.inv.add({ k, n });
+  const lv = getTemperLevel(p.inv.slots[0]);
+  r.store.setBlock(2, top, 2, 0);
+  r.sim.handle(p, { t: 'temper', slot: 0 });
+  assert.equal(getTemperLevel(p.inv.slots[0]), lv, 'the bench is gone');
 });

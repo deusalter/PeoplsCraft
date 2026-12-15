@@ -57,7 +57,7 @@ export function maxSpeed(stats: PlayerStats, canFly: boolean): number {
 }
 
 // ---- slots -----------------------------------------------------------------------------------
-export type SlotKind = 'inv' | 'armor' | 'acc' | 'craft' | 'out' | 'chest' | 'fin' | 'ffuel' | 'fout' | 'bench';
+export type SlotKind = 'inv' | 'armor' | 'acc' | 'craft' | 'out' | 'chest' | 'fin' | 'ffuel' | 'fout' | 'bench' | 'trash';
 /** Can a forge of this level smelt the item? Pass 99 where no forge is open. */
 export function smeltable(k: string, level: number): boolean {
   for (const q of SMELTS) if (q.forge <= level && matches(q.in, k)) return true;

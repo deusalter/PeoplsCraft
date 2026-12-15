@@ -23,7 +23,7 @@ export interface HandOpts {
   forgeLevel?: number;
 }
 
-const PACK_STORES: Record<string, [0 | 1 | 2 | 3, number, SlotKind]> = { bar: [0, 0, 'inv'], pack: [0, 9, 'inv'], wear: [1, 0, 'armor'], trinket: [2, 0, 'acc'], grid: [3, 0, 'craft'] };
+const PACK_STORES: Record<string, [0 | 1 | 2 | 3 | 5, number, SlotKind]> = { bar: [0, 0, 'inv'], pack: [0, 9, 'inv'], wear: [1, 0, 'armor'], trinket: [2, 0, 'acc'], grid: [3, 0, 'craft'], trash: [5, 0, 'trash'] };
 
 /** The host's name for a slot the kit names by store and index (src/sim/invops.ts). */
 export function slotRef(p: Place, box?: BoxPlaces): SlotRef | null {
@@ -51,7 +51,7 @@ export class GameHand implements HandPort {
 
   private slots(c: number): Slot[] {
     const inv = this.g.inv;
-    return c === 0 ? inv.slots : c === 1 ? inv.armor : c === 2 ? inv.acc : c === 3 ? inv.craft : this.o.box?.slots ?? [];
+    return c === 0 ? inv.slots : c === 1 ? inv.armor : c === 2 ? inv.acc : c === 3 ? inv.craft : c === 5 ? inv.trash : this.o.box?.slots ?? [];
   }
 
   private raw(p: Place): Slot {
@@ -207,7 +207,8 @@ export class GameHand implements HandPort {
 
   private tipCtx(p: Place | null) {
     const k = p ? this.kindOf(p) : null;
-    const kind: PlaceKind = !p ? 'none' : k === 'chest' ? 'box' : (k ?? 'none');
+    // what was thrown away is taken back as a chest's stack is taken
+    const kind: PlaceKind = !p ? 'none' : k === 'chest' || k === 'trash' ? 'box' : (k ?? 'none');
     const r = p ? slotRef(p, this.o.box?.places) : null;
     return { inv: this.g.inv, stats: this.g.stats, flags: this.g.flags, kind, i: r ? r[1] : 0, shop: this.o.shop, chest: this.o.box?.places.box !== undefined, forgeLevel: this.o.forgeLevel, again: p ? this.saleAsked(p) : false };
   }

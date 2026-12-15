@@ -162,8 +162,8 @@ export class PlayerBody implements Body {
     if (!this.grapple) this.hook = null;
     if (input.hit('KeyF') && this.grapple) { this.diving = false; this.diveH = 0; this.toggleGrapple(w); }
 
-    // ---- Timed Melee Parry stance (`KeyG`) ----
-    if (input.hit('KeyG') && this.parryCd <= 0 && !this.hook) {
+    // ---- Timed Melee Parry stance (`KeyV`; G is the Guide's, and the interface takes it before this sees it) ----
+    if (input.hit('KeyV') && this.parryCd <= 0 && !this.hook) {
       this.parryT = 0.35; this.parryCd = 1.2; this.parried = true;
     }
 
@@ -174,8 +174,8 @@ export class PlayerBody implements Body {
     }
     if (!this.wing || fluid) { this.diving = false; this.diveH = 0; }
 
-    // ---- Active Dash trigger (KeyV / KeyC, or double-tap A / D) ----
-    let dashHit = input.hit('KeyV') || input.hit('KeyC');
+    // ---- Active Dash trigger (KeyC, or double-tap A / D) ----
+    let dashHit = input.hit('KeyC');
     for (const code of ['KeyA', 'KeyD'] as const) {
       if (input.hit(code)) {
         if (this.lastTapCode === code && time - this.lastTapAt < 0.24) { dashHit = true; this.lastTapCode = ''; }

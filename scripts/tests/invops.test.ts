@@ -45,7 +45,7 @@ const bad = (o: unknown): InvOp => o as InvOp;
 /** Everything an op may change, as one string. */
 function snap(r: Rig): string {
   const { inv, stats, window: w } = r.s;
-  return JSON.stringify([inv.slots, inv.armor, inv.acc, inv.craft, inv.cursor, inv.sel, inv.coins, r.chest, r.forge,
+  return JSON.stringify([inv.slots, inv.armor, inv.acc, inv.craft, inv.trash, inv.cursor, inv.sel, inv.coins, r.chest, r.forge,
     w && [w.mode, !!w.covered, w.sold], stats.attr, stats.points, stats.hp, r.dropped, [...r.flags]]);
 }
 /** The op must be refused and leave everything as it was. */
@@ -286,6 +286,59 @@ test('hotkey', () => {
   refused(r, bad({ o: 'hotkey', v: [0, 20], i: '3', e: 'stick' }));
 });
 
+test('the trash: a thing put there replaces what lay there, and what lies there can be taken back', () => {
+  const r = rig(), inv = r.s.inv;
+  inv.slots[12] = stack('arrow', 9); inv.slots[13] = stack('stick', 4); inv.slots[14] = stack('iron_sword', 1);
+  // put down with the stack in hand: the whole stack leaves the hand, nothing falls to the ground
+  ok(r, { o: 'click', v: [0, 12], r: false, e: 'arrow' });
+  ok(r, { o: 'click', v: [5, 0], r: false, e: '' });
+  eq([inv.cursor, inv.trash[0], inv.slots[12], r.dropped], [null, stack('arrow', 9), null, []]);
+  // the next thing thrown away replaces it: the arrows are gone, and no stack comes back into the hand
+  ok(r, { o: 'click', v: [0, 13], r: false, e: 'stick' });
+  ok(r, { o: 'click', v: [5, 0], r: false, e: 'arrow' });
+  eq([inv.cursor, inv.trash[0], r.dropped], [null, stack('stick', 4), []]);
+  assert.equal(inv.count('arrow'), 0);
+  // taken back with an empty hand, and with Shift straight into the pack
+  ok(r, { o: 'click', v: [5, 0], r: false, e: 'stick' });
+  eq([inv.cursor, inv.trash[0]], [stack('stick', 4), null]);
+  ok(r, { o: 'click', v: [5, 0], r: false, e: '' });
+  ok(r, { o: 'quick', v: [5, 0], e: 'stick' });
+  eq([inv.trash[0], inv.count('stick')], [null, 4]);
+  // never one at a time: a right press with a stack in hand, and a right drag passing over, throw nothing away
+  ok(r, { o: 'click', v: [0, 14], r: false, e: 'iron_sword' });
+  ok(r, { o: 'click', v: [5, 0], r: false, e: '' });
+  ok(r, { o: 'click', v: [0, inv.slots.findIndex((x) => x?.k === 'stick')], r: false, e: 'stick' });
+  refused(r, { o: 'click', v: [5, 0], r: true, e: 'iron_sword' });
+  refused(r, { o: 'place', v: [5, 0], one: true });
+  eq([inv.cursor, inv.trash[0]], [stack('stick', 4), stack('iron_sword', 1)]);
+  // what the sender saw must be what lies there, and there is one such place
+  refused(r, { o: 'click', v: [5, 0], r: false, e: '' });
+  refused(r, bad({ o: 'click', v: [5, 1], r: false, e: '' }));
+  refused(r, bad({ o: 'place', v: [5, -1], one: false }));
+  // a number key over it trades places with that hotbar cell: nothing is lost
+  ok(r, { o: 'dropCur' });
+  inv.slots[2] = stack('torch', 7);
+  ok(r, { o: 'hotkey', v: [5, 0], i: 2, e: 'iron_sword' });
+  eq([inv.trash[0], inv.slots[2]], [stack('torch', 7), stack('iron_sword', 1)]);
+});
+
+test('the trash is saved with the pack, and a save from before it loads with it empty', () => {
+  const a = new Inventory();
+  a.slots[0] = stack('stick', 3); a.trash[0] = stack('arrow', 5);
+  const b = new Inventory();
+  b.load(JSON.parse(JSON.stringify(a.serialize())));
+  eq([b.slots[0], b.trash[0]], [stack('stick', 3), stack('arrow', 5)]);
+  const old = JSON.parse(JSON.stringify(a.serialize())); delete old.tr;
+  const c = new Inventory();
+  c.trash[0] = stack('coal', 1);
+  c.load(old);
+  eq([c.slots[0], c.trash[0]], [stack('stick', 3), null]);
+  const gone = JSON.parse(JSON.stringify(a.serialize())); gone.tr = { k: 'no_such_thing', n: 1 };
+  const d = new Inventory();
+  d.load(gone);
+  assert.equal(d.trash[0], null);
+});
+
 test('dropSlot, dropCur, dropHeld', () => {
   const r = rig(), inv = r.s.inv;
   inv.slots[12] = stack('arrow', 9);
@@ -470,7 +523,7 @@ test('20,000 random ops conserve items and coins', (t) => {
 
   const totals = (): Map<string, number> => {
     const m = new Map<string, number>(), add = (x: Slot | Item): void => { if (x) m.set(x.k, (m.get(x.k) ?? 0) + x.n); };
-    for (const arr of [inv.slots, inv.armor, inv.acc, inv.craft, r.chest, r.forge, r.dropped]) for (const x of arr) add(x);
+    for (const arr of [inv.slots, inv.armor, inv.acc, inv.craft, inv.trash, r.chest, r.forge, r.dropped]) for (const x of arr) add(x);
     add(inv.cursor);
     return m;
   };
@@ -491,11 +544,11 @@ test('20,000 random ops conserve items and coins', (t) => {
     r.dropped.length = 0;
   };
   const ref = (): SlotRef => {
-    const c = chance(0.03) ? ri(8) - 1 : pick([0, 0, 0, 0, 1, 2, 3, 3, 4, 4, 4]);
-    const size = [36, 3, 5, 9, s.box?.kind === 'forge' ? 3 : 27][c] ?? 4;
+    const c = chance(0.03) ? ri(8) - 1 : pick([0, 0, 0, 0, 1, 2, 3, 3, 4, 4, 4, 5]);
+    const size = [36, 3, 5, 9, s.box?.kind === 'forge' ? 3 : 27, 1][c] ?? 4;
     return [c as SlotRef[0], chance(0.03) ? pick([-1, size, size + 3, 0.5, NaN]) : ri(size)];
   };
-  const at = (v: SlotRef): Slot => ([inv.slots, inv.armor, inv.acc, inv.craft, s.box?.s ?? []][v[0]] ?? [])[v[1]] ?? null;
+  const at = (v: SlotRef): Slot => ([inv.slots, inv.armor, inv.acc, inv.craft, s.box?.s ?? [], inv.trash][v[0]] ?? [])[v[1]] ?? null;
   const seen = (v: SlotRef): string => (chance(0.06) ? pick(['', 'cobble', 'stick', 'no_such_item']) : at(v)?.k ?? '');
   const junk: unknown[] = [null, undefined, 3, 'click', {}, { o: 'nope' }, { o: 'click' }, { o: 'click', v: 'x', r: false, e: '' }, { o: 'quick', v: [0], e: '' }, { o: 'buy' }, { o: 'book', r: 1e9, max: 64 },
     { o: 'spend', a: 'constructor' }, { o: 'sort', w: -1 }, { o: 'hotkey', v: [0, 0], i: 99, e: '' }, { o: 'pick', id: 1e9 }, { o: 'lay', r: NaN }, { o: 'dropSlot', v: [4, 1e9], all: true, e: '' }];
@@ -531,7 +584,7 @@ test('20,000 random ops conserve items and coins', (t) => {
   };
 
   const tally = new Map<string, [ok: number, no: number]>();
-  let made = 0, sold = 0, bought = 0;
+  let made = 0, sold = 0, bought = 0, trashed = 0;
   for (let step = 0; step < 20000; step++) {
     if (step % 40 === 0) supply();
     if (step % 150 === 0) r.open(pick(wins)());
@@ -543,6 +596,9 @@ test('20,000 random ops conserve items and coins', (t) => {
     const spells = name === 'out' && (!w || w.mode === 'station') ? matchRecipe(grid, gridW, w?.station ?? 'hand') : null;
     const offer = name === 'buyBack' ? w?.sold.find((x) => x.id === (op as { id: number }).id) ?? null : null;
     const had = name === 'pick' && Number.isInteger((op as { id: number }).id) ? BLOCKS[(op as { id: number }).id] : undefined;
+    // a stack put down on the trash with one already lying there: that one is what the op loses
+    const onTrash = (name === 'click' || name === 'place') && Array.isArray((op as { v: SlotRef }).v) && (op as { v: SlotRef }).v[0] === 5;
+    const thrown = onTrash && inv.cursor && inv.trash[0] ? { ...inv.trash[0] } : null;
 
     let res: OpResult;
     try { res = r.do(op); } catch (e) { assert.fail(`${say} threw ${e}`); }
@@ -584,10 +640,12 @@ test('20,000 random ops conserve items and coins', (t) => {
       assert.deepEqual([d, dc], [[[held!.k, -Math.min(held!.n, (op as { n: number }).n)]], 0], say);
     } else if (name === '_slot') {
       assert.deepEqual([d, dc], [[[target!.k, -Math.min(target!.n, (op as { n: number }).n)]], 0], say);
+    } else if (thrown) {
+      assert.deepEqual([d, dc], [[[thrown.k, -thrown.n]], 0], `${say}: only what lay in the trash is lost`); trashed++;
     } else assert.deepEqual([d, dc], [[], 0], `${say}: nothing may be made or lost`);
 
     // what holds after any op
-    const every: [Slot[], string][] = [[inv.slots, 'pack'], [inv.armor, 'armour'], [inv.acc, 'trinkets'], [inv.craft, 'grid'], [r.chest, 'chest'], [r.forge, 'forge'], [[inv.cursor], 'cursor']];
+    const every: [Slot[], string][] = [[inv.slots, 'pack'], [inv.armor, 'armour'], [inv.acc, 'trinkets'], [inv.craft, 'grid'], [r.chest, 'chest'], [r.forge, 'forge'], [inv.trash, 'trash'], [[inv.cursor], 'cursor']];
     for (const [arr, what] of every) for (const x of arr) if (x) assert.ok(Number.isInteger(x.n) && x.n >= 1 && x.n <= item(x.k).stack, `${say}: ${what} holds ${x.k} x ${x.n}`);
     inv.armor.forEach((x, i) => { if (x) assert.equal(item(x.k).armor?.slot, i, `${say}: ${x.k} worn in armour slot ${i}`); });
     for (const x of inv.acc) if (x) assert.ok(item(x.k).acc && x.n === 1 && inv.acc.filter((y) => y && y.k === x.k).length === 1, `${say}: trinket row holds ${x.k}`);
@@ -600,6 +658,6 @@ test('20,000 random ops conserve items and coins', (t) => {
     assert.ok(yes > 0, `no ${o} was accepted in the run`);
     if (o !== 'close') assert.ok(no > 0, `no ${o} was refused in the run`);
   }
-  t.diagnostic('accepted / refused: ' + OPS.map((o) => `${o} ${tally.get(o)![0]}/${tally.get(o)![1]}`).join(', ') + `, not an op 0/${tally.get('junk')?.[1] ?? 0}; crafted ${made}, sold ${sold}, bought ${bought}`);
-  assert.ok(made > 200 && sold > 50 && bought > 20, `the run crafted ${made}, sold ${sold} stacks and bought ${bought} times`);
+  t.diagnostic('accepted / refused: ' + OPS.map((o) => `${o} ${tally.get(o)![0]}/${tally.get(o)![1]}`).join(', ') + `, not an op 0/${tally.get('junk')?.[1] ?? 0}; crafted ${made}, sold ${sold}, bought ${bought}, thrown away over another ${trashed}`);
+  assert.ok(made > 200 && sold > 50 && bought > 20 && trashed > 10, `the run crafted ${made}, sold ${sold} stacks, bought ${bought} times and threw ${trashed} stacks away over another`);
 });

@@ -125,9 +125,14 @@ with Ctrl-C once it says it is listening, then `systemctl start peopls-craft`.
 | W A S D, Space, Shift | Move, jump / swim up, sneak |
 | R, Ctrl or double-tap W | Sprint |
 | Left mouse | Mine, attack, fire |
-| Right mouse | Use, place, eat, talk |
+| Right mouse | Use, place, eat, talk; a heavy attack with a weapon in hand |
+| C / V | Dash / parry |
+| R twice | Let the burst go when the resonance gauge is full |
+| B / N | Cast the active skill / step to the next one |
+| F / X / Z | Grappling hook / dive slam with wings / mount |
 | Middle mouse | Pick the targeted block into your hand |
-| E / G / K | Inventory and crafting / Guide / Known |
+| E / G / K / M / J | Inventory and crafting / Guide / Known / map / skills |
+| Tab / P | Crew roster (hold) / mark a place |
 | H | Use the best salve in your pack |
 | 1-9, wheel, Q | Hotbar, drop item |
 | F3 / F1 | Debug overlay / hide HUD |
@@ -136,7 +141,8 @@ with Ctrl-C once it says it is listening, then `systemctl start peopls-craft`.
 | Esc | Pause, settings |
 
 In windows: shift-click moves a stack, right-click takes half or places one, double-click gathers
-a stack, and 1-9 sends the hovered stack to that hotbar slot. In the recipe book, click lays a
+a stack, and 1-9 sends the hovered stack to that hotbar slot. A stack put in the pack's trash slot
+is thrown away when the next one is put there; until then it can be taken back. In the recipe book, click lays a
 recipe out, right-click crafts one and shift-click crafts as many as you can afford.
 
 Settings worth knowing about: interface scale, screen shake, auto-jump, automatic tool switching,

@@ -87,7 +87,7 @@ function breakers(kind: Kind, v: unknown): unknown[] {
     case 'cell': return [[1, 2], [1, 2, 3, 4], [1.5, 2, 3], [1, 256, 3], [1, -1, 3], [500001, 2, 3], [-500001, 2, 3], [1, 2, 500001], [1, 2, -500001], [1, 2, '3'], [1, NaN, 3], 'abc', 5, { 0: 1, 1: 2, 2: 3, length: 3 }, ...OTHER];
     case 'dir': return [[0, 1], [0, 1, 0, 0], [0, 2, 0], [0, -1.5, 0], ...BEYOND_UNIT, ['0', 1, 0], [NaN, 0, 1], [0, Infinity, 0], 'abc', 5, { 0: 0, 1: 1, 2: 0, length: 3 }, ...OTHER];
     case 'point': return [[0, 1], [0, 1, 0, 0], [0, 500, 0], [0, -100, 0], [600000, 70, 0], [-600000, 70, 0], [0, 70, 600000], [0, 70, -600000], ['0', 70, 0], [NaN, 70, 1], [0, Infinity, 0], 'abc', 5, ...OTHER];
-    case 'ref': return [[0], [0, 1, 2], [5, 0], [-1, 0], [0, 36], [0, -1], [1, 3], [2, 5], [3, 9], [4, 27], [0.5, 0], [0, 1.5], ['0', 0], [0, NaN], 'ab', 5, ...OTHER];
+    case 'ref': return [[0], [0, 1, 2], [6, 0], [5, 1], [-1, 0], [0, 36], [0, -1], [1, 3], [2, 5], [3, 9], [4, 27], [0.5, 0], [0, 1.5], ['0', 0], [0, NaN], 'ab', 5, ...OTHER];
     case 'chunks2': return [[1], [1, 2, 3], [1.5, 2], [31251, 0], [-31251, 0], [0, 31251], [0, -31251], [3, 4, 0, 31251], ['1', 2], [NaN, 0], 'ab', 5, null, {}, () => 0];
     case 'chunks3': return [[1], [1, 2], [1, 2, 3, 4], [1.5, 2, 3], [31251, 0, 1], [-31251, 0, 1], [0, 31251, 1], [0, -31251, 1], [0, 0, 1, -31251, 0, 1], [0, 0, 65536], [0, 0, -1], [0, 0, 1.5], ['1', 2, 3], [NaN, 0, 0], 'abc', 5, null, {}, () => 0];
   }
@@ -107,6 +107,9 @@ test('every message type has a sample, and every sample passes untouched', () =>
     const wire = JSON.parse(JSON.stringify(s.m));
     assert.equal(checkC2S(wire), wire);
   }
+  // the one place of the trash, [5, 0], is a slot an op may name
+  const trash = { t: 'op', seq: 3, o: 'place', v: [5, 0], one: false };
+  assert.equal(checkC2S(trash), trash);
 });
 
 test('each field broken in turn fails; a missing optional field passes; an undeclared field fails', () => {

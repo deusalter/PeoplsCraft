@@ -3,9 +3,28 @@ import { type PixelMap, pixmap } from '../pixmap';
 // The silhouettes of empty slots (5.5), 16 by 16, drawn flat in the host ramp's `sh` on the slot's floor.
 function mask(rows: string[], name: string): PixelMap { return pixmap({ rows, key: { '#': 'tint' } }, `silhouette.${name}`); }
 
-export type SilhouetteName = 'head' | 'body' | 'legs' | 'trinket' | 'work' | 'fuel' | 'bar' | 'key' | 'rework' | 'quench';
+export type SilhouetteName = 'head' | 'body' | 'legs' | 'trinket' | 'work' | 'fuel' | 'bar' | 'key' | 'rework' | 'quench' | 'trash';
 
 export const SILHOUETTES: Record<SilhouetteName, PixelMap> = {
+  // a lidded crock with a knob, slats down its side: where a thing is thrown away
+  trash: mask([
+    '................',
+    '.......##.......',
+    '......####......',
+    '..############..',
+    '..############..',
+    '................',
+    '...##########...',
+    '...#.##.##.##...',
+    '...#.##.##.##...',
+    '...#.##.##.##...',
+    '...#.##.##.##...',
+    '...#.##.##.##...',
+    '...#.##.##.##...',
+    '...##########...',
+    '....########....',
+    '................',
+  ], 'trash'),
   head: mask([
     '................',
     '................',

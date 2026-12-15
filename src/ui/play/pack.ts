@@ -255,7 +255,7 @@ export function packWindow(g: PlayGame, tab: PackTab, opens: PackOpens): PlayWin
     const sets = st.sets.map((k) => setBonus(k)?.text ?? '').filter(Boolean);
     return {
       b,
-      words: { pack: tx('ui.core:pack'), sort: tx('win:sort'), body: tx('ui.core:body'), states: tx('ui.core:states'), making: tx('ui.core:making'), skills: tx('ui.core:skills'), lees: tx('ui.core:lees'), guide: tx('win:guide'), known: CODEX_NAMES.codex },
+      words: { pack: tx('ui.core:pack'), sort: tx('win:sort'), body: tx('ui.core:body'), states: tx('ui.core:states'), making: tx('ui.core:making'), skills: tx('ui.core:skills'), lees: tx('ui.core:lees'), guide: tx('win:guide'), known: CODEX_NAMES.codex, trash: tx('ui.core:trash'), trashDoes: tx('ui.core:trash_does'), trashKept: tx('ui.core:trash_kept') },
       name, nameTip: { lines: [{ text: name, c: 'salt' }, { text: level, c: 'root.4' }], delay: 0.2 },
       level,
       practice: { f: need ? st.xp / need : 0, figures: `${st.xp}/${need}`, tip: { lines: [{ text: tx('ui.core:practice'), c: 'growth.lt' }, { text: tx('ui.core:practice_to', { xp: st.xp, need, n: st.level + 1 }), c: 'root.4' }], delay: 0.2 } },

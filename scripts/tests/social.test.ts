@@ -385,12 +385,13 @@ test('Enter, T and / open the chat line, Tab shows the list, V pings, and none o
   assert.equal(hudKey('Slash', false, free), 'command');
   assert.equal(hudKey('Tab', false, free), 'list');
   assert.equal(hudKey('Tab', true, free), 'list', 'held Tab keeps the list up');
-  assert.equal(hudKey('KeyV', false, free), 'ping');
-  assert.equal(hudKey('KeyV', true, free), null, 'a held key pings once');
-  assert.equal(hudKey('KeyV', false, { ...free, locked: false }), null, 'no ping without the pointer');
-  assert.equal(hudKey('KeyV', false, { ...free, dead: true }), null);
+  assert.equal(hudKey('KeyP', false, free), 'ping');
+  assert.equal(hudKey('KeyV', false, free), null, 'V is the parry: the HUD leaves it to the body');
+  assert.equal(hudKey('KeyP', true, free), null, 'a held key pings once');
+  assert.equal(hudKey('KeyP', false, { ...free, locked: false }), null, 'no ping without the pointer');
+  assert.equal(hudKey('KeyP', false, { ...free, dead: true }), null);
   assert.equal(hudKey('KeyW', false, free), null);
-  for (const k of ['Enter', 'KeyT', 'Slash', 'Tab', 'KeyV']) {
+  for (const k of ['Enter', 'KeyT', 'Slash', 'Tab', 'KeyP']) {
     assert.equal(hudKey(k, false, { ...free, typing: true }), null, `${k} while typing`);
     assert.equal(hudKey(k, false, { ...free, busy: true }), null, `${k} under a window`);
   }

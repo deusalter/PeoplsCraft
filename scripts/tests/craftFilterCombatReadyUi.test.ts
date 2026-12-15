@@ -736,6 +736,9 @@ const PACK_WORDS: PackWords = {
   guide: 'Guide',
   known: 'Known',
   lees: 'Lees carried',
+  trash: 'Trash',
+  trashDoes: 'A thing put here is thrown away',
+  trashKept: 'Gone when the next thing is put here',
 };
 
 function makeSmartMakingSource(opts: {

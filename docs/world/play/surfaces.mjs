@@ -586,7 +586,7 @@ for (const [key, steps] of CODEX) {
 }
 // ---- step 5: every entry of the Text headings of docs/rpg/DESIGN.md, in the file of its part (0.8) ----
 /** The core's words of step 6 (ui-core.json), and the slots of those that take any. */
-const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'body', 'states', 'making', 'skills', 'lees', 'level', 'practice', 'practice_to',
+const UI_CORE = ['small', 'sell_again', 'sells_for', 'sells_stack', 'pack', 'body', 'states', 'making', 'skills', 'lees', 'trash', 'trash_does', 'trash_kept', 'level', 'practice', 'practice_to',
   'no_states', 'states_more', 'lay_out', 'make', 'not_read_here', 'patterns_of', 'fitted_can', 'fitted_cannot', 'trade', 'speak', 'of',
   'feeders', 'whole_set', 'by_hand', 'patterns', 'patterns_by_hand', 'buff_def', 'buff_heal', 'buff_speed', 'buff_ends', 'coord_x', 'coord_y', 'coord_z', 'note_more', 'pickup_short',
   'lo_set', 'lo_wing', 'lo_echo', 'lo_art', 'lo_none', 'lo_no_set', 'lo_no_arm',

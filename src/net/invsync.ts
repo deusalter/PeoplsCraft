@@ -16,7 +16,7 @@ import { type BoxWire, type InvWire, type S2COf, type SlotWire, type WireOp, slo
 export function invWire(inv: Inventory, stats: PlayerStats, seed: number): InvWire {
   const a = stats.attr;
   return {
-    s: inv.slots.map(slotWire), a: inv.armor.map(slotWire), c: inv.acc.map(slotWire), g: inv.craft.map(slotWire), cur: slotWire(inv.cursor),
+    s: inv.slots.map(slotWire), a: inv.armor.map(slotWire), c: inv.acc.map(slotWire), g: inv.craft.map(slotWire), tr: slotWire(inv.trash[0]), cur: slotWire(inv.cursor),
     sel: inv.sel, coins: inv.coins, seed, attr: [a.str, a.agi, a.vit, a.arc], pts: stats.points, sk: stats.sk, sl: stats.sl, sb: stats.sb,
   };
 }

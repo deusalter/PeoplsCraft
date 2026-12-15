@@ -16,12 +16,14 @@ export interface KeyGame {
   ping(): void;
   toggleHud(): void;
   toggleDebug(): void;
+  /** Ends the cutscene that is playing; false when none is. Escape asks this before it pauses. */
+  skipCutscene(): boolean;
 }
 
 /** The keys of play with no window open: what each does. Anything else falls through to Input for the tick. */
 export const KEYS: Record<string, string> = {
   Escape: 'pause', KeyE: 'pack', KeyG: 'journal', KeyK: 'known', KeyM: 'map', KeyJ: 'skills',
-  Enter: 'chat', KeyT: 'chat', Slash: 'command', KeyV: 'ping', Tab: 'roster', F1: 'hud', F3: 'debug',
+  Enter: 'chat', KeyT: 'chat', Slash: 'command', KeyP: 'ping', Tab: 'roster', F1: 'hud', F3: 'debug',
 };
 
 const typing = (e: KeyboardEvent): boolean => { const t = e.target as HTMLElement | null; return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
@@ -61,7 +63,8 @@ export function routeKey(e: KeyboardEvent, host: PlayHost, g: KeyGame): boolean 
   if (!what) return false;
   if (g.menu.open) { if (what === 'pause') { g.menu.escape(); return true; } return false; }
   switch (what) {
-    case 'pause': g.menu.pause(); return true;
+    // Escape is taken here before the game's Input sees it, so the skip is asked here and not in the tick
+    case 'pause': if (!g.skipCutscene()) g.menu.pause(); return true;
     case 'pack': w.show('inv'); return true;
     case 'journal': w.toggleGuide(); return true;
     case 'known': w.toggleCodex(); return true;

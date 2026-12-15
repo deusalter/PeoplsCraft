@@ -1624,9 +1624,10 @@ edit; it is idempotent.
 
 ```ts
 // src/sim/invops.ts
-export type SlotRef = [c: 0 | 1 | 2 | 3 | 4, i: number];
+export type SlotRef = [c: 0 | 1 | 2 | 3 | 4 | 5, i: number];
 //  c = 0 inv.slots (0..35)   1 inv.armor (0..2)   2 inv.acc (0..4)   3 inv.craft (0..8)
 //  c = 4 the open container: chest 0..26; forge 0 ore, 1 fuel, 2 output
+//  c = 5 inv.trash (0): a stack put there replaces what lay there, which is gone; what lies there can be taken back
 export interface OpState {
   inv: Inventory; stats: PlayerStats;
   /** The open chest or forge. Sim: resolved from `window`'s cell for this op (5.2), null if it is gone. Client: `view.box`. */

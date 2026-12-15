@@ -120,12 +120,26 @@ test('wings provide powered midair flight, automatic slow-fall glide when fuel r
   assert.equal(b.wingFuel, b.wing!.time);
 });
 
-test('active dash bursts forward on KeyV with cooldown and server anti-cheat grants i-frames', () => {
+test('the keys of the body: V parries and C dashes; G is the interface\'s and reaches neither', () => {
+  const w = flatWorld(10);
+  const body = (hit: string): PlayerBody => {
+    const b = new PlayerBody();
+    b.dash = dashOf('grit_sash');
+    b.teleport(0.5, 11, 0.5);
+    b.tick(STEP, makeInput(new Set<string>(['KeyW']), new Set<string>([hit])), w, 0);
+    return b;
+  };
+  assert.deepEqual([body('KeyV').parried, body('KeyV').dashed], [true, false], 'V parries and does not dash');
+  assert.deepEqual([body('KeyC').parried, body('KeyC').dashed], [false, true], 'C dashes and does not parry');
+  assert.deepEqual([body('KeyG').parried, body('KeyG').dashed], [false, false], 'G opens the Guide: the body does nothing with it');
+});
+
+test('active dash bursts forward on KeyC with cooldown and server anti-cheat grants i-frames', () => {
   const w = flatWorld(10);
   const b = new PlayerBody();
   b.dash = dashOf('grit_sash');
   b.teleport(0.5, 11, 0.5);
-  const held = new Set<string>(['KeyW']), hits = new Set<string>(['KeyV']);
+  const held = new Set<string>(['KeyW']), hits = new Set<string>(['KeyC']);
   const inp = makeInput(held, hits);
 
   b.tick(STEP, inp, w, 0);
@@ -135,7 +149,7 @@ test('active dash bursts forward on KeyV with cooldown and server anti-cheat gra
   assert.ok(speed >= b.dash!.speed * 0.95, `dash should burst at dash.speed (got ${speed.toFixed(1)})`);
 
   // Second dash immediately during cooldown is refused
-  hits.add('KeyV');
+  hits.add('KeyC');
   b.tick(STEP, inp, w, STEP);
   assert.equal(b.dashed, false);
 });

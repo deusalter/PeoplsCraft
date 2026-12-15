@@ -224,12 +224,24 @@ class Play {
     return q.invc.inv.slots[q.invc.inv.sel]?.k === k;
   }
   async bare(q: Bot): Promise<void> { let i = q.invc.inv.slots.slice(0, 9).findIndex((s) => !s); if (i < 0) i = 8; await q.op({ o: 'sel', i }); }
-  /** Lets fall what the pack can spare when it runs short of room: first what digging brings up, then whatever is
+  /** Throws slot `i` of the pack away as a player does: taken into the hand and put down on the trash, over whatever lay
+   *  there. What is only let fall lies at the bot's feet and comes back within a second or two to a pack with room, its
+   *  own or a crewmate's, so making room that way made none. */
+  async discard(q: Bot, i: number): Promise<boolean> {
+    const inv = q.invc.inv, x = inv.slots[i];
+    if (!x || inv.cursor) return false;
+    if (!(await q.op({ o: 'click', v: [0, i], r: false, e: x.k }))) return false;
+    if (await q.op({ o: 'click', v: [5, 0], r: false, e: inv.trash[0]?.k ?? '' })) return true;
+    await q.op({ o: 'click', v: [0, i], r: false, e: '' });
+    return false;
+  }
+  /** Throws away what the pack can spare when it runs short of room: first what digging brings up, then whatever is
    *  neither the road's keys and remains nor the best gear of its kind (a material given once can be given again). */
-  async tidy(q: Bot, want = 8): Promise<void> {
+  async tidy(q: Bot, want = 8, spare = ''): Promise<void> {
     const sl = q.invc.inv.slots, free = (): number => sl.filter((x) => !x).length;
     if (free() >= want) return;
-    for (let i = 9; i < sl.length && free() < want; i++) { const x = sl[i]; if (x && JUNK.has(x.k)) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: x.k }); }
+    const was = free(), fell: string[] = [];
+    for (let i = 9; i < sl.length && free() < want; i++) { const x = sl[i]; if (x && JUNK.has(x.k)) { fell.push(`${x.n} ${x.k}`); await this.discard(q, i); } }
     const best = new Map<string, [string, number]>();
     for (const x of sl) {
       if (!x) continue;
@@ -247,7 +259,20 @@ class Play {
       if (d.use?.startsWith('summon') || d.use === 'gate1' || d.use === 'gate2' || d.use === 'recall' || d.tags?.includes('old') || d.tags?.includes('elder')) return true;
       return ['heartroot', 'scorched_core', 'warden_sigil', 'queen_spore', 'storm_plume', 'prism_heart', 'eclipse_ember', 'cairn_heart', 'moon_sliver', 'spent_charge', 'lees_jar', 'mana_crystal'].includes(k);
     };
-    for (let i = sl.length - 1; i >= 9 && free() < want; i--) { const x = sl[i]; if (x && !keep(x.k)) await q.op({ o: 'dropSlot', v: [0, i], all: true, e: x.k }); }
+    for (let i = sl.length - 1; i >= 9 && free() < want; i--) {
+      const x = sl[i];
+      if (!x || keep(x.k)) continue;
+      // what a grant is about to top up is never thrown away to make room for itself: the count it reckoned from would be wrong
+      if (x.k === spare) { fell.push(`(kept ${x.n} ${x.k})`); continue; }
+      fell.push(`${x.n} ${x.k}`);
+      await this.discard(q, i);
+    }
+    this.log(`${q.name} tidies a pack with ${was} free of ${sl.length} (wants ${want}): threw away ${fell.join(', ') || 'nothing'}; now ${free()} free`);
+  }
+  /** The pack in one line, for a step that came up short. */
+  pack(q: Bot): string {
+    const sl = q.invc.inv.slots;
+    return `${sl.filter((x) => !x).length} free of ${sl.length}: ${sl.filter((x) => !!x).map((x) => `${x!.n} ${x!.k}`).join(', ')}`;
   }
   /** The best tools of each kind into the hotbar's first slots, so that the hand the host judges a dig by is the best. */
   async kit(q: Bot): Promise<void> {
@@ -263,13 +288,13 @@ class Play {
     if (!this.proved.has(k)) throw new Error(`refusing to give ${k}: its gathering is not yet proved in this run`);
     const have = this.count(q, k);
     if (have >= n) return;
-    await this.tidy(q, 4);
     const key = k === '#log' ? 'oak_log' : k === '#planks' ? 'oak_planks' : k;
-    for (let left = n - have; left > 0; left -= 64) {
+    await this.tidy(q, 4, key);
+    for (let left = n - this.count(q, k); left > 0; left -= 64) {
       const r = await q.cmd(`give ${key} ${Math.min(64, left)}`);
       if (!r.startsWith('Gave') && !r.toLowerCase().startsWith('gave')) this.log(`${q.name}: give ${key}: ${r}`);
     }
-    await q.until(() => this.count(q, k) >= n, 5000, `${k} given`).catch(() => {});
+    await q.until(() => this.count(q, k) >= n, 5000, `${k} given`).catch(() => this.log(`${q.name}: given ${key} but holds ${this.count(q, k)} of ${n}; pack ${this.pack(q)}`));
   }
   /** Has `n` of `k`, gathering it the first time and giving the rest. */
   async need(q: Bot, k: string, n: number): Promise<void> {
@@ -652,13 +677,19 @@ class Play {
     if (night) await this.hour(q, 0.6);
     await this.bestWeapon(q);
     for (let i = 0; i < 16 && this.count(q, k) < n; i++) {
+      // a full pack takes no drop, and the hunt then proves nothing however many it brings down
+      await this.tidy(q, 4);
       const s = this.standNear(q, q.body.x + 3, q.body.y, q.body.z, 4, 4) ?? [Math.floor(q.body.x), Math.round(q.body.y), Math.floor(q.body.z)];
       const r = await q.cmd(`spawnat ${key} ${s[0] + 0.5} ${s[1] + (MOB_LIST[MOB(key)].ai === 'flyer' ? 1.5 : 0)} ${s[2] + 0.5}`);
       if (r !== tx('cmd:spawned')) { this.log(`${q.name}: spawnat ${key}: ${r}`); await q.wait(500); continue; }
       const id = await this.nearestMob(q, key, 5000);
-      if (id < 0) continue;
-      await this.fight([q], id, 40000);
+      if (id < 0) { this.log(`${q.name}: ${key} brought to ${s.join(' ')} but never seen; at ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}`); continue; }
+      const had = this.count(q, k), down = await this.fight([q], id, 40000);
       await this.pickup(q, 8);
+      if (this.count(q, k) <= had && (i < 4 || i === 15)) {
+        const m = q.mobs.find((x) => x.id === id);
+        this.log(`${q.name}: ${key} ${i + 1} ${down ? 'brought down' : `not brought down${m ? ` (at ${m.x.toFixed(1)} ${m.y.toFixed(1)} ${m.z.toFixed(1)})` : ''}`}, no ${k}; at ${q.body.x.toFixed(1)} ${q.body.y.toFixed(1)} ${q.body.z.toFixed(1)}; held ${q.invc.inv.slots[q.invc.inv.sel]?.k}; pack ${this.pack(q)}`);
+      }
     }
     if (night) await this.hour(q, 0.15);
   }
@@ -1600,12 +1631,24 @@ class Play {
       farAt = await this.go(a, fx, hy + 2, fz, 14).then(() => true).catch(() => false);
     }
     if (!farAt) throw new Error(`${a.name}: no dry standing place 300 strides from base`);
-    await a.wait(16000);
     const n0 = this.said[0].length;
-    a.send({ t: 'travel' });
     const near = (): boolean => Math.hypot(a.body.x - this.bedAt![0] - 0.5, a.body.z - this.bedAt![2] - 0.5) < 3;
-    await a.until(() => near() && a.ready, 15000, 'home').catch(() => {});
-    return this.step('map:travel', near(), `${a.name} made a Recall Stone at the Line Frame, went 300 strides off and travelled back to her bed at ${this.bedAt.join(' ')} (${this.said[0].slice(n0).join(' / ')})`);
+    // The stone is refused in a fight (10.2): a blow in the last 10 s, or a hostile after her within 12 strides. What
+    // came for her out there is fought off first, as a player would, and the stone is tried again once it is quiet.
+    let tries = 0;
+    for (; tries < 5 && !near(); tries++) {
+      for (let k = 0; k < 8; k++) {
+        const h = a.mobs.filter((m) => MOB_LIST[m.def]?.hostile && Math.hypot(m.x - a.body.x, m.z - a.body.z) < 20)
+          .sort((p, q) => Math.hypot(p.x - a.body.x, p.z - a.body.z) - Math.hypot(q.x - a.body.x, q.z - a.body.z))[0];
+        if (!h) break;
+        this.log(`${a.name} fights off ${MOB_LIST[h.def].key} before the stone`);
+        await this.fight([a], h.id, 60000);
+      }
+      await a.wait(tries ? 11000 : 16000);
+      a.send({ t: 'travel' });
+      await a.until(() => near() && a.ready, 15000, 'home').catch(() => {});
+    }
+    return this.step('map:travel', near(), `${a.name} made a Recall Stone at the Line Frame, went 300 strides off and travelled back to her bed at ${this.bedAt.join(' ')} at try ${tries} (${this.said[0].slice(n0).join(' / ')})`);
   }
   /** A Sealed Store: its fitted wall loosened with Mahatam's remains (one player alone), the Sealed Jar and each one's share
    *  taken, and a second store's wall dug through by the cutter (1.2 k6b). */

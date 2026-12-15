@@ -186,7 +186,7 @@ export default async ({ page, shot, log }) => {
   await page.evaluate(([X, Y, Z]) => window.B2.s.act({ t: 'ping', x: X + 5.5, y: Y + 1, z: Z - 14.5 }), [X, Y, Z]);
   await page.evaluate(() => { window.T.game.player.pitch = -0.3; });
   await run(100);
-  await page.keyboard.press('KeyV');
+  await page.keyboard.press('KeyP');
   await page.evaluate(() => { window.T.game.player.pitch = -0.05; });
   await run(500);
   await shot('1b-chat-pings');

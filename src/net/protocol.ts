@@ -141,9 +141,9 @@ export const itemWire = (it: Item): [string, number] | [string, number, string] 
   (it.t ? [it.k, it.n, it.m ?? '', it.t] : it.m ? [it.k, it.n, it.m] : [it.k, it.n]);
 
 /** Everything an inventory op can change that is the player's own: pack (36), armour (3), trinkets (5), crafting
- *  grid (9), cursor, selection, coins, the op random seed, attributes as [str, agi, vit, arc] and unspent points. */
+ *  grid (9), the thing thrown away last (`tr`), cursor, selection, coins, the op random seed, attributes as [str, agi, vit, arc] and unspent points. */
 export interface InvWire {
-  s: SlotWire[]; a: SlotWire[]; c: SlotWire[]; g: SlotWire[]; cur: SlotWire;
+  s: SlotWire[]; a: SlotWire[]; c: SlotWire[]; g: SlotWire[]; tr: SlotWire; cur: SlotWire;
   sel: number; coins: number; seed: number; attr: [number, number, number, number]; pts: number;
   /** Skill ranks (docs/rpg/DESIGN.md 1.5): active and let go, forty digits each; the bits of the eight paid for. */
   sk: string; sl: string; sb: number;
