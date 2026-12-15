@@ -43,10 +43,10 @@ Sizes are lines of source. "Reachable" means a player can get to it in normal pl
 | Reliquary gallery and boss trophy gallery | about 5.5k | Yes | Keep for now. They show real items, but the client chooses where they stand; rebuild as placed blocks in M4. |
 | 28 combat effect views | about 103k | Fired by the combat layer | Keep the look; fold into one parameterised system (M6). |
 | 11 block-scan decorators (stations, altars, chests, flora, ore veins, dungeon props and others) | about 35k | Runs by itself | Keep for now. Measure their frame cost in M0. |
-| 26 placed prop families (listed in M1) | about 128k in `src/render` plus about 15,000 in `src/game.ts` | Visible near the town hub | Keep the models, replace how they get into the world (decision D3). Today they are client-only decoration: no collision, no effect on play, positions not guaranteed to match between two players. The "treasure chests" among them open and give nothing. |
-| 26 journal catalogue pages describing those props and effects (listed in M1) | about 2,000 of the 2,444 `ui-books` text entries | Yes (G) | Remove. Their lit/unlit state reads flags the simulation never sets, and some describe objects that are drawn nowhere. A real catalogue can return once the props are things a player makes or finds. |
+| 26 placed prop families (listed in M1) | about 128k in `src/render` | No (shelved in M1) | Models kept, nothing draws them. Each comes back through one of the three doors of decision D3, in M4. Until M1 they were client-only decoration placed by about 16,000 lines of `src/game.ts`: no collision, no effect on play, positions not guaranteed to match between two players. |
+| 26 journal catalogue pages describing those props and effects (listed in M1) | 1,258 of the 2,444 `ui-books` text entries | No (removed in M1) | Removed. Their lit/unlit state read flags the simulation never sets, and some described objects drawn nowhere. A real catalogue can return once the props are things a player makes or finds. |
 
-`src/game.ts` is 26,941 lines (704 before Phase 2). About 30% of the substantive lines in `src/render` are verbatim copies of lines in another file; common helpers exist in 20 to 34 copies with no shared module. No effect has distance culling or level of detail.
+`src/game.ts` was 26,941 lines at the end of Phase 2 (704 before it) and is 10,635 after M1. About 30% of the substantive lines in `src/render` are verbatim copies of lines in another file; common helpers exist in 20 to 34 copies with no shared module. No effect has distance culling or level of detail.
 
 ## 3. Decisions for the owner
 
@@ -96,14 +96,20 @@ The 26 catalogue pages, each a `src/ui/kit/screens/books/<name>.ts` with a `*Gui
 
 How:
 
-1. Record `npm run smoke -- golden` and `npm run smoke -- perf` before starting. The props are client-only, so the bot playthrough cannot catch a mistake here; these two are the guard.
-2. One commit per family, so the code compiles wherever a session stops. For each, remove from `src/game.ts`: its import, fields and constructor line; its slot table (in the block starting near line 457); its placement and sync code (in the block from about 7154 to 22612); its call in the frame loop (6677-6705); its part of the two reset lines at 4460 and 4472; any spawn from the kill and boss-defeat handlers (the awakening orbs). Keep its render file in `src/render` and the tests of the model itself (about 29 test files go with the props; drop only those that test the placement).
-3. Keep `dungeonPropsView` and its adapter, which sit inside the same line ranges, and the reliquary gallery, which the props use as an exclusion zone.
-4. The catalogue pages: their screens and models, their tab modes in the journal, their rows in the `UI_BOOKS` table of `docs/world/play/surfaces.mjs` (lines 653-1308), their entries in `ui-books.json`, then regenerate `_surfaces.json`.
-5. Files nothing uses: `src/render/covenantObelisksView.ts`, `src/render/cometFallVfx.ts`, `src/audio/pcmSynth.ts`. Dead code: the obelisk gauntlet (`src/sim/arena.ts:384-418`), `maybeSpawnPostTurningSeam` (`src/sim/worldEvolution.ts:409`).
-6. Lower the size budget to the new values.
+Done 2026-12-15, in 29 commits on `main` after `98ffe938`:
 
-Done when: the M0 gate passes, golden matches, and the perf run is no worse than the baseline. If the baseline was under 60 fps at a 12-chunk view, getting it there is part of this milestone.
+1. Golden and the frame-time run were recorded before the first cut.
+2. The 26 families are out of `src/game.ts`, one commit each: the import, the fields and constructor lines, the slot tables, the placement and sync code, the calls in the frame loop, the reset lines, and the awakening orbs' spawns in the kill and boss-defeat handlers. Each cut was taken by name and then by the compiler (whatever referred to something gone, and whatever nothing read any more), and each commit passed the type-check, the family's own model tests and a headless run of the game. `src/game.ts`: 26,944 to 10,635 lines. Every `src/render/<name>View.ts` and its test are kept.
+3. `dungeonPropsView`, its adapter and the reliquary gallery are untouched.
+4. The 26 catalogue pages are gone: screens, models, tests, journal modes, wiring, and the 1,258 `ui.books` texts only they used (2,444 to 1,186). `journal.ts` is 5,001 to 1,478 lines and `books.ts` 5,758 to 2,447; both match what they were before the first of these pages, plus the pages that stay. The Market page had been reachable only through a chain of the removed pages, so the Glyph page's tab row now carries a tab to it.
+5. Dead code: the obelisk wave gauntlet in `src/sim/arena.ts` is cut (`sim.breach` was never set). Left in place, each for its reason:
+   - `src/render/covenantObelisksView.ts` and `src/render/cometFallVfx.ts`: nothing uses them, but they are models and effects like the 26, so under decision D3 they stay shelved with their tests.
+   - `src/audio/pcmSynth.ts`: the audio tests render every track through it; it is a test tool, not dead.
+   - `maybeSpawnPostTurningSeam` (`src/sim/worldEvolution.ts`): never called, but it is a designed and tested feature (seams in chunks explored after the third boss) and other tests lean on its helper. Wire it or cut it in M2.
+6. The size budget is lowered: 10,635 lines in `src/game.ts`, 1,186 `ui-books` entries. `src/render` stays at 156 files, since the models are kept.
+
+Result: the gate of section 6 passes, golden matches, and the mean frame went from 24.5 ms to 8 to 9 ms measured back to back (95th percentile 42 ms to 14 ms), so the 12-chunk view now holds 60 fps in the headless run.
+
 
 ### M2. Make the endgame reachable and proven
 
@@ -155,19 +161,19 @@ Finish the re-sculpt (Maruhar next, then any story boss still on the old rig), t
 
 ## 6. Status (update every session)
 
-- **Open milestone:** M0. Steps 1 to 4 are done; step 5 (housekeeping) is open and its deletions wait on the owner's word.
-- **Last updated:** 2026-12-14.
-- **Gate on `main` with the work of M0 steps 2 to 4 (on top of `6242a592`):**
-  - `npm run check` (now with the size budget): passes.
-  - `npm test`: 343 test files, none failing.
+- **Open milestone:** M2. M1 is done. M0 is done but for its step 5 (housekeeping), whose deletions wait on the owner's word.
+- **Last updated:** 2026-12-15.
+- **Gate on `main` after M1 (`d0f69e2b`):**
+  - `npm run check` (with the size budget): passes.
+  - `npm test`: 317 test files, none failing (343 before; the 26 removed are the catalogue pages' own).
   - `npm run smoke -- golden`: passes, all 198 probes match (the baseline was not moved).
-  - `npm run scenario -- whole --bots 1 --seed 28584671`: passes, 121 checks, 2,721 s.
-  - `npm run scenario -- whole --bots 4`: passes, 120 checks, 2,416 s.
-  - One solo run before those failed a single step, `map:travel` (seed 28584671): raiders came for the bot at the far spot and the game rightly refused the Recall Stone in a fight; the script tried once and gave up. It now fights off what is after it and tries again, and the same seed passes.
-  - `npm run smoke -- perf` (headless, medium preset, 12-chunk view, this PC), measured on `4effb4a0` and not rerun since: mean frame 18.8 ms (about 52 fps), median 16.7 ms, 95th percentile 34.3 ms, worst 58.7 ms; 52% of frames over 16.7 ms. Rendering is nearly all of it (simulation 0.2 ms). This is the baseline for M1.
-- **M0 steps 2 to 4 are committed on `main`** (2026-12-14), not yet pushed.
-- **Next action:** M0 step 5, then M1.
-- **Waiting on the owner:** decision D2 (D3 and D4 decided 2026-12-13); a yes to the deletions of M0 step 5; whether the key layout of step 3 stands.
+  - `npm run scenario -- whole --bots 1`: passes, 120 checks, 2,710 s.
+  - `npm run scenario -- whole --bots 4`: passes, 121 checks, 2,193 s.
+  - `npm run smoke -- perf` (headless, medium preset, 12-chunk view, this PC), two runs each, back to back: before M1 (`98ffe938`) mean frame 24.5 and 24.7 ms, 95th percentile 42 ms; after M1 mean 8.0 and 9.3 ms, 95th percentile 13 to 16 ms. Readings on this PC swing with what else is running (the same build read 20 ms and 30 ms an hour apart), so only back-to-back runs are compared.
+- **Not verified:** nobody has looked at the town hub by eye since the props came out; the headless runs only show that the game draws and throws no error there.
+- **Committed on `main`, not pushed:** M0 (`98ffe938`) and the 29 commits of M1.
+- **Next action:** M2, starting with a way into each of the eight bosses that only the command line can start.
+- **Waiting on the owner:** decision D2 (D3 and D4 decided 2026-12-13); a yes to the deletions of M0 step 5; whether the key layout of M0 step 3 stands; whether to push.
 
 ## 7. Backlog (not being worked on)
 
