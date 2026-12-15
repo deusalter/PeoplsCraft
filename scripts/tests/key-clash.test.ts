@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { DoubleTap } from '../../src/client/taps';
+import { combatReadyModel } from '../../src/ui/models/combatReady';
 import type { PlayHost } from '../../src/ui/play/host';
 import { KEYS, routeKey, type KeyGame } from '../../src/ui/play/keys';
 
@@ -72,4 +73,14 @@ test('Escape skips a cutscene that is playing, and pauses when none is', () => {
   assert.equal(routeKey(esc, host, g), true);
   assert.equal(routeKey(esc, host, g), true);
   assert.deepEqual(did, ['skip', 'pause'], 'the first Escape ends the cutscene, the next one pauses');
+});
+
+test('a key the HUD names for a combat tool is a key the game reads, and not one the interface takes', () => {
+  const r = reads();
+  for (const pip of combatReadyModel(null).pips) {
+    if (!pip.keyHint) continue;
+    const code = 'Key' + pip.keyHint;
+    assert.ok(r.has(code), `the HUD shows ${pip.keyHint} for ${pip.key}, and nothing in the game reads ${code}`);
+    assert.equal(KEYS[code], undefined, `the HUD shows ${pip.keyHint} for ${pip.key}, and the interface takes that key for ${KEYS[code]}`);
+  }
 });

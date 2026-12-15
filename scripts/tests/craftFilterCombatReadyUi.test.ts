@@ -559,8 +559,10 @@ test('combatReadyModel, countCombatFlasks, and hudModel cover starter, active, c
   const starter = combatReadyModel(null);
   assertCombatReadyPixelSafe(starter, 'starter-null');
   assert.equal(starter.pips[0].state, 'ready');
-  assert.equal(starter.pips[0].badge, 'G');
-  assert.equal(starter.pips[0].keyHint, 'G');
+  assert.equal(starter.pips[0].badge, 'V');
+  assert.equal(starter.pips[0].keyHint, 'V');
+  assert.equal(starter.pips[1].keyHint, 'H', 'the flask is the salve key');
+  assert.equal(starter.pips[2].keyHint, 'Z', 'the mount key');
   assert.equal(starter.pips[0].frac, 1);
 
   assert.equal(starter.pips[1].state, 'empty');
@@ -639,7 +641,7 @@ test('combatReadyModel, countCombatFlasks, and hudModel cover starter, active, c
   assert.equal(equippedReady.pips[1].frac, 1);
 
   assert.equal(equippedReady.pips[2].state, 'ready');
-  assert.equal(equippedReady.pips[2].badge, 'M');
+  assert.equal(equippedReady.pips[2].badge, 'Z');
   assert.equal(equippedReady.pips[2].frac, 1);
 
   assert.equal(equippedReady.pips[3].state, 'ready');

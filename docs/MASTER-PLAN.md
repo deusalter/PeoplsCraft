@@ -78,6 +78,7 @@ Goal: know what works on `main`, fix the small things that are plainly broken, a
    - Keys. The interface takes its keys before the game sees them, so parry on G (the Guide's key) and dash on V (the key for marking a place) could never be done, and R held to sprint also let the burst go once the gauge was full. The layout now: **V parries, C dashes, P marks a place, R held sprints, R tapped twice within 0.3 s lets the burst go** (`src/client/taps.ts`). G stays the Guide's. The controls sheet and its texts say the same. This layout is the owner's to change; the guard of step 4 only asks that no key does two things.
    - Tempering. The host took a `temper` message with no bench open. It now asks for an open bench window that is not covered and still within reach (`src/sim/sim.ts`, `case 'temper'`).
    - Right mouse with a weapon held ends in a heavy attack: looked at and left as it is. That is the design (the controls sheet gives the heavy attack to the right mouse), a usable block takes the click first, and a sneak-click passing the block by is the same rule every other held item follows.
+   - The HUD's combat chips named the wrong keys: parry showed G, the flask Q (it is H) and the mount M (it is Z). They now show V, H and Z, and the key guard of step 4 checks that every key the chips name is one the game reads. (Found 2026-12-15 in a screenshot.)
    - Escape and cutscenes. Escape is the interface's pause key, so the game's own read of it to skip a cutscene never fired: Escape paused over the cutscene. The key table now asks the game to skip first and pauses only when no cutscene is playing. The guard of step 4 found this one.
 4. **Guards**, in `npm run check` and `npm test`. (Done 2026-12-13.)
    - `scripts/budget.mjs`, run by `check`: caps of 26,944 lines in `src/game.ts`, 156 files under `src/render` (all depths) and 2,444 entries in `ui-books.json`, today's values. Over a cap the check fails; a cap may only be lowered.
@@ -93,8 +94,6 @@ Goal: take the client-side prop placement out of the client, keeping the models 
 The 26 prop families, each a `src/render/<name>View.ts`: wayfarerStructures, portalGateways, shrineMonuments, ritualBanners, guardianStatues, awakeningOrbs, townMarket, biomeRuins, dungeonTraps, treasureChests, campShrines, guildWorkshops, trophyMonuments, waybeacons, skyDocks, citadelRelics, sanctuaryBridges, astralObservatories, citadelGates, sanctuaryFountains, clockTowers, warMonuments, sanctuaryPavilions, celestialSpires, sanctuaryBraziers, sanctuaryArchways.
 
 The 26 catalogue pages, each a `src/ui/kit/screens/books/<name>.ts` with a `*Guide.ts` model in `src/ui/models/`: shrines, grimoire, expeditions, vaults, sanctum, atelier, armory, horizon, vanguard, zenith, dominion, firmament, bastion, wellspring, chronicle, requiem, solstice, vesper, aegis, beacon, eclipse, halcyon, solarium, meridian, astrolabe, prismarium.
-
-How:
 
 Done 2026-12-15, in 29 commits on `main` after `98ffe938`:
 
@@ -177,6 +176,8 @@ Finish the re-sculpt (Maruhar next, then any story boss still on the old rig), t
 
 ## 7. Backlog (not being worked on)
 
+- Four kit HUD sheets fail the pixel-grid check of `node scripts/uishot.mjs --screen hud` and did before M0: `hud-flasks`, `hud-event` and `hud-weather` (5 units each) and `hud-boss-break` (730 units). `uilint` in `check` does not run this check.
+- `maybeSpawnPostTurningSeam` is written and tested and nothing calls it: wire it or cut it (see M1 step 5).
 - Pack pressure. By the middle of the game a pack of 36 is full most of the time: trophies and worn-out gear take a slot each, and essences and remains pile up. The trash slot lets a player clear it; whether trophies should stack, go to a shelf or stay out of the pack is a question for M4. Quick-trash (one press from the pack) is not built.
 - Era features of the progression plan not yet built: faction tracks (wardcraft against ashcraft), relic fusion recipes, the great-stone siege spectacle.
 - Third-person player animation (elbows, knees, torso twist).

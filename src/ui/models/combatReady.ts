@@ -114,7 +114,7 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     parryPip = {
       key: 'parry',
       tag: parryTag,
-      keyHint: 'G',
+      keyHint: 'V',
       state: 'active',
       frac: clamp01(parryT / 0.35),
       badge: textOr('ui.core:cr_s.act', 'act'.toUpperCase()),
@@ -125,7 +125,7 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     parryPip = {
       key: 'parry',
       tag: parryTag,
-      keyHint: 'G',
+      keyHint: 'V',
       state: 'cooling',
       frac: clamp01(1 - parryCd / parryMaxCd),
       badge: `${Math.max(1, Math.ceil(parryCd))}s`,
@@ -136,10 +136,10 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     parryPip = {
       key: 'parry',
       tag: parryTag,
-      keyHint: 'G',
+      keyHint: 'V',
       state: 'ready',
       frac: 1,
-      badge: 'G',
+      badge: 'V',
       accent: 'cyan.lt',
       label: parryLabel,
     };
@@ -163,7 +163,7 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     flaskPip = {
       key: 'flask',
       tag: flaskTag,
-      keyHint: 'Q',
+      keyHint: 'H',
       state: 'empty',
       frac: 0,
       badge: '0',
@@ -174,7 +174,7 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     flaskPip = {
       key: 'flask',
       tag: flaskTag,
-      keyHint: 'Q',
+      keyHint: 'H',
       state: 'cooling',
       frac: clamp01(1 - flaskCd / flaskMaxCd),
       badge: `${Math.max(1, Math.ceil(flaskCd))}s`,
@@ -185,7 +185,7 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     flaskPip = {
       key: 'flask',
       tag: flaskTag,
-      keyHint: 'Q',
+      keyHint: 'H',
       state: 'ready',
       frac: 1,
       badge: charges > 99 ? '99+' : String(charges),
@@ -210,7 +210,7 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     mountPip = {
       key: 'mount',
       tag: mountTag,
-      keyHint: 'M',
+      keyHint: 'Z',
       state: 'active',
       frac: 1,
       badge: textOr('ui.core:cr_s.on', 'on'.toUpperCase()),
@@ -221,10 +221,10 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     mountPip = {
       key: 'mount',
       tag: mountTag,
-      keyHint: 'M',
+      keyHint: 'Z',
       state: 'ready',
       frac: 1,
-      badge: 'M',
+      badge: 'Z',
       accent: 'arm.lt',
       label: mountLabel,
     };
@@ -232,7 +232,7 @@ export function combatReadyModel(input: CombatReadyInput | null | undefined): Co
     mountPip = {
       key: 'mount',
       tag: mountTag,
-      keyHint: 'M',
+      keyHint: 'Z',
       state: 'none',
       frac: 0,
       badge: '-',
