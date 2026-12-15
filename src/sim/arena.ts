@@ -331,45 +331,7 @@ export function pedestalBroken(sim: Sim, dim: number, x: number, y: number, z: n
   sim.sink.emit({ dim }, ['pd', x, y, z, '']);
 }
 
-// ---- Hardmode Cleft-Moon Obelisk (`seam_beacon`) 3-Wave Sundered-Moon Gauntlet ----
-
-const BREACH_WAVES: readonly (readonly string[])[] = [
-  ['mycelid_knight', 'umbral_moth', 'glowmaw', 'mycelid_knight', 'umbral_moth'],
-  ['moonspawn', 'lunar_howler', 'aether_wisp', 'moonspawn', 'lunar_howler', 'aether_wisp'],
-  ['shardling', 'moonspawn', 'rift_ray', 'lunar_howler', 'shardling', 'moonspawn', 'aether_wisp'],
-];
-const BREACH_RELICS = ['blink_shard', 'halo_scepter', 'seeker_harp', 'splitter_glaive', 'ember_flail', 'void_harpoon', 'vampire_fang', 'berserk_heart'] as const;
-
-export interface SeamBreach {
-  dim: number;
-  x: number;
-  y: number;
-  z: number;
-  wave: number;
-  mobIds: number[];
-  timer: number;
-  spawnDelay: number;
-  yaw: number;
-}
-
-function spawnBreachWave(sim: Sim, br: SeamBreach): void {
-  const realm = sim.realms[br.dim], mobs = realm.mobs;
-  const pack = BREACH_WAVES[br.wave] ?? BREACH_WAVES[0];
-  br.mobIds.length = 0;
-  for (let i = 0; i < pack.length; i++) {
-    const a = (i / pack.length) * Math.PI * 2 + br.wave * 0.7;
-    const r = 9.5 + (i & 1) * 3.5;
-    const sx = br.x + 0.5 + Math.cos(a) * r, sz = br.z + 0.5 + Math.sin(a) * r;
-    const fy = realm.ready(Math.floor(sx), Math.floor(sz)) ? standSpot(realm, Math.floor(sx), br.y + 1, Math.floor(sz))[1] : br.y + 1;
-    const m = mobs.spawn(pack[i], sx, fy + 0.5, sz);
-    if (m) {
-      br.mobIds.push(m.id);
-      realm.burst(BURST.puff, sx, fy + 1.0, sz, 10, 0xff5ce0);
-    }
-  }
-  sim.sink.emit({ dim: br.dim }, ['s', 'horn', 0.9, 0.85 + br.wave * 0.12]);
-  realm.burst(BURST.puff, br.x + 0.5, br.y + 1.6, br.z + 0.5, 28, 0xd86aff);
-}
+// ---- Cleft-Moon Obelisk (`seam_beacon`) ----
 
 /** Right-click a Cleft-Moon Obelisk (`seam_beacon`) to summon Khanda-Candra, the Cleft-Moon Duelist sword boss. */
 export function useSeamBeacon(sim: Sim, p: SimPlayer, x: number, y: number, z: number): boolean {
@@ -378,41 +340,4 @@ export function useSeamBeacon(sim: Sim, p: SimPlayer, x: number, y: number, z: n
   if (!st) return false;
   sim.moonsword = st;
   return true;
-}
-
-/** Advance active Cleft-Moon Obelisk wave gauntlet; spawns escalating waves and showers mythic rewards on clear. */
-export function breachTick(sim: Sim, dt: number): void {
-  const br = sim.breach;
-  if (!br) return;
-  const realm = sim.realms[br.dim];
-  br.timer -= dt;
-  if (br.timer <= 0 || !realm.players.length) {
-    sim.breach = null;
-    sim.sink.emit({ dim: br.dim }, ['dm', 0, br.x + 0.5, br.y + 1, br.z + 0.5, br.yaw]);
-    return;
-  }
-  if (br.spawnDelay > 0) {
-    br.spawnDelay -= dt;
-    if (br.spawnDelay <= 0) spawnBreachWave(sim, br);
-    return;
-  }
-  let alive = 0;
-  for (const id of br.mobIds) if (realm.mobs.byId(id)) alive++;
-  if (alive > 0) return;
-  br.wave++;
-  if (br.wave < BREACH_WAVES.length) {
-    br.spawnDelay = 2.0;
-    realm.sound('bell', 0.8, 1.15, br.x + 0.5, br.y + 1.2, br.z + 0.5);
-    return;
-  }
-  // Victory! Dissolve the Sundered Moon Domain and shower Seam Essence + a guaranteed Mythic Deep-Vault Relic!
-  sim.breach = null;
-  sim.sink.emit({ dim: br.dim }, ['dm', 0, br.x + 0.5, br.y + 1, br.z + 0.5, br.yaw]);
-  const cx = br.x + 0.5, cy = br.y + 1.5, cz = br.z + 0.5;
-  const ess = 3 + Math.floor(sim.rnd() * 3);
-  realm.drops.spawn(cx, cy, cz, { k: 'seam_essence', n: ess });
-  const relic = BREACH_RELICS[Math.floor(sim.rnd() * BREACH_RELICS.length)];
-  realm.drops.spawn(cx + 0.6, cy + 0.2, cz - 0.4, { k: relic, n: 1 });
-  realm.burst(BURST.puff, cx, cy, cz, 48, 0xffe27a);
-  sim.sink.emit({ dim: br.dim }, ['s', 'levelup', 1, 1]);
 }

@@ -33,7 +33,7 @@ import { initStanding, standingTick, walkMsg } from './standing';
 import { askTalk, asksTick, initAsks } from './asks';
 import { sitMsg, stonesTick } from './stones';
 import { storesTick } from './stores';
-import { type SeamBreach, arenaTick, breachTick, haloTick, mineTick } from './arena';
+import { arenaTick, haloTick, mineTick } from './arena';
 import { type TrialState, tickTrial } from './trials';
 import { type MoonswordState, tickMoonsword } from './moonsword';
 import { type TempestBossState, tickTempestBoss } from './tempestBoss';
@@ -152,7 +152,6 @@ export class Sim {
   readonly climate: Climate;
   readonly realms: [Realm, Realm, Realm];
   /** Active Cleft-Moon Obelisk 3-wave Hardmode gauntlet, if running. */
-  breach: SeamBreach | null = null;
   /** Active Crucible Trial / Boss Rush gauntlet, if running. */
   trial: TrialState | null = null;
   /** Active Cleft-Moon Duelist sword-boss encounter, if running. */
@@ -511,7 +510,7 @@ export class Sim {
     else if (this.tick % 60 === 48) this.starfall = maybeAutoStarfall(this, this.starfall);
     if (this.worldEvent) this.worldEvent = tickWorldEvent(this, this.worldEvent, dt);
     else if (this.tick % 60 === 52) this.worldEvent = maybeAutoWorldEvent(this, this.worldEvent);
-    if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); breachTick(this, dt * 6); echoTick(this, dt * 6); }
+    if (this.tick % 6 === 3) { mineTick(this); haloTick(this, dt * 6); echoTick(this, dt * 6); }
     this.elders.prefetch();
     if (this.tick % 60 === 20) this.elders.tick();
     if (this.tick % 60 === 25) { standingTick(this); asksTick(this); }
