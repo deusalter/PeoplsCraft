@@ -919,7 +919,6 @@ const ATLAS_WORDS: AtlasSpreadWords = {
   townTab: tx('ui.books:twn_tab') || 'Town',
   atlasTab: tx('ui.books:atl_tab') || 'Atlas',
   studioTab: tx('ui.books:jk_tab') || 'Music',
-  shrinesTab: tx('ui.books:sh_tab') || 'Gates',
   reliquaryTab: tx('ui.books:mr_tab') || 'Market',
   groupLabels: {
     all: tx('ui.books:atl_g.all') || 'All',
@@ -943,7 +942,6 @@ const ATLAS_WORDS: AtlasSpreadWords = {
 const RELIQUARY_WORDS: MarketReliquaryWords = {
   townTab: tx('ui.books:twn_tab') || 'Town',
   atlasTab: tx('ui.books:atl_tab') || 'Atlas',
-  shrinesTab: tx('ui.books:sh_tab') || 'Gates',
   reliquaryTab: tx('ui.books:mr_tab') || 'Market',
   leftTitle: tx('ui.books:mr_left_title') || 'Town Market',
   rightTitle: tx('ui.books:mr_right_title') || 'Reliquary',
@@ -1020,9 +1018,6 @@ function createInteractiveMarketJournal(opts: {
       },
       onTownMode: () => {
         state.standingMode = 'town';
-      },
-      onShrinesMode: () => {
-        state.standingMode = 'shrines';
       },
       onReliquaryMode: () => {
         state.standingMode = 'reliquary';
@@ -1118,9 +1113,6 @@ function createInteractiveMarketJournal(opts: {
       },
       onAtlasMode: () => {
         state.standingMode = 'atlas';
-      },
-      onShrinesMode: () => {
-        state.standingMode = 'shrines';
       },
       onSelectStall: (id) => tm.onSelectStall(id),
       onTrackStall: (id) => tm.onTrackStall(id),
@@ -1298,7 +1290,6 @@ test('Journal Atlas <-> Market/Reliquary spread switches modes, clicks stalls/ca
     const requiredIds = [
       'mr.mode.town',
       'mr.mode.atlas',
-      'mr.mode.shrines',
       'mr.mode.reliquary',
       'mr.left.head',
       'mr.right.tally',
@@ -1436,12 +1427,10 @@ test('Journal Atlas <-> Market/Reliquary spread switches modes, clicks stalls/ca
     kEnterStall.screen.on?.key?.(keyEv('Enter'));
     assert.equal(harness.state.trackedStallId, 'apothecary_cart', `${w}x${h}: Enter on focused stall tracks it`);
 
-    // 8. Round-trip mode pills (mr.mode.town, mr.mode.shrines, mr.mode.atlas -> jr.atlas.reliquary)
+    // 8. Round-trip mode pills (mr.mode.town, mr.mode.atlas -> jr.atlas.reliquary)
     const mrRound = auditBookSpread(harness.buildView(), ui, w, h, `mr-round/${w}x${h}`, violations);
     activateNode(mrRound.nodes.find((n) => n.id === 'mr.mode.town')!.node);
     assert.equal(harness.state.standingMode, 'town', `${w}x${h}: mr.mode.town switches to town`);
-    activateNode(mrRound.nodes.find((n) => n.id === 'mr.mode.shrines')!.node);
-    assert.equal(harness.state.standingMode, 'shrines', `${w}x${h}: mr.mode.shrines switches to shrines`);
     activateNode(mrRound.nodes.find((n) => n.id === 'mr.mode.atlas')!.node);
     assert.equal(harness.state.standingMode, 'atlas', `${w}x${h}: mr.mode.atlas switches to atlas`);
 

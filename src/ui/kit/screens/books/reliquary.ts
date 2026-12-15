@@ -53,7 +53,6 @@ export interface ReliquaryRowView {
 export interface MarketReliquaryWords {
   readonly townTab: string;
   readonly atlasTab: string;
-  readonly shrinesTab: string;
   readonly reliquaryTab: string;
   readonly leftTitle: string;
   readonly rightTitle: string;
@@ -80,7 +79,6 @@ export interface MarketReliquarySpreadView {
   readonly words: MarketReliquaryWords;
   onTownMode(): void;
   onAtlasMode(): void;
-  onShrinesMode(): void;
   onSelectStall(id: MarketStallKey): void;
   onTrackStall(id: MarketStallKey): void;
   onCategory(cat: ReliquaryCategoryKey): void;
@@ -221,8 +219,7 @@ export function marketReliquaryPages(v: MarketReliquarySpreadView): { left: Node
   const left: Node[] = [
     smallPill('mr.mode.town', 0, 0, 26, cutSmall(w.townTab, 22), false, () => v.onTownMode()),
     smallPill('mr.mode.atlas', 28, 0, 28, cutSmall(w.atlasTab, 24), false, () => v.onAtlasMode()),
-    smallPill('mr.mode.shrines', 58, 0, 28, cutSmall(w.shrinesTab, 24), false, () => v.onShrinesMode()),
-    smallPill('mr.mode.reliquary', 88, 0, 38, cutSmall(w.reliquaryTab, 34), true, () => {}, { activeBg: 'ember.dk' }),
+    smallPill('mr.mode.reliquary', 58, 0, 38, cutSmall(w.reliquaryTab, 34), true, () => {}, { activeBg: 'ember.dk' }),
   ];
 
   // y = 13..20 (h = 8): Left Header Bar + 1px divider rule at y = 22

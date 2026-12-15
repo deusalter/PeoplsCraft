@@ -19,7 +19,7 @@
 //    jr.atlas.reliquarium (GLYPH) with zero overlap/truncation, switches to 'reliquarium',
 //    clicks & keyboard navigates (1..4, ArrowLeft/Right, ArrowUp/Down, Tab, Enter, Escape)
 //    across reliquary filters, reliquaries, elemental glyph filters, glyph-cascade arts, and tab jumps
-//    (ATLAS / HALO / PRISM / GLYPH) across all 4 viewports.
+//    (ATLAS / GLYPH) across all 4 viewports.
 // 4. Pixel-font safety & complete 50-key ui.books:rg_* catalog coverage:
 //    every rg_* key resolves via tx(...) with ONLY ASCII + Ā ā ī ū, zero ś/#/°/…/·/!/emoji/
 //    double-spaces, zero [ui.books:...] fallback markers, and zero tofu in TEXT and SMALL faces.
@@ -1070,33 +1070,7 @@ const ATLAS_WORDS: AtlasSpreadWords = {
   townTab: tx('ui.books:twn_tab') || 'Town',
   atlasTab: tx('ui.books:atl_tab') || 'Atlas',
   studioTab: tx('ui.books:jk_tab') || 'Music',
-  shrinesTab: tx('ui.books:sh_tab') || 'Gates',
   reliquaryTab: tx('ui.books:mr_tab') || 'Market',
-  grimoireTab: tx('ui.books:gr_tab') || 'Echoes',
-  expeditionsTab: tx('ui.books:ex_tab') || 'Ruins',
-  vaultsTab: tx('ui.books:vt_tab') || 'Vaults',
-  sanctumTab: tx('ui.books:sn_tab') || 'Hearth',
-  atelierTab: tx('ui.books:at_tab') || 'WORKS',
-  armoryTab: tx('ui.books:ar_tab') || 'ARMORY',
-  horizonTab: tx('ui.books:hz_tab') || 'HORIZON',
-  vanguardTab: tx('ui.books:vg_tab') || 'DOCKS',
-  zenithTab: tx('ui.books:zn_tab') || 'ZENITH',
-  dominionTab: tx('ui.books:dm_tab') || 'SPANS',
-  firmamentTab: tx('ui.books:fm_tab') || 'STARS',
-  bastionTab: tx('ui.books:bs_tab') || 'GATES',
-  wellspringTab: tx('ui.books:ws_tab') || 'WELLS',
-  chronicleTab: tx('ui.books:ch_tab') || 'CHIME',
-  requiemTab: tx('ui.books:rq_tab') || 'OATHS',
-  solsticeTab: tx('ui.books:sl_tab') || 'ARBOR',
-  vesperTab: tx('ui.books:vs_tab') || 'SPIRE',
-  aegisTab: tx('ui.books:ag_tab') || 'AEGIS',
-  beaconTab: tx('ui.books:bc_tab') || 'ARCH',
-  eclipseTab: tx('ui.books:ec_tab') || 'PACTS',
-  halcyonTab: tx('ui.books:hl_tab') || 'GROVE',
-  solariumTab: tx('ui.books:sr_tab') || 'CAIRN',
-  meridianTab: tx('ui.books:md_tab') || 'DIALS',
-  astrolabeTab: tx('ui.books:as_tab') || 'HALO',
-  prismariumTab: tx('ui.books:pm_tab') || 'PRISM',
   reliquariumTab: tx('ui.books:rg_tab') || 'GLYPH',
   groupLabels: {
     all: tx('ui.books:atl_g.all') || 'All',
@@ -1119,9 +1093,8 @@ const ATLAS_WORDS: AtlasSpreadWords = {
 
 const RELIQUARIUM_WORDS: ReliquariumSpreadWords = {
   atlasTab: tx('ui.books:atl_tab') || 'Atlas',
-  astrolabeTab: tx('ui.books:as_tab') || 'HALO',
-  prismariumTab: tx('ui.books:pm_tab') || 'PRISM',
   reliquariumTab: tx('ui.books:rg_tab') || 'GLYPH',
+  reliquaryTab: tx('ui.books:mr_tab') || 'Market',
   leftTitle: tx('ui.books:rg_left_title') || 'Oath Vessels',
   rightTitle: tx('ui.books:rg_right_title') || 'Glyph Arts',
   reliquaryFilters: {
@@ -1207,72 +1180,6 @@ function createInteractiveReliquariumJournal(opts: {
       onTownMode: () => {
         state.standingMode = 'town';
       },
-      onSanctumMode: () => {
-        state.standingMode = 'sanctum';
-      },
-      onAtelierMode: () => {
-        state.standingMode = 'atelier';
-      },
-      onArmoryMode: () => {
-        state.standingMode = 'armory';
-      },
-      onHorizonMode: () => {
-        state.standingMode = 'horizon';
-      },
-      onVanguardMode: () => {
-        state.standingMode = 'vanguard';
-      },
-      onZenithMode: () => {
-        state.standingMode = 'zenith';
-      },
-      onDominionMode: () => {
-        state.standingMode = 'dominion';
-      },
-      onFirmamentMode: () => {
-        state.standingMode = 'firmament';
-      },
-      onBastionMode: () => {
-        state.standingMode = 'bastion';
-      },
-      onWellspringMode: () => {
-        state.standingMode = 'wellspring';
-      },
-      onChronicleMode: () => {
-        state.standingMode = 'chronicle';
-      },
-      onRequiemMode: () => {
-        state.standingMode = 'requiem';
-      },
-      onSolsticeMode: () => {
-        state.standingMode = 'solstice';
-      },
-      onVesperMode: () => {
-        state.standingMode = 'vesper';
-      },
-      onAegisMode: () => {
-        state.standingMode = 'aegis';
-      },
-      onBeaconMode: () => {
-        state.standingMode = 'beacon';
-      },
-      onEclipseMode: () => {
-        state.standingMode = 'eclipse';
-      },
-      onHalcyonMode: () => {
-        state.standingMode = 'halcyon';
-      },
-      onSolariumMode: () => {
-        state.standingMode = 'solarium';
-      },
-      onMeridianMode: () => {
-        state.standingMode = 'meridian';
-      },
-      onAstrolabeMode: () => {
-        state.standingMode = 'astrolabe';
-      },
-      onPrismariumMode: () => {
-        state.standingMode = 'prismarium';
-      },
       onReliquariumMode: () => {
         state.standingMode = 'reliquarium';
       },
@@ -1357,11 +1264,8 @@ function createInteractiveReliquariumJournal(opts: {
       onAtlasMode: () => {
         state.standingMode = 'atlas';
       },
-      onAstrolabeMode: () => {
-        state.standingMode = 'astrolabe';
-      },
-      onPrismariumMode: () => {
-        state.standingMode = 'prismarium';
+      onReliquaryMode: () => {
+        state.standingMode = 'reliquary';
       },
       onReliquaryFilter: (f) => rqLeft.onFilter(f),
       onSelectReliquary: (id) => rqLeft.onSelectReliquary(id),
@@ -1512,8 +1416,6 @@ test('reliquarium 2-page spread renders fresh, endgame (4/4 open, 4/4 mastered),
 
   // Measure-based sanity checks for mode pills and elemental filter chips inside SMALL face
   assert.ok(measure(RELIQUARIUM_WORDS.atlasTab, SMALL) <= 22, 'atlasTab fits 26px pill');
-  assert.ok(measure(RELIQUARIUM_WORDS.astrolabeTab, SMALL) <= 26, 'astrolabeTab (HALO) fits 30px pill');
-  assert.ok(measure(RELIQUARIUM_WORDS.prismariumTab, SMALL) <= 26, 'prismariumTab (PRISM) fits 30px pill');
   assert.ok(measure(RELIQUARIUM_WORDS.reliquariumTab, SMALL) <= 28, 'reliquariumTab (GLYPH) fits 32px pill');
   assert.ok(measure(RELIQUARIUM_WORDS.glyphFilters.all, SMALL) <= 16, 'ALL fits 20px chip');
   assert.ok(measure(RELIQUARIUM_WORDS.glyphFilters.solar, SMALL) <= 22, 'SOLAR fits 26px chip');
@@ -1631,8 +1533,7 @@ test('reliquarium 2-page spread renders fresh, endgame (4/4 open, 4/4 mastered),
 
     const expectedEndgameIds = [
       'jr.reliquarium.atlas',
-      'jr.reliquarium.astrolabe',
-      'jr.reliquarium.prismarium',
+      'jr.reliquarium.reliquary',
       'jr.reliquarium.reliquarium',
       'jr.reliquarium.rf.all',
       'jr.reliquarium.rf.consecrated',
@@ -1812,7 +1713,7 @@ test('reliquarium 2-page spread renders fresh, endgame (4/4 open, 4/4 mastered),
 // 3. Interactive Mouse/Keyboard Navigation & Journal Standing Integration
 // ============================================================================
 
-test('Journal Standing Atlas -> Reliquarium (GLYPH) transition, mouse clicks, keyboard navigation (1..4, ArrowLeft/Right, ArrowUp/Down, Tab, Enter, Escape), and tab round-trips (ATLAS, HALO, PRISM, GLYPH) work cleanly across all 4 viewports', () => {
+test('Journal Standing Atlas -> Reliquarium (GLYPH) transition, mouse clicks, keyboard navigation (1..4, ArrowLeft/Right, ArrowUp/Down, Tab, Enter, Escape), and tab round-trips (ATLAS, GLYPH) work cleanly across all 4 viewports', () => {
   assert.equal(SECTIONS.length, 5, 'Journal preserves exactly 5 tabs');
   assert.deepEqual([...SECTIONS], ['guide', 'awakening', 'asked', 'standing', 'crew']);
   assert.equal(AWAKENING_SPREADS, 7, 'Awakening Compendium preserves exactly 7 spreads');
@@ -2108,19 +2009,7 @@ test('Journal Standing Atlas -> Reliquarium (GLYPH) transition, mouse clicks, ke
       `${w}x${h}: Escape triggers journal onClose`,
     );
 
-    // 3g. Tab jumps via keyboard Enter AND pointer click: astrolabe (HALO), prismarium (PRISM), reliquarium (GLYPH), atlas (ATLAS) -> round-trip to reliquarium
-    ui.focusOn('jr.reliquarium.astrolabe');
-    const kTabAstrolabe = auditBookSpread(harness.buildView(), ui, w, h, `rg-k-tab-as/${w}x${h}`, violations);
-    kTabAstrolabe.screen.on?.key?.(keyEv('Enter'));
-    assert.equal(harness.state.standingMode, 'astrolabe');
-
-    harness.state.standingMode = 'reliquarium';
-    ui.focusOn('jr.reliquarium.prismarium');
-    const kTabPrismarium = auditBookSpread(harness.buildView(), ui, w, h, `rg-k-tab-pm/${w}x${h}`, violations);
-    kTabPrismarium.screen.on?.key?.(keyEv('Enter'));
-    assert.equal(harness.state.standingMode, 'prismarium');
-
-    harness.state.standingMode = 'reliquarium';
+    // 3g. Tab jumps via keyboard Enter AND pointer click: reliquarium (GLYPH), atlas (ATLAS) -> round-trip to reliquarium
     ui.focusOn('jr.reliquarium.atlas');
     const kTabAtlas = auditBookSpread(harness.buildView(), ui, w, h, `rg-k-tab-atl/${w}x${h}`, violations);
     kTabAtlas.screen.on?.key?.(keyEv('Enter'));
@@ -2130,10 +2019,12 @@ test('Journal Standing Atlas -> Reliquarium (GLYPH) transition, mouse clicks, ke
     const rgRound = auditBookSpread(harness.buildView(), ui, w, h, `rg-round/${w}x${h}`, violations);
     activateNode(rgRound.nodes.find((n) => n.id === 'jr.reliquarium.reliquarium')!.node);
     assert.equal(harness.state.standingMode, 'reliquarium');
-    activateNode(rgRound.nodes.find((n) => n.id === 'jr.reliquarium.astrolabe')!.node);
-    assert.equal(harness.state.standingMode, 'astrolabe');
-    activateNode(rgRound.nodes.find((n) => n.id === 'jr.reliquarium.prismarium')!.node);
-    assert.equal(harness.state.standingMode, 'prismarium');
+    activateNode(rgRound.nodes.find((n) => n.id === 'jr.reliquarium.reliquary')!.node);
+    assert.equal(harness.state.standingMode, 'reliquary', 'the Market spread is reached from this row');
+    harness.state.standingMode = 'reliquarium';
+    ui.focusOn('jr.reliquarium.reliquary');
+    auditBookSpread(harness.buildView(), ui, w, h, `rg-k-tab-mr/${w}x${h}`, violations).screen.on?.key?.(keyEv('Enter'));
+    assert.equal(harness.state.standingMode, 'reliquary', 'and by Enter on its pill');
     activateNode(rgRound.nodes.find((n) => n.id === 'jr.reliquarium.atlas')!.node);
     assert.equal(harness.state.standingMode, 'atlas');
 

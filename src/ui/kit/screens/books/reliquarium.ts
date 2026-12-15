@@ -61,9 +61,9 @@ export interface ReliquariumGlyphCardView {
 
 export interface ReliquariumSpreadWords {
   readonly atlasTab: string;
-  readonly astrolabeTab: string;
-  readonly prismariumTab: string;
   readonly reliquariumTab: string;
+  /** The Market Stalls & Artifact Reliquary spread: this row is the one way to it. */
+  readonly reliquaryTab: string;
   readonly leftTitle: string;
   readonly rightTitle: string;
   readonly reliquaryFilters: Readonly<Record<ReliquaryFilterKey, string>>;
@@ -84,8 +84,7 @@ export interface ReliquariumSpreadView {
   readonly selectedGlyphId: GlyphCascadeKey | null;
   readonly words: ReliquariumSpreadWords;
   onAtlasMode(): void;
-  onAstrolabeMode(): void;
-  onPrismariumMode(): void;
+  onReliquaryMode(): void;
   onReliquaryFilter(f: ReliquaryFilterKey): void;
   onSelectReliquary(id: SanctuaryReliquaryKey): void;
   onGlyphFilter(el: GlyphFilterKey): void;
@@ -362,12 +361,11 @@ export function reliquariumLeftPage(v: ReliquariumSpreadView): Node[] {
     /^([1-9]\d*)\//.test(v.reliquaryShortTally.trim()) ||
     /^([1-9]\d*)\//.test(v.reliquaryTally.trim());
 
-  // y = 0..10 (h = 11): 4 zero-ellipsis mode pills (26 + 2 + 30 + 2 + 30 + 2 + 32 = 124 <= 126)
+  // y = 0..10 (h = 11): 3 zero-ellipsis mode pills (26 + 2 + 32 + 2 + 38 = 100 <= 126)
   const left: Node[] = [
     smallPill('jr.reliquarium.atlas', 0, 0, 26, cutSmall(w.atlasTab, 22), false, () => v.onAtlasMode()),
-    smallPill('jr.reliquarium.astrolabe', 28, 0, 30, cutSmall(w.astrolabeTab, 26), false, () => v.onAstrolabeMode()),
-    smallPill('jr.reliquarium.prismarium', 60, 0, 30, cutSmall(w.prismariumTab, 26), false, () => v.onPrismariumMode()),
-    smallPill('jr.reliquarium.reliquarium', 92, 0, 32, cutSmall(w.reliquariumTab, 28), true, () => {}, { activeBg: 'ember.dk' }),
+    smallPill('jr.reliquarium.reliquarium', 28, 0, 32, cutSmall(w.reliquariumTab, 28), true, () => {}, { activeBg: 'ember.dk' }),
+    smallPill('jr.reliquarium.reliquary', 62, 0, 38, cutSmall(w.reliquaryTab, 34), false, () => v.onReliquaryMode()),
   ];
 
   // y = 13..22 (h = 10): 3 zero-ellipsis Reliquary Filter Chips (18 + 2 + 34 + 2 + 36 = 92) + right-aligned short tally
